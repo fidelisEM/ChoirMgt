@@ -264,9 +264,10 @@ class AuthController extends ChangeNotifier {
     }
   }
 
-  bool get isAdmin => _currentUser?.role == UserRole.admin;
+  bool get isSuperAdmin => _currentUser?.role == UserRole.superAdmin;
+  bool get isAdmin => _currentUser?.isAdmin ?? false;
   bool get isChoirLeader =>
-      _currentUser?.role == UserRole.admin ||
+      (_currentUser?.isAdmin ?? false) ||
       _currentUser?.role == UserRole.choirLeader;
   bool get isChoirMember => _currentUser?.role == UserRole.choirMember;
 

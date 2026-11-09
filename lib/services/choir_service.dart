@@ -432,7 +432,7 @@ class ChoirService {
           .single();
 
       final role = response['role'] as String?;
-      return role == 'admin' || role == 'super_admin';
+      return role == 'admin' || role == 'superAdmin';
     } catch (e) {
       Logger.error('Error checking user admin status: $e');
       return false;

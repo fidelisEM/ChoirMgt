@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'package:provider/provider.dart';
 
 import '../../controllers/auth_controller.dart';
+import '../../utils/app_translations.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -27,14 +28,16 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
       final success = await authController.resetPassword(formData['email']);
 
+      if (!mounted) return;
+
       if (success) {
         setState(() {
           _emailSent = true;
         });
       } else {
         Get.snackbar(
-          'Error',
-          authController.errorMessage ?? 'Failed to send reset email',
+          context.tr('error'),
+          authController.errorMessage ?? context.tr('forgotPwdFailedToSend'),
           snackPosition: SnackPosition.TOP,
           backgroundColor: Colors.red,
           colorText: Colors.white,
@@ -47,7 +50,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Reset Password'),
+        title: Text(context.tr('forgotPwdAppBarTitle')),
         backgroundColor: Colors.transparent,
         elevation: 0,
         iconTheme: IconThemeData(
@@ -85,7 +88,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               const SizedBox(height: 32),
 
               Text(
-                _emailSent ? 'Email Sent!' : 'Forgot Password?',
+                _emailSent
+                    ? context.tr('forgotPwdEmailSentTitle')
+                    : context.tr('forgotPwdHeading'),
                 style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                   fontWeight: FontWeight.bold,
                 ),
@@ -95,8 +100,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
               Text(
                 _emailSent
-                    ? 'Check your email for a link to reset your password.'
-                    : 'Enter your email address and we\'ll send you a link to reset your password.',
+                    ? context.tr('forgotPwdEmailSentMessage')
+                    : context.tr('forgotPwdInstructions'),
                 style: Theme.of(
                   context,
                 ).textTheme.bodyLarge?.copyWith(color: Colors.grey[600]),
@@ -115,9 +120,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         children: [
                           FormBuilderTextField(
                             name: 'email',
-                            decoration: const InputDecoration(
-                              labelText: 'Email Address',
-                              prefixIcon: Icon(Icons.email),
+                            decoration: InputDecoration(
+                              labelText: context.tr('emailAddress'),
+                              prefixIcon: const Icon(Icons.email),
                             ),
                             validator: FormBuilderValidators.compose([
                               FormBuilderValidators.required(),
@@ -143,7 +148,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                                             strokeWidth: 2,
                                           ),
                                         )
-                                      : const Text('Send Reset Email'),
+                                      : Text(context.tr('forgotPwdSendButton')),
                                 ),
                               );
                             },
@@ -161,7 +166,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   width: double.infinity,
                   child: ElevatedButton(
                     onPressed: () => Get.back(),
-                    child: const Text('Back to Login'),
+                    child: Text(context.tr('forgotPwdBackToLogin')),
                   ),
                 ),
 
@@ -173,7 +178,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       _emailSent = false;
                     });
                   },
-                  child: const Text('Send Again'),
+                  child: Text(context.tr('forgotPwdSendAgain')),
                 ),
               ],
             ],

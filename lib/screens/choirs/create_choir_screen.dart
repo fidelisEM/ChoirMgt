@@ -8,6 +8,8 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/choir_controller.dart';
+import '../../services/choir_service.dart';
+import '../../utils/app_translations.dart';
 
 class CreateChoirScreen extends StatefulWidget {
   const CreateChoirScreen({super.key});
@@ -21,6 +23,7 @@ class _CreateChoirScreenState extends State<CreateChoirScreen> {
   final ImagePicker _picker = ImagePicker();
   File? _selectedImage;
   Uint8List? _webImageBytes;
+  XFile? _pickedImageFile;
 
   // Country search functionality
   final TextEditingController _countrySearchController =
@@ -2332,19 +2335,23 @@ class _CreateChoirScreenState extends State<CreateChoirScreen> {
           setState(() {
             _selectedImage = File(image.path);
             _webImageBytes = bytes;
+            _pickedImageFile = image;
           });
         } else {
           setState(() {
             _selectedImage = File(image.path);
             _webImageBytes = null;
+            _pickedImageFile = image;
           });
         }
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Error picking image: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('${context.tr('choirErrorPickingImagePrefix')} $e'),
+          ),
+        );
       }
     }
   }
@@ -2364,19 +2371,23 @@ class _CreateChoirScreenState extends State<CreateChoirScreen> {
           setState(() {
             _selectedImage = File(image.path);
             _webImageBytes = bytes;
+            _pickedImageFile = image;
           });
         } else {
           setState(() {
             _selectedImage = File(image.path);
             _webImageBytes = null;
+            _pickedImageFile = image;
           });
         }
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Error taking photo: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('${context.tr('choirErrorTakingPhotoPrefix')} $e'),
+          ),
+        );
       }
     }
   }
@@ -2390,7 +2401,7 @@ class _CreateChoirScreenState extends State<CreateChoirScreen> {
             children: [
               ListTile(
                 leading: const Icon(Icons.photo_library),
-                title: const Text('Gallery'),
+                title: Text(context.tr('choirGalleryLabel')),
                 onTap: () {
                   Navigator.pop(context);
                   _pickImage();
@@ -2398,7 +2409,7 @@ class _CreateChoirScreenState extends State<CreateChoirScreen> {
               ),
               ListTile(
                 leading: const Icon(Icons.photo_camera),
-                title: const Text('Camera'),
+                title: Text(context.tr('choirCameraLabel')),
                 onTap: () {
                   Navigator.pop(context);
                   _pickImageFromCamera();
@@ -2407,12 +2418,13 @@ class _CreateChoirScreenState extends State<CreateChoirScreen> {
               if (_selectedImage != null)
                 ListTile(
                   leading: const Icon(Icons.delete),
-                  title: const Text('Remove image'),
+                  title: Text(context.tr('choirRemoveImageLabel')),
                   onTap: () {
                     Navigator.pop(context);
                     setState(() {
                       _selectedImage = null;
                       _webImageBytes = null;
+                      _pickedImageFile = null;
                     });
                   },
                 ),
@@ -2435,12 +2447,23 @@ class _CreateChoirScreenState extends State<CreateChoirScreen> {
         listen: false,
       );
 
-      // Upload image if selected
+      // Upload image if selected. The choir doesn't have an id yet at this
+      // point, so the upload path uses a temporary unique tag instead --
+      // ChoirService only needs this for a unique filename, not a real FK.
       String? imageUrl;
-      if (_selectedImage != null) {
-        // For now, we'll use a placeholder URL or implement file upload service
-        // In a real app, you'd upload to Firebase Storage or similar
-        imageUrl = 'local_file://${_selectedImage!.path}';
+      if (_pickedImageFile != null) {
+        imageUrl = await ChoirService().uploadChoirImage(
+          'new_${DateTime.now().millisecondsSinceEpoch}',
+          _pickedImageFile!,
+        );
+        if (imageUrl == null && mounted) {
+          Get.snackbar(
+            context.tr('choirImageUploadFailedTitle'),
+            context.tr('choirCreatingWithoutPhotoMessage'),
+            backgroundColor: Colors.orange,
+            colorText: Colors.white,
+          );
+        }
       }
 
       // Get parish name from either form field or custom controller
@@ -2473,15 +2496,16 @@ class _CreateChoirScreenState extends State<CreateChoirScreen> {
       if (success) {
         Get.back();
         Get.snackbar(
-          'Success',
-          'Choir created successfully!',
+          context.tr('choirSuccessTitle'),
+          context.tr('choirCreatedSuccessMessage'),
           backgroundColor: Colors.green,
           colorText: Colors.white,
         );
       } else {
         Get.snackbar(
-          'Error',
-          choirController.errorMessage ?? 'Failed to create choir',
+          context.tr('error'),
+          choirController.errorMessage ??
+              context.tr('choirCreateFailedMessage'),
           backgroundColor: Colors.red,
           colorText: Colors.white,
         );
@@ -2493,7 +2517,7 @@ class _CreateChoirScreenState extends State<CreateChoirScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Create New Choir'),
+        title: Text(context.tr('choirCreateNewTitle')),
         iconTheme: const IconThemeData(color: Colors.black),
         foregroundColor: Colors.black,
         leading: IconButton(
@@ -2523,18 +2547,18 @@ class _CreateChoirScreenState extends State<CreateChoirScreen> {
                     ),
                   ),
                   child: _selectedImage == null
-                      ? const Column(
+                      ? Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(
+                            const Icon(
                               Icons.add_photo_alternate,
                               size: 40,
                               color: Colors.white,
                             ),
-                            SizedBox(height: 4),
+                            const SizedBox(height: 4),
                             Text(
-                              'Add Photo',
-                              style: TextStyle(
+                              context.tr('choirAddPhotoLabel'),
+                              style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 12,
                               ),
@@ -2573,7 +2597,7 @@ class _CreateChoirScreenState extends State<CreateChoirScreen> {
               const SizedBox(height: 24),
 
               Text(
-                'Create New Choir',
+                context.tr('choirCreateNewTitle'),
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.bold,
                 ),
@@ -2582,7 +2606,7 @@ class _CreateChoirScreenState extends State<CreateChoirScreen> {
               const SizedBox(height: 8),
 
               Text(
-                'Fill in the details below to create a new choir',
+                context.tr('choirFillDetailsPrompt'),
                 style: TextStyle(color: Colors.grey[600], fontSize: 16),
               ),
 
@@ -2604,10 +2628,10 @@ class _CreateChoirScreenState extends State<CreateChoirScreen> {
                       children: [
                         FormBuilderTextField(
                           name: 'name',
-                          decoration: const InputDecoration(
-                            labelText: 'Choir Name',
-                            hintText: 'Enter the choir name',
-                            prefixIcon: Icon(Icons.music_note),
+                          decoration: InputDecoration(
+                            labelText: context.tr('choirNameLabel'),
+                            hintText: context.tr('choirEnterNameHint'),
+                            prefixIcon: const Icon(Icons.music_note),
                           ),
                           validator: FormBuilderValidators.compose([
                             FormBuilderValidators.required(),
@@ -2620,10 +2644,11 @@ class _CreateChoirScreenState extends State<CreateChoirScreen> {
 
                         FormBuilderTextField(
                           name: 'description',
-                          decoration: const InputDecoration(
-                            labelText: 'Description (Optional)',
-                            hintText: 'Describe the choir (optional)',
-                            prefixIcon: Icon(Icons.description),
+                          decoration: InputDecoration(
+                            labelText:
+                                '${context.tr('description')} (${context.tr('optional')})',
+                            hintText: context.tr('choirDescribeChoirHint'),
+                            prefixIcon: const Icon(Icons.description),
                           ),
                           maxLines: 3,
                           validator: FormBuilderValidators.maxLength(200),
@@ -2644,10 +2669,13 @@ class _CreateChoirScreenState extends State<CreateChoirScreen> {
                                   controller: _countrySearchController,
                                   readOnly: _selectedCountry != null,
                                   decoration: InputDecoration(
-                                    labelText: 'Country *',
+                                    labelText:
+                                        '${context.tr('choirCountryLabel')} *',
                                     hintText:
                                         _selectedCountry ??
-                                        'Search or select a country',
+                                        context.tr(
+                                          'choirSearchSelectCountryHint',
+                                        ),
                                     prefixIcon: const Icon(Icons.public),
                                     suffixIcon: _selectedCountry != null
                                         ? IconButton(
@@ -2739,7 +2767,9 @@ class _CreateChoirScreenState extends State<CreateChoirScreen> {
                                           ),
                                           title: Text(
                                             country['name'] ??
-                                                'Unknown Country',
+                                                context.tr(
+                                                  'choirUnknownCountry',
+                                                ),
                                           ),
                                           onTap: () {
                                             if (!mounted) return;
@@ -2786,10 +2816,12 @@ class _CreateChoirScreenState extends State<CreateChoirScreen> {
                         FormBuilderDropdown<String>(
                           name: 'diocese',
                           decoration: InputDecoration(
-                            labelText: 'Diocese/Archdiocese',
+                            labelText: context.tr(
+                              'choirDioceseArchdioceseLabel',
+                            ),
                             hintText: _selectedCountry == null
-                                ? 'Please select a country first'
-                                : 'Select a diocese or enter custom',
+                                ? context.tr('choirSelectCountryFirstHint')
+                                : context.tr('choirSelectDioceseOrCustomHint'),
                             prefixIcon: const Icon(Icons.account_balance),
                           ),
                           validator: (value) {
@@ -2799,7 +2831,9 @@ class _CreateChoirScreenState extends State<CreateChoirScreen> {
                             if (value == null ||
                                 value.isEmpty ||
                                 value == 'CUSTOM_DIOCESE') {
-                              return 'Please select a diocese';
+                              return context.tr(
+                                'choirPleaseSelectDioceseError',
+                              );
                             }
                             return null;
                           },
@@ -2818,7 +2852,9 @@ class _CreateChoirScreenState extends State<CreateChoirScreen> {
                                         const SizedBox(width: 8),
                                         Expanded(
                                           child: Text(
-                                            'Enter a custom Diocese',
+                                            context.tr(
+                                              'choirEnterCustomDioceseLabel',
+                                            ),
                                             style: TextStyle(
                                               color: Colors.orange[700],
                                               fontWeight: FontWeight.w500,
@@ -2859,7 +2895,9 @@ class _CreateChoirScreenState extends State<CreateChoirScreen> {
                                                   TextSpan(
                                                     text:
                                                         diocese['name'] ??
-                                                        'Unknown Diocese',
+                                                        context.tr(
+                                                          'choirUnknownDiocese',
+                                                        ),
                                                   ),
                                                   TextSpan(
                                                     text:
@@ -2911,16 +2949,20 @@ class _CreateChoirScreenState extends State<CreateChoirScreen> {
                           const SizedBox(height: 16),
                           TextFormField(
                             controller: _customDioceseController,
-                            decoration: const InputDecoration(
-                              labelText: 'Custom Diocese Name *',
-                              hintText: 'Enter your diocese/archdiocese name',
-                              prefixIcon: Icon(Icons.edit),
-                              border: OutlineInputBorder(),
+                            decoration: InputDecoration(
+                              labelText: context.tr(
+                                'choirCustomDioceseNameLabel',
+                              ),
+                              hintText: context.tr('choirEnterDioceseNameHint'),
+                              prefixIcon: const Icon(Icons.edit),
+                              border: const OutlineInputBorder(),
                             ),
                             validator: (value) {
                               if (_isCustomDiocese &&
                                   (value == null || value.trim().isEmpty)) {
-                                return 'Please enter a diocese name';
+                                return context.tr(
+                                  'choirPleaseEnterDioceseNameError',
+                                );
                               }
                               return null;
                             },
@@ -2945,7 +2987,7 @@ class _CreateChoirScreenState extends State<CreateChoirScreen> {
                             if (value == null ||
                                 value.isEmpty ||
                                 value == 'CUSTOM_PARISH') {
-                              return 'Please select a parish';
+                              return context.tr('choirPleaseSelectParishError');
                             }
                             return null;
                           },
@@ -2965,13 +3007,17 @@ class _CreateChoirScreenState extends State<CreateChoirScreen> {
                                   border: Border.all(color: Colors.grey),
                                   borderRadius: BorderRadius.circular(8),
                                 ),
-                                child: const Row(
+                                child: Row(
                                   children: [
-                                    Icon(Icons.info, color: Colors.grey),
-                                    SizedBox(width: 8),
+                                    const Icon(Icons.info, color: Colors.grey),
+                                    const SizedBox(width: 8),
                                     Text(
-                                      'Please select country and diocese first',
-                                      style: TextStyle(color: Colors.grey),
+                                      context.tr(
+                                        'choirSelectCountryDioceseFirstMessage',
+                                      ),
+                                      style: const TextStyle(
+                                        color: Colors.grey,
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -2984,11 +3030,14 @@ class _CreateChoirScreenState extends State<CreateChoirScreen> {
                                   controller: _parishSearchController,
                                   readOnly: _selectedParish != null,
                                   decoration: InputDecoration(
-                                    labelText: 'Parish *',
+                                    labelText:
+                                        '${context.tr('choirParishLabel')} *',
                                     hintText:
                                         _selectedParish?.isNotEmpty == true
                                         ? _selectedParish
-                                        : 'Search or select a parish',
+                                        : context.tr(
+                                            'choirSearchSelectParishHint',
+                                          ),
                                     prefixIcon: const Icon(Icons.church),
                                     suffixIcon: _selectedParish != null
                                         ? IconButton(
@@ -3058,7 +3107,9 @@ class _CreateChoirScreenState extends State<CreateChoirScreen> {
                                             color: Colors.orange,
                                           ),
                                           title: Text(
-                                            'Enter a custom Parish',
+                                            context.tr(
+                                              'choirEnterCustomParishLabel',
+                                            ),
                                             style: TextStyle(
                                               color: Colors.orange[700],
                                               fontWeight: FontWeight.w500,
@@ -3093,9 +3144,8 @@ class _CreateChoirScreenState extends State<CreateChoirScreen> {
                                               maxLines: 1,
                                             ),
                                             onTap: () {
-                                              if (!mounted || parish.isEmpty) {
+                                              if (!mounted || parish.isEmpty)
                                                 return;
-                                              }
                                               setState(() {
                                                 _selectedParish = parish;
                                                 _parishSearchController.text =
@@ -3123,16 +3173,20 @@ class _CreateChoirScreenState extends State<CreateChoirScreen> {
                           const SizedBox(height: 16),
                           TextFormField(
                             controller: _customParishController,
-                            decoration: const InputDecoration(
-                              labelText: 'Custom Parish Name *',
-                              hintText: 'Enter your parish name',
-                              prefixIcon: Icon(Icons.edit),
-                              border: OutlineInputBorder(),
+                            decoration: InputDecoration(
+                              labelText: context.tr(
+                                'choirCustomParishNameLabel',
+                              ),
+                              hintText: context.tr('choirEnterParishNameHint'),
+                              prefixIcon: const Icon(Icons.edit),
+                              border: const OutlineInputBorder(),
                             ),
                             validator: (value) {
                               if (_isCustomParish &&
                                   (value == null || value.trim().isEmpty)) {
-                                return 'Please enter a parish name';
+                                return context.tr(
+                                  'choirPleaseEnterParishNameError',
+                                );
                               }
                               return null;
                             },
@@ -3157,7 +3211,7 @@ class _CreateChoirScreenState extends State<CreateChoirScreen> {
                                           strokeWidth: 2,
                                         ),
                                       )
-                                    : const Text('Create Choir'),
+                                    : Text(context.tr('choirCreateButton')),
                               ),
                             );
                           },
@@ -3185,7 +3239,7 @@ class _CreateChoirScreenState extends State<CreateChoirScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Note',
+                              context.tr('choirNoteLabel'),
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
                                 color: Theme.of(context).colorScheme.primary,
@@ -3193,7 +3247,7 @@ class _CreateChoirScreenState extends State<CreateChoirScreen> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              'You will be set as the choir administrator. You can add members and assign leaders after creating the choir.',
+                              context.tr('choirAdminNoteMessage'),
                               style: TextStyle(
                                 color: Colors.grey[600],
                                 fontSize: 14,

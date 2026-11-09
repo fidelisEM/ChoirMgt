@@ -22,8 +22,6 @@ import 'screens/auth/login_screen.dart';
 import 'screens/auth/register_screen.dart';
 import 'screens/home/dashboard_screen.dart';
 import 'screens/splash_screen.dart';
-import 'services/database_setup_service.dart';
-import 'services/music_sync_service.dart';
 import 'utils/logger.dart';
 import 'widgets/error_boundary.dart';
 
@@ -57,14 +55,6 @@ void main() async {
       anonKey: EnvConfig.instance.getString('SUPABASE_ANON_KEY'),
     );
     Logger.info('Supabase initialized successfully');
-
-    // Initialize database tables
-    await DatabaseSetupService.initializeDatabase();
-    Logger.info('Database initialized');
-
-    // Initialize music sync service
-    await MusicSyncService.initialize();
-    Logger.info('Music sync service initialized');
 
     // Set system UI overlay style
     SystemChrome.setSystemUIOverlayStyle(

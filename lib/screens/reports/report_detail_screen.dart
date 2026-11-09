@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../services/export_service.dart';
-import '../../theme/app_colors.dart';
+import '../../theme/music_library_theme.dart';
+import '../../utils/app_translations.dart';
 import '../../utils/currency_utils.dart';
 import '../../utils/helpers.dart';
-import '../../widgets/custom_widgets.dart';
+import '../../utils/responsive_utils.dart';
 
 class ReportDetailScreen extends StatefulWidget {
   const ReportDetailScreen({
@@ -25,41 +26,54 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: MusicLibraryColors.background,
       appBar: AppBar(
-        title: Text('${widget.reportType} Report'),
-        backgroundColor: AppColors.primary,
+        title: Text(
+          '${widget.reportType} ${context.tr('reportReportSuffix')}',
+          style: mlText(size: 17, weight: FontWeight.w700, color: Colors.white),
+        ),
+        backgroundColor: MusicLibraryColors.primary,
         foregroundColor: Colors.white,
         actions: [
           PopupMenuButton<String>(
             onSelected: _handleMenuAction,
             itemBuilder: (context) => [
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: 'export_pdf',
                 child: Row(
                   children: [
-                    Icon(Icons.picture_as_pdf, color: Colors.red),
-                    SizedBox(width: 8),
-                    Text('Export as PDF'),
+                    const Icon(
+                      Icons.picture_as_pdf,
+                      color: MusicLibraryColors.danger,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(context.tr('reportExportAsPdf')),
                   ],
                 ),
               ),
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: 'export_excel',
                 child: Row(
                   children: [
-                    Icon(Icons.table_chart, color: Colors.green),
-                    SizedBox(width: 8),
-                    Text('Export as Excel'),
+                    const Icon(
+                      Icons.table_chart,
+                      color: MusicLibraryColors.success,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(context.tr('reportExportAsExcel')),
                   ],
                 ),
               ),
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: 'export_csv',
                 child: Row(
                   children: [
-                    Icon(Icons.text_snippet, color: Colors.blue),
-                    SizedBox(width: 8),
-                    Text('Export as CSV'),
+                    const Icon(
+                      Icons.text_snippet,
+                      color: MusicLibraryColors.primary,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(context.tr('reportExportAsCsv')),
                   ],
                 ),
               ),
@@ -68,16 +82,21 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
         ],
       ),
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
+        decoration: const BoxDecoration(
+          gradient: MusicLibraryColors.backgroundGradient,
+        ),
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.symmetric(
+            horizontal: ResponsiveUtils.isMobile(context) ? 16 : 160,
+            vertical: 24,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildReportHeader(),
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
               _buildReportSummary(),
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
               _buildReportContent(),
             ],
           ),
@@ -86,57 +105,65 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
     );
   }
 
+  Widget _reportCardShell({required Widget child}) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: MusicLibraryColors.card,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: MusicLibraryColors.border),
+      ),
+      child: child,
+    );
+  }
+
   Widget _buildReportHeader() {
     final generatedAt = widget.reportData['generated_at'] as String?;
     final period = _getReportPeriod();
 
-    return GlassCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return _reportCardShell(
+      child: Row(
         children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  gradient: AppColors.primaryGradient,
-                  borderRadius: BorderRadius.circular(12),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: MusicLibraryColors.primary.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(
+              _getReportIcon(),
+              color: MusicLibraryColors.primary,
+              size: 28,
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${widget.reportType} ${context.tr('reportReportSuffix')}',
+                  style: mlText(size: 20, weight: FontWeight.w700),
                 ),
-                child: Icon(_getReportIcon(), color: Colors.white, size: 32),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${widget.reportType} Report',
-                      style: const TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.gray800,
-                      ),
+                if (generatedAt != null)
+                  Text(
+                    '${context.tr('reportGeneratedPrefix')}: ${Helpers.formatDateTime(DateTime.parse(generatedAt))}',
+                    style: mlText(
+                      size: 13,
+                      color: MusicLibraryColors.textSecondary,
                     ),
-                    if (generatedAt != null)
-                      Text(
-                        'Generated: ${Helpers.formatDateTime(DateTime.parse(generatedAt))}',
-                        style: const TextStyle(
-                          color: AppColors.gray600,
-                          fontSize: 14,
-                        ),
-                      ),
-                    if (period.isNotEmpty)
-                      Text(
-                        'Period: $period',
-                        style: const TextStyle(
-                          color: AppColors.gray600,
-                          fontSize: 14,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ],
+                  ),
+                if (period.isNotEmpty)
+                  Text(
+                    '${context.tr('reportPeriodPrefix')}: $period',
+                    style: mlText(
+                      size: 13,
+                      color: MusicLibraryColors.textSecondary,
+                    ),
+                  ),
+              ],
+            ),
           ),
         ],
       ),
@@ -150,17 +177,13 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
       return const SizedBox.shrink();
     }
 
-    return GlassCard(
+    return _reportCardShell(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Summary',
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: AppColors.gray800,
-            ),
+          Text(
+            context.tr('reportSummaryLabel'),
+            style: mlText(size: 16, weight: FontWeight.w700),
           ),
           const SizedBox(height: 16),
           _buildSummaryGrid(summary),
@@ -188,32 +211,25 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
 
   Widget _buildSummaryItem({required String label, required String value}) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.glassBorder),
+        color: MusicLibraryColors.background,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: MusicLibraryColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             label,
-            style: const TextStyle(
-              color: AppColors.gray600,
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
+            style: mlText(
+              size: 12,
+              color: MusicLibraryColors.textSecondary,
+              weight: FontWeight.w500,
             ),
           ),
           const SizedBox(height: 4),
-          Text(
-            value,
-            style: const TextStyle(
-              color: AppColors.gray800,
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
+          Text(value, style: mlText(size: 17, weight: FontWeight.w700)),
         ],
       ),
     );
@@ -260,62 +276,62 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
   }
 
   Widget _buildMembershipSummary(Map<String, dynamic> summary) {
-    return GlassCard(
+    return _reportCardShell(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Membership Summary',
-            style: TextStyle(
+          Text(
+            context.tr('reportMembershipSummaryTitle'),
+            style: const TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.bold,
-              color: AppColors.gray800,
+              color: MusicLibraryColors.textPrimary,
             ),
           ),
           const SizedBox(height: 16),
           GridView.count(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            crossAxisCount: 2,
-            childAspectRatio: 2,
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
+            crossAxisCount: ResponsiveUtils.isMobile(context) ? 2 : 3,
+            childAspectRatio: ResponsiveUtils.isMobile(context) ? 2 : 2.6,
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
             children: [
               _buildStatCard(
-                label: 'Total Members',
+                label: context.tr('totalMembers'),
                 value: '${summary['total_members'] ?? 0}',
-                color: AppColors.primary,
+                color: MusicLibraryColors.primary,
               ),
               _buildStatCard(
-                label: 'Active Members',
+                label: context.tr('reportActiveMembersLabel'),
                 value: '${summary['active_members'] ?? 0}',
-                color: AppColors.success,
+                color: MusicLibraryColors.success,
               ),
               _buildStatCard(
-                label: 'Inactive Members',
+                label: context.tr('reportInactiveMembersLabel'),
                 value: '${summary['inactive_members'] ?? 0}',
-                color: AppColors.warning,
+                color: MusicLibraryColors.warning,
               ),
               _buildStatCard(
-                label: 'Suspended Members',
+                label: context.tr('reportSuspendedMembersLabel'),
                 value: '${summary['suspended_members'] ?? 0}',
-                color: AppColors.error,
+                color: MusicLibraryColors.danger,
               ),
               _buildStatCard(
-                label: 'Total Outstanding',
+                label: context.tr('reportTotalOutstandingLabel'),
                 value: CurrencyUtils.formatAmount(
                   summary['total_outstanding'] ?? 0.0,
                   'TZS',
                 ),
-                color: AppColors.error,
+                color: MusicLibraryColors.danger,
               ),
               _buildStatCard(
-                label: 'Total Paid',
+                label: context.tr('reportTotalPaidLabel'),
                 value: CurrencyUtils.formatAmount(
                   summary['total_paid'] ?? 0.0,
                   'TZS',
                 ),
-                color: AppColors.success,
+                color: MusicLibraryColors.success,
               ),
             ],
           ),
@@ -330,12 +346,12 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
     Color? color,
   }) {
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: (color ?? AppColors.primary).withValues(alpha: 0.1),
+        color: (color ?? MusicLibraryColors.primary).withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
-          color: (color ?? AppColors.primary).withValues(alpha: 0.3),
+          color: (color ?? MusicLibraryColors.primary).withValues(alpha: 0.2),
         ),
       ),
       child: Column(
@@ -345,16 +361,21 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
           Text(
             value,
             style: TextStyle(
-              fontSize: 16,
+              fontSize: 15,
               fontWeight: FontWeight.bold,
-              color: color ?? AppColors.primary,
+              color: color ?? MusicLibraryColors.primary,
             ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 2),
           Text(
             label,
-            style: const TextStyle(fontSize: 12, color: AppColors.gray600),
-            maxLines: 2,
+            style: const TextStyle(
+              fontSize: 11,
+              color: MusicLibraryColors.textSecondary,
+            ),
+            maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
         ],
@@ -366,16 +387,16 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
     final sortedEntries = growthData.entries.toList()
       ..sort((a, b) => a.key.compareTo(b.key));
 
-    return GlassCard(
+    return _reportCardShell(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Monthly Growth',
-            style: TextStyle(
+          Text(
+            context.tr('reportMonthlyGrowthTitle'),
+            style: const TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.bold,
-              color: AppColors.gray800,
+              color: MusicLibraryColors.textPrimary,
             ),
           ),
           const SizedBox(height: 16),
@@ -394,7 +415,7 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.primary.withValues(alpha: 0.1),
+        color: MusicLibraryColors.primary.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
@@ -404,13 +425,13 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
             month,
             style: const TextStyle(
               fontWeight: FontWeight.w500,
-              color: AppColors.gray700,
+              color: MusicLibraryColors.textPrimary,
             ),
           ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
-              color: AppColors.primary,
+              color: MusicLibraryColors.primary,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(
@@ -429,19 +450,19 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
 
   Widget _buildMembersList(List members) {
     if (members.isEmpty) {
-      return _buildEmptyState('No members found');
+      return _buildEmptyState(context.tr('reportNoMembersFound'));
     }
 
-    return GlassCard(
+    return _reportCardShell(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Members List (${members.length})',
+            '${context.tr('reportMembersListTitle')} (${members.length})',
             style: const TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.bold,
-              color: AppColors.gray800,
+              color: MusicLibraryColors.textPrimary,
             ),
           ),
           const SizedBox(height: 16),
@@ -457,7 +478,7 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
 
   Widget _buildMemberItem(Map<String, dynamic> member) {
     final userData = member['users'] ?? {};
-    final name = userData['full_name'] ?? 'Unknown';
+    final name = userData['full_name'] ?? context.tr('reportUnknownFallback');
     final email = userData['email'] ?? '';
     final status = member['status'] ?? 'unknown';
     final regNumber = member['registration_number'] ?? '';
@@ -466,9 +487,9 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.3),
+        color: MusicLibraryColors.background,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColors.glassBorder),
+        border: Border.all(color: MusicLibraryColors.border),
       ),
       child: Row(
         children: [
@@ -492,21 +513,21 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
                   style: const TextStyle(
                     fontWeight: FontWeight.w600,
                     fontSize: 16,
-                    color: AppColors.gray800,
+                    color: MusicLibraryColors.textPrimary,
                   ),
                 ),
                 if (email.isNotEmpty)
                   Text(
                     email,
                     style: const TextStyle(
-                      color: AppColors.gray600,
+                      color: MusicLibraryColors.textSecondary,
                       fontSize: 14,
                     ),
                   ),
                 Text(
-                  'Reg: $regNumber',
+                  '${context.tr('reportRegPrefix')}: $regNumber',
                   style: const TextStyle(
-                    color: AppColors.gray600,
+                    color: MusicLibraryColors.textSecondary,
                     fontSize: 12,
                   ),
                 ),
@@ -561,16 +582,16 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
     final eventTypeBreakdown =
         summary['event_type_breakdown'] as Map<String, dynamic>? ?? {};
 
-    return GlassCard(
+    return _reportCardShell(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Attendance Overview',
-            style: TextStyle(
+          Text(
+            context.tr('reportAttendanceOverviewTitle'),
+            style: const TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.bold,
-              color: AppColors.gray800,
+              color: MusicLibraryColors.textPrimary,
             ),
           ),
           const SizedBox(height: 16),
@@ -578,31 +599,31 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             crossAxisCount: 2,
-            childAspectRatio: 2,
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
+            childAspectRatio: ResponsiveUtils.isMobile(context) ? 2 : 3.2,
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
             children: [
               _buildStatCard(
-                label: 'Total Sessions',
+                label: context.tr('reportTotalSessionsLabel'),
                 value: '${summary['total_sessions'] ?? 0}',
-                color: AppColors.primary,
+                color: MusicLibraryColors.primary,
               ),
               _buildStatCard(
-                label: 'Average Attendance',
+                label: context.tr('reportAverageAttendanceLabel'),
                 value:
                     '${(summary['avg_attendance_rate'] ?? 0.0).toStringAsFixed(1)}%',
-                color: AppColors.success,
+                color: MusicLibraryColors.success,
               ),
             ],
           ),
           if (eventTypeBreakdown.isNotEmpty) ...[
             const SizedBox(height: 20),
-            const Text(
-              'Event Types',
-              style: TextStyle(
+            Text(
+              context.tr('reportEventTypesLabel'),
+              style: const TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
-                color: AppColors.gray800,
+                color: MusicLibraryColors.textPrimary,
               ),
             ),
             const SizedBox(height: 12),
@@ -620,7 +641,7 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.primary.withValues(alpha: 0.1),
+        color: MusicLibraryColors.primary.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
@@ -630,13 +651,13 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
             type.toUpperCase(),
             style: const TextStyle(
               fontWeight: FontWeight.w500,
-              color: AppColors.gray700,
+              color: MusicLibraryColors.textPrimary,
             ),
           ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
-              color: AppColors.primary,
+              color: MusicLibraryColors.primary,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(
@@ -654,16 +675,16 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
   }
 
   Widget _buildSessionsList(List sessions) {
-    return GlassCard(
+    return _reportCardShell(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Recent Sessions (${sessions.length})',
+            '${context.tr('reportRecentSessionsTitle')} (${sessions.length})',
             style: const TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.bold,
-              color: AppColors.gray800,
+              color: MusicLibraryColors.textPrimary,
             ),
           ),
           const SizedBox(height: 16),
@@ -680,22 +701,22 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
 
   Widget _buildSessionItem(Map<String, dynamic> session) {
     final date = session['date'] ?? '';
-    final title = session['title'] ?? 'No title';
+    final title = session['title'] ?? context.tr('reportNoTitleFallback');
     final eventType = session['event_type'] ?? 'other';
 
     Color eventColor;
     switch (eventType) {
       case 'rehearsal':
-        eventColor = AppColors.primary;
+        eventColor = MusicLibraryColors.primary;
         break;
       case 'service':
-        eventColor = AppColors.success;
+        eventColor = MusicLibraryColors.success;
         break;
       case 'meeting':
-        eventColor = AppColors.warning;
+        eventColor = MusicLibraryColors.warning;
         break;
       default:
-        eventColor = AppColors.gray600;
+        eventColor = MusicLibraryColors.textSecondary;
     }
 
     return Container(
@@ -725,7 +746,7 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
                   title,
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
-                    color: AppColors.gray800,
+                    color: MusicLibraryColors.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -744,7 +765,7 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
                       date,
                       style: const TextStyle(
                         fontSize: 12,
-                        color: AppColors.gray600,
+                        color: MusicLibraryColors.textSecondary,
                       ),
                     ),
                   ],
@@ -759,7 +780,7 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
 
   Widget _buildMemberAttendance(Map<String, dynamic> memberAttendance) {
     if (memberAttendance.isEmpty) {
-      return _buildEmptyState('No attendance data found');
+      return _buildEmptyState(context.tr('reportNoAttendanceDataFound'));
     }
 
     // Sort members by attendance rate
@@ -770,16 +791,16 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
         ),
       );
 
-    return GlassCard(
+    return _reportCardShell(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Member Attendance (${memberAttendance.length})',
+            '${context.tr('reportMemberAttendanceTitle')} (${memberAttendance.length})',
             style: const TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.bold,
-              color: AppColors.gray800,
+              color: MusicLibraryColors.textPrimary,
             ),
           ),
           const SizedBox(height: 16),
@@ -796,7 +817,7 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
   Widget _buildAttendanceItem(Map<String, dynamic> attendance) {
     final memberData = attendance['member_data'] ?? {};
     final userData = memberData['users'] ?? {};
-    final name = userData['full_name'] ?? 'Unknown';
+    final name = userData['full_name'] ?? context.tr('reportUnknownFallback');
     final attendanceRate = (attendance['attendance_rate'] ?? 0.0) as double;
     final present = attendance['present'] ?? 0;
     final totalSessions = attendance['total_sessions'] ?? 0;
@@ -805,9 +826,9 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.3),
+        color: MusicLibraryColors.background,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColors.glassBorder),
+        border: Border.all(color: MusicLibraryColors.border),
       ),
       child: Row(
         children: [
@@ -820,13 +841,13 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
                   style: const TextStyle(
                     fontWeight: FontWeight.w600,
                     fontSize: 16,
-                    color: AppColors.gray800,
+                    color: MusicLibraryColors.textPrimary,
                   ),
                 ),
                 Text(
-                  '$present / $totalSessions sessions',
+                  '$present / $totalSessions ${context.tr('reportSessionsSuffix')}',
                   style: const TextStyle(
-                    color: AppColors.gray600,
+                    color: MusicLibraryColors.textSecondary,
                     fontSize: 14,
                   ),
                 ),
@@ -857,19 +878,19 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
     final payments = widget.reportData['payments'] as List? ?? [];
 
     if (payments.isEmpty) {
-      return _buildEmptyState('No payment data found');
+      return _buildEmptyState(context.tr('reportNoPaymentDataFound'));
     }
 
-    return GlassCard(
+    return _reportCardShell(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Recent Payments',
-            style: TextStyle(
+          Text(
+            context.tr('reportRecentPaymentsTitle'),
+            style: const TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.bold,
-              color: AppColors.gray800,
+              color: MusicLibraryColors.textPrimary,
             ),
           ),
           const SizedBox(height: 16),
@@ -878,9 +899,9 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
             Padding(
               padding: const EdgeInsets.only(top: 12),
               child: Text(
-                'Showing 20 of ${payments.length} payments',
+                '${context.tr('reportShowing20OfPrefix')} ${payments.length} ${context.tr('reportPaymentsCountSuffix')}',
                 style: const TextStyle(
-                  color: AppColors.gray600,
+                  color: MusicLibraryColors.textSecondary,
                   fontSize: 12,
                   fontStyle: FontStyle.italic,
                 ),
@@ -894,7 +915,7 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
   Widget _buildPaymentItem(Map<String, dynamic> payment) {
     final memberData = payment['choir_members'] ?? {};
     final userData = memberData['users'] ?? {};
-    final name = userData['full_name'] ?? 'Unknown';
+    final name = userData['full_name'] ?? context.tr('reportUnknownFallback');
     final amount = payment['amount'] ?? 0.0;
     final method = payment['method'] ?? 'unknown';
     final date = payment['payment_date'] ?? '';
@@ -903,13 +924,17 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.3),
+        color: MusicLibraryColors.background,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColors.glassBorder),
+        border: Border.all(color: MusicLibraryColors.border),
       ),
       child: Row(
         children: [
-          const Icon(Icons.payment, color: AppColors.success, size: 20),
+          const Icon(
+            Icons.payment,
+            color: MusicLibraryColors.success,
+            size: 20,
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -920,13 +945,13 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
                   style: const TextStyle(
                     fontWeight: FontWeight.w600,
                     fontSize: 14,
-                    color: AppColors.gray800,
+                    color: MusicLibraryColors.textPrimary,
                   ),
                 ),
                 Text(
-                  'via $method',
+                  '${context.tr('reportViaPrefix')} $method',
                   style: const TextStyle(
-                    color: AppColors.gray600,
+                    color: MusicLibraryColors.textSecondary,
                     fontSize: 12,
                   ),
                 ),
@@ -934,7 +959,7 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
                   Text(
                     Helpers.formatDate(DateTime.parse(date)),
                     style: const TextStyle(
-                      color: AppColors.gray500,
+                      color: MusicLibraryColors.textSecondary,
                       fontSize: 11,
                     ),
                   ),
@@ -946,7 +971,7 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
             style: const TextStyle(
               fontWeight: FontWeight.bold,
               fontSize: 14,
-              color: AppColors.success,
+              color: MusicLibraryColors.success,
             ),
           ),
         ],
@@ -968,28 +993,28 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
         // Detailed Sections
         if (widget.reportData['membership'] != null) ...[
           _buildEnhancedOverviewSection(
-            'Membership Overview',
+            context.tr('reportMembershipOverviewTitle'),
             widget.reportData['membership'],
             Icons.people,
-            AppColors.primary,
+            MusicLibraryColors.primary,
           ),
           const SizedBox(height: 16),
         ],
         if (widget.reportData['attendance'] != null) ...[
           _buildEnhancedOverviewSection(
-            'Attendance Overview',
+            context.tr('reportAttendanceOverviewTitle'),
             widget.reportData['attendance'],
             Icons.check_circle,
-            AppColors.success,
+            MusicLibraryColors.success,
           ),
           const SizedBox(height: 16),
         ],
         if (widget.reportData['financial'] != null) ...[
           _buildEnhancedOverviewSection(
-            'Financial Overview',
+            context.tr('reportFinancialOverviewTitle'),
             widget.reportData['financial'],
             Icons.attach_money,
-            AppColors.warning,
+            MusicLibraryColors.warning,
           ),
           const SizedBox(height: 16),
         ],
@@ -1010,7 +1035,7 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
     final choirInfo =
         widget.reportData['choir_info'] as Map<String, dynamic>? ?? {};
 
-    return GlassCard(
+    return _reportCardShell(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1019,12 +1044,12 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  gradient: AppColors.secondaryGradient,
+                  color: MusicLibraryColors.midiAccent.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: const Icon(
                   Icons.dashboard,
-                  color: Colors.white,
+                  color: MusicLibraryColors.midiAccent,
                   size: 28,
                 ),
               ),
@@ -1034,16 +1059,20 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      choirInfo['name'] ?? 'Choir Overview',
+                      choirInfo['name'] ??
+                          context.tr('reportChoirOverviewFallback'),
                       style: const TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.gray800,
+                        color: MusicLibraryColors.textPrimary,
                       ),
                     ),
-                    const Text(
-                      'Executive Summary Dashboard',
-                      style: TextStyle(fontSize: 14, color: AppColors.gray600),
+                    Text(
+                      context.tr('reportExecutiveSummaryDashboardTitle'),
+                      style: const TextStyle(
+                        fontSize: 14,
+                        color: MusicLibraryColors.textSecondary,
+                      ),
                     ),
                   ],
                 ),
@@ -1055,30 +1084,30 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
             children: [
               Expanded(
                 child: _buildSummaryMetric(
-                  'Total Members',
+                  context.tr('totalMembers'),
                   '${membershipData['total_members'] ?? 0}',
-                  AppColors.primary,
+                  MusicLibraryColors.primary,
                   Icons.people,
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: _buildSummaryMetric(
-                  'Avg Attendance',
+                  context.tr('reportAvgAttendanceLabel'),
                   '${(attendanceData['avg_attendance_rate'] ?? 0.0).toStringAsFixed(1)}%',
-                  AppColors.success,
+                  MusicLibraryColors.success,
                   Icons.check_circle,
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: _buildSummaryMetric(
-                  'Total Revenue',
+                  context.tr('reportTotalRevenueLabel'),
                   CurrencyUtils.formatAmount(
                     financialData['total_payments'] ?? 0.0,
                     'TZS',
                   ),
-                  AppColors.warning,
+                  MusicLibraryColors.warning,
                   Icons.attach_money,
                 ),
               ),
@@ -1111,65 +1140,65 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
         ? (totalPaid / (totalPaid + totalOutstanding) * 100)
         : 0.0;
 
-    return GlassCard(
+    return _reportCardShell(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Key Performance Indicators',
-            style: TextStyle(
+          Text(
+            context.tr('reportKpiSectionTitle'),
+            style: const TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: AppColors.gray800,
+              color: MusicLibraryColors.textPrimary,
             ),
           ),
           const SizedBox(height: 16),
           GridView.count(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            crossAxisCount: 2,
-            childAspectRatio: 1.8,
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
+            crossAxisCount: ResponsiveUtils.isMobile(context) ? 2 : 4,
+            childAspectRatio: ResponsiveUtils.isMobile(context) ? 1.8 : 1.3,
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
             children: [
               _buildKPICard(
-                'Member Engagement',
+                context.tr('reportMemberEngagementLabel'),
                 '${memberEngagement.toStringAsFixed(1)}%',
                 memberEngagement >= 80
-                    ? AppColors.success
+                    ? MusicLibraryColors.success
                     : memberEngagement >= 60
-                    ? AppColors.warning
-                    : AppColors.error,
+                    ? MusicLibraryColors.warning
+                    : MusicLibraryColors.danger,
                 Icons.people_outline,
               ),
               _buildKPICard(
-                'Attendance Rate',
+                context.tr('reportAttendanceRateLabel'),
                 '${avgAttendance.toStringAsFixed(1)}%',
                 avgAttendance >= 80
-                    ? AppColors.success
+                    ? MusicLibraryColors.success
                     : avgAttendance >= 60
-                    ? AppColors.warning
-                    : AppColors.error,
+                    ? MusicLibraryColors.warning
+                    : MusicLibraryColors.danger,
                 Icons.check_circle_outline,
               ),
               _buildKPICard(
-                'Payment Rate',
+                context.tr('reportPaymentRateLabel'),
                 '${paymentRate.toStringAsFixed(1)}%',
                 paymentRate >= 80
-                    ? AppColors.success
+                    ? MusicLibraryColors.success
                     : paymentRate >= 60
-                    ? AppColors.warning
-                    : AppColors.error,
+                    ? MusicLibraryColors.warning
+                    : MusicLibraryColors.danger,
                 Icons.payment,
               ),
               _buildKPICard(
-                'Outstanding Amount',
+                context.tr('reportOutstandingAmountLabel'),
                 CurrencyUtils.formatAmount(totalOutstanding, 'TZS'),
                 totalOutstanding < 1000
-                    ? AppColors.success
+                    ? MusicLibraryColors.success
                     : totalOutstanding < 5000
-                    ? AppColors.warning
-                    : AppColors.error,
+                    ? MusicLibraryColors.warning
+                    : MusicLibraryColors.danger,
                 Icons.money_off,
               ),
             ],
@@ -1209,7 +1238,10 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
           const SizedBox(height: 4),
           Text(
             label,
-            style: const TextStyle(fontSize: 12, color: AppColors.gray600),
+            style: const TextStyle(
+              fontSize: 12,
+              color: MusicLibraryColors.textSecondary,
+            ),
             textAlign: TextAlign.center,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
@@ -1223,13 +1255,9 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [color.withValues(alpha: 0.1), color.withValues(alpha: 0.05)],
-        ),
+        color: color.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withValues(alpha: 0.3)),
+        border: Border.all(color: color.withValues(alpha: 0.2)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1268,7 +1296,10 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
           const SizedBox(height: 4),
           Text(
             label,
-            style: const TextStyle(fontSize: 12, color: AppColors.gray600),
+            style: const TextStyle(
+              fontSize: 12,
+              color: MusicLibraryColors.textSecondary,
+            ),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
@@ -1283,7 +1314,7 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
     IconData icon,
     Color color,
   ) {
-    return GlassCard(
+    return _reportCardShell(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1303,7 +1334,7 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
                 style: const TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.gray800,
+                  color: MusicLibraryColors.textPrimary,
                 ),
               ),
             ],
@@ -1347,29 +1378,29 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
     Color scoreColor;
     String scoreLabel;
     if (overallScore >= 85) {
-      scoreColor = AppColors.success;
-      scoreLabel = 'Excellent';
+      scoreColor = MusicLibraryColors.success;
+      scoreLabel = context.tr('reportExcellentScoreLabel');
     } else if (overallScore >= 70) {
       scoreColor = Colors.lightGreen;
-      scoreLabel = 'Good';
+      scoreLabel = context.tr('reportGoodScoreLabel');
     } else if (overallScore >= 55) {
-      scoreColor = AppColors.warning;
-      scoreLabel = 'Fair';
+      scoreColor = MusicLibraryColors.warning;
+      scoreLabel = context.tr('reportFairScoreLabel');
     } else {
-      scoreColor = AppColors.error;
-      scoreLabel = 'Needs Attention';
+      scoreColor = MusicLibraryColors.danger;
+      scoreLabel = context.tr('reportNeedsAttentionScoreLabel');
     }
 
-    return GlassCard(
+    return _reportCardShell(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Overall Choir Health Score',
-            style: TextStyle(
+          Text(
+            context.tr('reportHealthScoreTitle'),
+            style: const TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: AppColors.gray800,
+              color: MusicLibraryColors.textPrimary,
             ),
           ),
           const SizedBox(height: 20),
@@ -1415,9 +1446,21 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
-                    _buildScoreBreakdown('Membership', memberScore, 30),
-                    _buildScoreBreakdown('Attendance', attendanceScore, 40),
-                    _buildScoreBreakdown('Financial', financialScore, 30),
+                    _buildScoreBreakdown(
+                      context.tr('reportMembershipScoreLabel'),
+                      memberScore,
+                      30,
+                    ),
+                    _buildScoreBreakdown(
+                      context.tr('reportAttendanceScoreLabel'),
+                      attendanceScore,
+                      40,
+                    ),
+                    _buildScoreBreakdown(
+                      context.tr('reportFinancialScoreLabel'),
+                      financialScore,
+                      30,
+                    ),
                   ],
                 ),
               ],
@@ -1438,48 +1481,62 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
             fontSize: 16,
             fontWeight: FontWeight.bold,
             color: percentage >= 80
-                ? AppColors.success
+                ? MusicLibraryColors.success
                 : percentage >= 60
-                ? AppColors.warning
-                : AppColors.error,
+                ? MusicLibraryColors.warning
+                : MusicLibraryColors.danger,
           ),
         ),
         Text(
           label,
-          style: const TextStyle(fontSize: 12, color: AppColors.gray600),
+          style: const TextStyle(
+            fontSize: 12,
+            color: MusicLibraryColors.textSecondary,
+          ),
         ),
         Text(
           '($weight%)',
-          style: const TextStyle(fontSize: 10, color: AppColors.gray500),
+          style: const TextStyle(
+            fontSize: 10,
+            color: MusicLibraryColors.textSecondary,
+          ),
         ),
       ],
     );
   }
 
   String _getPerformanceLabel(String value, Color color) {
-    if (color == AppColors.success) return 'GOOD';
-    if (color == AppColors.warning) return 'OK';
-    return 'LOW';
+    if (color == MusicLibraryColors.success)
+      return context.tr('reportGoodLabel');
+    if (color == MusicLibraryColors.warning) return context.tr('reportOkLabel');
+    return context.tr('reportLowLabel');
   }
 
   Widget _buildDefaultContent() {
-    return const GlassCard(
+    return _reportCardShell(
       child: Column(
         children: [
-          Icon(Icons.insert_chart, size: 64, color: AppColors.gray400),
-          SizedBox(height: 16),
+          const Icon(
+            Icons.insert_chart,
+            size: 64,
+            color: MusicLibraryColors.textSecondary,
+          ),
+          const SizedBox(height: 16),
           Text(
-            'Report Generated Successfully',
-            style: TextStyle(
+            context.tr('reportGeneratedSuccessfullyTitle'),
+            style: const TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: AppColors.gray700,
+              color: MusicLibraryColors.textPrimary,
             ),
           ),
-          SizedBox(height: 8),
+          const SizedBox(height: 8),
           Text(
-            'This report contains data that can be exported to various formats.',
-            style: TextStyle(color: AppColors.gray600, fontSize: 14),
+            context.tr('reportExportableDescription'),
+            style: const TextStyle(
+              color: MusicLibraryColors.textSecondary,
+              fontSize: 14,
+            ),
             textAlign: TextAlign.center,
           ),
         ],
@@ -1488,14 +1545,21 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
   }
 
   Widget _buildEmptyState(String message) {
-    return GlassCard(
+    return _reportCardShell(
       child: Column(
         children: [
-          const Icon(Icons.inbox_outlined, size: 64, color: AppColors.gray400),
+          const Icon(
+            Icons.inbox_outlined,
+            size: 64,
+            color: MusicLibraryColors.textSecondary,
+          ),
           const SizedBox(height: 16),
           Text(
             message,
-            style: const TextStyle(fontSize: 16, color: AppColors.gray600),
+            style: const TextStyle(
+              fontSize: 16,
+              color: MusicLibraryColors.textSecondary,
+            ),
           ),
         ],
       ),
@@ -1504,6 +1568,12 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
 
   Future<void> _handleMenuAction(String action) async {
     if (_isExporting) return;
+
+    // Resolve translated strings before any async gap so we don't touch
+    // BuildContext after an await.
+    final exportedMessage = context.tr('reportExportedSuccessfully');
+    final failedMessage = context.tr('reportFailedToExport');
+    final exportFailedPrefix = context.tr('reportExportFailed');
 
     setState(() {
       _isExporting = true;
@@ -1526,12 +1596,12 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
       }
 
       if (filePath != null) {
-        Helpers.showSuccessSnackbar('Report exported successfully');
+        Helpers.showSuccessSnackbar(exportedMessage);
       } else {
-        Helpers.showErrorSnackbar('Failed to export report');
+        Helpers.showErrorSnackbar(failedMessage);
       }
     } catch (e) {
-      Helpers.showErrorSnackbar('Export failed: $e');
+      Helpers.showErrorSnackbar('$exportFailedPrefix: $e');
     } finally {
       setState(() {
         _isExporting = false;
@@ -1611,10 +1681,10 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
       final to = Helpers.formatDate(DateTime.parse(periodTo));
       return '$from - $to';
     } else if (periodFrom != null) {
-      return 'From ${Helpers.formatDate(DateTime.parse(periodFrom))}';
+      return '${context.tr('reportFromLabel')} ${Helpers.formatDate(DateTime.parse(periodFrom))}';
     }
 
-    return 'All time';
+    return context.tr('reportAllTimeLabel');
   }
 
   String _formatSummaryKey(String key) {
@@ -1648,19 +1718,19 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
   Color _getStatusColor(String status) {
     switch (status.toLowerCase()) {
       case 'active':
-        return AppColors.success;
+        return MusicLibraryColors.success;
       case 'inactive':
-        return AppColors.warning;
+        return MusicLibraryColors.warning;
       case 'suspended':
-        return AppColors.error;
+        return MusicLibraryColors.danger;
       default:
-        return AppColors.gray500;
+        return MusicLibraryColors.textSecondary;
     }
   }
 
   Color _getAttendanceColor(double rate) {
-    if (rate >= 80) return AppColors.success;
-    if (rate >= 60) return AppColors.warning;
-    return AppColors.error;
+    if (rate >= 80) return MusicLibraryColors.success;
+    if (rate >= 60) return MusicLibraryColors.warning;
+    return MusicLibraryColors.danger;
   }
 }

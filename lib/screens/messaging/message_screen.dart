@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../controllers/choir_controller.dart';
 import '../../models/models.dart';
 import '../../theme/app_colors.dart';
+import '../../utils/app_translations.dart';
 
 class MessageScreen extends StatefulWidget {
   const MessageScreen({super.key, this.member, required this.choir});
@@ -27,12 +28,12 @@ class _MessageScreenState extends State<MessageScreen> {
   DateTime? _scheduledDate;
   TimeOfDay? _scheduledTime;
 
-  final List<String> _predefinedMessages = [
-    'Practice session reminder: Tomorrow at 6 PM',
-    'Sunday service at 9 AM. Please arrive 30 minutes early.',
-    'Congratulations on your excellent performance!',
-    'Please confirm your attendance for this weekend\'s event.',
-    'Important: Change of venue for next practice session.',
+  List<String> get _predefinedMessages => [
+    context.tr('msgTemplateReminder'),
+    context.tr('msgTemplateSundayService'),
+    context.tr('msgTemplateCongrats'),
+    context.tr('msgTemplateConfirmAttendance'),
+    context.tr('msgTemplateVenueChange'),
   ];
 
   @override
@@ -58,8 +59,8 @@ class _MessageScreenState extends State<MessageScreen> {
       appBar: AppBar(
         title: Text(
           widget.member != null
-              ? 'Message ${_getMemberName(widget.member!)}'
-              : 'Send Message',
+              ? '${context.tr('msgMessageToPrefix')} ${_getMemberName(widget.member!)}'
+              : context.tr('msgSendMessage'),
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
         backgroundColor: AppColors.primary,
@@ -69,7 +70,7 @@ class _MessageScreenState extends State<MessageScreen> {
           IconButton(
             onPressed: _sendMessage,
             icon: const Icon(Icons.send),
-            tooltip: 'Send Message',
+            tooltip: context.tr('msgSendMessage'),
           ),
         ],
       ),
@@ -91,12 +92,16 @@ class _MessageScreenState extends State<MessageScreen> {
                 Row(
                   children: [
                     Expanded(
-                      child: _buildMessageTypeCard('SMS', Icons.sms, 'sms'),
+                      child: _buildMessageTypeCard(
+                        context.tr('msgSms'),
+                        Icons.sms,
+                        'sms',
+                      ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: _buildMessageTypeCard(
-                        'Email',
+                        context.tr('email'),
                         Icons.email,
                         'email',
                       ),
@@ -104,7 +109,7 @@ class _MessageScreenState extends State<MessageScreen> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: _buildMessageTypeCard(
-                        'Push',
+                        context.tr('msgPush'),
                         Icons.notifications,
                         'push',
                       ),
@@ -129,8 +134,8 @@ class _MessageScreenState extends State<MessageScreen> {
                       const SizedBox(width: 8),
                       Text(
                         widget.member != null
-                            ? '1 recipient selected'
-                            : '${_selectedMembers.length} recipients selected',
+                            ? context.tr('msgOneRecipientSelected')
+                            : '${_selectedMembers.length} ${context.tr('msgRecipientsSelectedSuffix')}',
                         style: TextStyle(
                           color: Colors.white.withAlpha(200),
                           fontSize: 14,
@@ -141,7 +146,7 @@ class _MessageScreenState extends State<MessageScreen> {
                         TextButton(
                           onPressed: _selectRecipients,
                           child: Text(
-                            'Select Recipients',
+                            context.tr('msgSelectRecipients'),
                             style: TextStyle(
                               color: Colors.white.withAlpha(240),
                               fontWeight: FontWeight.w600,
@@ -164,7 +169,10 @@ class _MessageScreenState extends State<MessageScreen> {
                 children: [
                   // Quick Message Templates
                   if (_predefinedMessages.isNotEmpty) ...[
-                    _buildSectionHeader('Quick Messages', Icons.flash_on),
+                    _buildSectionHeader(
+                      context.tr('msgQuickMessages'),
+                      Icons.flash_on,
+                    ),
                     const SizedBox(height: 12),
                     SizedBox(
                       height: 120,
@@ -183,13 +191,16 @@ class _MessageScreenState extends State<MessageScreen> {
 
                   // Subject (for email)
                   if (_messageType == 'email') ...[
-                    _buildSectionHeader('Subject', Icons.subject),
+                    _buildSectionHeader(
+                      context.tr('msgSubject'),
+                      Icons.subject,
+                    ),
                     const SizedBox(height: 12),
                     TextField(
                       controller: _subjectController,
                       focusNode: _subjectFocusNode,
                       decoration: InputDecoration(
-                        hintText: 'Enter message subject...',
+                        hintText: context.tr('msgEnterSubjectHint'),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
@@ -205,7 +216,7 @@ class _MessageScreenState extends State<MessageScreen> {
                   ],
 
                   // Message Content
-                  _buildSectionHeader('Message', Icons.message),
+                  _buildSectionHeader(context.tr('msgMessage'), Icons.message),
                   const SizedBox(height: 12),
                   TextField(
                     controller: _messageController,
@@ -236,7 +247,7 @@ class _MessageScreenState extends State<MessageScreen> {
                   const SizedBox(height: 24),
 
                   // Message Options
-                  _buildSectionHeader('Options', Icons.tune),
+                  _buildSectionHeader(context.tr('msgOptions'), Icons.tune),
                   const SizedBox(height: 12),
 
                   // Priority Toggle
@@ -247,51 +258,56 @@ class _MessageScreenState extends State<MessageScreen> {
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: Colors.grey.withAlpha(60)),
                     ),
-                    child: Column(
-                      children: [
-                        SwitchListTile(
-                          title: const Text('Mark as Urgent'),
-                          subtitle: Text(
-                            'Recipients will receive high priority notification',
-                            style: TextStyle(color: Colors.grey[600]),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: Column(
+                        children: [
+                          SwitchListTile(
+                            title: Text(context.tr('msgMarkAsUrgent')),
+                            subtitle: Text(
+                              context.tr('msgUrgentSubtitle'),
+                              style: TextStyle(color: Colors.grey[600]),
+                            ),
+                            value: _isUrgent,
+                            onChanged: (value) =>
+                                setState(() => _isUrgent = value),
+                            activeThumbColor: AppColors.primary,
+                            secondary: Icon(
+                              Icons.priority_high,
+                              color: _isUrgent
+                                  ? AppColors.primary
+                                  : Colors.grey,
+                            ),
                           ),
-                          value: _isUrgent,
-                          onChanged: (value) =>
-                              setState(() => _isUrgent = value),
-                          activeThumbColor: AppColors.primary,
-                          secondary: Icon(
-                            Icons.priority_high,
-                            color: _isUrgent ? AppColors.primary : Colors.grey,
-                          ),
-                        ),
 
-                        const Divider(),
+                          const Divider(),
 
-                        // Schedule Message
-                        SwitchListTile(
-                          title: const Text('Schedule Message'),
-                          subtitle: Text(
-                            _scheduledDate != null && _scheduledTime != null
-                                ? 'Scheduled for ${_formatScheduledDateTime()}'
-                                : 'Send message at a specific time',
-                            style: TextStyle(color: Colors.grey[600]),
+                          // Schedule Message
+                          SwitchListTile(
+                            title: Text(context.tr('msgScheduleMessage')),
+                            subtitle: Text(
+                              _scheduledDate != null && _scheduledTime != null
+                                  ? '${context.tr('msgScheduledForPrefix')} ${_formatScheduledDateTime()}'
+                                  : context.tr('msgScheduleSubtitle'),
+                              style: TextStyle(color: Colors.grey[600]),
+                            ),
+                            value: _scheduleMessage,
+                            onChanged: (value) {
+                              setState(() => _scheduleMessage = value);
+                              if (value) {
+                                _selectScheduleTime();
+                              }
+                            },
+                            activeThumbColor: AppColors.primary,
+                            secondary: Icon(
+                              Icons.schedule,
+                              color: _scheduleMessage
+                                  ? AppColors.primary
+                                  : Colors.grey,
+                            ),
                           ),
-                          value: _scheduleMessage,
-                          onChanged: (value) {
-                            setState(() => _scheduleMessage = value);
-                            if (value) {
-                              _selectScheduleTime();
-                            }
-                          },
-                          activeThumbColor: AppColors.primary,
-                          secondary: Icon(
-                            Icons.schedule,
-                            color: _scheduleMessage
-                                ? AppColors.primary
-                                : Colors.grey,
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
 
@@ -311,7 +327,9 @@ class _MessageScreenState extends State<MessageScreen> {
           color: Colors.white,
         ),
         label: Text(
-          _scheduleMessage ? 'Schedule' : 'Send Now',
+          _scheduleMessage
+              ? context.tr('msgSchedule')
+              : context.tr('msgSendNow'),
           style: const TextStyle(
             color: Colors.white,
             fontWeight: FontWeight.w600,
@@ -412,7 +430,7 @@ class _MessageScreenState extends State<MessageScreen> {
               ),
               const Spacer(),
               Text(
-                'Tap to use',
+                context.tr('msgTapToUse'),
                 style: TextStyle(fontSize: 10, color: Colors.grey[600]),
               ),
             ],
@@ -424,19 +442,19 @@ class _MessageScreenState extends State<MessageScreen> {
 
   String _getMemberName(ChoirMemberModel member) {
     // This would typically get the actual name from user data
-    return 'Member ${member.registrationNumber}';
+    return '${context.tr('msgMemberPrefix')} ${member.registrationNumber}';
   }
 
   String _getMessageHint() {
     switch (_messageType) {
       case 'sms':
-        return 'Type your SMS message here (max 160 characters)...';
+        return context.tr('msgSmsHint');
       case 'email':
-        return 'Compose your email message here...';
+        return context.tr('msgEmailHint');
       case 'push':
-        return 'Write your push notification message...';
+        return context.tr('msgPushHint');
       default:
-        return 'Type your message here...';
+        return context.tr('msgDefaultHint');
     }
   }
 
@@ -474,12 +492,14 @@ class _MessageScreenState extends State<MessageScreen> {
     );
 
     if (date != null) {
+      if (!mounted) return;
       final time = await showTimePicker(
         context: context,
         initialTime: TimeOfDay.now(),
       );
 
       if (time != null) {
+        if (!mounted) return;
         setState(() {
           _scheduledDate = date;
           _scheduledTime = time;
@@ -491,8 +511,8 @@ class _MessageScreenState extends State<MessageScreen> {
   void _sendMessage() {
     if (_messageController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter a message'),
+        SnackBar(
+          content: Text(context.tr('msgEnterMessageError')),
           backgroundColor: Colors.red,
         ),
       );
@@ -501,8 +521,8 @@ class _MessageScreenState extends State<MessageScreen> {
 
     if (_selectedMembers.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please select at least one recipient'),
+        SnackBar(
+          content: Text(context.tr('msgSelectRecipientError')),
           backgroundColor: Colors.red,
         ),
       );
@@ -520,7 +540,9 @@ class _MessageScreenState extends State<MessageScreen> {
             const CircularProgressIndicator(color: AppColors.primary),
             const SizedBox(height: 16),
             Text(
-              _scheduleMessage ? 'Scheduling message...' : 'Sending message...',
+              _scheduleMessage
+                  ? context.tr('msgSchedulingInProgress')
+                  : context.tr('msgSendingInProgress'),
             ),
           ],
         ),
@@ -529,6 +551,7 @@ class _MessageScreenState extends State<MessageScreen> {
 
     // Simulate API call delay
     Future.delayed(const Duration(seconds: 2), () {
+      if (!mounted) return;
       Navigator.of(context).pop(); // Close loading dialog
       Navigator.of(context).pop(); // Close message screen
 
@@ -536,8 +559,8 @@ class _MessageScreenState extends State<MessageScreen> {
         SnackBar(
           content: Text(
             _scheduleMessage
-                ? 'Message scheduled successfully!'
-                : 'Message sent to ${_selectedMembers.length} member(s)!',
+                ? context.tr('msgScheduledSuccess')
+                : '${context.tr('msgSentToPrefix')} ${_selectedMembers.length} ${context.tr('msgMembersSuffix')}',
           ),
           backgroundColor: AppColors.primary,
         ),
@@ -584,7 +607,7 @@ class _RecipientSelectionSheetState extends State<RecipientSelectionSheet> {
           Row(
             children: [
               Text(
-                'Select Recipients',
+                context.tr('msgSelectRecipients'),
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
@@ -605,7 +628,7 @@ class _RecipientSelectionSheetState extends State<RecipientSelectionSheet> {
           TextField(
             onChanged: (value) => setState(() => _searchQuery = value),
             decoration: InputDecoration(
-              hintText: 'Search members...',
+              hintText: context.tr('msgSearchMembersHint'),
               prefixIcon: const Icon(Icons.search, color: AppColors.primary),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
@@ -621,12 +644,12 @@ class _RecipientSelectionSheetState extends State<RecipientSelectionSheet> {
               TextButton.icon(
                 onPressed: _selectAll,
                 icon: const Icon(Icons.select_all),
-                label: const Text('Select All'),
+                label: Text(context.tr('msgSelectAll')),
               ),
               TextButton.icon(
                 onPressed: _clearSelection,
                 icon: const Icon(Icons.clear),
-                label: const Text('Clear All'),
+                label: Text(context.tr('msgClearAll')),
               ),
             ],
           ),
@@ -660,8 +683,12 @@ class _RecipientSelectionSheetState extends State<RecipientSelectionSheet> {
                           }
                         });
                       },
-                      title: Text('Member ${member.registrationNumber}'),
-                      subtitle: Text('ID: ${member.registrationNumber}'),
+                      title: Text(
+                        '${context.tr('msgMemberPrefix')} ${member.registrationNumber}',
+                      ),
+                      subtitle: Text(
+                        '${context.tr('msgIdLabel')}: ${member.registrationNumber}',
+                      ),
                       activeColor: AppColors.primary,
                     );
                   },
@@ -678,7 +705,7 @@ class _RecipientSelectionSheetState extends State<RecipientSelectionSheet> {
                 Expanded(
                   child: OutlinedButton(
                     onPressed: () => Navigator.pop(context),
-                    child: const Text('Cancel'),
+                    child: Text(context.tr('cancel')),
                   ),
                 ),
                 const SizedBox(width: 16),
@@ -692,7 +719,9 @@ class _RecipientSelectionSheetState extends State<RecipientSelectionSheet> {
                       backgroundColor: AppColors.primary,
                       foregroundColor: Colors.white,
                     ),
-                    child: Text('Select ${_tempSelectedMembers.length}'),
+                    child: Text(
+                      '${context.tr('select')} ${_tempSelectedMembers.length}',
+                    ),
                   ),
                 ),
               ],

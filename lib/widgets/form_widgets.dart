@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/validation_service.dart';
+import '../utils/app_translations.dart';
 
 // Validated text form field
 class ValidatedTextFormField extends StatefulWidget {
@@ -164,14 +165,14 @@ class _ValidatedTextFormFieldState extends State<ValidatedTextFormField> {
 class EmailFormField extends StatelessWidget {
   const EmailFormField({
     super.key,
-    this.label = 'Email Address',
+    this.label,
     this.initialValue,
     this.onChanged,
     this.onSaved,
     this.required = true,
     this.controller,
   });
-  final String label;
+  final String? label;
   final String? initialValue;
   final Function(String value)? onChanged;
   final Function(String value)? onSaved;
@@ -181,8 +182,8 @@ class EmailFormField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ValidatedTextFormField(
-      label: label,
-      hint: 'Enter email address',
+      label: label ?? context.tr('emailAddress'),
+      hint: context.tr('widgetEnterEmailAddress'),
       initialValue: initialValue,
       onChanged: onChanged,
       onSaved: onSaved,
@@ -199,14 +200,14 @@ class EmailFormField extends StatelessWidget {
 class PhoneFormField extends StatelessWidget {
   const PhoneFormField({
     super.key,
-    this.label = 'Phone Number',
+    this.label,
     this.initialValue,
     this.onChanged,
     this.onSaved,
     this.required = true,
     this.controller,
   });
-  final String label;
+  final String? label;
   final String? initialValue;
   final Function(String value)? onChanged;
   final Function(String value)? onSaved;
@@ -216,8 +217,8 @@ class PhoneFormField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ValidatedTextFormField(
-      label: label,
-      hint: 'Enter phone number',
+      label: label ?? context.tr('phoneNumber'),
+      hint: context.tr('widgetEnterPhoneNumber'),
       initialValue: initialValue,
       onChanged: onChanged,
       onSaved: onSaved,
@@ -237,14 +238,14 @@ class PhoneFormField extends StatelessWidget {
 class NameFormField extends StatelessWidget {
   const NameFormField({
     super.key,
-    this.label = 'Full Name',
+    this.label,
     this.initialValue,
     this.onChanged,
     this.onSaved,
     this.required = true,
     this.controller,
   });
-  final String label;
+  final String? label;
   final String? initialValue;
   final Function(String value)? onChanged;
   final Function(String value)? onSaved;
@@ -253,15 +254,16 @@ class NameFormField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final effectiveLabel = label ?? context.tr('fullName');
     return ValidatedTextFormField(
-      label: label,
-      hint: 'Enter full name',
+      label: effectiveLabel,
+      hint: context.tr('widgetEnterFullName'),
       initialValue: initialValue,
       onChanged: onChanged,
       onSaved: onSaved,
       keyboardType: TextInputType.name,
       validator: (value) =>
-          ValidationService().validateName(value, fieldName: label),
+          ValidationService().validateName(value, fieldName: effectiveLabel),
       prefixIcon: const Icon(Icons.person_outline),
       required: required,
       controller: controller,
@@ -276,14 +278,14 @@ class NameFormField extends StatelessWidget {
 class PasswordFormField extends StatefulWidget {
   const PasswordFormField({
     super.key,
-    this.label = 'Password',
+    this.label,
     this.initialValue,
     this.onChanged,
     this.onSaved,
     this.required = true,
     this.controller,
   });
-  final String label;
+  final String? label;
   final String? initialValue;
   final Function(String value)? onChanged;
   final Function(String value)? onSaved;
@@ -300,8 +302,8 @@ class _PasswordFormFieldState extends State<PasswordFormField> {
   @override
   Widget build(BuildContext context) {
     return ValidatedTextFormField(
-      label: widget.label,
-      hint: 'Enter password',
+      label: widget.label ?? context.tr('password'),
+      hint: context.tr('widgetEnterPassword'),
       initialValue: widget.initialValue,
       onChanged: widget.onChanged,
       onSaved: widget.onSaved,
@@ -322,7 +324,7 @@ class _PasswordFormFieldState extends State<PasswordFormField> {
 class AmountFormField extends StatelessWidget {
   const AmountFormField({
     super.key,
-    this.label = 'Amount',
+    this.label,
     this.initialValue,
     this.onChanged,
     this.onSaved,
@@ -330,7 +332,7 @@ class AmountFormField extends StatelessWidget {
     this.controller,
     this.currency = '\$',
   });
-  final String label;
+  final String? label;
   final String? initialValue;
   final Function(String value)? onChanged;
   final Function(String value)? onSaved;
@@ -340,15 +342,16 @@ class AmountFormField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final effectiveLabel = label ?? context.tr('amount');
     return ValidatedTextFormField(
-      label: label,
-      hint: 'Enter amount',
+      label: effectiveLabel,
+      hint: context.tr('widgetEnterAmount'),
       initialValue: initialValue,
       onChanged: onChanged,
       onSaved: onSaved,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       validator: (value) =>
-          ValidationService().validateAmount(value, fieldName: label),
+          ValidationService().validateAmount(value, fieldName: effectiveLabel),
       prefixIcon: Container(
         width: 48,
         alignment: Alignment.center,
@@ -380,14 +383,14 @@ class AmountFormField extends StatelessWidget {
 class RegistrationNumberFormField extends StatelessWidget {
   const RegistrationNumberFormField({
     super.key,
-    this.label = 'Registration Number',
+    this.label,
     this.initialValue,
     this.onChanged,
     this.onSaved,
     this.required = true,
     this.controller,
   });
-  final String label;
+  final String? label;
   final String? initialValue;
   final Function(String value)? onChanged;
   final Function(String value)? onSaved;
@@ -397,8 +400,8 @@ class RegistrationNumberFormField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ValidatedTextFormField(
-      label: label,
-      hint: 'Enter registration number',
+      label: label ?? context.tr('widgetRegistrationNumber'),
+      hint: context.tr('widgetEnterRegistrationNumber'),
       initialValue: initialValue,
       onChanged: onChanged,
       onSaved: onSaved,
