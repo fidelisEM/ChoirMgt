@@ -35,6 +35,9 @@ class _AttendanceScreenState extends State<AttendanceScreen>
   }
 
   Future<void> _initializeControllers() async {
+    // Called from post-frame callbacks, which can fire after this screen has
+    // been removed; looking up a Provider then throws.
+    if (!mounted) return;
     Logger.debug('AttendanceScreen - initState called');
     final choirController = Provider.of<ChoirController>(
       context,
@@ -44,10 +47,12 @@ class _AttendanceScreenState extends State<AttendanceScreen>
 
     // Initialize choir controller to restore persisted selection
     await choirController.initialize();
+    if (!mounted) return;
 
     // Load choirs for selection if not already loaded
     if (choirController.choirs.isEmpty) {
       await choirController.loadChoirs(userId: authController.currentUser?.id);
+      if (!mounted) return;
     }
 
     // If a choir is selected (either restored or already selected), load attendance data
