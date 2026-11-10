@@ -82,6 +82,14 @@ class ChoirMemberModel {
   final String? qrCode;
   final Map<String, dynamic> metadata;
 
+  /// JSON for inserting a new row: without an id, so the database generates one.
+  /// An empty string is not a valid uuid and makes the insert fail.
+  Map<String, dynamic> toInsertJson() {
+    final json = toJson();
+    if (id.isEmpty) json.remove('id');
+    return json;
+  }
+
   Map<String, dynamic> toJson() {
     return {
       'id': id,

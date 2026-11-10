@@ -126,7 +126,7 @@ class MemberService {
 
       final response = await _supabase
           .from('choir_members')
-          .insert(member.toJson())
+          .insert(member.toInsertJson())
           .select()
           .single();
 

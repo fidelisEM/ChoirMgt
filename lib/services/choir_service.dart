@@ -305,7 +305,7 @@ class ChoirService {
 
   Future<bool> addMemberToChoir(ChoirMemberModel member) async {
     try {
-      await _supabase.from('choir_members').insert(member.toJson());
+      await _supabase.from('choir_members').insert(member.toInsertJson());
 
       return true;
     } catch (e) {
