@@ -8,6 +8,7 @@ import '../../controllers/choir_controller.dart';
 import '../../controllers/member_controller.dart';
 import '../../controllers/payment_controller.dart';
 import '../../models/models.dart';
+import '../../widgets/join_status_card.dart';
 import '../../services/activity_service.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/app_translations.dart';
@@ -554,6 +555,12 @@ class _DashboardScreenState extends State<DashboardScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _buildWelcomeCard(user),
+                    JoinStatusCard(
+                      hasChoir: context
+                          .read<ChoirController>()
+                          .choirs
+                          .isNotEmpty,
+                    ),
                     const SizedBox(height: 24),
                     _buildStatsOverview(user),
                     const SizedBox(height: 24),

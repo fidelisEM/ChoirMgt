@@ -55,6 +55,15 @@ class JoinRequestService {
     return rows.map<JoinRequestModel>(JoinRequestModel.fromJson).toList();
   }
 
+  /// Ids of the choirs this person already belongs to.
+  Future<Set<String>> getMyChoirIds(String userId) async {
+    final rows = await _supabase
+        .from('choir_members')
+        .select('choir_id')
+        .eq('user_id', userId);
+    return rows.map<String>((r) => (r['choir_id'] ?? '') as String).toSet();
+  }
+
   /// Marks a pending request approved or rejected. Returns false if nothing was
   /// updated, for example because it was already reviewed.
   Future<bool> review({
