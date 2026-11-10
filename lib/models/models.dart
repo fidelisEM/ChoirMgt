@@ -5,6 +5,7 @@ export 'choir_member_model.dart';
 export 'choir_model.dart';
 export 'communication_model.dart';
 export 'fee_model.dart';
+export 'join_request_model.dart';
 export 'music_model.dart';
 export 'notification_model.dart';
 export 'parish_model.dart';

@@ -5,10 +5,12 @@ import 'package:provider/provider.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/choir_controller.dart';
 import '../../models/models.dart';
+import '../../utils/app_translations.dart';
 import '../../utils/logger.dart';
 import 'choir_detail_screen.dart';
 import 'create_choir_screen.dart';
 import 'edit_choir_screen.dart';
+import 'join_requests_screen.dart';
 
 class ChoirListScreen extends StatefulWidget {
   const ChoirListScreen({super.key});
@@ -306,6 +308,16 @@ class _ChoirListScreenState extends State<ChoirListScreen> {
                       onSelected: (value) =>
                           _handleChoirAction(context, choir, value),
                       itemBuilder: (context) => [
+                        PopupMenuItem(
+                          value: 'requests',
+                          child: Row(
+                            children: [
+                              const Icon(Icons.how_to_reg, size: 16),
+                              const SizedBox(width: 8),
+                              Text(context.tr('joinRequests')),
+                            ],
+                          ),
+                        ),
                         const PopupMenuItem(
                           value: 'edit',
                           child: Row(
@@ -385,6 +397,11 @@ class _ChoirListScreenState extends State<ChoirListScreen> {
     String action,
   ) {
     switch (action) {
+      case 'requests':
+        Get.to(
+          () => JoinRequestsScreen(choirId: choir.id, choirName: choir.name),
+        );
+        break;
       case 'edit':
         Get.to(() => EditChoirScreen(choir: choir))?.then((result) {
           if (result == true) {
