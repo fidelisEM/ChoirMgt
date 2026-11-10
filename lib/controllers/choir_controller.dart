@@ -49,12 +49,14 @@ class ChoirController extends ChangeNotifier {
       if (adminView) {
         _choirs = await _choirService.getAllChoirs();
       } else if (userId != null) {
-        // Load choirs where user is admin or leader
+        // Choirs the user runs (admin or leader) plus the ones they belong to
+        // as a member; without the last, a plain member would see no choir.
         final adminChoirs = await _choirService.getChoirsByAdmin(userId);
         final leaderChoirs = await _choirService.getChoirsByLeader(userId);
+        final memberChoirs = await _choirService.getChoirsByMember(userId);
 
         // Combine and remove duplicates
-        final allChoirs = [...adminChoirs, ...leaderChoirs];
+        final allChoirs = [...adminChoirs, ...leaderChoirs, ...memberChoirs];
         final uniqueChoirs = <String, ChoirModel>{};
         for (final choir in allChoirs) {
           uniqueChoirs[choir.id] = choir;

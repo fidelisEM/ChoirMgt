@@ -1,4 +1,6 @@
 import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/models.dart';
@@ -84,6 +86,32 @@ class ChoirService {
       Logger.error('Error getting choirs by leader: $e');
       return [];
     }
+  }
+
+  /// Choirs the person belongs to as an ordinary member.
+  Future<List<ChoirModel>> getChoirsByMember(String userId) async {
+    try {
+      final response = await _supabase
+          .from('choir_members')
+          .select('choirs(*)')
+          .eq('user_id', userId);
+
+      return choirsFromMemberRows(response);
+    } catch (e) {
+      Logger.error('Error getting choirs by member: $e');
+      return [];
+    }
+  }
+
+  /// Turns `choir_members` rows joined with `choirs(*)` into choirs. A row
+  /// whose choir is missing (hidden by access rules) is skipped.
+  @visibleForTesting
+  static List<ChoirModel> choirsFromMemberRows(List<dynamic> rows) {
+    return [
+      for (final row in rows)
+        if (row is Map && row['choirs'] is Map)
+          ChoirModel.fromJson(Map<String, dynamic>.from(row['choirs'] as Map)),
+    ];
   }
 
   Future<List<ChoirModel>> searchChoirs(String query) async {
