@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/models.dart';
 import '../utils/logger.dart';
@@ -53,6 +54,34 @@ class JoinRequestService {
         .eq('user_id', userId)
         .order('created_at', ascending: false);
     return rows.map<JoinRequestModel>(JoinRequestModel.fromJson).toList();
+  }
+
+  /// How many requests are waiting for each of [choirIds]. Choirs with none
+  /// are left out.
+  Future<Map<String, int>> getPendingCounts(List<String> choirIds) async {
+    if (choirIds.isEmpty) return {};
+    try {
+      final rows = await _supabase
+          .from('choir_join_requests')
+          .select('choir_id')
+          .eq('status', JoinRequestStatus.pending.name)
+          .inFilter('choir_id', choirIds);
+      return countByChoir(rows);
+    } catch (e) {
+      Logger.error('Error counting pending join requests: $e');
+      return {};
+    }
+  }
+
+  @visibleForTesting
+  static Map<String, int> countByChoir(List<dynamic> rows) {
+    final counts = <String, int>{};
+    for (final row in rows) {
+      if (row is! Map) continue;
+      final id = row['choir_id'];
+      if (id is String && id.isNotEmpty) counts[id] = (counts[id] ?? 0) + 1;
+    }
+    return counts;
   }
 
   /// Ids of the choirs this person already belongs to.

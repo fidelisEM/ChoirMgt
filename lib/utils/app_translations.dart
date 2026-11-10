@@ -1498,6 +1498,7 @@ class AppTranslations {
       'joinWaitingFor': 'Waiting for approval',
       'joinCancelRequest': 'Cancel',
       'joinDismiss': 'Dismiss',
+      'joinPendingRequests': 'People waiting to join',
     },
     'sw': {
       'appName': 'Mfumo wa Usimamizi wa Kwaya',
@@ -3048,6 +3049,7 @@ class AppTranslations {
       'joinWaitingFor': 'Inasubiri idhini',
       'joinCancelRequest': 'Ghairi',
       'joinDismiss': 'Ondoa',
+      'joinPendingRequests': 'Wanaosubiri kujiunga',
     },
   };
 

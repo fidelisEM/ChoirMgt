@@ -9,6 +9,7 @@ import '../../controllers/member_controller.dart';
 import '../../controllers/payment_controller.dart';
 import '../../models/models.dart';
 import '../../widgets/join_status_card.dart';
+import '../../widgets/pending_requests_card.dart';
 import '../../services/activity_service.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/app_translations.dart';
@@ -561,6 +562,10 @@ class _DashboardScreenState extends State<DashboardScreen>
                           .choirs
                           .isNotEmpty,
                     ),
+                    if (user.isAdmin || user.role == UserRole.choirLeader)
+                      PendingRequestsCard(
+                        choirs: context.watch<ChoirController>().choirs,
+                      ),
                     // A member who is not in a choir yet has nothing to count,
                     // so skip the numbers until a choir approves them.
                     if (!_isNewMemberWithoutChoir(user)) ...[
