@@ -174,6 +174,7 @@ class _MembersListScreenState extends State<MembersListScreen> {
     }
 
     return DropdownButtonFormField<String>(
+      isExpanded: true,
       initialValue: _selectedChoirId,
       decoration: InputDecoration(
         labelText: context.tr('memberSelectChoir'),
@@ -187,7 +188,7 @@ class _MembersListScreenState extends State<MembersListScreen> {
       items: choirController.choirs.map((choir) {
         return DropdownMenuItem<String>(
           value: choir.id,
-          child: Text(choir.name),
+          child: Text(choir.name, overflow: TextOverflow.ellipsis),
         );
       }).toList(),
       onChanged: (value) {
