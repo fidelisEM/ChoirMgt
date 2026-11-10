@@ -101,6 +101,9 @@ class _ErrorBoundaryState extends State<ErrorBoundary> {
       'A RenderFlex overflowed',
       'A RenderFlow overflowed',
       'Build scheduled during frame',
+      // Debug-only styling assertion: the tap effect may be hidden, but the
+      // screen works.
+      'ListTile background color or ink splashes may be invisible',
     ];
     return !nonFatalPatterns.any(message.contains);
   }

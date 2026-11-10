@@ -504,11 +504,15 @@ class CustomBottomSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
+    // A Material, not a coloured Container: list items inside the sheet paint
+    // their background and tap effects on the nearest Material, and a coloured
+    // box in between hides them (Flutter asserts about that in debug builds).
+    return Material(
+      color: Colors.white,
+      shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
+      clipBehavior: Clip.antiAlias,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

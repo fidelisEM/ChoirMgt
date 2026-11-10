@@ -45,4 +45,24 @@ void main() {
 
     expect(find.text('trigger'), findsOneWidget);
   });
+
+  testWidgets('a debug-only styling warning does not replace the app', (
+    tester,
+  ) async {
+    final originalOnError = FlutterError.onError;
+    addTearDown(() => FlutterError.onError = originalOnError);
+
+    await tester.pumpWidget(_app());
+    FlutterError.reportError(
+      FlutterErrorDetails(
+        exception: FlutterError(
+          'ListTile background color or ink splashes may be invisible.',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('trigger'), findsOneWidget);
+    expect(find.text('Oops! Something went wrong'), findsNothing);
+  });
 }
