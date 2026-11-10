@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/models.dart';
+import '../utils/registration_number.dart';
 import 'error_service.dart';
 import 'validation_service.dart';
 
@@ -254,18 +255,27 @@ class MemberService {
         return [];
       }
 
-      // Get users who are not already members of this choir
-      // Search by both name and email
-      final response = await _supabase
+      // PostgREST can't run a sub-query, so look up the current members first.
+      final memberRows = await _supabase
+          .from('choir_members')
+          .select('user_id')
+          .eq('choir_id', choirId);
+      final memberIds = memberRows
+          .map<String>((r) => (r['user_id'] ?? '') as String)
+          .where((id) => id.isNotEmpty)
+          .toList();
+
+      // Commas and parentheses would break the or() filter syntax.
+      final term = query.trim().replaceAll(RegExp(r'[,()%*]'), ' ');
+
+      var request = _supabase
           .from('users')
           .select()
-          .or('full_name.ilike.%$query%,email.ilike.%$query%')
-          .not(
-            'id',
-            'in',
-            '(SELECT user_id FROM choir_members WHERE choir_id = $choirId)',
-          )
-          .limit(10);
+          .or('full_name.ilike.%$term%,email.ilike.%$term%');
+      if (memberIds.isNotEmpty) {
+        request = request.not('id', 'in', '(${memberIds.join(',')})');
+      }
+      final response = await request.limit(10);
 
       return response
           .map<UserModel>((json) => UserModel.fromJson(json))
@@ -322,20 +332,17 @@ class MemberService {
           .eq('id', choirId)
           .single();
 
-      final choirName = choir['name'] as String;
-      final prefix = choirName.length >= 3
-          ? choirName.substring(0, 3).toUpperCase()
-          : 'CHR';
+      final prefix = RegistrationNumber.prefixFor(choir['name'] as String);
 
-      // Get current member count to generate next number
-      final memberCount = await _supabase
+      final rows = await _supabase
           .from('choir_members')
-          .select('id')
-          .eq('choir_id', choirId)
-          .count();
+          .select('registration_number')
+          .eq('choir_id', choirId);
 
-      final nextNumber = (memberCount.count + 1).toString().padLeft(3, '0');
-      return '$prefix$nextNumber';
+      return RegistrationNumber.next(
+        prefix,
+        rows.map<String>((r) => (r['registration_number'] ?? '') as String),
+      );
     } catch (e) {
       debugPrint('Error generating registration number: $e');
       return 'CHR001';
