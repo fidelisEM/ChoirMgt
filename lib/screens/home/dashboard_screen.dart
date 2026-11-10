@@ -561,12 +561,16 @@ class _DashboardScreenState extends State<DashboardScreen>
                           .choirs
                           .isNotEmpty,
                     ),
-                    const SizedBox(height: 24),
-                    _buildStatsOverview(user),
-                    const SizedBox(height: 24),
-                    _buildQuickActionsSection(user),
-                    const SizedBox(height: 24),
-                    _buildRecentActivitySection(),
+                    // A member who is not in a choir yet has nothing to count,
+                    // so skip the numbers until a choir approves them.
+                    if (!_isNewMemberWithoutChoir(user)) ...[
+                      const SizedBox(height: 24),
+                      _buildStatsOverview(user),
+                      const SizedBox(height: 24),
+                      _buildQuickActionsSection(user),
+                      const SizedBox(height: 24),
+                      _buildRecentActivitySection(),
+                    ],
                     const SizedBox(height: 100), // Space for FAB
                   ],
                 ),
@@ -577,6 +581,11 @@ class _DashboardScreenState extends State<DashboardScreen>
       },
     );
   }
+
+  bool _isNewMemberWithoutChoir(UserModel user) =>
+      !_isDashboardLoading &&
+      user.role == UserRole.choirMember &&
+      context.read<ChoirController>().choirs.isEmpty;
 
   Widget _buildWelcomeCard(UserModel user) {
     return GlassCard(
@@ -1433,9 +1442,9 @@ class _DashboardScreenState extends State<DashboardScreen>
   // Helper methods for new statistics
   int _getWeeklyAttendanceEstimate() {
     try {
-      return (_attendancePercentage > 0) ? _attendancePercentage.round() : 75;
+      return _attendancePercentage.round();
     } catch (e) {
-      return 75;
+      return 0;
     }
   }
 

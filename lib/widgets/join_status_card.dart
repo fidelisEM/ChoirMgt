@@ -7,6 +7,7 @@ import '../models/models.dart';
 import '../screens/choirs/find_choir_screen.dart';
 import '../theme/app_colors.dart';
 import '../utils/app_translations.dart';
+import 'custom_widgets.dart';
 
 /// Dashboard card: the person's own join requests (waiting, approved, declined)
 /// and a way to find a choir. Shows nothing for people who need neither.
@@ -55,47 +56,80 @@ class _JoinStatusCardState extends State<JoinStatusCard> {
         if (widget.hasChoir && notices.isEmpty) return const SizedBox.shrink();
 
         final userId = context.read<AuthController>().currentUser?.id ?? '';
-        return Card(
+        return GlassCard(
           margin: const EdgeInsets.only(top: 16),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        context.tr('joinYourRequests'),
-                        style: Theme.of(context).textTheme.titleMedium,
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(
+                      Icons.how_to_reg,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      context.tr('joinYourRequests'),
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.gray800,
                       ),
                     ),
-                    IconButton(
-                      tooltip: context.tr('joinRefresh'),
-                      onPressed: _refresh,
-                      icon: const Icon(Icons.refresh),
-                    ),
-                  ],
+                  ),
+                  IconButton(
+                    tooltip: context.tr('joinRefresh'),
+                    onPressed: _refresh,
+                    icon: const Icon(Icons.refresh, color: AppColors.gray500),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              if (notices.isEmpty)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: AppColors.gray100,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Text(
+                    context.tr('joinNoRequestsYet'),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: AppColors.gray600),
+                  ),
                 ),
-                if (notices.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Text(context.tr('joinNoRequestsYet')),
-                  ),
-                for (final request in notices)
-                  _NoticeRow(
-                    request: request,
-                    onCancel: () => _controller.cancel(request.id, userId),
-                    onDismiss: () => _controller.dismiss(request.id),
-                  ),
-                const SizedBox(height: 8),
-                OutlinedButton.icon(
+              for (final request in notices)
+                _NoticeRow(
+                  request: request,
+                  onCancel: () => _controller.cancel(request.id, userId),
+                  onDismiss: () => _controller.dismiss(request.id),
+                ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
                   onPressed: _openFind,
                   icon: const Icon(Icons.search),
                   label: Text(context.tr('joinFindChoir')),
+                  style: FilledButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         );
       },
@@ -130,23 +164,56 @@ class _NoticeRow extends StatelessWidget {
       _ => (Icons.hourglass_top, AppColors.warning, 'joinWaitingFor'),
     };
 
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: Icon(icon, color: color),
-      title: Text(
-        request.choirName.isEmpty ? '—' : request.choirName,
-        overflow: TextOverflow.ellipsis,
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
-      subtitle: Text(context.tr(key)),
-      trailing: request.isPending
-          ? TextButton(
-              onPressed: onCancel,
-              child: Text(context.tr('joinCancelRequest')),
-            )
-          : TextButton(
-              onPressed: onDismiss,
-              child: Text(context.tr('joinDismiss')),
+      child: Row(
+        children: [
+          CircleAvatar(
+            backgroundColor: color.withValues(alpha: 0.15),
+            child: Icon(icon, color: color),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  request.choirName.isEmpty ? '—' : request.choirName,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.gray800,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  context.tr(key),
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
             ),
+          ),
+          TextButton(
+            onPressed: request.isPending ? onCancel : onDismiss,
+            child: Text(
+              context.tr(
+                request.isPending ? 'joinCancelRequest' : 'joinDismiss',
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

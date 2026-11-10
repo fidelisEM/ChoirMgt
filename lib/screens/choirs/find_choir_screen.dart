@@ -127,53 +127,180 @@ class _FindChoirViewState extends State<_FindChoirView> {
 
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('joinFindChoirTitle'))),
-      body: Column(
+      body: Container(
+        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              child: TextField(
+                controller: _searchController,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  hintText: context.tr('joinSearchHint'),
+                  prefixIcon: const Icon(Icons.search),
+                  filled: true,
+                  fillColor: Colors.white,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+            ),
+            Expanded(
+              child: _loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : shown.isEmpty
+                  ? Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.search_off,
+                            size: 48,
+                            color: AppColors.gray400,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(context.tr('joinNoChoirsFound')),
+                        ],
+                      ),
+                    )
+                  : ListView.builder(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                      itemCount: shown.length,
+                      itemBuilder: (context, index) => _ChoirTile(
+                        choir: shown[index],
+                        isMember: controller.myChoirIds.contains(
+                          shown[index].id,
+                        ),
+                        isPending: controller.hasPendingFor(shown[index].id),
+                        onRequest: () => _request(shown[index]),
+                      ),
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ChoirTile extends StatelessWidget {
+  const _ChoirTile({
+    required this.choir,
+    required this.isMember,
+    required this.isPending,
+    required this.onRequest,
+  });
+
+  final ChoirModel choir;
+  final bool isMember;
+  final bool isPending;
+  final VoidCallback onRequest;
+
+  @override
+  Widget build(BuildContext context) {
+    final initial = choir.name.trim().isEmpty
+        ? '♪'
+        : choir.name.trim()[0].toUpperCase();
+    final place = (choir.location ?? '').trim();
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.06),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Row(
         children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: TextField(
-              controller: _searchController,
-              onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(
-                hintText: context.tr('joinSearchHint'),
-                prefixIcon: const Icon(Icons.search),
-                border: const OutlineInputBorder(),
+          CircleAvatar(
+            radius: 24,
+            backgroundColor: AppColors.primary.withValues(alpha: 0.12),
+            child: Text(
+              initial,
+              style: const TextStyle(
+                color: AppColors.primary,
+                fontWeight: FontWeight.bold,
+                fontSize: 18,
               ),
             ),
           ),
+          const SizedBox(width: 12),
           Expanded(
-            child: _loading
-                ? const Center(child: CircularProgressIndicator())
-                : shown.isEmpty
-                ? Center(child: Text(context.tr('joinNoChoirsFound')))
-                : ListView.separated(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    itemCount: shown.length,
-                    separatorBuilder: (_, __) => const Divider(height: 1),
-                    itemBuilder: (context, index) {
-                      final choir = shown[index];
-                      final isMember = controller.myChoirIds.contains(choir.id);
-                      final isPending = controller.hasPendingFor(choir.id);
-                      return ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.music_note),
-                        title: Text(
-                          choir.name,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        trailing: isMember
-                            ? Text(context.tr('joinMemberLabel'))
-                            : isPending
-                            ? Text(context.tr('joinPendingLabel'))
-                            : OutlinedButton(
-                                onPressed: () => _request(choir),
-                                child: Text(context.tr('joinRequestToJoin')),
-                              ),
-                      );
-                    },
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  choir.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.gray800,
                   ),
+                ),
+                if (place.isNotEmpty)
+                  Text(
+                    place,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppColors.gray500,
+                      fontSize: 13,
+                    ),
+                  ),
+              ],
+            ),
           ),
+          const SizedBox(width: 8),
+          if (isMember)
+            _StatusPill(
+              label: context.tr('joinMemberLabel'),
+              color: AppColors.success,
+            )
+          else if (isPending)
+            _StatusPill(
+              label: context.tr('joinPendingLabel'),
+              color: AppColors.warning,
+            )
+          else
+            FilledButton.tonal(
+              onPressed: onRequest,
+              child: Text(context.tr('joinRequestToJoin')),
+            ),
         ],
+      ),
+    );
+  }
+}
+
+class _StatusPill extends StatelessWidget {
+  const _StatusPill({required this.label, required this.color});
+
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(color: color, fontWeight: FontWeight.w600),
       ),
     );
   }
