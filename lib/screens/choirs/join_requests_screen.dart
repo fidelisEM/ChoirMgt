@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/join_request_controller.dart';
@@ -40,56 +41,177 @@ class _JoinRequestsView extends StatelessWidget {
     final reviewed = controller.requests.where((r) => !r.isPending).toList();
 
     return Scaffold(
-      appBar: AppBar(title: Text('${context.tr('joinRequests')} · $choirName')),
-      body: controller.isLoading && controller.requests.isEmpty
-          ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
-              onRefresh: () => controller.loadChoirRequests(choirId),
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  if (controller.errorMessage != null)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: Text(
-                        controller.errorMessage!,
-                        style: const TextStyle(color: AppColors.error),
-                      ),
-                    ),
-                  if (pending.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 48),
-                      child: Center(child: Text(context.tr('joinNoPending'))),
-                    ),
-                  for (final request in pending) _PendingTile(request: request),
-                  if (reviewed.isNotEmpty) ...[
-                    const SizedBox(height: 24),
-                    Text(
-                      context.tr('joinReviewed'),
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 8),
-                    for (final request in reviewed)
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(
-                          request.userName.isEmpty
-                              ? request.userEmail
-                              : request.userName,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        trailing: Text(
-                          request.status == JoinRequestStatus.approved
-                              ? context.tr('joinApprovedLabel')
-                              : request.status == JoinRequestStatus.rejected
-                              ? context.tr('joinRejectedLabel')
-                              : context.tr('joinCancelledLabel'),
+      appBar: AppBar(title: Text(context.tr('joinRequests'))),
+      body: Container(
+        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
+        child: controller.isLoading && controller.requests.isEmpty
+            ? const Center(child: CircularProgressIndicator())
+            : RefreshIndicator(
+                onRefresh: () => controller.loadChoirRequests(choirId),
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    _Header(choirName: choirName, waiting: pending.length),
+                    const SizedBox(height: 16),
+                    if (controller.errorMessage != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Text(
+                          controller.errorMessage!,
+                          style: const TextStyle(color: AppColors.error),
                         ),
                       ),
+                    if (pending.isEmpty)
+                      const _EmptyState()
+                    else
+                      for (final request in pending)
+                        _PendingTile(request: request),
+                    if (reviewed.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      Text(
+                        context.tr('joinReviewed'),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.gray800,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      for (final request in reviewed)
+                        _ReviewedTile(request: request),
+                    ],
                   ],
-                ],
+                ),
+              ),
+      ),
+    );
+  }
+}
+
+String _displayName(JoinRequestModel request) =>
+    request.userName.isEmpty ? request.userEmail : request.userName;
+
+String _initial(String name) =>
+    name.trim().isEmpty ? '?' : name.trim()[0].toUpperCase();
+
+BoxDecoration _cardDecoration() => BoxDecoration(
+  color: Colors.white,
+  borderRadius: BorderRadius.circular(16),
+  boxShadow: [
+    BoxShadow(
+      color: Colors.black.withValues(alpha: 0.06),
+      blurRadius: 10,
+      offset: const Offset(0, 3),
+    ),
+  ],
+);
+
+class _Header extends StatelessWidget {
+  const _Header({required this.choirName, required this.waiting});
+
+  final String choirName;
+  final int waiting;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            AppColors.primary,
+            AppColors.primary.withValues(alpha: 0.75),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.group_add_rounded, color: Colors.white, size: 32),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              choirName,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w600,
+                fontSize: 16,
               ),
             ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.2),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(
+              '$waiting',
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+                fontSize: 18,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EmptyState extends StatelessWidget {
+  const _EmptyState();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 40),
+      child: Column(
+        children: [
+          Icon(
+            Icons.inbox_outlined,
+            size: 56,
+            color: AppColors.gray400.withValues(alpha: 0.8),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            context.tr('joinNoPending'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: AppColors.gray500),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Row(
+        children: [
+          Icon(icon, size: 15, color: AppColors.gray500),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              text,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: AppColors.gray500, fontSize: 13),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -122,48 +244,185 @@ class _PendingTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final busy = context.watch<JoinRequestController>().isLoading;
-    return Card(
+    final name = _displayName(request);
+    final message = (request.message ?? '').trim();
+
+    return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              request.userName.isEmpty ? request.userEmail : request.userName,
-              style: Theme.of(context).textTheme.titleMedium,
-              overflow: TextOverflow.ellipsis,
-            ),
-            if (request.userEmail.isNotEmpty)
-              Text(request.userEmail, overflow: TextOverflow.ellipsis),
-            if (request.userPhone.isNotEmpty) Text(request.userPhone),
-            if ((request.message ?? '').isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Text(request.message!),
-            ],
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                FilledButton.icon(
-                  onPressed: busy
-                      ? null
-                      : () => _decide(context, approve: true),
-                  icon: const Icon(Icons.check),
-                  label: Text(context.tr('joinApprove')),
+      padding: const EdgeInsets.all(16),
+      decoration: _cardDecoration(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              CircleAvatar(
+                radius: 24,
+                backgroundColor: AppColors.primary.withValues(alpha: 0.12),
+                child: Text(
+                  _initial(name),
+                  style: const TextStyle(
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 18,
+                  ),
                 ),
-                OutlinedButton.icon(
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 16,
+                        color: AppColors.gray800,
+                      ),
+                    ),
+                    if (request.userEmail.isNotEmpty &&
+                        request.userName.isNotEmpty)
+                      _InfoRow(
+                        icon: Icons.email_outlined,
+                        text: request.userEmail,
+                      ),
+                    if (request.userPhone.isNotEmpty)
+                      _InfoRow(
+                        icon: Icons.phone_outlined,
+                        text: request.userPhone,
+                      ),
+                    _InfoRow(
+                      icon: Icons.schedule,
+                      text: DateFormat.yMMMd().format(request.createdAt),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (message.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.gray400.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                message,
+                style: const TextStyle(
+                  fontStyle: FontStyle.italic,
+                  color: AppColors.gray800,
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
                   onPressed: busy
                       ? null
                       : () => _decide(context, approve: false),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.error,
+                    side: const BorderSide(color: AppColors.error),
+                  ),
                   icon: const Icon(Icons.close),
                   label: Text(context.tr('joinReject')),
                 ),
-              ],
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: busy
+                      ? null
+                      : () => _decide(context, approve: true),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.success,
+                  ),
+                  icon: const Icon(Icons.check),
+                  label: Text(context.tr('joinApprove')),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReviewedTile extends StatelessWidget {
+  const _ReviewedTile({required this.request});
+
+  final JoinRequestModel request;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = _displayName(request);
+    final (label, color) = switch (request.status) {
+      JoinRequestStatus.approved => (
+        context.tr('joinApprovedLabel'),
+        AppColors.success,
+      ),
+      JoinRequestStatus.rejected => (
+        context.tr('joinRejectedLabel'),
+        AppColors.error,
+      ),
+      _ => (context.tr('joinCancelledLabel'), AppColors.gray500),
+    };
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: _cardDecoration(),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 16,
+            backgroundColor: color.withValues(alpha: 0.12),
+            child: Text(
+              _initial(name),
+              style: TextStyle(
+                color: color,
+                fontWeight: FontWeight.bold,
+                fontSize: 13,
+              ),
             ),
-          ],
-        ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: AppColors.gray800),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(
+              label,
+              style: TextStyle(
+                color: color,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
