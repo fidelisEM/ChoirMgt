@@ -50,7 +50,10 @@ class _JoinRequestsView extends StatelessWidget {
                 onRefresh: () => controller.loadChoirRequests(choirId),
                 child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.all(16),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: _sidePadding(context),
+                    vertical: 16,
+                  ),
                   children: [
                     _Header(choirName: choirName, waiting: pending.length),
                     const SizedBox(height: 16),
@@ -86,6 +89,13 @@ class _JoinRequestsView extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Keeps the cards in a readable column: 24px gutters on phones, centred at
+/// 640px wide on large screens.
+double _sidePadding(BuildContext context) {
+  final width = MediaQuery.sizeOf(context).width;
+  return width > 688 ? (width - 640) / 2 : 24;
 }
 
 String _displayName(JoinRequestModel request) =>
