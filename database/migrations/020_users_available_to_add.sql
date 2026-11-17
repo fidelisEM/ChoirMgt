@@ -37,3 +37,6 @@ $$;
 
 revoke all on function public.users_available_to_add(text) from public;
 grant execute on function public.users_available_to_add(text) to authenticated;
+
+-- Make the API pick the new function up straight away.
+notify pgrst, 'reload schema';
