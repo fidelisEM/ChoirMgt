@@ -36,6 +36,7 @@ class LoadingService {
 
   // Hide loading dialog
   static void hideLoadingDialog(BuildContext context) {
+    if (!context.mounted) return;
     Navigator.of(context).pop();
   }
 
@@ -50,6 +51,7 @@ class LoadingService {
 
     try {
       final result = await operation();
+      if (!context.mounted) return result;
       hideLoadingDialog(context);
 
       if (successMessage != null) {
@@ -64,7 +66,9 @@ class LoadingService {
 
       return result;
     } catch (e) {
-      hideLoadingDialog(context);
+      if (context.mounted) {
+        hideLoadingDialog(context);
+      }
       rethrow;
     }
   }

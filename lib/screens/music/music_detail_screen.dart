@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../controllers/music_controller.dart';
 import '../../models/music_model.dart';
 import '../../theme/app_colors.dart';
@@ -452,26 +453,45 @@ class _MusicDetailScreenState extends State<MusicDetailScreen>
             ]),
             const SizedBox(height: 16),
             _buildInfoCard('Media & Resources', [
-              _buildInfoRow(
-                'Audio Available',
-                widget.music.hasAudio ? 'Yes' : 'No',
-                icon: widget.music.hasAudio ? Icons.check_circle : Icons.cancel,
-                iconColor: widget.music.hasAudio
-                    ? AppColors.success
-                    : AppColors.error,
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildResourceTile(
+                      icon: Icons.picture_as_pdf_outlined,
+                      label: 'Sheet Music',
+                      available: widget.music.hasSheetMusic,
+                      color: AppColors.error,
+                      onTap: widget.music.hasSheetMusic
+                          ? () => _tabController.animateTo(1)
+                          : null,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _buildResourceTile(
+                      icon: Icons.piano_outlined,
+                      label: 'MIDI',
+                      available: widget.music.hasMidi,
+                      color: AppColors.info,
+                      onTap: widget.music.hasMidi ? _openMidi : null,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _buildResourceTile(
+                      icon: Icons.headphones_outlined,
+                      label: 'Audio',
+                      available: widget.music.hasAudio,
+                      color: AppColors.secondary,
+                      onTap: null,
+                    ),
+                  ),
+                ],
               ),
-              _buildInfoRow(
-                'Sheet Music',
-                widget.music.hasSheetMusic ? 'Available' : 'Not Available',
-                icon: widget.music.hasSheetMusic
-                    ? Icons.check_circle
-                    : Icons.cancel,
-                iconColor: widget.music.hasSheetMusic
-                    ? AppColors.success
-                    : AppColors.error,
-              ),
-              if (widget.music.sourceWebsite != null)
+              if (widget.music.sourceWebsite != null) ...[
+                const SizedBox(height: 16),
                 _buildInfoRow('Source', widget.music.sourceWebsite!),
+              ],
             ]),
             const SizedBox(height: 16),
             _buildInfoCard('Tags & Metadata', [
@@ -540,13 +560,63 @@ class _MusicDetailScreenState extends State<MusicDetailScreen>
     );
   }
 
+  Widget _buildResourceTile({
+    required IconData icon,
+    required String label,
+    required bool available,
+    required Color color,
+    VoidCallback? onTap,
+  }) {
+    final tileColor = available ? color : AppColors.gray400;
+    final tile = Container(
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      decoration: BoxDecoration(
+        color: tileColor.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: tileColor.withValues(alpha: 0.25)),
+      ),
+      child: Column(
+        children: [
+          Icon(icon, color: tileColor, size: 24),
+          const SizedBox(height: 6),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: available ? AppColors.gray800 : AppColors.gray500,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            available
+                ? (onTap != null ? 'Tap to open' : 'Available')
+                : 'Not available',
+            style: TextStyle(fontSize: 10, color: tileColor),
+          ),
+        ],
+      ),
+    );
+
+    if (onTap == null) return tile;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: tile,
+      ),
+    );
+  }
+
   Widget _buildInfoRow(
     String label,
     String value, {
     IconData? icon,
     Color? iconColor,
+    VoidCallback? onTap,
   }) {
-    return Padding(
+    final row = Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -573,9 +643,12 @@ class _MusicDetailScreenState extends State<MusicDetailScreen>
                 Expanded(
                   child: Text(
                     value,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
-                      color: AppColors.gray800,
+                      color: onTap != null ? AppColors.info : AppColors.gray800,
+                      decoration: onTap != null
+                          ? TextDecoration.underline
+                          : null,
                     ),
                   ),
                 ),
@@ -585,6 +658,26 @@ class _MusicDetailScreenState extends State<MusicDetailScreen>
         ],
       ),
     );
+
+    if (onTap == null) return row;
+    return InkWell(onTap: onTap, child: row);
+  }
+
+  Future<void> _openMidi() async {
+    final url = widget.music.midiUrl;
+    if (url == null || url.isEmpty) return;
+    final launched = await launchUrl(
+      Uri.parse(url),
+      mode: LaunchMode.externalApplication,
+    );
+    if (!launched && mounted) {
+      Get.snackbar(
+        'Could not open MIDI',
+        'Try again in a moment.',
+        backgroundColor: AppColors.error,
+        colorText: Colors.white,
+      );
+    }
   }
 
   // Helper methods

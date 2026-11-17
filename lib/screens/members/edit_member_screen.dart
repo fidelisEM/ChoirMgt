@@ -6,6 +6,7 @@ import '../../controllers/auth_controller.dart';
 import '../../controllers/member_controller.dart';
 import '../../models/choir_member_model.dart';
 import '../../theme/app_colors.dart';
+import '../../utils/app_translations.dart';
 import '../../utils/helpers.dart';
 import '../../utils/logger.dart';
 import '../../utils/validators.dart';
@@ -94,7 +95,7 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Edit Member'),
+        title: Text(context.tr('memberEditTitle')),
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
       ),
@@ -139,18 +140,18 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
             child: const Icon(Icons.edit, size: 48, color: Colors.white),
           ),
           const SizedBox(height: 16),
-          const Text(
-            'Edit Member Profile',
-            style: TextStyle(
+          Text(
+            context.tr('memberEditProfileHeader'),
+            style: const TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.bold,
               color: AppColors.gray800,
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Update member information and settings',
-            style: TextStyle(color: AppColors.gray600, fontSize: 16),
+          Text(
+            context.tr('memberEditProfileSubtitle'),
+            style: const TextStyle(color: AppColors.gray600, fontSize: 16),
           ),
         ],
       ),
@@ -162,9 +163,9 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Personal Information',
-            style: TextStyle(
+          Text(
+            context.tr('memberPersonalInfoSection'),
+            style: const TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.bold,
               color: AppColors.gray800,
@@ -173,20 +174,20 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
           const SizedBox(height: 16),
           TextFormField(
             controller: _fullNameController,
-            decoration: const InputDecoration(
-              labelText: 'Full Name',
-              border: OutlineInputBorder(),
-              prefixIcon: Icon(Icons.person),
+            decoration: InputDecoration(
+              labelText: context.tr('fullName'),
+              border: const OutlineInputBorder(),
+              prefixIcon: const Icon(Icons.person),
             ),
             validator: (value) => Validators.name(value),
           ),
           const SizedBox(height: 16),
           TextFormField(
             controller: _emailController,
-            decoration: const InputDecoration(
-              labelText: 'Email Address',
-              border: OutlineInputBorder(),
-              prefixIcon: Icon(Icons.email),
+            decoration: InputDecoration(
+              labelText: context.tr('emailAddress'),
+              border: const OutlineInputBorder(),
+              prefixIcon: const Icon(Icons.email),
             ),
             keyboardType: TextInputType.emailAddress,
             validator: (value) => Validators.email(value),
@@ -194,10 +195,10 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
           const SizedBox(height: 16),
           TextFormField(
             controller: _phoneController,
-            decoration: const InputDecoration(
-              labelText: 'Phone Number',
-              border: OutlineInputBorder(),
-              prefixIcon: Icon(Icons.phone),
+            decoration: InputDecoration(
+              labelText: context.tr('phoneNumber'),
+              border: const OutlineInputBorder(),
+              prefixIcon: const Icon(Icons.phone),
             ),
             keyboardType: TextInputType.phone,
             validator: (value) => Validators.phoneNumber(value),
@@ -212,9 +213,9 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Membership Information',
-            style: TextStyle(
+          Text(
+            context.tr('memberMembershipInfoSection'),
+            style: const TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.bold,
               color: AppColors.gray800,
@@ -223,21 +224,23 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
           const SizedBox(height: 16),
           TextFormField(
             controller: _registrationNumberController,
-            decoration: const InputDecoration(
-              labelText: 'Registration Number',
-              border: OutlineInputBorder(),
-              prefixIcon: Icon(Icons.badge),
+            decoration: InputDecoration(
+              labelText: context.tr('memberRegistrationNumberLabel'),
+              border: const OutlineInputBorder(),
+              prefixIcon: const Icon(Icons.badge),
             ),
-            validator: (value) =>
-                Validators.required(value, 'registration number'),
+            validator: (value) => Validators.required(
+              value,
+              context.tr('memberRegistrationNumberFieldName'),
+            ),
           ),
           const SizedBox(height: 16),
           DropdownButtonFormField<MemberStatus>(
             initialValue: _selectedStatus,
-            decoration: const InputDecoration(
-              labelText: 'Member Status',
-              border: OutlineInputBorder(),
-              prefixIcon: Icon(Icons.info),
+            decoration: InputDecoration(
+              labelText: context.tr('memberStatusLabel'),
+              border: const OutlineInputBorder(),
+              prefixIcon: const Icon(Icons.info),
             ),
             items: _statusOptions.map((status) {
               return DropdownMenuItem<MemberStatus>(
@@ -267,10 +270,10 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
           const SizedBox(height: 16),
           DropdownButtonFormField<MemberRole>(
             initialValue: _selectedRole,
-            decoration: const InputDecoration(
-              labelText: 'Member Role',
-              border: OutlineInputBorder(),
-              prefixIcon: Icon(Icons.admin_panel_settings),
+            decoration: InputDecoration(
+              labelText: context.tr('memberRoleLabel'),
+              border: const OutlineInputBorder(),
+              prefixIcon: const Icon(Icons.admin_panel_settings),
             ),
             items: _roleOptions.map((role) {
               return DropdownMenuItem<MemberRole>(
@@ -306,10 +309,10 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
           const SizedBox(height: 16),
           DropdownButtonFormField<MemberLevel>(
             initialValue: _selectedLevel,
-            decoration: const InputDecoration(
-              labelText: 'Member Level',
-              border: OutlineInputBorder(),
-              prefixIcon: Icon(Icons.layers),
+            decoration: InputDecoration(
+              labelText: context.tr('memberLevelLabel'),
+              border: const OutlineInputBorder(),
+              prefixIcon: const Icon(Icons.layers),
             ),
             items: MemberLevel.values.map((level) {
               return DropdownMenuItem<MemberLevel>(
@@ -347,10 +350,10 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
               children: [
                 DropdownButtonFormField<String>(
                   initialValue: _selectedPosition,
-                  decoration: const InputDecoration(
-                    labelText: 'Leadership Position',
-                    prefixIcon: Icon(Icons.admin_panel_settings),
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: context.tr('memberLeadershipPositionLabel'),
+                    prefixIcon: const Icon(Icons.admin_panel_settings),
+                    border: const OutlineInputBorder(),
                   ),
                   items:
                       const [
@@ -394,10 +397,10 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
               children: [
                 DropdownButtonFormField<String>(
                   initialValue: _selectedCommittee,
-                  decoration: const InputDecoration(
-                    labelText: 'Committee Name',
-                    prefixIcon: Icon(Icons.business_center),
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: context.tr('memberCommitteeNameLabel'),
+                    prefixIcon: const Icon(Icons.business_center),
+                    border: const OutlineInputBorder(),
                   ),
                   items:
                       const [
@@ -436,10 +439,10 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
               children: [
                 DropdownButtonFormField<String>(
                   initialValue: _selectedPosition,
-                  decoration: const InputDecoration(
-                    labelText: 'Trainer Position',
-                    prefixIcon: Icon(Icons.school),
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: context.tr('memberTrainerPositionLabel'),
+                    prefixIcon: const Icon(Icons.school),
+                    border: const OutlineInputBorder(),
                   ),
                   items:
                       const [
@@ -476,14 +479,17 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
               color: AppColors.primary.withAlpha(30),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: const Row(
+            child: Row(
               children: [
-                Icon(Icons.info_outline, color: AppColors.primary),
-                SizedBox(width: 8),
+                const Icon(Icons.info_outline, color: AppColors.primary),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Role and status changes will affect member access and permissions',
-                    style: TextStyle(color: AppColors.primary, fontSize: 14),
+                    context.tr('memberRoleStatusChangeNotice'),
+                    style: const TextStyle(
+                      color: AppColors.primary,
+                      fontSize: 14,
+                    ),
                   ),
                 ),
               ],
@@ -506,9 +512,9 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
                 borderRadius: BorderRadius.circular(12),
               ),
             ),
-            child: const Text(
-              'Cancel',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            child: Text(
+              context.tr('cancel'),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
             ),
           ),
         ),
@@ -533,9 +539,12 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
                       valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                     ),
                   )
-                : const Text(
-                    'Save Changes',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                : Text(
+                    context.tr('memberSaveChangesButton'),
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
           ),
         ),
@@ -559,34 +568,34 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
   String _getRoleLabel(MemberRole role) {
     switch (role) {
       case MemberRole.leader:
-        return 'Leader';
+        return context.tr('memberRoleLeader');
       case MemberRole.committee:
-        return 'Committee';
+        return context.tr('memberRoleCommittee');
       case MemberRole.board:
-        return 'Board';
+        return context.tr('memberRoleBoard');
       case MemberRole.choir:
-        return 'Choir Member';
+        return context.tr('memberRoleChoirMemberLabel');
       case MemberRole.patron:
-        return 'Patron';
+        return context.tr('memberRolePatron');
       case MemberRole.trainer:
-        return 'Trainer';
+        return context.tr('memberRoleTrainer');
     }
   }
 
   String _getRoleDescription(MemberRole role) {
     switch (role) {
       case MemberRole.leader:
-        return 'Leadership & management';
+        return context.tr('memberRoleDescLeaderShort');
       case MemberRole.committee:
-        return 'Committee member';
+        return context.tr('memberRoleDescCommitteeShort');
       case MemberRole.board:
-        return 'Board of directors';
+        return context.tr('memberRoleDescBoardShort');
       case MemberRole.choir:
-        return 'Regular choir member';
+        return context.tr('memberRoleDescChoirShort');
       case MemberRole.patron:
-        return 'Patron & supporter';
+        return context.tr('memberRoleDescPatronShort');
       case MemberRole.trainer:
-        return 'Trainer & instructor';
+        return context.tr('memberRoleDescTrainerShort');
     }
   }
 
@@ -627,26 +636,26 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
   String _getLevelLabel(MemberLevel level) {
     switch (level) {
       case MemberLevel.national:
-        return 'National';
+        return context.tr('memberLevelNational');
       case MemberLevel.diocese:
-        return 'Diocese';
+        return context.tr('memberLevelDiocese');
       case MemberLevel.parish:
-        return 'Parish';
+        return context.tr('memberLevelParish');
       case MemberLevel.choir:
-        return 'Choir';
+        return context.tr('memberLevelChoir');
     }
   }
 
   String _getLevelDescription(MemberLevel level) {
     switch (level) {
       case MemberLevel.national:
-        return 'National level oversight';
+        return context.tr('memberLevelDescNationalShort');
       case MemberLevel.diocese:
-        return 'Diocese level oversight';
+        return context.tr('memberLevelDescDioceseShort');
       case MemberLevel.parish:
-        return 'Parish level oversight';
+        return context.tr('memberLevelDescParishShort');
       case MemberLevel.choir:
-        return 'Choir level only';
+        return context.tr('memberLevelDescChoirShort');
     }
   }
 
@@ -694,9 +703,7 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
       );
 
       if (!authController.isChoirLeader) {
-        Helpers.showErrorSnackbar(
-          'Only choir leaders can edit member profiles',
-        );
+        Helpers.showErrorSnackbar(context.tr('memberOnlyLeadersCanEdit'));
         return;
       }
 
@@ -778,13 +785,13 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
           roleSuccess &&
           levelSuccess &&
           userProfileSuccess) {
-        Helpers.showSuccessSnackbar('Member profile updated successfully');
+        Helpers.showSuccessSnackbar(context.tr('memberProfileUpdateSuccess'));
         Get.back(result: true); // Return success indicator
       } else {
-        Helpers.showErrorSnackbar('Failed to update member profile');
+        Helpers.showErrorSnackbar(context.tr('memberProfileUpdateFailed'));
       }
     } catch (e) {
-      Helpers.showErrorSnackbar('Error updating member: $e');
+      Helpers.showErrorSnackbar('${context.tr('memberUpdateErrorPrefix')}: $e');
     } finally {
       setState(() {
         _isLoading = false;

@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/language_controller.dart';
 import '../../theme/app_colors.dart';
+import '../../utils/app_translations.dart';
 import '../../utils/helpers.dart';
 import '../../utils/logger.dart';
 import '../../widgets/custom_widgets.dart';
@@ -31,7 +32,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Settings'),
+        title: Text(context.tr('settings')),
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
       ),
@@ -43,7 +44,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             return ListView(
               children: [
                 // Profile Section
-                _buildSectionHeader('Profile'),
+                _buildSectionHeader(context.tr('profile')),
                 Card(
                   margin: const EdgeInsets.symmetric(
                     horizontal: 16,
@@ -74,8 +75,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 )
                               : null,
                         ),
-                        title: Text(user?.fullName ?? 'User'),
-                        subtitle: Text(user?.email ?? 'No email'),
+                        title: Text(
+                          user?.fullName ??
+                              context.tr('settingsDefaultUserName'),
+                        ),
+                        subtitle: Text(
+                          user?.email ?? context.tr('settingsNoEmail'),
+                        ),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () => _editProfile(user),
                       ),
@@ -84,7 +90,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
 
                 // App Preferences
-                _buildSectionHeader('App Preferences'),
+                _buildSectionHeader(context.tr('settingsAppPreferences')),
                 Card(
                   margin: const EdgeInsets.symmetric(
                     horizontal: 16,
@@ -93,14 +99,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   child: Column(
                     children: [
                       ListTile(
-                        title: const Text('Theme'),
-                        subtitle: const Text('Choose your preferred theme'),
+                        title: Text(context.tr('settingsTheme')),
+                        subtitle: Text(context.tr('settingsChooseTheme')),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () => _showThemeSelection(),
                       ),
                       const Divider(height: 1),
                       ListTile(
-                        title: const Text('Language'),
+                        title: Text(context.tr('language')),
                         subtitle: Text(
                           _getLanguageName(
                             languageController.currentLanguageCode,
@@ -114,7 +120,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
 
                 // Notifications
-                _buildSectionHeader('Notifications'),
+                _buildSectionHeader(context.tr('settingsNotifications')),
                 Card(
                   margin: const EdgeInsets.symmetric(
                     horizontal: 16,
@@ -123,8 +129,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   child: Column(
                     children: [
                       SwitchListTile(
-                        title: const Text('Push Notifications'),
-                        subtitle: const Text('Receive push notifications'),
+                        title: Text(context.tr('settingsPushNotifications')),
+                        subtitle: Text(
+                          context.tr('settingsReceivePushNotifications'),
+                        ),
                         value: _notificationsEnabled,
                         onChanged: (value) {
                           setState(() => _notificationsEnabled = value);
@@ -133,8 +141,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                       const Divider(height: 1),
                       SwitchListTile(
-                        title: const Text('Email Notifications'),
-                        subtitle: const Text('Receive notifications via email'),
+                        title: Text(context.tr('settingsEmailNotifications')),
+                        subtitle: Text(
+                          context.tr('settingsReceiveEmailNotifications'),
+                        ),
                         value: _emailNotifications,
                         onChanged: _notificationsEnabled
                             ? (value) {
@@ -145,8 +155,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                       const Divider(height: 1),
                       SwitchListTile(
-                        title: const Text('SMS Notifications'),
-                        subtitle: const Text('Receive notifications via SMS'),
+                        title: Text(context.tr('settingsSmsNotifications')),
+                        subtitle: Text(
+                          context.tr('settingsReceiveSmsNotifications'),
+                        ),
                         value: _smsNotifications,
                         onChanged: _notificationsEnabled
                             ? (value) {
@@ -157,9 +169,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                       const Divider(height: 1),
                       SwitchListTile(
-                        title: const Text('Attendance Reminders'),
-                        subtitle: const Text(
-                          'Get reminded about upcoming rehearsals',
+                        title: Text(context.tr('settingsAttendanceReminders')),
+                        subtitle: Text(
+                          context.tr('settingsAttendanceRemindersDesc'),
                         ),
                         value: _attendanceReminders,
                         onChanged: _notificationsEnabled
@@ -171,9 +183,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                       const Divider(height: 1),
                       SwitchListTile(
-                        title: const Text('Payment Reminders'),
-                        subtitle: const Text(
-                          'Get reminded about outstanding payments',
+                        title: Text(context.tr('settingsPaymentReminders')),
+                        subtitle: Text(
+                          context.tr('settingsPaymentRemindersDesc'),
                         ),
                         value: _paymentReminders,
                         onChanged: _notificationsEnabled
@@ -188,7 +200,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
 
                 // Account & Security
-                _buildSectionHeader('Account & Security'),
+                _buildSectionHeader(context.tr('settingsAccountSecurity')),
                 Card(
                   margin: const EdgeInsets.symmetric(
                     horizontal: 16,
@@ -198,26 +210,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     children: [
                       ListTile(
                         leading: const Icon(Icons.lock_outline),
-                        title: const Text('Change Password'),
-                        subtitle: const Text('Update your account password'),
+                        title: Text(context.tr('settingsChangePassword')),
+                        subtitle: Text(
+                          context.tr('settingsUpdatePasswordDesc'),
+                        ),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () => _changePassword(),
                       ),
                       const Divider(height: 1),
                       ListTile(
                         leading: const Icon(Icons.security),
-                        title: const Text('Two-Factor Authentication'),
-                        subtitle: const Text(
-                          'Add extra security to your account',
-                        ),
+                        title: Text(context.tr('settingsTwoFactorAuth')),
+                        subtitle: Text(context.tr('settingsTwoFactorAuthDesc')),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () => _setup2FA(),
                       ),
                       const Divider(height: 1),
                       ListTile(
                         leading: const Icon(Icons.download),
-                        title: const Text('Export Data'),
-                        subtitle: const Text('Download your personal data'),
+                        title: Text(context.tr('settingsExportData')),
+                        subtitle: Text(context.tr('settingsExportDataDesc')),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () => _exportData(),
                       ),
@@ -226,7 +238,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
 
                 // Support & About
-                _buildSectionHeader('Support & About'),
+                _buildSectionHeader(context.tr('settingsSupportAbout')),
                 Card(
                   margin: const EdgeInsets.symmetric(
                     horizontal: 16,
@@ -236,32 +248,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     children: [
                       ListTile(
                         leading: const Icon(Icons.help_outline),
-                        title: const Text('Help & Support'),
-                        subtitle: const Text('Get help using the app'),
+                        title: Text(context.tr('settingsHelpSupport')),
+                        subtitle: Text(context.tr('settingsHelpSupportDesc')),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () => _showHelp(),
                       ),
                       const Divider(height: 1),
                       ListTile(
                         leading: const Icon(Icons.privacy_tip_outlined),
-                        title: const Text('Privacy Policy'),
-                        subtitle: const Text('Read our privacy policy'),
+                        title: Text(context.tr('settingsPrivacyPolicy')),
+                        subtitle: Text(context.tr('settingsPrivacyPolicyDesc')),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () => _showPrivacyPolicy(),
                       ),
                       const Divider(height: 1),
                       ListTile(
                         leading: const Icon(Icons.description_outlined),
-                        title: const Text('Terms of Service'),
-                        subtitle: const Text('Read our terms of service'),
+                        title: Text(context.tr('settingsTermsOfService')),
+                        subtitle: Text(
+                          context.tr('settingsTermsOfServiceDesc'),
+                        ),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () => _showTermsOfService(),
                       ),
                       const Divider(height: 1),
                       ListTile(
                         leading: const Icon(Icons.info_outline),
-                        title: const Text('About'),
-                        subtitle: const Text('Version 1.0.0'),
+                        title: Text(context.tr('settingsAbout')),
+                        subtitle: Text(
+                          '${context.tr('settingsVersionLabel')} 1.0.0',
+                        ),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () => _showAbout(),
                       ),
@@ -274,9 +290,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   margin: const EdgeInsets.all(16),
                   child: ListTile(
                     leading: const Icon(Icons.logout, color: Colors.red),
-                    title: const Text(
-                      'Logout',
-                      style: TextStyle(color: Colors.red),
+                    title: Text(
+                      context.tr('logout'),
+                      style: const TextStyle(color: Colors.red),
                     ),
                     onTap: () => _logout(authController),
                   ),
@@ -308,11 +324,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String _getLanguageName(String locale) {
     switch (locale) {
       case 'en':
-        return 'English';
+        return context.tr('english');
       case 'sw':
-        return 'Kiswahili';
+        return context.tr('swahili');
       default:
-        return 'English';
+        return context.tr('english');
     }
   }
 
@@ -323,12 +339,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void _showLanguageSelection(LanguageController languageController) {
     Get.dialog(
       AlertDialog(
-        title: const Text('Select Language'),
+        title: Text(context.tr('selectLanguage')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              title: const Text('English'),
+              title: Text(context.tr('english')),
               leading: Radio<String>(
                 value: 'en',
                 groupValue: languageController.currentLanguageCode,
@@ -336,13 +352,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   if (value != null) {
                     languageController.changeLanguage(value);
                     Get.back();
-                    Helpers.showSuccessSnackbar('Language changed to English');
+                    Helpers.showSuccessSnackbar(context.tr('languageChanged'));
                   }
                 },
               ),
             ),
             ListTile(
-              title: const Text('Kiswahili'),
+              title: Text(context.tr('swahili')),
               leading: Radio<String>(
                 value: 'sw',
                 groupValue: languageController.currentLanguageCode,
@@ -350,9 +366,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   if (value != null) {
                     languageController.changeLanguage(value);
                     Get.back();
-                    Helpers.showSuccessSnackbar(
-                      'Language changed to Kiswahili',
-                    );
+                    Helpers.showSuccessSnackbar(context.tr('languageChanged'));
                   }
                 },
               ),
@@ -360,7 +374,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Get.back(), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Get.back(),
+            child: Text(context.tr('cancel')),
+          ),
         ],
       ),
     );
@@ -369,7 +386,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void _updateNotificationSettings() {
     // Save notification preferences to local storage
     _saveNotificationPreferences();
-    Helpers.showSuccessSnackbar('Notification settings updated');
+    Helpers.showSuccessSnackbar(context.tr('settingsNotificationsUpdated'));
   }
 
   Future<void> _saveNotificationPreferences() async {
@@ -386,19 +403,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void _showThemeSelection() {
     Get.dialog(
       AlertDialog(
-        title: const Text('Select Theme'),
+        title: Text(context.tr('settingsSelectTheme')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             RadioListTile<ThemeMode>(
-              title: const Row(
+              title: Row(
                 children: [
-                  Icon(Icons.brightness_auto),
-                  SizedBox(width: 12),
-                  Text('System'),
+                  const Icon(Icons.brightness_auto),
+                  const SizedBox(width: 12),
+                  Text(context.tr('settingsThemeSystem')),
                 ],
               ),
-              subtitle: const Text('Follow system setting'),
+              subtitle: Text(context.tr('settingsThemeSystemDesc')),
               value: ThemeMode.system,
               groupValue: ThemeMode
                   .system, // This will be updated with proper implementation
@@ -406,19 +423,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 if (value != null) {
                   // Update theme here
                   Get.back();
-                  Helpers.showSuccessSnackbar('Theme updated');
+                  Helpers.showSuccessSnackbar(
+                    context.tr('settingsThemeUpdated'),
+                  );
                 }
               },
             ),
             RadioListTile<ThemeMode>(
-              title: const Row(
+              title: Row(
                 children: [
-                  Icon(Icons.brightness_high),
-                  SizedBox(width: 12),
-                  Text('Light'),
+                  const Icon(Icons.brightness_high),
+                  const SizedBox(width: 12),
+                  Text(context.tr('settingsThemeLight')),
                 ],
               ),
-              subtitle: const Text('Light theme'),
+              subtitle: Text(context.tr('settingsThemeLightDesc')),
               value: ThemeMode.light,
               groupValue: ThemeMode
                   .system, // This will be updated with proper implementation
@@ -426,19 +445,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 if (value != null) {
                   // Update theme here
                   Get.back();
-                  Helpers.showSuccessSnackbar('Theme updated');
+                  Helpers.showSuccessSnackbar(
+                    context.tr('settingsThemeUpdated'),
+                  );
                 }
               },
             ),
             RadioListTile<ThemeMode>(
-              title: const Row(
+              title: Row(
                 children: [
-                  Icon(Icons.brightness_low),
-                  SizedBox(width: 12),
-                  Text('Dark'),
+                  const Icon(Icons.brightness_low),
+                  const SizedBox(width: 12),
+                  Text(context.tr('settingsThemeDark')),
                 ],
               ),
-              subtitle: const Text('Dark theme'),
+              subtitle: Text(context.tr('settingsThemeDarkDesc')),
               value: ThemeMode.dark,
               groupValue: ThemeMode
                   .system, // This will be updated with proper implementation
@@ -446,14 +467,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 if (value != null) {
                   // Update theme here
                   Get.back();
-                  Helpers.showSuccessSnackbar('Theme updated');
+                  Helpers.showSuccessSnackbar(
+                    context.tr('settingsThemeUpdated'),
+                  );
                 }
               },
             ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Get.back(), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Get.back(),
+            child: Text(context.tr('cancel')),
+          ),
         ],
       ),
     );
@@ -462,25 +488,39 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void _changePassword() {
     Get.dialog(
       AlertDialog(
-        title: const Text('Change Password'),
-        content: const Column(
+        title: Text(context.tr('settingsChangePassword')),
+        content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            CustomTextField(label: 'Current Password', obscureText: true),
-            SizedBox(height: 16),
-            CustomTextField(label: 'New Password', obscureText: true),
-            SizedBox(height: 16),
-            CustomTextField(label: 'Confirm New Password', obscureText: true),
+            CustomTextField(
+              label: context.tr('settingsCurrentPassword'),
+              obscureText: true,
+            ),
+            const SizedBox(height: 16),
+            CustomTextField(
+              label: context.tr('settingsNewPassword'),
+              obscureText: true,
+            ),
+            const SizedBox(height: 16),
+            CustomTextField(
+              label: context.tr('settingsConfirmNewPassword'),
+              obscureText: true,
+            ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Get.back(), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Get.back(),
+            child: Text(context.tr('cancel')),
+          ),
           ElevatedButton(
             onPressed: () {
               Get.back();
-              Helpers.showSuccessSnackbar('Password changed successfully');
+              Helpers.showSuccessSnackbar(
+                context.tr('settingsPasswordChanged'),
+              );
             },
-            child: const Text('Change Password'),
+            child: Text(context.tr('settingsChangePassword')),
           ),
         ],
       ),
@@ -488,31 +528,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   void _setup2FA() {
-    Helpers.showInfoSnackbar('Two-factor authentication setup coming soon!');
+    Helpers.showInfoSnackbar(context.tr('settingsTwoFactorComingSoon'));
   }
 
   void _exportData() {
-    Helpers.showInfoSnackbar('Data export feature coming soon!');
+    Helpers.showInfoSnackbar(context.tr('settingsExportDataComingSoon'));
   }
 
   void _showHelp() {
     Get.dialog(
       AlertDialog(
-        title: const Text('Help & Support'),
-        content: const Text(
-          'For help and support, please contact us at:\n\n'
+        title: Text(context.tr('settingsHelpSupport')),
+        content: Text(
+          '${context.tr('settingsHelpContactUs')}\n\n'
           'Email: support@choirmanagement.com\n'
           'Phone: +254 700 000 000\n\n'
-          'You can also check our FAQ section in the app documentation.',
+          '${context.tr('settingsHelpFaqNote')}',
         ),
         actions: [
-          TextButton(onPressed: () => Get.back(), child: const Text('Close')),
+          TextButton(
+            onPressed: () => Get.back(),
+            child: Text(context.tr('close')),
+          ),
           ElevatedButton(
             onPressed: () {
               Get.back();
-              Helpers.showInfoSnackbar('Opening support email...');
+              Helpers.showInfoSnackbar(
+                context.tr('settingsOpeningSupportEmail'),
+              );
             },
-            child: const Text('Contact Support'),
+            child: Text(context.tr('settingsContactSupport')),
           ),
         ],
       ),
@@ -520,26 +565,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   void _showPrivacyPolicy() {
-    Helpers.showInfoSnackbar('Privacy policy will open in browser');
+    Helpers.showInfoSnackbar(context.tr('settingsPrivacyPolicyOpenBrowser'));
   }
 
   void _showTermsOfService() {
-    Helpers.showInfoSnackbar('Terms of service will open in browser');
+    Helpers.showInfoSnackbar(context.tr('settingsTermsOpenBrowser'));
   }
 
   void _showAbout() {
     Get.dialog(
       AlertDialog(
-        title: const Text('About Choir Management'),
-        content: const Text(
-          'Choir Management System v1.0.0\n\n'
-          'A comprehensive solution for managing choir operations including '
-          'member management, attendance tracking, payment processing, and more.\n\n'
-          'Built with Flutter and Supabase.\n\n'
-          '© 2024 Choir Management System. All rights reserved.',
+        title: Text('${context.tr('settingsAbout')} ${context.tr('appName')}'),
+        content: Text(
+          '${context.tr('appName')} v1.0.0\n\n'
+          '${context.tr('settingsAboutDescription')}\n\n'
+          '${context.tr('settingsAboutBuiltWith')}\n\n'
+          '${context.tr('settingsAboutCopyright')}',
         ),
         actions: [
-          TextButton(onPressed: () => Get.back(), child: const Text('Close')),
+          TextButton(
+            onPressed: () => Get.back(),
+            child: Text(context.tr('close')),
+          ),
         ],
       ),
     );
@@ -548,26 +595,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void _logout(AuthController authController) {
     Get.dialog(
       AlertDialog(
-        title: const Text('Logout'),
-        content: const Text('Are you sure you want to logout?'),
+        title: Text(context.tr('logout')),
+        content: Text(context.tr('settingsLogoutConfirm')),
         actions: [
-          TextButton(onPressed: () => Get.back(), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Get.back(),
+            child: Text(context.tr('cancel')),
+          ),
           ElevatedButton(
             onPressed: () async {
               Get.back();
               try {
                 await authController.signOut();
                 Get.offAllNamed('/login');
-                Helpers.showSuccessSnackbar('Logged out successfully');
+                Helpers.showSuccessSnackbar(
+                  context.tr('settingsLoggedOutSuccess'),
+                );
               } catch (e) {
-                Helpers.showErrorSnackbar('Failed to logout: $e');
+                Helpers.showErrorSnackbar(
+                  '${context.tr('settingsLogoutFailed')}: $e',
+                );
               }
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.red,
               foregroundColor: Colors.white,
             ),
-            child: const Text('Logout'),
+            child: Text(context.tr('logout')),
           ),
         ],
       ),

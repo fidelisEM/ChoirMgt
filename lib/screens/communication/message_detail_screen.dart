@@ -6,6 +6,7 @@ import '../../controllers/auth_controller.dart';
 import '../../controllers/communication_controller.dart';
 import '../../models/communication_model.dart';
 import '../../theme/app_colors.dart';
+import '../../utils/app_translations.dart';
 import '../../widgets/custom_widgets.dart';
 import 'compose_message_screen.dart';
 import '../../widgets/page_column.dart';
@@ -25,7 +26,7 @@ class _MessageDetailScreenState extends State<MessageDetailScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Message Details'),
+        title: Text(context.tr('msgMessageDetails')),
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
         actions: [
@@ -37,11 +38,11 @@ class _MessageDetailScreenState extends State<MessageDetailScreen> {
             icon: const Icon(Icons.more_vert),
             onSelected: (value) => _handleMenuAction(value),
             itemBuilder: (context) => [
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: 'forward',
                 child: ListTile(
-                  leading: Icon(Icons.forward),
-                  title: Text('Forward'),
+                  leading: const Icon(Icons.forward),
+                  title: Text(context.tr('msgForward')),
                   contentPadding: EdgeInsets.zero,
                 ),
               ),
@@ -56,44 +57,51 @@ class _MessageDetailScreenState extends State<MessageDetailScreen> {
                             ? Icons.mark_email_unread
                             : Icons.mark_email_read,
                       ),
-                      title: Text(isRead ? 'Mark as Unread' : 'Mark as Read'),
+                      title: Text(
+                        isRead
+                            ? context.tr('msgMarkAsUnread')
+                            : context.tr('msgMarkAsRead'),
+                      ),
                       contentPadding: EdgeInsets.zero,
                     );
                   },
                 ),
               ),
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: 'copy',
                 child: ListTile(
-                  leading: Icon(Icons.copy),
-                  title: Text('Copy Message'),
+                  leading: const Icon(Icons.copy),
+                  title: Text(context.tr('msgCopyMessage')),
                   contentPadding: EdgeInsets.zero,
                 ),
               ),
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: 'share',
                 child: ListTile(
-                  leading: Icon(Icons.share),
-                  title: Text('Share'),
+                  leading: const Icon(Icons.share),
+                  title: Text(context.tr('share')),
                   contentPadding: EdgeInsets.zero,
                 ),
               ),
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: 'report',
                 child: ListTile(
-                  leading: Icon(Icons.report, color: AppColors.warning),
+                  leading: const Icon(Icons.report, color: AppColors.warning),
                   title: Text(
-                    'Report',
-                    style: TextStyle(color: AppColors.warning),
+                    context.tr('msgReport'),
+                    style: const TextStyle(color: AppColors.warning),
                   ),
                   contentPadding: EdgeInsets.zero,
                 ),
               ),
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: 'delete',
                 child: ListTile(
-                  leading: Icon(Icons.delete, color: Colors.red),
-                  title: Text('Delete', style: TextStyle(color: Colors.red)),
+                  leading: const Icon(Icons.delete, color: Colors.red),
+                  title: Text(
+                    context.tr('delete'),
+                    style: const TextStyle(color: Colors.red),
+                  ),
                   contentPadding: EdgeInsets.zero,
                 ),
               ),
@@ -198,18 +206,22 @@ class _MessageDetailScreenState extends State<MessageDetailScreen> {
   Widget _buildMessageInfo() {
     return Column(
       children: [
-        _buildInfoRow('From', message.senderName, Icons.person),
+        _buildInfoRow(
+          context.tr('msgFromLabel'),
+          message.senderName,
+          Icons.person,
+        ),
         const SizedBox(height: 12),
         _buildInfoRow(
-          'To',
+          context.tr('msgToLabel'),
           message.recipients.isEmpty
-              ? 'All choir members'
-              : '${message.recipients.length} selected members',
+              ? context.tr('msgAllChoirMembers')
+              : '${message.recipients.length} ${context.tr('msgSelectedMembersLabel')}',
           Icons.group,
         ),
         const SizedBox(height: 12),
         _buildInfoRow(
-          'Sent',
+          context.tr('msgSentLabel'),
           _formatFullDateTime(message.createdAt),
           Icons.schedule,
         ),
@@ -259,13 +271,13 @@ class _MessageDetailScreenState extends State<MessageDetailScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(Icons.message, color: AppColors.primary, size: 20),
-              SizedBox(width: 8),
+              const Icon(Icons.message, color: AppColors.primary, size: 20),
+              const SizedBox(width: 8),
               Text(
-                'Message Content',
-                style: TextStyle(
+                context.tr('msgMessageContent'),
+                style: const TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
                   color: AppColors.gray800,
@@ -301,13 +313,13 @@ class _MessageDetailScreenState extends State<MessageDetailScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(Icons.analytics, color: AppColors.primary, size: 20),
-              SizedBox(width: 8),
+              const Icon(Icons.analytics, color: AppColors.primary, size: 20),
+              const SizedBox(width: 8),
               Text(
-                'Message Statistics',
-                style: TextStyle(
+                context.tr('msgMessageStatistics'),
+                style: const TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
                   color: AppColors.gray800,
@@ -320,10 +332,10 @@ class _MessageDetailScreenState extends State<MessageDetailScreen> {
             children: [
               Expanded(
                 child: _buildStatItem(
-                  'Sent To',
+                  context.tr('msgSentToLabel'),
                   message.recipients.isEmpty
-                      ? 'All Members'
-                      : '${message.recipients.length} Members',
+                      ? context.tr('msgRecipientAll')
+                      : '${message.recipients.length} ${context.tr('msgMembersLabel')}',
                   Icons.people,
                   AppColors.info,
                 ),
@@ -331,8 +343,8 @@ class _MessageDetailScreenState extends State<MessageDetailScreen> {
               const SizedBox(width: 16),
               Expanded(
                 child: _buildStatItem(
-                  'Read By',
-                  '${message.readBy.length} Members',
+                  context.tr('msgReadByLabel'),
+                  '${message.readBy.length} ${context.tr('msgMembersLabel')}',
                   Icons.mark_email_read,
                   AppColors.success,
                 ),
@@ -344,7 +356,7 @@ class _MessageDetailScreenState extends State<MessageDetailScreen> {
             children: [
               Expanded(
                 child: _buildStatItem(
-                  'Type',
+                  context.tr('msgTypeLabel'),
                   _getMessageTypeLabel(message.type),
                   _getMessageTypeIcon(message.type),
                   _getMessageTypeColor(message.type),
@@ -356,8 +368,10 @@ class _MessageDetailScreenState extends State<MessageDetailScreen> {
                   builder: (context, authController, child) {
                     final isRead = _isMessageRead(authController);
                     return _buildStatItem(
-                      'Status',
-                      isRead ? 'Read' : 'Unread',
+                      context.tr('status'),
+                      isRead
+                          ? context.tr('msgReadStatus')
+                          : context.tr('msgUnreadStatus'),
                       isRead
                           ? Icons.check_circle
                           : Icons.radio_button_unchecked,
@@ -433,9 +447,12 @@ class _MessageDetailScreenState extends State<MessageDetailScreen> {
                   ),
                 ),
                 icon: const Icon(Icons.reply),
-                label: const Text(
-                  'Reply',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                label: Text(
+                  context.tr('msgReply'),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ),
@@ -452,9 +469,12 @@ class _MessageDetailScreenState extends State<MessageDetailScreen> {
                   ),
                 ),
                 icon: const Icon(Icons.forward),
-                label: const Text(
-                  'Forward',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                label: Text(
+                  context.tr('msgForward'),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ),
@@ -485,7 +505,9 @@ class _MessageDetailScreenState extends State<MessageDetailScreen> {
                       isRead ? Icons.mark_email_unread : Icons.mark_email_read,
                     ),
                     label: Text(
-                      isRead ? 'Mark Unread' : 'Mark Read',
+                      isRead
+                          ? context.tr('msgMarkUnread')
+                          : context.tr('msgMarkRead'),
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
@@ -508,9 +530,12 @@ class _MessageDetailScreenState extends State<MessageDetailScreen> {
                   ),
                 ),
                 icon: const Icon(Icons.share),
-                label: const Text(
-                  'Share',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                label: Text(
+                  context.tr('share'),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ),
@@ -553,15 +578,15 @@ class _MessageDetailScreenState extends State<MessageDetailScreen> {
   String _getMessageTypeLabel(String type) {
     switch (type) {
       case 'announcement':
-        return 'ANNOUNCEMENT';
+        return context.tr('msgTypeAnnouncementBadge');
       case 'urgent':
-        return 'URGENT';
+        return context.tr('msgTypeUrgentBadge');
       case 'reminder':
-        return 'REMINDER';
+        return context.tr('msgTypeReminderBadge');
       case 'discussion':
-        return 'DISCUSSION';
+        return context.tr('msgTypeDiscussionBadge');
       default:
-        return 'MESSAGE';
+        return context.tr('msgTypeMessageBadge');
     }
   }
 
@@ -612,6 +637,12 @@ class _MessageDetailScreenState extends State<MessageDetailScreen> {
   }
 
   void _markAsReadUnread() async {
+    final errorTitle = context.tr('error');
+    final markedAsReadTitle = context.tr('msgMarkedAsReadTitle');
+    final markedAsReadBody = context.tr('msgMarkedAsReadBody');
+    final markAsUnreadTitle = context.tr('msgMarkAsUnread');
+    final markUnreadPlaceholder = context.tr('msgMarkUnreadPlaceholder');
+    final failedUpdateStatusPrefix = context.tr('msgFailedUpdateStatusPrefix');
     try {
       final authController = Provider.of<AuthController>(
         context,
@@ -624,8 +655,8 @@ class _MessageDetailScreenState extends State<MessageDetailScreen> {
 
       if (authController.currentUser == null) {
         Get.snackbar(
-          'Error',
-          'You must be logged in to perform this action',
+          errorTitle,
+          context.tr('msgLoginRequiredAction'),
           backgroundColor: AppColors.error,
           colorText: Colors.white,
         );
@@ -639,8 +670,8 @@ class _MessageDetailScreenState extends State<MessageDetailScreen> {
         // Mark as read
         await communicationController.markAsRead(message.id, currentUserId);
         Get.snackbar(
-          'Marked as Read',
-          'This message has been marked as read',
+          markedAsReadTitle,
+          markedAsReadBody,
           backgroundColor: AppColors.success,
           colorText: Colors.white,
           duration: const Duration(seconds: 2),
@@ -649,8 +680,8 @@ class _MessageDetailScreenState extends State<MessageDetailScreen> {
         // For marking as unread, we'd need a different service method
         // For now, just show a demo message
         Get.snackbar(
-          'Mark as Unread',
-          'Mark as unread functionality would be implemented here',
+          markAsUnreadTitle,
+          markUnreadPlaceholder,
           backgroundColor: AppColors.info,
           colorText: Colors.white,
           duration: const Duration(seconds: 2),
@@ -658,8 +689,8 @@ class _MessageDetailScreenState extends State<MessageDetailScreen> {
       }
     } catch (e) {
       Get.snackbar(
-        'Error',
-        'Failed to update message status: $e',
+        errorTitle,
+        '$failedUpdateStatusPrefix $e',
         backgroundColor: AppColors.error,
         colorText: Colors.white,
       );
@@ -677,8 +708,8 @@ class _MessageDetailScreenState extends State<MessageDetailScreen> {
   void _copyMessage() {
     // In a real app, you'd copy to clipboard
     Get.snackbar(
-      'Message Copied',
-      'Message content has been copied to clipboard',
+      context.tr('msgMessageCopiedTitle'),
+      context.tr('msgMessageCopiedBody'),
       backgroundColor: AppColors.success,
       colorText: Colors.white,
       duration: const Duration(seconds: 2),
@@ -688,8 +719,8 @@ class _MessageDetailScreenState extends State<MessageDetailScreen> {
   void _shareMessage() {
     // In a real app, you'd use the share plugin
     Get.snackbar(
-      'Share Message',
-      'Share functionality would open here',
+      context.tr('msgShareMessageTitle'),
+      context.tr('msgShareFunctionalityPlaceholder'),
       backgroundColor: AppColors.info,
       colorText: Colors.white,
       duration: const Duration(seconds: 2),
@@ -699,18 +730,19 @@ class _MessageDetailScreenState extends State<MessageDetailScreen> {
   void _reportMessage() {
     Get.dialog(
       AlertDialog(
-        title: const Text('Report Message'),
-        content: const Text(
-          'Are you sure you want to report this message as inappropriate?',
-        ),
+        title: Text(context.tr('msgReportMessageTitle')),
+        content: Text(context.tr('msgReportConfirm')),
         actions: [
-          TextButton(onPressed: () => Get.back(), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Get.back(),
+            child: Text(context.tr('cancel')),
+          ),
           ElevatedButton(
             onPressed: () {
               Get.back();
               Get.snackbar(
-                'Message Reported',
-                'This message has been reported to administrators',
+                context.tr('msgMessageReportedTitle'),
+                context.tr('msgMessageReportedBody'),
                 backgroundColor: AppColors.warning,
                 colorText: Colors.white,
               );
@@ -719,7 +751,7 @@ class _MessageDetailScreenState extends State<MessageDetailScreen> {
               backgroundColor: AppColors.warning,
               foregroundColor: Colors.white,
             ),
-            child: const Text('Report'),
+            child: Text(context.tr('msgReport')),
           ),
         ],
       ),
@@ -752,19 +784,20 @@ class _MessageDetailScreenState extends State<MessageDetailScreen> {
   void _showDeleteConfirmation() {
     Get.dialog(
       AlertDialog(
-        title: const Text('Delete Message'),
-        content: const Text(
-          'Are you sure you want to delete this message? This action cannot be undone.',
-        ),
+        title: Text(context.tr('msgDeleteMessageTitle')),
+        content: Text(context.tr('msgDeleteMessageConfirm')),
         actions: [
-          TextButton(onPressed: () => Get.back(), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Get.back(),
+            child: Text(context.tr('cancel')),
+          ),
           ElevatedButton(
             onPressed: () => _deleteMessage(),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.error,
               foregroundColor: Colors.white,
             ),
-            child: const Text('Delete'),
+            child: Text(context.tr('delete')),
           ),
         ],
       ),
@@ -772,6 +805,11 @@ class _MessageDetailScreenState extends State<MessageDetailScreen> {
   }
 
   void _deleteMessage() async {
+    final errorTitle = context.tr('error');
+    final successTitle = context.tr('msgSuccessTitle');
+    final messageDeletedSuccess = context.tr('msgMessageDeletedSuccess');
+    final deleteFailedRetry = context.tr('msgDeleteFailedRetry');
+    final deleteErrorPrefix = context.tr('msgDeleteErrorPrefix');
     try {
       Get.back(); // Close confirmation dialog
 
@@ -792,15 +830,15 @@ class _MessageDetailScreenState extends State<MessageDetailScreen> {
       if (success) {
         Get.back(); // Go back to messages list
         Get.snackbar(
-          'Success',
-          'Message deleted successfully',
+          successTitle,
+          messageDeletedSuccess,
           backgroundColor: AppColors.success,
           colorText: Colors.white,
         );
       } else {
         Get.snackbar(
-          'Error',
-          'Failed to delete message. Please try again.',
+          errorTitle,
+          deleteFailedRetry,
           backgroundColor: AppColors.error,
           colorText: Colors.white,
         );
@@ -808,8 +846,8 @@ class _MessageDetailScreenState extends State<MessageDetailScreen> {
     } catch (e) {
       Get.back(); // Close loading dialog if still open
       Get.snackbar(
-        'Error',
-        'An error occurred while deleting the message: $e',
+        errorTitle,
+        '$deleteErrorPrefix $e',
         backgroundColor: AppColors.error,
         colorText: Colors.white,
       );
@@ -836,9 +874,9 @@ class _MessageDetailScreenState extends State<MessageDetailScreen> {
             children: [
               const Icon(Icons.forum, color: AppColors.primary, size: 20),
               const SizedBox(width: 8),
-              const Text(
-                'Conversation Thread',
-                style: TextStyle(
+              Text(
+                context.tr('msgConversationThread'),
+                style: const TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
                   color: AppColors.gray800,
@@ -852,7 +890,7 @@ class _MessageDetailScreenState extends State<MessageDetailScreen> {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
-                  '${conversationMessages.length} messages',
+                  '${conversationMessages.length} ${context.tr('msgMessagesSuffix')}',
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
@@ -966,9 +1004,12 @@ class _MessageDetailScreenState extends State<MessageDetailScreen> {
                     ),
                     minimumSize: Size.zero,
                   ),
-                  child: const Text(
-                    'View Full Message',
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                  child: Text(
+                    context.tr('msgViewFullMessage'),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ],
@@ -984,13 +1025,13 @@ class _MessageDetailScreenState extends State<MessageDetailScreen> {
     final difference = now.difference(dateTime);
 
     if (difference.inMinutes < 1) {
-      return 'Just now';
+      return context.tr('msgJustNow');
     } else if (difference.inHours < 1) {
-      return '${difference.inMinutes}m ago';
+      return '${difference.inMinutes} ${context.tr('msgMinutesAgoSuffix')}';
     } else if (difference.inDays < 1) {
-      return '${difference.inHours}h ago';
+      return '${difference.inHours} ${context.tr('msgHoursAgoSuffix')}';
     } else if (difference.inDays < 7) {
-      return '${difference.inDays}d ago';
+      return '${difference.inDays} ${context.tr('msgDaysAgoSuffix')}';
     } else {
       final months = [
         'Jan',

@@ -8,6 +8,7 @@ import '../../controllers/member_controller.dart';
 import '../../models/models.dart';
 import '../../services/error_service.dart';
 import '../../services/loading_service.dart';
+import '../../utils/app_translations.dart';
 import '../../utils/logger.dart';
 import '../../widgets/form_widgets.dart';
 import '../../widgets/page_column.dart';
@@ -77,7 +78,7 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
   void _addMember() async {
     if (_selectedUser == null) {
       context.showErrorMessage(
-        'Please select a user to add to the choir',
+        context.tr('memberSelectUserPrompt'),
         type: ErrorType.validation,
       );
       return;
@@ -85,7 +86,7 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
 
     if (!(_formKey.currentState?.saveAndValidate() ?? false)) {
       context.showErrorMessage(
-        'Please check the form and fix any errors',
+        context.tr('memberCheckFormErrors'),
         type: ErrorType.validation,
       );
       return;
@@ -125,22 +126,26 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
 
           if (!success) {
             throw Exception(
-              memberController.errorMessage ?? 'Failed to add member',
+              memberController.errorMessage ?? context.tr('memberAddFailed'),
             );
           }
         },
-        loadingMessage: 'Adding ${_selectedUser!.fullName} to choir...',
+        loadingMessage:
+            '${context.tr('memberAddingPrefix')} ${_selectedUser!.fullName} ${context.tr('memberAddingSuffix')}',
         successMessage:
-            '${_selectedUser!.fullName} has been added to the choir!',
+            '${_selectedUser!.fullName} ${context.tr('memberAddedSuccessSuffix')}',
       );
 
       // Success - navigate back
+      if (!mounted) return;
       Get.back(result: true);
     } on AppError catch (e) {
+      if (!mounted) return;
       context.showError(e);
     } catch (e) {
+      if (!mounted) return;
       context.showErrorMessage(
-        'Failed to add member to choir. Please try again.',
+        context.tr('memberAddFailedRetry'),
         type: ErrorType.unknown,
       );
       ErrorService().logError(
@@ -156,9 +161,9 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Member Role',
-          style: TextStyle(
+        Text(
+          context.tr('memberRoleLabel'),
+          style: const TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w600,
             color: Colors.black87,
@@ -240,17 +245,17 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
   String _getRoleDisplayName(MemberRole role) {
     switch (role) {
       case MemberRole.leader:
-        return 'Leader';
+        return context.tr('memberRoleLeader');
       case MemberRole.committee:
-        return 'Committee';
+        return context.tr('memberRoleCommittee');
       case MemberRole.board:
-        return 'Board';
+        return context.tr('memberRoleBoard');
       case MemberRole.choir:
-        return 'Choir';
+        return context.tr('memberRoleChoir');
       case MemberRole.patron:
-        return 'Patron';
+        return context.tr('memberRolePatron');
       case MemberRole.trainer:
-        return 'Trainer';
+        return context.tr('memberRoleTrainer');
     }
   }
 
@@ -291,17 +296,17 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
   String _getRoleDescription(MemberRole role) {
     switch (role) {
       case MemberRole.leader:
-        return 'Leadership and administrative responsibilities';
+        return context.tr('memberRoleDescLeader');
       case MemberRole.committee:
-        return 'Committee member with specific duties';
+        return context.tr('memberRoleDescCommittee');
       case MemberRole.board:
-        return 'Board member with governance responsibilities';
+        return context.tr('memberRoleDescBoard');
       case MemberRole.choir:
-        return 'Regular choir member who participates in performances';
+        return context.tr('memberRoleDescChoir');
       case MemberRole.patron:
-        return 'Patron who supports the choir financially or otherwise';
+        return context.tr('memberRoleDescPatron');
       case MemberRole.trainer:
-        return 'Trainer responsible for teaching and development';
+        return context.tr('memberRoleDescTrainer');
     }
   }
 
@@ -309,9 +314,9 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Member Level',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        Text(
+          context.tr('memberLevelLabel'),
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 8),
         Container(
@@ -389,13 +394,13 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
   String _getLevelDisplayName(MemberLevel level) {
     switch (level) {
       case MemberLevel.national:
-        return 'National';
+        return context.tr('memberLevelNational');
       case MemberLevel.diocese:
-        return 'Diocese';
+        return context.tr('memberLevelDiocese');
       case MemberLevel.parish:
-        return 'Parish';
+        return context.tr('memberLevelParish');
       case MemberLevel.choir:
-        return 'Choir';
+        return context.tr('memberLevelChoir');
     }
   }
 
@@ -428,13 +433,13 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
   String _getLevelDescription(MemberLevel level) {
     switch (level) {
       case MemberLevel.national:
-        return 'National level authority with oversight across the entire country';
+        return context.tr('memberLevelDescNational');
       case MemberLevel.diocese:
-        return 'Diocese level authority with oversight within a specific diocese';
+        return context.tr('memberLevelDescDiocese');
       case MemberLevel.parish:
-        return 'Parish level authority with oversight within a specific parish';
+        return context.tr('memberLevelDescParish');
       case MemberLevel.choir:
-        return 'Choir level authority limited to the specific choir';
+        return context.tr('memberLevelDescChoir');
     }
   }
 
@@ -449,7 +454,9 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('Add Member to ${widget.choirName}'),
+        title: Text(
+          '${context.tr('memberAddToChoirTitle')} ${widget.choirName}',
+        ),
         backgroundColor: Theme.of(context).primaryColor,
         foregroundColor: Colors.white,
         leading: IconButton(
@@ -482,7 +489,7 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Search User',
+                      context.tr('memberSearchUserLabel'),
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
@@ -491,7 +498,7 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
                     TextField(
                       controller: _searchController,
                       decoration: InputDecoration(
-                        hintText: 'Search by name or email...',
+                        hintText: context.tr('memberSearchByNameEmailHint'),
                         prefixIcon: const Icon(Icons.search),
                         suffixIcon: _searchController.text.isNotEmpty
                             ? IconButton(
@@ -525,18 +532,18 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
                       final users = memberController.availableUsers;
 
                       if (users.isEmpty) {
-                        return const Center(
+                        return Center(
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(
+                              const Icon(
                                 Icons.search_off,
                                 size: 64,
                                 color: Colors.grey,
                               ),
-                              SizedBox(height: 16),
-                              Text('No users found'),
-                              Text('Try a different search term'),
+                              const SizedBox(height: 16),
+                              Text(context.tr('memberNoUsersFound')),
+                              Text(context.tr('memberTryDifferentSearch')),
                             ],
                           ),
                         );
@@ -591,7 +598,7 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
                                   ).primaryColor,
                                   foregroundColor: Colors.white,
                                 ),
-                                child: const Text('Select'),
+                                child: Text(context.tr('select')),
                               ),
                             ),
                           );
@@ -663,7 +670,7 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
                                             ),
                                             const SizedBox(width: 4),
                                             Text(
-                                              'Suggested Choir: ${_selectedUser!.suggestedChoir}',
+                                              '${context.tr('memberSuggestedChoirLabel')}: ${_selectedUser!.suggestedChoir}',
                                               style: TextStyle(
                                                 color: Colors.grey[600],
                                                 fontSize: 12,
@@ -692,7 +699,7 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
 
                         // Member details form
                         Text(
-                          'Member Details',
+                          context.tr('memberDetailsLabel'),
                           style: Theme.of(context).textTheme.titleMedium
                               ?.copyWith(fontWeight: FontWeight.bold),
                         ),
@@ -710,7 +717,9 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
                                     name: 'registrationNumber',
                                     builder: (FormFieldState<String?> field) {
                                       return RegistrationNumberFormField(
-                                        label: 'Registration Number',
+                                        label: context.tr(
+                                          'memberRegistrationNumberLabel',
+                                        ),
                                         initialValue: field.value,
                                         onChanged: (value) =>
                                             field.didChange(value),
@@ -735,12 +744,14 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
                                       children: [
                                         FormBuilderDropdown<String>(
                                           name: 'leaderPosition',
-                                          decoration: const InputDecoration(
-                                            labelText: 'Leadership Position',
-                                            prefixIcon: Icon(
+                                          decoration: InputDecoration(
+                                            labelText: context.tr(
+                                              'memberLeadershipPositionLabel',
+                                            ),
+                                            prefixIcon: const Icon(
                                               Icons.admin_panel_settings,
                                             ),
-                                            border: OutlineInputBorder(),
+                                            border: const OutlineInputBorder(),
                                           ),
                                           validator:
                                               FormBuilderValidators.compose([
@@ -784,12 +795,14 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
                                       children: [
                                         FormBuilderDropdown<String>(
                                           name: 'committeeName',
-                                          decoration: const InputDecoration(
-                                            labelText: 'Committee Name',
-                                            prefixIcon: Icon(
+                                          decoration: InputDecoration(
+                                            labelText: context.tr(
+                                              'memberCommitteeNameLabel',
+                                            ),
+                                            prefixIcon: const Icon(
                                               Icons.business_center,
                                             ),
-                                            border: OutlineInputBorder(),
+                                            border: const OutlineInputBorder(),
                                           ),
                                           validator:
                                               FormBuilderValidators.compose([
@@ -830,10 +843,14 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
                                       children: [
                                         FormBuilderDropdown<String>(
                                           name: 'trainerPosition',
-                                          decoration: const InputDecoration(
-                                            labelText: 'Trainer Position',
-                                            prefixIcon: Icon(Icons.school),
-                                            border: OutlineInputBorder(),
+                                          decoration: InputDecoration(
+                                            labelText: context.tr(
+                                              'memberTrainerPositionLabel',
+                                            ),
+                                            prefixIcon: const Icon(
+                                              Icons.school,
+                                            ),
+                                            border: const OutlineInputBorder(),
                                           ),
                                           validator:
                                               FormBuilderValidators.compose([
@@ -872,7 +889,9 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
                                             width: double.infinity,
                                             child: LoadingButton(
                                               onPressed: _addMember,
-                                              text: 'Add to Choir',
+                                              text: context.tr(
+                                                'memberAddToChoirButton',
+                                              ),
                                               isLoading:
                                                   memberController.isLoading,
                                               color: Theme.of(
@@ -898,27 +917,27 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
                 Expanded(
                   child: Container(
                     color: Colors.grey[50],
-                    child: const Center(
+                    child: Center(
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(
+                          const Icon(
                             Icons.person_search,
                             size: 64,
                             color: Colors.grey,
                           ),
-                          SizedBox(height: 16),
+                          const SizedBox(height: 16),
                           Text(
-                            'Search for Users',
-                            style: TextStyle(
+                            context.tr('memberSearchForUsers'),
+                            style: const TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
-                          SizedBox(height: 8),
+                          const SizedBox(height: 8),
                           Text(
-                            'Start typing to find users to add to the choir',
-                            style: TextStyle(color: Colors.grey),
+                            context.tr('memberStartTypingHint'),
+                            style: const TextStyle(color: Colors.grey),
                           ),
                         ],
                       ),
@@ -930,9 +949,9 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
               if (_searchQuery.isNotEmpty &&
                   _selectedUser == null &&
                   _searchQuery.length < 2)
-                const Expanded(
+                Expanded(
                   child: Center(
-                    child: Text('Type at least 2 characters to search'),
+                    child: Text(context.tr('memberMinCharsSearch')),
                   ),
                 ),
             ],

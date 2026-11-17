@@ -49,12 +49,17 @@ class LanguageSelector extends StatelessWidget {
                     locale.languageCode,
                   );
                   if (success) {
-                    if (showAsBottomSheet && context.mounted) {
+                    if (!context.mounted) return;
+                    final languageTitle = context.tr('language');
+                    final languageChangedMessage = context.tr(
+                      'languageChanged',
+                    );
+                    if (showAsBottomSheet) {
                       Navigator.pop(context);
                     }
                     Get.snackbar(
-                      context.tr('language'),
-                      context.tr('languageChanged'),
+                      languageTitle,
+                      languageChangedMessage,
                       backgroundColor: AppColors.success,
                       colorText: Colors.white,
                       icon: const Icon(Icons.check_circle, color: Colors.white),

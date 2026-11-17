@@ -7,6 +7,7 @@ import '../../controllers/choir_controller.dart';
 import '../../controllers/communication_controller.dart';
 import '../../models/communication_model.dart';
 import '../../theme/app_colors.dart';
+import '../../utils/app_translations.dart';
 import '../../widgets/custom_widgets.dart';
 import 'compose_message_screen.dart';
 import 'message_detail_screen.dart';
@@ -113,7 +114,7 @@ class _MessagesListScreenState extends State<MessagesListScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Messages'),
+        title: Text(context.tr('msgMessagesTitle')),
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
         elevation: 0,
@@ -138,7 +139,7 @@ class _MessagesListScreenState extends State<MessagesListScreen>
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text('All'),
+                  Text(context.tr('msgTabAll')),
                   const SizedBox(width: 4),
                   Container(
                     padding: const EdgeInsets.symmetric(
@@ -164,7 +165,7 @@ class _MessagesListScreenState extends State<MessagesListScreen>
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text('Unread'),
+                  Text(context.tr('msgTabUnread')),
                   const SizedBox(width: 4),
                   Container(
                     padding: const EdgeInsets.symmetric(
@@ -186,8 +187,8 @@ class _MessagesListScreenState extends State<MessagesListScreen>
                 ],
               ),
             ),
-            const Tab(text: 'Announcements'),
-            const Tab(text: 'Discussions'),
+            Tab(text: context.tr('msgTabAnnouncements')),
+            Tab(text: context.tr('msgTabDiscussions')),
           ],
         ),
       ),
@@ -215,10 +216,10 @@ class _MessagesListScreenState extends State<MessagesListScreen>
     ChoirController choirController,
   ) {
     if (choirController.selectedChoir == null) {
-      return const Center(
+      return Center(
         child: Text(
-          'Please select a choir to view messages',
-          style: TextStyle(fontSize: 16, color: AppColors.gray600),
+          context.tr('msgSelectChoirToView'),
+          style: const TextStyle(fontSize: 16, color: AppColors.gray600),
         ),
       );
     }
@@ -237,14 +238,14 @@ class _MessagesListScreenState extends State<MessagesListScreen>
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(
-              'Error: ${communicationController.errorMessage}',
+              '${context.tr('error')}: ${communicationController.errorMessage}',
               style: const TextStyle(color: AppColors.error),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
             ElevatedButton(
               onPressed: _loadMessages,
-              child: const Text('Retry'),
+              child: Text(context.tr('retry')),
             ),
           ],
         ),
@@ -330,7 +331,9 @@ class _MessagesListScreenState extends State<MessagesListScreen>
             ),
             const SizedBox(height: 24),
             Text(
-              _searchQuery.isNotEmpty ? 'No messages found' : 'No messages yet',
+              _searchQuery.isNotEmpty
+                  ? context.tr('msgNoMessagesFound')
+                  : context.tr('msgNoMessagesYet'),
               style: const TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.bold,
@@ -340,8 +343,8 @@ class _MessagesListScreenState extends State<MessagesListScreen>
             const SizedBox(height: 12),
             Text(
               _searchQuery.isNotEmpty
-                  ? 'Try adjusting your search terms'
-                  : 'Start a conversation with your choir members',
+                  ? context.tr('msgTryAdjustingSearch')
+                  : context.tr('msgStartConversation'),
               style: const TextStyle(color: AppColors.gray500, fontSize: 16),
               textAlign: TextAlign.center,
             ),
@@ -360,7 +363,9 @@ class _MessagesListScreenState extends State<MessagesListScreen>
               ),
               icon: Icon(_searchQuery.isNotEmpty ? Icons.clear : Icons.add),
               label: Text(
-                _searchQuery.isNotEmpty ? 'Clear Search' : 'Compose Message',
+                _searchQuery.isNotEmpty
+                    ? context.tr('msgClearSearch')
+                    : context.tr('msgComposeMessage'),
               ),
             ),
           ],
@@ -479,8 +484,8 @@ class _MessagesListScreenState extends State<MessagesListScreen>
               const Spacer(),
               Text(
                 message.recipients.isEmpty
-                    ? 'All members'
-                    : '${message.recipients.length} recipients',
+                    ? context.tr('msgAllMembers')
+                    : '${message.recipients.length} ${context.tr('msgRecipientsSuffix')}',
                 style: const TextStyle(fontSize: 10, color: AppColors.gray400),
               ),
             ],
@@ -555,15 +560,15 @@ class _MessagesListScreenState extends State<MessagesListScreen>
   String _getMessageTypeLabel(String type) {
     switch (type) {
       case 'announcement':
-        return 'ANNOUNCEMENT';
+        return context.tr('msgTypeAnnouncementBadge');
       case 'urgent':
-        return 'URGENT';
+        return context.tr('msgTypeUrgentBadge');
       case 'reminder':
-        return 'REMINDER';
+        return context.tr('msgTypeReminderBadge');
       case 'discussion':
-        return 'DISCUSSION';
+        return context.tr('msgTypeDiscussionBadge');
       default:
-        return 'MESSAGE';
+        return context.tr('msgTypeMessageBadge');
     }
   }
 
@@ -574,13 +579,13 @@ class _MessagesListScreenState extends State<MessagesListScreen>
     if (difference.inDays > 7) {
       return '${dateTime.day}/${dateTime.month}/${dateTime.year}';
     } else if (difference.inDays > 0) {
-      return '${difference.inDays}d ago';
+      return '${difference.inDays} ${context.tr('msgDaysAgoSuffix')}';
     } else if (difference.inHours > 0) {
-      return '${difference.inHours}h ago';
+      return '${difference.inHours} ${context.tr('msgHoursAgoSuffix')}';
     } else if (difference.inMinutes > 0) {
-      return '${difference.inMinutes}m ago';
+      return '${difference.inMinutes} ${context.tr('msgMinutesAgoSuffix')}';
     } else {
-      return 'Just now';
+      return context.tr('msgJustNow');
     }
   }
 
@@ -588,13 +593,13 @@ class _MessagesListScreenState extends State<MessagesListScreen>
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Search Messages'),
+        title: Text(context.tr('msgSearchMessagesTitle')),
         content: TextField(
           controller: _searchController,
-          decoration: const InputDecoration(
-            hintText: 'Enter search terms...',
-            prefixIcon: Icon(Icons.search),
-            border: OutlineInputBorder(),
+          decoration: InputDecoration(
+            hintText: context.tr('msgEnterSearchTerms'),
+            prefixIcon: const Icon(Icons.search),
+            border: const OutlineInputBorder(),
           ),
           autofocus: true,
           onSubmitted: (_) => Navigator.pop(context),
@@ -605,7 +610,7 @@ class _MessagesListScreenState extends State<MessagesListScreen>
               _clearSearch();
               Navigator.pop(context);
             },
-            child: const Text('Clear'),
+            child: Text(context.tr('msgClear')),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(context),
@@ -613,7 +618,7 @@ class _MessagesListScreenState extends State<MessagesListScreen>
               backgroundColor: AppColors.primary,
               foregroundColor: Colors.white,
             ),
-            child: const Text('Search'),
+            child: Text(context.tr('search')),
           ),
         ],
       ),

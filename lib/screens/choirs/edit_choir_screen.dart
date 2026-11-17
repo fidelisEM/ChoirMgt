@@ -10,6 +10,7 @@ import '../../controllers/choir_controller.dart';
 import '../../models/choir_model.dart';
 import '../../services/choir_service.dart';
 import '../../theme/app_colors.dart';
+import '../../utils/app_translations.dart';
 import '../../utils/helpers.dart';
 import '../../utils/logger.dart';
 import '../../widgets/page_column.dart';
@@ -651,7 +652,7 @@ class _EditChoirScreenState extends State<EditChoirScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Edit Choir'),
+        title: Text(context.tr('choirEditAction')),
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
         elevation: 2,
@@ -705,7 +706,7 @@ class _EditChoirScreenState extends State<EditChoirScreen> {
         ElevatedButton.icon(
           onPressed: _pickImage,
           icon: const Icon(Icons.camera_alt),
-          label: const Text('Change Image'),
+          label: Text(context.tr('choirChangeImageLabel')),
           style: ElevatedButton.styleFrom(
             backgroundColor: AppColors.secondary,
             foregroundColor: Colors.white,
@@ -736,14 +737,14 @@ class _EditChoirScreenState extends State<EditChoirScreen> {
   Widget _buildNameField() {
     return TextFormField(
       controller: _nameController,
-      decoration: const InputDecoration(
-        labelText: 'Choir Name',
-        border: OutlineInputBorder(),
-        prefixIcon: Icon(Icons.music_note),
+      decoration: InputDecoration(
+        labelText: context.tr('choirNameLabel'),
+        border: const OutlineInputBorder(),
+        prefixIcon: const Icon(Icons.music_note),
       ),
       validator: (value) {
         if (value == null || value.trim().isEmpty) {
-          return 'Choir name is required';
+          return context.tr('choirNameRequiredError');
         }
         return null;
       },
@@ -753,16 +754,16 @@ class _EditChoirScreenState extends State<EditChoirScreen> {
   Widget _buildDescriptionField() {
     return TextFormField(
       controller: _descriptionController,
-      decoration: const InputDecoration(
-        labelText: 'Description',
-        border: OutlineInputBorder(),
-        prefixIcon: Icon(Icons.description),
+      decoration: InputDecoration(
+        labelText: context.tr('description'),
+        border: const OutlineInputBorder(),
+        prefixIcon: const Icon(Icons.description),
       ),
       maxLines: 3,
       maxLength: 500,
       validator: (value) {
         if (value != null && value.length > 500) {
-          return 'Description must be less than 500 characters';
+          return context.tr('choirDescriptionTooLongError');
         }
         return null;
       },
@@ -790,7 +791,7 @@ class _EditChoirScreenState extends State<EditChoirScreen> {
         TextFormField(
           controller: _countrySearchController,
           decoration: InputDecoration(
-            labelText: 'Country',
+            labelText: context.tr('choirCountryLabel'),
             border: const OutlineInputBorder(),
             prefixIcon: const Icon(Icons.public),
             suffixIcon: IconButton(
@@ -865,7 +866,7 @@ class _EditChoirScreenState extends State<EditChoirScreen> {
           TextFormField(
             controller: _dioceseSearchController,
             decoration: InputDecoration(
-              labelText: 'Diocese/Archdiocese',
+              labelText: context.tr('choirDioceseArchdioceseLabel'),
               border: const OutlineInputBorder(),
               prefixIcon: const Icon(Icons.account_balance),
               suffixIcon: Row(
@@ -880,7 +881,7 @@ class _EditChoirScreenState extends State<EditChoirScreen> {
                         _selectedDiocese = null;
                       });
                     },
-                    tooltip: 'Add Custom Diocese',
+                    tooltip: context.tr('choirAddCustomDioceseTooltip'),
                   ),
                   IconButton(
                     icon: Icon(
@@ -912,7 +913,7 @@ class _EditChoirScreenState extends State<EditChoirScreen> {
           TextFormField(
             controller: _customDioceseController,
             decoration: InputDecoration(
-              labelText: 'Custom Diocese/Archdiocese',
+              labelText: context.tr('choirCustomDioceseArchdioceseLabel'),
               border: const OutlineInputBorder(),
               prefixIcon: const Icon(Icons.account_balance),
               suffixIcon: IconButton(
@@ -923,7 +924,7 @@ class _EditChoirScreenState extends State<EditChoirScreen> {
                     _customDioceseController.clear();
                   });
                 },
-                tooltip: 'Select from List',
+                tooltip: context.tr('choirSelectFromListTooltip'),
               ),
             ),
             onChanged: (value) {
@@ -974,7 +975,8 @@ class _EditChoirScreenState extends State<EditChoirScreen> {
           TextFormField(
             controller: _parishSearchController,
             decoration: InputDecoration(
-              labelText: 'Parish (Optional)',
+              labelText:
+                  '${context.tr('choirParishLabel')} (${context.tr('optional')})',
               border: const OutlineInputBorder(),
               prefixIcon: const Icon(Icons.church),
               suffixIcon: Row(
@@ -1001,7 +1003,7 @@ class _EditChoirScreenState extends State<EditChoirScreen> {
                         _parishSearchController.clear();
                       });
                     },
-                    tooltip: 'Add Custom Parish',
+                    tooltip: context.tr('choirAddCustomParishTooltip'),
                   ),
                 ],
               ),
@@ -1071,7 +1073,7 @@ class _EditChoirScreenState extends State<EditChoirScreen> {
           TextFormField(
             controller: _customParishController,
             decoration: InputDecoration(
-              labelText: 'Parish Name',
+              labelText: context.tr('choirParishNameLabel'),
               border: const OutlineInputBorder(),
               prefixIcon: const Icon(Icons.church),
               suffixIcon: IconButton(
@@ -1083,7 +1085,7 @@ class _EditChoirScreenState extends State<EditChoirScreen> {
                     _selectedParish = null;
                   });
                 },
-                tooltip: 'Clear Parish',
+                tooltip: context.tr('choirClearParishTooltip'),
               ),
             ),
             onChanged: (value) {
@@ -1104,7 +1106,7 @@ class _EditChoirScreenState extends State<EditChoirScreen> {
         Expanded(
           child: OutlinedButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(context.tr('cancel')),
           ),
         ),
         const SizedBox(width: 16),
@@ -1126,7 +1128,7 @@ class _EditChoirScreenState extends State<EditChoirScreen> {
                       valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                     ),
                   )
-                : const Text('Update Choir'),
+                : Text(context.tr('choirUpdateButton')),
           ),
         ),
       ],
@@ -1757,7 +1759,9 @@ class _EditChoirScreenState extends State<EditChoirScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error picking image: ${e.toString()}'),
+            content: Text(
+              '${context.tr('choirErrorPickingImagePrefix')} ${e.toString()}',
+            ),
             backgroundColor: Colors.red,
           ),
         );
@@ -1769,7 +1773,7 @@ class _EditChoirScreenState extends State<EditChoirScreen> {
     try {
       // Validate required fields directly
       if (_nameController.text.trim().isEmpty) {
-        Helpers.showErrorSnackbar('Choir name is required');
+        Helpers.showErrorSnackbar(context.tr('choirNameRequiredError'));
         return;
       }
 
@@ -1828,7 +1832,9 @@ class _EditChoirScreenState extends State<EditChoirScreen> {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text('Image upload failed: $e'),
+                content: Text(
+                  '${context.tr('choirImageUploadFailedPrefix')} $e',
+                ),
                 backgroundColor: Colors.orange,
               ),
             );
@@ -1843,8 +1849,8 @@ class _EditChoirScreenState extends State<EditChoirScreen> {
 
       if (success && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Choir updated successfully!'),
+          SnackBar(
+            content: Text(context.tr('choirUpdatedSuccessMessage')),
             backgroundColor: Colors.green,
           ),
         );
@@ -1853,7 +1859,8 @@ class _EditChoirScreenState extends State<EditChoirScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              choirController.errorMessage ?? 'Failed to update choir',
+              choirController.errorMessage ??
+                  context.tr('choirUpdateFailedMessage'),
             ),
             backgroundColor: Colors.red,
           ),
@@ -1863,7 +1870,7 @@ class _EditChoirScreenState extends State<EditChoirScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error: ${e.toString()}'),
+            content: Text('${context.tr('error')}: ${e.toString()}'),
             backgroundColor: Colors.red,
           ),
         );

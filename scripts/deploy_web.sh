@@ -55,7 +55,8 @@ export ENVIRONMENT=$ENVIRONMENT
 # Pick per-environment Supabase credentials (SUPABASE_URL_STAGING /
 # SUPABASE_ANON_KEY_STAGING, or the _PROD equivalents). These must be
 # exported in the shell (or CI secrets) before running this script - there
-# is no fallback baked into source.
+# is no fallback baked into source. The local env/*.json files are for
+# dart-define-from-file development builds and are deliberately not read here.
 if [ "$ENVIRONMENT" == "production" ]; then
     SB_URL="$SUPABASE_URL_PROD"
     SB_ANON_KEY="$SUPABASE_ANON_KEY_PROD"

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../utils/app_translations.dart';
 import '../../utils/qr_generator.dart';
 import '../attendance/attendance_export_screen.dart';
 import '../communication/compose_message_screen.dart';
@@ -15,7 +16,7 @@ class MemberDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final userData = member['users'];
-    final name = userData?['full_name'] ?? 'Unknown User';
+    final name = userData?['full_name'] ?? context.tr('memberUnknownUser');
     final email = userData?['email'] ?? '';
     final phone = userData?['phone_number'] ?? '';
     final regNumber = member['registration_number'] ?? '';
@@ -42,7 +43,10 @@ class MemberDetailScreen extends StatelessWidget {
               );
               if (result == true) {
                 // Refresh the current screen or reload member data
-                Get.snackbar('Success', 'Member profile updated successfully');
+                Get.snackbar(
+                  context.tr('memberSuccessTitle'),
+                  context.tr('memberProfileUpdateSuccess'),
+                );
               }
             },
           ),
@@ -121,12 +125,16 @@ class MemberDetailScreen extends StatelessWidget {
 
               // Contact Information
               _buildSectionCard(
-                title: 'Contact Information',
+                title: context.tr('memberContactInfoSection'),
                 icon: Icons.contact_phone,
                 children: [
-                  _buildInfoRow('Email', email),
-                  if (phone.isNotEmpty) _buildInfoRow('Phone', phone),
-                  _buildInfoRow('Join Date', _formatDate(joinDate)),
+                  _buildInfoRow(context.tr('email'), email),
+                  if (phone.isNotEmpty)
+                    _buildInfoRow(context.tr('phone'), phone),
+                  _buildInfoRow(
+                    context.tr('memberJoinDateLabel'),
+                    _formatDate(joinDate),
+                  ),
                 ],
               ),
 
@@ -134,19 +142,19 @@ class MemberDetailScreen extends StatelessWidget {
 
               // Financial Information
               _buildSectionCard(
-                title: 'Financial Information',
+                title: context.tr('memberFinancialInfoSection'),
                 icon: Icons.payment,
                 children: [
                   _buildInfoRow(
-                    'Outstanding Fees',
+                    context.tr('memberOutstandingFeesLabel'),
                     '\$${outstandingFees.toStringAsFixed(2)}',
                   ),
                   _buildInfoRow(
-                    'Total Paid',
+                    context.tr('memberTotalPaidLabel'),
                     '\$${totalPaid.toStringAsFixed(2)}',
                   ),
                   _buildInfoRow(
-                    'Balance',
+                    context.tr('memberBalanceLabel'),
                     '\$${(totalPaid - outstandingFees).toStringAsFixed(2)}',
                   ),
                 ],
@@ -156,17 +164,23 @@ class MemberDetailScreen extends StatelessWidget {
 
               // Attendance Statistics
               _buildSectionCard(
-                title: 'Attendance Statistics',
+                title: context.tr('memberAttendanceStatsSection'),
                 icon: Icons.check_circle,
                 children: [
                   _buildInfoRow(
-                    'Total Attendances',
+                    context.tr('memberTotalAttendancesLabel'),
                     totalAttendances.toString(),
                   ),
-                  _buildInfoRow('Total Absences', totalAbsences.toString()),
-                  _buildInfoRow('Late Arrivals', totalLateArrivals.toString()),
                   _buildInfoRow(
-                    'Attendance Rate',
+                    context.tr('memberTotalAbsencesLabel'),
+                    totalAbsences.toString(),
+                  ),
+                  _buildInfoRow(
+                    context.tr('memberLateArrivalsLabel'),
+                    totalLateArrivals.toString(),
+                  ),
+                  _buildInfoRow(
+                    context.tr('memberAttendanceRateLabel'),
                     '${_calculateAttendanceRate(totalAttendances, totalAbsences).toStringAsFixed(1)}%',
                   ),
                 ],
@@ -186,7 +200,7 @@ class MemberDetailScreen extends StatelessWidget {
                           const Icon(Icons.settings, size: 20),
                           const SizedBox(width: 8),
                           Text(
-                            'Quick Actions',
+                            context.tr('quickActions'),
                             style: Theme.of(context).textTheme.titleMedium
                                 ?.copyWith(fontWeight: FontWeight.bold),
                           ),
@@ -198,7 +212,7 @@ class MemberDetailScreen extends StatelessWidget {
                         runSpacing: 8,
                         children: [
                           _buildActionButton(
-                            label: 'Record Payment',
+                            label: context.tr('recordPayment'),
                             icon: Icons.payment,
                             color: Colors.green,
                             onTap: () => Get.to(
@@ -209,30 +223,31 @@ class MemberDetailScreen extends StatelessWidget {
                             ),
                           ),
                           _buildActionButton(
-                            label: 'Export Attendance',
+                            label: context.tr('memberExportAttendanceAction'),
                             icon: Icons.file_download,
                             color: Colors.blue,
                             onTap: () =>
                                 Get.to(() => const AttendanceExportScreen()),
                           ),
                           _buildActionButton(
-                            label: 'Send Message',
+                            label: context.tr('memberSendMessageAction'),
                             icon: Icons.message,
                             color: Colors.purple,
                             onTap: () => Get.to(
                               () => ComposeMessageScreen(
-                                subject: 'Message to $name',
+                                subject:
+                                    '${context.tr('memberMessageToPrefix')} $name',
                               ),
                             ),
                           ),
                           _buildActionButton(
-                            label: 'View History',
+                            label: context.tr('memberViewHistoryAction'),
                             icon: Icons.history,
                             color: Colors.orange,
                             onTap: () => _showMemberHistory(context, member),
                           ),
                           _buildActionButton(
-                            label: 'Show QR Code',
+                            label: context.tr('memberShowQrCodeAction'),
                             icon: Icons.qr_code,
                             color: Colors.indigo,
                             onTap: () => _showQRCode(
@@ -353,7 +368,7 @@ class MemberDetailScreen extends StatelessWidget {
   ) {
     Get.dialog(
       AlertDialog(
-        title: const Text('Member QR Code'),
+        title: Text(context.tr('memberQrCodeTitle')),
         content: SizedBox(
           width: 250,
           child: QRGenerator.buildMemberQRCard(
@@ -364,7 +379,10 @@ class MemberDetailScreen extends StatelessWidget {
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Get.back(), child: const Text('Close')),
+          TextButton(
+            onPressed: () => Get.back(),
+            child: Text(context.tr('close')),
+          ),
         ],
       ),
     );
@@ -394,7 +412,7 @@ class MemberDetailScreen extends StatelessWidget {
 
   void _showMemberHistory(BuildContext context, Map<String, dynamic> member) {
     final userData = member['users'];
-    final name = userData?['full_name'] ?? 'Unknown User';
+    final name = userData?['full_name'] ?? context.tr('memberUnknownUser');
 
     Get.bottomSheet(
       Container(
@@ -424,7 +442,7 @@ class MemberDetailScreen extends StatelessWidget {
                   const Icon(Icons.history, color: Color(0xFF6366F1)),
                   const SizedBox(width: 12),
                   Text(
-                    '$name\'s History',
+                    '$name${context.tr('memberHistorySuffix')}',
                     style: const TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.bold,
@@ -441,14 +459,14 @@ class MemberDetailScreen extends StatelessWidget {
                 length: 3,
                 child: Column(
                   children: [
-                    const TabBar(
-                      labelColor: Color(0xFF6366F1),
+                    TabBar(
+                      labelColor: const Color(0xFF6366F1),
                       unselectedLabelColor: Colors.grey,
-                      indicatorColor: Color(0xFF6366F1),
+                      indicatorColor: const Color(0xFF6366F1),
                       tabs: [
-                        Tab(text: 'Attendance'),
-                        Tab(text: 'Payments'),
-                        Tab(text: 'Activities'),
+                        Tab(text: context.tr('attendance')),
+                        Tab(text: context.tr('payments')),
+                        Tab(text: context.tr('memberActivitiesTab')),
                       ],
                     ),
                     Expanded(

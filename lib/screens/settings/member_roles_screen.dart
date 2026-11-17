@@ -7,6 +7,7 @@ import '../../controllers/choir_controller.dart';
 import '../../controllers/member_controller.dart';
 import '../../models/models.dart';
 import '../../theme/app_colors.dart';
+import '../../utils/app_translations.dart';
 import '../../utils/helpers.dart';
 import '../../widgets/page_column.dart';
 
@@ -24,56 +25,64 @@ class _MemberRolesScreenState extends State<MemberRolesScreen> {
   final List<Map<String, dynamic>> _roleDefinitions = [
     {
       'role': 'leader',
-      'title': 'Choir Leader',
-      'description': 'Full access to manage choir, members, and settings',
-      'permissions': [
-        'Manage Members',
-        'Edit Settings',
-        'Delete Choir',
-        'View Reports',
-        'Manage Payments',
+      'titleKey': 'rolesLeaderTitle',
+      'descriptionKey': 'rolesLeaderDescription',
+      'permissionKeys': [
+        'rolesPermManageMembers',
+        'rolesPermEditSettings',
+        'rolesPermDeleteChoir',
+        'viewReports',
+        'rolesPermManagePayments',
       ],
       'color': Colors.red,
       'icon': Icons.admin_panel_settings,
     },
     {
       'role': 'assistant',
-      'title': 'Assistant Leader',
-      'description': 'Help manage choir activities and members',
-      'permissions': [
-        'Manage Members',
-        'Take Attendance',
-        'View Reports',
-        'Send Messages',
+      'titleKey': 'rolesAssistantTitle',
+      'descriptionKey': 'rolesAssistantDescription',
+      'permissionKeys': [
+        'rolesPermManageMembers',
+        'takeAttendance',
+        'viewReports',
+        'rolesPermSendMessages',
       ],
       'color': Colors.orange,
       'icon': Icons.supervisor_account,
     },
     {
       'role': 'secretary',
-      'title': 'Secretary',
-      'description': 'Handle communications and record keeping',
-      'permissions': ['Send Messages', 'Take Attendance', 'View Reports'],
+      'titleKey': 'rolesSecretaryTitle',
+      'descriptionKey': 'rolesSecretaryDescription',
+      'permissionKeys': [
+        'rolesPermSendMessages',
+        'takeAttendance',
+        'viewReports',
+      ],
       'color': Colors.blue,
       'icon': Icons.edit_note,
     },
     {
       'role': 'treasurer',
-      'title': 'Treasurer',
-      'description': 'Manage payments and financial records',
-      'permissions': [
-        'Manage Payments',
-        'View Financial Reports',
-        'Export Data',
+      'titleKey': 'rolesTreasurerTitle',
+      'descriptionKey': 'rolesTreasurerDescription',
+      'permissionKeys': [
+        'rolesPermManagePayments',
+        'rolesPermViewFinancialReports',
+        'rolesPermExportData',
       ],
       'color': Colors.green,
       'icon': Icons.account_balance,
     },
     {
       'role': 'member',
-      'title': 'Member',
-      'description': 'Basic choir member with limited access',
-      'permissions': ['View Messages', 'View Own Profile', 'View Attendance'],
+      'titleKey': 'rolesMemberTitle',
+      'descriptionKey': 'rolesMemberDescription',
+      'permissionKeys': [
+        'rolesPermViewMessages',
+        'rolesPermViewOwnProfile',
+        'rolesPermViewAttendance',
+      ],
       'color': Colors.grey,
       'icon': Icons.person,
     },
@@ -99,7 +108,7 @@ class _MemberRolesScreenState extends State<MemberRolesScreen> {
       );
       await memberController.loadChoirMembers(widget.choir.id);
     } catch (e) {
-      Helpers.showErrorSnackbar('Failed to load members: $e');
+      Helpers.showErrorSnackbar('${context.tr('rolesLoadMembersFailed')}: $e');
     } finally {
       setState(() {
         _isLoading = false;
@@ -111,7 +120,7 @@ class _MemberRolesScreenState extends State<MemberRolesScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Member Roles'),
+        title: Text(context.tr('rolesMemberRolesTitle')),
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
       ),
@@ -150,9 +159,9 @@ class _MemberRolesScreenState extends State<MemberRolesScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Role Definitions',
-          style: TextStyle(
+        Text(
+          context.tr('rolesDefinitionsTitle'),
+          style: const TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.bold,
             color: AppColors.gray800,
@@ -188,14 +197,14 @@ class _MemberRolesScreenState extends State<MemberRolesScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        role['title'] as String,
+                        context.tr(role['titleKey'] as String),
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                       Text(
-                        role['description'] as String,
+                        context.tr(role['descriptionKey'] as String),
                         style: TextStyle(color: Colors.grey[600], fontSize: 14),
                       ),
                     ],
@@ -204,15 +213,17 @@ class _MemberRolesScreenState extends State<MemberRolesScreen> {
               ],
             ),
             const SizedBox(height: 12),
-            const Text(
-              'Permissions:',
-              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+            Text(
+              '${context.tr('rolesPermissionsLabel')}:',
+              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
             ),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
               runSpacing: 4,
-              children: (role['permissions'] as List<String>).map((permission) {
+              children: (role['permissionKeys'] as List<String>).map((
+                permissionKey,
+              ) {
                 return Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,
@@ -223,7 +234,7 @@ class _MemberRolesScreenState extends State<MemberRolesScreen> {
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
-                    permission,
+                    context.tr(permissionKey),
                     style: TextStyle(
                       color: role['color'] as Color,
                       fontSize: 12,
@@ -250,9 +261,9 @@ class _MemberRolesScreenState extends State<MemberRolesScreen> {
       children: [
         Row(
           children: [
-            const Text(
-              'Assign Member Roles',
-              style: TextStyle(
+            Text(
+              context.tr('rolesAssignMemberRoles'),
+              style: const TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
                 color: AppColors.gray800,
@@ -260,7 +271,7 @@ class _MemberRolesScreenState extends State<MemberRolesScreen> {
             ),
             const Spacer(),
             Text(
-              '${members.length} members',
+              '${members.length} ${context.tr('members')}',
               style: TextStyle(color: Colors.grey[600], fontSize: 14),
             ),
           ],
@@ -284,9 +295,9 @@ class _MemberRolesScreenState extends State<MemberRolesScreen> {
           children: [
             Icon(Icons.people_outline, size: 48, color: Colors.grey[400]),
             const SizedBox(height: 16),
-            const Text(
-              'No Members Found',
-              style: TextStyle(
+            Text(
+              context.tr('rolesNoMembersFound'),
+              style: const TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w500,
                 color: Colors.grey,
@@ -294,7 +305,7 @@ class _MemberRolesScreenState extends State<MemberRolesScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              'Add members to the choir to assign roles',
+              context.tr('rolesAddMembersHint'),
               style: TextStyle(color: Colors.grey[600], fontSize: 14),
               textAlign: TextAlign.center,
             ),
@@ -309,7 +320,7 @@ class _MemberRolesScreenState extends State<MemberRolesScreen> {
     AuthController authController,
   ) {
     final userData = member['users'] ?? {};
-    final fullName = userData['full_name'] ?? 'Unknown Member';
+    final fullName = userData['full_name'] ?? context.tr('rolesUnknownMember');
     final email = userData['email'] ?? '';
     final currentRole = member['role'] ?? 'member';
 
@@ -362,7 +373,7 @@ class _MemberRolesScreenState extends State<MemberRolesScreen> {
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        _getRoleTitle(currentRole),
+                        _getRoleTitle(context, currentRole),
                         style: TextStyle(
                           color: _getRoleColor(currentRole),
                           fontSize: 12,
@@ -380,9 +391,9 @@ class _MemberRolesScreenState extends State<MemberRolesScreen> {
                             color: Colors.red.withAlpha(20),
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: const Text(
-                            'OWNER',
-                            style: TextStyle(
+                          child: Text(
+                            context.tr('rolesOwnerBadge'),
+                            style: const TextStyle(
                               color: Colors.red,
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
@@ -413,7 +424,7 @@ class _MemberRolesScreenState extends State<MemberRolesScreen> {
                               color: role['color'] as Color,
                             ),
                             const SizedBox(width: 12),
-                            Text(role['title'] as String),
+                            Text(context.tr(role['titleKey'] as String)),
                           ],
                         ),
                       ),
@@ -445,36 +456,39 @@ class _MemberRolesScreenState extends State<MemberRolesScreen> {
     return roleData['icon'] as IconData;
   }
 
-  String _getRoleTitle(String role) {
+  String _getRoleTitle(BuildContext context, String role) {
     final roleData = _roleDefinitions.firstWhere(
       (r) => r['role'] == role,
       orElse: () => _roleDefinitions.last,
     );
-    return roleData['title'] as String;
+    return context.tr(roleData['titleKey'] as String);
   }
 
   void _changeRole(Map<String, dynamic> member, String newRole) async {
     final userData = member['users'] ?? {};
-    final fullName = userData['full_name'] ?? 'Unknown Member';
+    final fullName = userData['full_name'] ?? context.tr('rolesUnknownMember');
 
     final confirmed = await Get.dialog<bool>(
       AlertDialog(
-        title: const Text('Change Member Role'),
-        content: Text('Change $fullName\'s role to ${_getRoleTitle(newRole)}?'),
+        title: Text(context.tr('rolesChangeMemberRole')),
+        content: Text(
+          '${context.tr('rolesChangeRolePrompt')} $fullName\'s ${context.tr('rolesRoleToLabel')} ${_getRoleTitle(context, newRole)}?',
+        ),
         actions: [
           TextButton(
             onPressed: () => Get.back(result: false),
-            child: const Text('Cancel'),
+            child: Text(context.tr('cancel')),
           ),
           ElevatedButton(
             onPressed: () => Get.back(result: true),
-            child: const Text('Change Role'),
+            child: Text(context.tr('rolesChangeRole')),
           ),
         ],
       ),
     );
 
     if (confirmed == true) {
+      if (!mounted) return;
       setState(() {
         _isLoading = true;
       });
@@ -492,16 +506,17 @@ class _MemberRolesScreenState extends State<MemberRolesScreen> {
           newRole: newRole,
         );
 
+        if (!mounted) return;
         if (success) {
           Helpers.showSuccessSnackbar(
-            '$fullName\'s role updated to ${_getRoleTitle(newRole)}',
+            '$fullName\'s ${context.tr('rolesRoleUpdatedTo')} ${_getRoleTitle(context, newRole)}',
           );
           _loadMembers(); // Reload to show changes
         } else {
-          Helpers.showErrorSnackbar('Failed to update member role');
+          Helpers.showErrorSnackbar(context.tr('rolesUpdateRoleFailed'));
         }
       } catch (e) {
-        Helpers.showErrorSnackbar('Error updating role: $e');
+        Helpers.showErrorSnackbar('${context.tr('rolesUpdateRoleError')}: $e');
       } finally {
         setState(() {
           _isLoading = false;

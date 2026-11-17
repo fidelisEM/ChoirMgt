@@ -19,7 +19,10 @@
        bumping the version requires updating both the <script> URLs and this policy.
        www.swahilimusicnotes.com is the source the music-library feature
        (lib/services/swahili_music_scraper.dart) fetches song/PDF data from -
-       adding a new external source there requires adding its host here too. -->
+       adding a new external source there requires adding its host here too.
+       blob: is required in img-src/connect-src because image_picker's web
+       implementation resizes picked images via a blob: URL before reading
+       their bytes - without it, profile/choir photo picking fails silently. -->
   <meta http-equiv="Content-Security-Policy" content="
     default-src 'self';
     script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.gstatic.com https://cdn.jsdelivr.net;
