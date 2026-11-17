@@ -28,6 +28,30 @@ void main() {
     expect(box.height, 900);
   });
 
+  testWidgets('tells its content the column width, not the window width', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1600, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    late Size seen;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: PageColumn(
+            child: Builder(
+              builder: (context) {
+                seen = MediaQuery.sizeOf(context);
+                return const SizedBox.expand();
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(seen.width, 720);
+  });
+
   testWidgets('leaves a narrow screen alone', (tester) async {
     await pump(tester, const Size(400, 800));
     expect(tester.getRect(find.byType(ColoredBox).last).width, 400);
