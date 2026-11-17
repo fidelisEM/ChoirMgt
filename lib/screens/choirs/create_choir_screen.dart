@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/choir_controller.dart';
+import '../../widgets/page_column.dart';
 
 class CreateChoirScreen extends StatefulWidget {
   const CreateChoirScreen({super.key});
@@ -2501,712 +2502,719 @@ class _CreateChoirScreenState extends State<CreateChoirScreen> {
           onPressed: () => Get.back(),
         ),
       ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              GestureDetector(
-                onTap: _showImagePicker,
-                child: Container(
-                  width: 120,
-                  height: 120,
-                  decoration: BoxDecoration(
-                    color: _selectedImage == null
-                        ? Theme.of(context).colorScheme.primary
-                        : null,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: Theme.of(context).colorScheme.primary,
-                      width: 2,
+      body: PageColumn(
+        child: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                GestureDetector(
+                  onTap: _showImagePicker,
+                  child: Container(
+                    width: 120,
+                    height: 120,
+                    decoration: BoxDecoration(
+                      color: _selectedImage == null
+                          ? Theme.of(context).colorScheme.primary
+                          : null,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.primary,
+                        width: 2,
+                      ),
                     ),
-                  ),
-                  child: _selectedImage == null
-                      ? const Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.add_photo_alternate,
-                              size: 40,
-                              color: Colors.white,
-                            ),
-                            SizedBox(height: 4),
-                            Text(
-                              'Add Photo',
-                              style: TextStyle(
+                    child: _selectedImage == null
+                        ? const Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.add_photo_alternate,
+                                size: 40,
                                 color: Colors.white,
-                                fontSize: 12,
                               ),
-                            ),
-                          ],
-                        )
-                      : ClipRRect(
-                          borderRadius: BorderRadius.circular(14),
-                          child: kIsWeb && _webImageBytes != null
-                              ? Image.memory(
-                                  _webImageBytes!,
-                                  fit: BoxFit.cover,
-                                  width: 120,
-                                  height: 120,
-                                )
-                              : !kIsWeb && _selectedImage != null
-                              ? Image.file(
-                                  _selectedImage!,
-                                  fit: BoxFit.cover,
-                                  width: 120,
-                                  height: 120,
-                                )
-                              : Container(
-                                  width: 120,
-                                  height: 120,
-                                  color: Colors.grey[300],
-                                  child: const Icon(
-                                    Icons.image,
-                                    color: Colors.grey,
-                                  ),
+                              SizedBox(height: 4),
+                              Text(
+                                'Add Photo',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12,
                                 ),
-                        ),
-                ),
-              ),
-
-              const SizedBox(height: 24),
-
-              Text(
-                'Create New Choir',
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-
-              const SizedBox(height: 8),
-
-              Text(
-                'Fill in the details below to create a new choir',
-                style: TextStyle(color: Colors.grey[600], fontSize: 16),
-              ),
-
-              const SizedBox(height: 32),
-
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: FormBuilder(
-                    key: _formKey,
-                    initialValue: const {
-                      'name': '',
-                      'description': '',
-                      'country': '',
-                      'diocese': '',
-                      'parish': '',
-                    },
-                    child: Column(
-                      children: [
-                        FormBuilderTextField(
-                          name: 'name',
-                          decoration: const InputDecoration(
-                            labelText: 'Choir Name',
-                            hintText: 'Enter the choir name',
-                            prefixIcon: Icon(Icons.music_note),
+                              ),
+                            ],
+                          )
+                        : ClipRRect(
+                            borderRadius: BorderRadius.circular(14),
+                            child: kIsWeb && _webImageBytes != null
+                                ? Image.memory(
+                                    _webImageBytes!,
+                                    fit: BoxFit.cover,
+                                    width: 120,
+                                    height: 120,
+                                  )
+                                : !kIsWeb && _selectedImage != null
+                                ? Image.file(
+                                    _selectedImage!,
+                                    fit: BoxFit.cover,
+                                    width: 120,
+                                    height: 120,
+                                  )
+                                : Container(
+                                    width: 120,
+                                    height: 120,
+                                    color: Colors.grey[300],
+                                    child: const Icon(
+                                      Icons.image,
+                                      color: Colors.grey,
+                                    ),
+                                  ),
                           ),
-                          validator: FormBuilderValidators.compose([
-                            FormBuilderValidators.required(),
-                            FormBuilderValidators.minLength(3),
-                            FormBuilderValidators.maxLength(50),
-                          ]),
-                        ),
+                  ),
+                ),
 
-                        const SizedBox(height: 20),
+                const SizedBox(height: 24),
 
-                        FormBuilderTextField(
-                          name: 'description',
-                          decoration: const InputDecoration(
-                            labelText: 'Description (Optional)',
-                            hintText: 'Describe the choir (optional)',
-                            prefixIcon: Icon(Icons.description),
+                Text(
+                  'Create New Choir',
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+
+                const SizedBox(height: 8),
+
+                Text(
+                  'Fill in the details below to create a new choir',
+                  style: TextStyle(color: Colors.grey[600], fontSize: 16),
+                ),
+
+                const SizedBox(height: 32),
+
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: FormBuilder(
+                      key: _formKey,
+                      initialValue: const {
+                        'name': '',
+                        'description': '',
+                        'country': '',
+                        'diocese': '',
+                        'parish': '',
+                      },
+                      child: Column(
+                        children: [
+                          FormBuilderTextField(
+                            name: 'name',
+                            decoration: const InputDecoration(
+                              labelText: 'Choir Name',
+                              hintText: 'Enter the choir name',
+                              prefixIcon: Icon(Icons.music_note),
+                            ),
+                            validator: FormBuilderValidators.compose([
+                              FormBuilderValidators.required(),
+                              FormBuilderValidators.minLength(3),
+                              FormBuilderValidators.maxLength(50),
+                            ]),
                           ),
-                          maxLines: 3,
-                          validator: FormBuilderValidators.maxLength(200),
-                        ),
 
-                        const SizedBox(height: 20),
+                          const SizedBox(height: 20),
 
-                        // Searchable country dropdown
-                        FormBuilderField<String>(
-                          name: 'country',
-                          validator: FormBuilderValidators.compose([
-                            FormBuilderValidators.required(),
-                          ]),
-                          builder: (field) {
-                            return Column(
-                              children: [
-                                TextField(
-                                  controller: _countrySearchController,
-                                  readOnly: _selectedCountry != null,
-                                  decoration: InputDecoration(
-                                    labelText: 'Country *',
-                                    hintText:
-                                        _selectedCountry ??
-                                        'Search or select a country',
-                                    prefixIcon: const Icon(Icons.public),
-                                    suffixIcon: _selectedCountry != null
-                                        ? IconButton(
-                                            icon: const Icon(Icons.clear),
-                                            onPressed: () {
+                          FormBuilderTextField(
+                            name: 'description',
+                            decoration: const InputDecoration(
+                              labelText: 'Description (Optional)',
+                              hintText: 'Describe the choir (optional)',
+                              prefixIcon: Icon(Icons.description),
+                            ),
+                            maxLines: 3,
+                            validator: FormBuilderValidators.maxLength(200),
+                          ),
+
+                          const SizedBox(height: 20),
+
+                          // Searchable country dropdown
+                          FormBuilderField<String>(
+                            name: 'country',
+                            validator: FormBuilderValidators.compose([
+                              FormBuilderValidators.required(),
+                            ]),
+                            builder: (field) {
+                              return Column(
+                                children: [
+                                  TextField(
+                                    controller: _countrySearchController,
+                                    readOnly: _selectedCountry != null,
+                                    decoration: InputDecoration(
+                                      labelText: 'Country *',
+                                      hintText:
+                                          _selectedCountry ??
+                                          'Search or select a country',
+                                      prefixIcon: const Icon(Icons.public),
+                                      suffixIcon: _selectedCountry != null
+                                          ? IconButton(
+                                              icon: const Icon(Icons.clear),
+                                              onPressed: () {
+                                                if (!mounted) return;
+                                                setState(() {
+                                                  _selectedCountry = null;
+                                                  _countrySearchController
+                                                      .clear();
+                                                  _isCountryDropdownOpen =
+                                                      false;
+                                                  _selectedDiocese = null;
+                                                  _dioceseSearchController
+                                                      .clear();
+                                                  _isCustomDiocese = false;
+                                                  try {
+                                                    _customDioceseController
+                                                        .clear();
+                                                  } catch (e) {
+                                                    // Ignore clear errors during state changes
+                                                  }
+                                                });
+                                                field.didChange('');
+                                                _formKey
+                                                    .currentState
+                                                    ?.fields['diocese']
+                                                    ?.didChange('');
+                                                _formKey
+                                                    .currentState
+                                                    ?.fields['parish']
+                                                    ?.didChange('');
+                                              },
+                                            )
+                                          : IconButton(
+                                              icon: Icon(
+                                                _isCountryDropdownOpen
+                                                    ? Icons.expand_less
+                                                    : Icons.expand_more,
+                                              ),
+                                              onPressed: () {
+                                                if (!mounted) return;
+                                                setState(() {
+                                                  _isCountryDropdownOpen =
+                                                      !_isCountryDropdownOpen;
+                                                });
+                                              },
+                                            ),
+                                      border: const OutlineInputBorder(),
+                                      errorText: field.errorText,
+                                    ),
+                                    onTap: () {
+                                      if (mounted && _selectedCountry == null) {
+                                        setState(() {
+                                          _isCountryDropdownOpen = true;
+                                        });
+                                      }
+                                    },
+                                    onChanged: (value) {
+                                      if (mounted) {
+                                        setState(() {
+                                          _isCountryDropdownOpen = true;
+                                          _selectedCountry = null;
+                                        });
+                                        field.didChange('');
+                                      }
+                                    },
+                                  ),
+
+                                  if (_isCountryDropdownOpen) ...[
+                                    const SizedBox(height: 8),
+                                    Container(
+                                      height: 200,
+                                      decoration: BoxDecoration(
+                                        border: Border.all(color: Colors.grey),
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: ListView.builder(
+                                        itemCount: _filteredCountries.length,
+                                        itemBuilder: (context, index) {
+                                          final country =
+                                              _filteredCountries[index];
+                                          return ListTile(
+                                            dense: true,
+                                            leading: Text(
+                                              country['flag'] ?? '',
+                                              style: const TextStyle(
+                                                fontSize: 20,
+                                              ),
+                                            ),
+                                            title: Text(
+                                              country['name'] ??
+                                                  'Unknown Country',
+                                            ),
+                                            onTap: () {
                                               if (!mounted) return;
                                               setState(() {
-                                                _selectedCountry = null;
-                                                _countrySearchController
-                                                    .clear();
+                                                _selectedCountry =
+                                                    country['name'];
+                                                _countrySearchController.text =
+                                                    country['name'] ?? '';
                                                 _isCountryDropdownOpen = false;
                                                 _selectedDiocese = null;
                                                 _dioceseSearchController
                                                     .clear();
                                                 _isCustomDiocese = false;
-                                                try {
-                                                  _customDioceseController
-                                                      .clear();
-                                                } catch (e) {
-                                                  // Ignore clear errors during state changes
+                                                _customDioceseController
+                                                    .clear();
+                                              });
+                                              if (mounted) {
+                                                final countryName =
+                                                    country['name'];
+                                                if (countryName != null) {
+                                                  field.didChange(countryName);
                                                 }
-                                              });
-                                              field.didChange('');
-                                              _formKey
-                                                  .currentState
-                                                  ?.fields['diocese']
-                                                  ?.didChange('');
-                                              _formKey
-                                                  .currentState
-                                                  ?.fields['parish']
-                                                  ?.didChange('');
-                                            },
-                                          )
-                                        : IconButton(
-                                            icon: Icon(
-                                              _isCountryDropdownOpen
-                                                  ? Icons.expand_less
-                                                  : Icons.expand_more,
-                                            ),
-                                            onPressed: () {
-                                              if (!mounted) return;
-                                              setState(() {
-                                                _isCountryDropdownOpen =
-                                                    !_isCountryDropdownOpen;
-                                              });
-                                            },
-                                          ),
-                                    border: const OutlineInputBorder(),
-                                    errorText: field.errorText,
-                                  ),
-                                  onTap: () {
-                                    if (mounted && _selectedCountry == null) {
-                                      setState(() {
-                                        _isCountryDropdownOpen = true;
-                                      });
-                                    }
-                                  },
-                                  onChanged: (value) {
-                                    if (mounted) {
-                                      setState(() {
-                                        _isCountryDropdownOpen = true;
-                                        _selectedCountry = null;
-                                      });
-                                      field.didChange('');
-                                    }
-                                  },
-                                ),
-
-                                if (_isCountryDropdownOpen) ...[
-                                  const SizedBox(height: 8),
-                                  Container(
-                                    height: 200,
-                                    decoration: BoxDecoration(
-                                      border: Border.all(color: Colors.grey),
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: ListView.builder(
-                                      itemCount: _filteredCountries.length,
-                                      itemBuilder: (context, index) {
-                                        final country =
-                                            _filteredCountries[index];
-                                        return ListTile(
-                                          dense: true,
-                                          leading: Text(
-                                            country['flag'] ?? '',
-                                            style: const TextStyle(
-                                              fontSize: 20,
-                                            ),
-                                          ),
-                                          title: Text(
-                                            country['name'] ??
-                                                'Unknown Country',
-                                          ),
-                                          onTap: () {
-                                            if (!mounted) return;
-                                            setState(() {
-                                              _selectedCountry =
-                                                  country['name'];
-                                              _countrySearchController.text =
-                                                  country['name'] ?? '';
-                                              _isCountryDropdownOpen = false;
-                                              _selectedDiocese = null;
-                                              _dioceseSearchController.clear();
-                                              _isCustomDiocese = false;
-                                              _customDioceseController.clear();
-                                            });
-                                            if (mounted) {
-                                              final countryName =
-                                                  country['name'];
-                                              if (countryName != null) {
-                                                field.didChange(countryName);
+                                                _formKey
+                                                    .currentState
+                                                    ?.fields['diocese']
+                                                    ?.didChange('');
+                                                _formKey
+                                                    .currentState
+                                                    ?.fields['parish']
+                                                    ?.didChange('');
                                               }
-                                              _formKey
-                                                  .currentState
-                                                  ?.fields['diocese']
-                                                  ?.didChange('');
-                                              _formKey
-                                                  .currentState
-                                                  ?.fields['parish']
-                                                  ?.didChange('');
-                                            }
-                                          },
-                                        );
-                                      },
+                                            },
+                                          );
+                                        },
+                                      ),
                                     ),
-                                  ),
+                                  ],
                                 ],
-                              ],
-                            );
-                          },
-                        ),
-
-                        const SizedBox(height: 20),
-
-                        // Simple diocese dropdown with custom option in list
-                        FormBuilderDropdown<String>(
-                          name: 'diocese',
-                          decoration: InputDecoration(
-                            labelText: 'Diocese/Archdiocese',
-                            hintText: _selectedCountry == null
-                                ? 'Please select a country first'
-                                : 'Select a diocese or enter custom',
-                            prefixIcon: const Icon(Icons.account_balance),
+                              );
+                            },
                           ),
-                          validator: (value) {
-                            if (_isCustomDiocese) {
-                              return null; // Custom diocese validation handled by TextFormField below
-                            }
-                            if (value == null ||
-                                value.isEmpty ||
-                                value == 'CUSTOM_DIOCESE') {
-                              return 'Please select a diocese';
-                            }
-                            return null;
-                          },
-                          items: _selectedCountry != null
-                              ? [
-                                  // Add custom diocese option at the top
-                                  DropdownMenuItem<String>(
-                                    value: 'CUSTOM_DIOCESE',
-                                    child: Row(
-                                      children: [
-                                        const Icon(
-                                          Icons.edit,
-                                          size: 16,
-                                          color: Colors.orange,
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Expanded(
-                                          child: Text(
-                                            'Enter a custom Diocese',
-                                            style: TextStyle(
-                                              color: Colors.orange[700],
-                                              fontWeight: FontWeight.w500,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  // Add separator
-                                  const DropdownMenuItem<String>(
-                                    value: null,
-                                    enabled: false,
-                                    child: Divider(height: 1),
-                                  ),
-                                  // Add all predefined dioceses
-                                  ..._availableDioceses.map((diocese) {
-                                    final isArchdiocese =
-                                        diocese['type'] == 'Archdiocese';
-                                    return DropdownMenuItem<String>(
-                                      value: diocese['name'],
+
+                          const SizedBox(height: 20),
+
+                          // Simple diocese dropdown with custom option in list
+                          FormBuilderDropdown<String>(
+                            name: 'diocese',
+                            decoration: InputDecoration(
+                              labelText: 'Diocese/Archdiocese',
+                              hintText: _selectedCountry == null
+                                  ? 'Please select a country first'
+                                  : 'Select a diocese or enter custom',
+                              prefixIcon: const Icon(Icons.account_balance),
+                            ),
+                            validator: (value) {
+                              if (_isCustomDiocese) {
+                                return null; // Custom diocese validation handled by TextFormField below
+                              }
+                              if (value == null ||
+                                  value.isEmpty ||
+                                  value == 'CUSTOM_DIOCESE') {
+                                return 'Please select a diocese';
+                              }
+                              return null;
+                            },
+                            items: _selectedCountry != null
+                                ? [
+                                    // Add custom diocese option at the top
+                                    DropdownMenuItem<String>(
+                                      value: 'CUSTOM_DIOCESE',
                                       child: Row(
                                         children: [
-                                          Icon(
-                                            isArchdiocese
-                                                ? Icons.account_balance
-                                                : Icons.location_city,
+                                          const Icon(
+                                            Icons.edit,
                                             size: 16,
-                                            color: isArchdiocese
-                                                ? Colors.purple
-                                                : Colors.blue,
+                                            color: Colors.orange,
                                           ),
                                           const SizedBox(width: 8),
                                           Expanded(
-                                            child: Text.rich(
-                                              TextSpan(
-                                                children: [
-                                                  TextSpan(
-                                                    text:
-                                                        diocese['name'] ??
-                                                        'Unknown Diocese',
-                                                  ),
-                                                  TextSpan(
-                                                    text:
-                                                        ' (${diocese['type'] ?? 'Diocese'})',
-                                                    style: TextStyle(
-                                                      fontSize: 12,
-                                                      color: isArchdiocese
-                                                          ? Colors.purple
-                                                          : Colors.blue,
-                                                      fontWeight:
-                                                          FontWeight.w400,
-                                                    ),
-                                                  ),
-                                                ],
+                                            child: Text(
+                                              'Enter a custom Diocese',
+                                              style: TextStyle(
+                                                color: Colors.orange[700],
+                                                fontWeight: FontWeight.w500,
                                               ),
-                                              overflow: TextOverflow.ellipsis,
-                                              maxLines: 1,
                                             ),
                                           ),
                                         ],
                                       ),
-                                    );
-                                  }),
-                                ]
-                              : [],
-                          onChanged: (value) {
-                            if (value == 'CUSTOM_DIOCESE') {
-                              setState(() {
-                                _isCustomDiocese = true;
-                                _selectedDiocese = null;
-                                _customDioceseController.clear();
-                              });
-                              _formKey.currentState?.fields['parish']
-                                  ?.didChange('');
-                            } else if (value != null && mounted) {
-                              setState(() {
-                                _selectedDiocese = value;
-                                _isCustomDiocese = false;
-                                _customDioceseController.clear();
-                              });
-                              _formKey.currentState?.fields['parish']
-                                  ?.didChange('');
-                            }
-                          },
-                        ),
-
-                        // Show custom diocese input if custom was selected
-                        if (_isCustomDiocese) ...[
-                          const SizedBox(height: 16),
-                          TextFormField(
-                            controller: _customDioceseController,
-                            decoration: const InputDecoration(
-                              labelText: 'Custom Diocese Name *',
-                              hintText: 'Enter your diocese/archdiocese name',
-                              prefixIcon: Icon(Icons.edit),
-                              border: OutlineInputBorder(),
-                            ),
-                            validator: (value) {
-                              if (_isCustomDiocese &&
-                                  (value == null || value.trim().isEmpty)) {
-                                return 'Please enter a diocese name';
-                              }
-                              return null;
-                            },
+                                    ),
+                                    // Add separator
+                                    const DropdownMenuItem<String>(
+                                      value: null,
+                                      enabled: false,
+                                      child: Divider(height: 1),
+                                    ),
+                                    // Add all predefined dioceses
+                                    ..._availableDioceses.map((diocese) {
+                                      final isArchdiocese =
+                                          diocese['type'] == 'Archdiocese';
+                                      return DropdownMenuItem<String>(
+                                        value: diocese['name'],
+                                        child: Row(
+                                          children: [
+                                            Icon(
+                                              isArchdiocese
+                                                  ? Icons.account_balance
+                                                  : Icons.location_city,
+                                              size: 16,
+                                              color: isArchdiocese
+                                                  ? Colors.purple
+                                                  : Colors.blue,
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Expanded(
+                                              child: Text.rich(
+                                                TextSpan(
+                                                  children: [
+                                                    TextSpan(
+                                                      text:
+                                                          diocese['name'] ??
+                                                          'Unknown Diocese',
+                                                    ),
+                                                    TextSpan(
+                                                      text:
+                                                          ' (${diocese['type'] ?? 'Diocese'})',
+                                                      style: TextStyle(
+                                                        fontSize: 12,
+                                                        color: isArchdiocese
+                                                            ? Colors.purple
+                                                            : Colors.blue,
+                                                        fontWeight:
+                                                            FontWeight.w400,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                                overflow: TextOverflow.ellipsis,
+                                                maxLines: 1,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                    }),
+                                  ]
+                                : [],
                             onChanged: (value) {
-                              if (mounted) {
+                              if (value == 'CUSTOM_DIOCESE') {
+                                setState(() {
+                                  _isCustomDiocese = true;
+                                  _selectedDiocese = null;
+                                  _customDioceseController.clear();
+                                });
+                                _formKey.currentState?.fields['parish']
+                                    ?.didChange('');
+                              } else if (value != null && mounted) {
+                                setState(() {
+                                  _selectedDiocese = value;
+                                  _isCustomDiocese = false;
+                                  _customDioceseController.clear();
+                                });
                                 _formKey.currentState?.fields['parish']
                                     ?.didChange('');
                               }
                             },
                           ),
-                        ],
 
-                        const SizedBox(height: 20),
+                          // Show custom diocese input if custom was selected
+                          if (_isCustomDiocese) ...[
+                            const SizedBox(height: 16),
+                            TextFormField(
+                              controller: _customDioceseController,
+                              decoration: const InputDecoration(
+                                labelText: 'Custom Diocese Name *',
+                                hintText: 'Enter your diocese/archdiocese name',
+                                prefixIcon: Icon(Icons.edit),
+                                border: OutlineInputBorder(),
+                              ),
+                              validator: (value) {
+                                if (_isCustomDiocese &&
+                                    (value == null || value.trim().isEmpty)) {
+                                  return 'Please enter a diocese name';
+                                }
+                                return null;
+                              },
+                              onChanged: (value) {
+                                if (mounted) {
+                                  _formKey.currentState?.fields['parish']
+                                      ?.didChange('');
+                                }
+                              },
+                            ),
+                          ],
 
-                        // Searchable parish dropdown with custom option
-                        FormBuilderField<String>(
-                          name: 'parish',
-                          validator: (value) {
-                            if (_isCustomParish) {
-                              return null; // Custom parish validation handled by TextFormField below
-                            }
-                            if (value == null ||
-                                value.isEmpty ||
-                                value == 'CUSTOM_PARISH') {
-                              return 'Please select a parish';
-                            }
-                            return null;
-                          },
-                          builder: (field) {
-                            final hasSelection =
-                                _selectedCountry != null &&
-                                (_selectedDiocese != null ||
-                                    (_isCustomDiocese &&
-                                        _customDioceseController
-                                            .text
-                                            .isNotEmpty));
+                          const SizedBox(height: 20),
 
-                            if (!hasSelection) {
-                              return Container(
-                                padding: const EdgeInsets.all(16),
-                                decoration: BoxDecoration(
-                                  border: Border.all(color: Colors.grey),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: const Row(
-                                  children: [
-                                    Icon(Icons.info, color: Colors.grey),
-                                    SizedBox(width: 8),
-                                    Text(
-                                      'Please select country and diocese first',
-                                      style: TextStyle(color: Colors.grey),
+                          // Searchable parish dropdown with custom option
+                          FormBuilderField<String>(
+                            name: 'parish',
+                            validator: (value) {
+                              if (_isCustomParish) {
+                                return null; // Custom parish validation handled by TextFormField below
+                              }
+                              if (value == null ||
+                                  value.isEmpty ||
+                                  value == 'CUSTOM_PARISH') {
+                                return 'Please select a parish';
+                              }
+                              return null;
+                            },
+                            builder: (field) {
+                              final hasSelection =
+                                  _selectedCountry != null &&
+                                  (_selectedDiocese != null ||
+                                      (_isCustomDiocese &&
+                                          _customDioceseController
+                                              .text
+                                              .isNotEmpty));
+
+                              if (!hasSelection) {
+                                return Container(
+                                  padding: const EdgeInsets.all(16),
+                                  decoration: BoxDecoration(
+                                    border: Border.all(color: Colors.grey),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: const Row(
+                                    children: [
+                                      Icon(Icons.info, color: Colors.grey),
+                                      SizedBox(width: 8),
+                                      Text(
+                                        'Please select country and diocese first',
+                                        style: TextStyle(color: Colors.grey),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              }
+
+                              return Column(
+                                children: [
+                                  TextField(
+                                    controller: _parishSearchController,
+                                    readOnly: _selectedParish != null,
+                                    decoration: InputDecoration(
+                                      labelText: 'Parish *',
+                                      hintText:
+                                          _selectedParish?.isNotEmpty == true
+                                          ? _selectedParish
+                                          : 'Search or select a parish',
+                                      prefixIcon: const Icon(Icons.church),
+                                      suffixIcon: _selectedParish != null
+                                          ? IconButton(
+                                              icon: const Icon(Icons.clear),
+                                              onPressed: () {
+                                                if (!mounted) return;
+                                                setState(() {
+                                                  _selectedParish = null;
+                                                  _parishSearchController
+                                                      .clear();
+                                                  _isParishDropdownOpen = false;
+                                                });
+                                                field.didChange('');
+                                              },
+                                            )
+                                          : IconButton(
+                                              icon: Icon(
+                                                _isParishDropdownOpen
+                                                    ? Icons.expand_less
+                                                    : Icons.expand_more,
+                                              ),
+                                              onPressed: () {
+                                                if (!mounted) return;
+                                                setState(() {
+                                                  _isParishDropdownOpen =
+                                                      !_isParishDropdownOpen;
+                                                });
+                                              },
+                                            ),
+                                      border: const OutlineInputBorder(),
+                                      errorText: field.errorText,
                                     ),
-                                  ],
-                                ),
-                              );
-                            }
+                                    onTap: () {
+                                      if (mounted && _selectedParish == null) {
+                                        setState(() {
+                                          _isParishDropdownOpen = true;
+                                        });
+                                      }
+                                    },
+                                    onChanged: (value) {
+                                      if (mounted && !_isParishDropdownOpen) {
+                                        setState(() {
+                                          _isParishDropdownOpen = true;
+                                        });
+                                      }
+                                    },
+                                  ),
 
-                            return Column(
-                              children: [
-                                TextField(
-                                  controller: _parishSearchController,
-                                  readOnly: _selectedParish != null,
-                                  decoration: InputDecoration(
-                                    labelText: 'Parish *',
-                                    hintText:
-                                        _selectedParish?.isNotEmpty == true
-                                        ? _selectedParish
-                                        : 'Search or select a parish',
-                                    prefixIcon: const Icon(Icons.church),
-                                    suffixIcon: _selectedParish != null
-                                        ? IconButton(
-                                            icon: const Icon(Icons.clear),
-                                            onPressed: () {
-                                              if (!mounted) return;
+                                  if (_isParishDropdownOpen) ...[
+                                    const SizedBox(height: 8),
+                                    Container(
+                                      constraints: const BoxConstraints(
+                                        maxHeight: 200,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        border: Border.all(color: Colors.grey),
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: ListView(
+                                        shrinkWrap: true,
+                                        children: [
+                                          // Add custom parish option at the top
+                                          ListTile(
+                                            dense: true,
+                                            leading: const Icon(
+                                              Icons.edit,
+                                              size: 16,
+                                              color: Colors.orange,
+                                            ),
+                                            title: Text(
+                                              'Enter a custom Parish',
+                                              style: TextStyle(
+                                                color: Colors.orange[700],
+                                                fontWeight: FontWeight.w500,
+                                              ),
+                                            ),
+                                            onTap: () {
                                               setState(() {
+                                                _isCustomParish = true;
                                                 _selectedParish = null;
-                                                _parishSearchController.clear();
+                                                _customParishController.clear();
                                                 _isParishDropdownOpen = false;
                                               });
                                               field.didChange('');
                                             },
-                                          )
-                                        : IconButton(
-                                            icon: Icon(
-                                              _isParishDropdownOpen
-                                                  ? Icons.expand_less
-                                                  : Icons.expand_more,
-                                            ),
-                                            onPressed: () {
-                                              if (!mounted) return;
-                                              setState(() {
-                                                _isParishDropdownOpen =
-                                                    !_isParishDropdownOpen;
-                                              });
-                                            },
                                           ),
-                                    border: const OutlineInputBorder(),
-                                    errorText: field.errorText,
-                                  ),
-                                  onTap: () {
-                                    if (mounted && _selectedParish == null) {
-                                      setState(() {
-                                        _isParishDropdownOpen = true;
-                                      });
-                                    }
-                                  },
-                                  onChanged: (value) {
-                                    if (mounted && !_isParishDropdownOpen) {
-                                      setState(() {
-                                        _isParishDropdownOpen = true;
-                                      });
-                                    }
-                                  },
-                                ),
-
-                                if (_isParishDropdownOpen) ...[
-                                  const SizedBox(height: 8),
-                                  Container(
-                                    constraints: const BoxConstraints(
-                                      maxHeight: 200,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      border: Border.all(color: Colors.grey),
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: ListView(
-                                      shrinkWrap: true,
-                                      children: [
-                                        // Add custom parish option at the top
-                                        ListTile(
-                                          dense: true,
-                                          leading: const Icon(
-                                            Icons.edit,
-                                            size: 16,
-                                            color: Colors.orange,
-                                          ),
-                                          title: Text(
-                                            'Enter a custom Parish',
-                                            style: TextStyle(
-                                              color: Colors.orange[700],
-                                              fontWeight: FontWeight.w500,
-                                            ),
-                                          ),
-                                          onTap: () {
-                                            setState(() {
-                                              _isCustomParish = true;
-                                              _selectedParish = null;
-                                              _customParishController.clear();
-                                              _isParishDropdownOpen = false;
-                                            });
-                                            field.didChange('');
-                                          },
-                                        ),
-                                        const Divider(height: 1),
-                                        // Add all available parishes
-                                        ..._filteredParishes.map((parish) {
-                                          return ListTile(
-                                            dense: true,
-                                            leading: const Icon(
-                                              Icons.church,
-                                              size: 16,
-                                              color: Colors.blue,
-                                            ),
-                                            title: Text(
-                                              parish,
-                                              style: const TextStyle(
-                                                fontSize: 14,
+                                          const Divider(height: 1),
+                                          // Add all available parishes
+                                          ..._filteredParishes.map((parish) {
+                                            return ListTile(
+                                              dense: true,
+                                              leading: const Icon(
+                                                Icons.church,
+                                                size: 16,
+                                                color: Colors.blue,
                                               ),
-                                              overflow: TextOverflow.ellipsis,
-                                              maxLines: 1,
-                                            ),
-                                            onTap: () {
-                                              if (!mounted || parish.isEmpty) {
-                                                return;
-                                              }
-                                              setState(() {
-                                                _selectedParish = parish;
-                                                _parishSearchController.text =
-                                                    parish;
-                                                _isParishDropdownOpen = false;
-                                                _isCustomParish = false;
-                                              });
-                                              if (mounted) {
-                                                field.didChange(parish);
-                                              }
-                                            },
-                                          );
-                                        }),
-                                      ],
+                                              title: Text(
+                                                parish,
+                                                style: const TextStyle(
+                                                  fontSize: 14,
+                                                ),
+                                                overflow: TextOverflow.ellipsis,
+                                                maxLines: 1,
+                                              ),
+                                              onTap: () {
+                                                if (!mounted ||
+                                                    parish.isEmpty) {
+                                                  return;
+                                                }
+                                                setState(() {
+                                                  _selectedParish = parish;
+                                                  _parishSearchController.text =
+                                                      parish;
+                                                  _isParishDropdownOpen = false;
+                                                  _isCustomParish = false;
+                                                });
+                                                if (mounted) {
+                                                  field.didChange(parish);
+                                                }
+                                              },
+                                            );
+                                          }),
+                                        ],
+                                      ),
                                     ),
-                                  ),
+                                  ],
                                 ],
-                              ],
-                            );
-                          },
-                        ),
+                              );
+                            },
+                          ),
 
-                        // Show custom parish input if custom was selected
-                        if (_isCustomParish) ...[
-                          const SizedBox(height: 16),
-                          TextFormField(
-                            controller: _customParishController,
-                            decoration: const InputDecoration(
-                              labelText: 'Custom Parish Name *',
-                              hintText: 'Enter your parish name',
-                              prefixIcon: Icon(Icons.edit),
-                              border: OutlineInputBorder(),
+                          // Show custom parish input if custom was selected
+                          if (_isCustomParish) ...[
+                            const SizedBox(height: 16),
+                            TextFormField(
+                              controller: _customParishController,
+                              decoration: const InputDecoration(
+                                labelText: 'Custom Parish Name *',
+                                hintText: 'Enter your parish name',
+                                prefixIcon: Icon(Icons.edit),
+                                border: OutlineInputBorder(),
+                              ),
+                              validator: (value) {
+                                if (_isCustomParish &&
+                                    (value == null || value.trim().isEmpty)) {
+                                  return 'Please enter a parish name';
+                                }
+                                return null;
+                              },
                             ),
-                            validator: (value) {
-                              if (_isCustomParish &&
-                                  (value == null || value.trim().isEmpty)) {
-                                return 'Please enter a parish name';
-                              }
-                              return null;
+                          ],
+
+                          const SizedBox(height: 32),
+
+                          Consumer<ChoirController>(
+                            builder: (context, choirController, child) {
+                              return SizedBox(
+                                width: double.infinity,
+                                child: ElevatedButton(
+                                  onPressed: choirController.isLoading
+                                      ? null
+                                      : _createChoir,
+                                  child: choirController.isLoading
+                                      ? const SizedBox(
+                                          height: 20,
+                                          width: 20,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                          ),
+                                        )
+                                      : const Text('Create Choir'),
+                                ),
+                              );
                             },
                           ),
                         ],
+                      ),
+                    ),
+                  ),
+                ),
 
-                        const SizedBox(height: 32),
+                const SizedBox(height: 24),
 
-                        Consumer<ChoirController>(
-                          builder: (context, choirController, child) {
-                            return SizedBox(
-                              width: double.infinity,
-                              child: ElevatedButton(
-                                onPressed: choirController.isLoading
-                                    ? null
-                                    : _createChoir,
-                                child: choirController.isLoading
-                                    ? const SizedBox(
-                                        height: 20,
-                                        width: 20,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                        ),
-                                      )
-                                    : const Text('Create Choir'),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.info_outline,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Note',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
                               ),
-                            );
-                          },
+                              const SizedBox(height: 4),
+                              Text(
+                                'You will be set as the choir administrator. You can add members and assign leaders after creating the choir.',
+                                style: TextStyle(
+                                  color: Colors.grey[600],
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
                   ),
                 ),
-              ),
-
-              const SizedBox(height: 24),
-
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.info_outline,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Note',
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: Theme.of(context).colorScheme.primary,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'You will be set as the choir administrator. You can add members and assign leaders after creating the choir.',
-                              style: TextStyle(
-                                color: Colors.grey[600],
-                                fontSize: 14,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

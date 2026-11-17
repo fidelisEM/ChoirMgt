@@ -12,6 +12,7 @@ import '../../services/choir_service.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/helpers.dart';
 import '../../utils/logger.dart';
+import '../../widgets/page_column.dart';
 
 class EditChoirScreen extends StatefulWidget {
   const EditChoirScreen({super.key, required this.choir});
@@ -655,28 +656,30 @@ class _EditChoirScreenState extends State<EditChoirScreen> {
         foregroundColor: Colors.white,
         elevation: 2,
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
-        child: Consumer2<ChoirController, AuthController>(
-          builder: (context, choirController, authController, child) {
-            return FormBuilder(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _buildImagePicker(),
-                  const SizedBox(height: 20),
-                  _buildNameField(),
-                  const SizedBox(height: 16),
-                  _buildDescriptionField(),
-                  const SizedBox(height: 16),
-                  _buildLocationFields(),
-                  const SizedBox(height: 20),
-                  _buildActionButtons(choirController),
-                ],
-              ),
-            );
-          },
+      body: PageColumn(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16.0),
+          child: Consumer2<ChoirController, AuthController>(
+            builder: (context, choirController, authController, child) {
+              return FormBuilder(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _buildImagePicker(),
+                    const SizedBox(height: 20),
+                    _buildNameField(),
+                    const SizedBox(height: 16),
+                    _buildDescriptionField(),
+                    const SizedBox(height: 16),
+                    _buildLocationFields(),
+                    const SizedBox(height: 20),
+                    _buildActionButtons(choirController),
+                  ],
+                ),
+              );
+            },
+          ),
         ),
       ),
     );

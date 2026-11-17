@@ -7,6 +7,7 @@ import '../../models/models.dart';
 import '../../services/attendance_service.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/custom_widgets.dart';
+import '../../widgets/page_column.dart';
 
 class AttendanceManagementScreen extends StatefulWidget {
   const AttendanceManagementScreen({super.key, required this.choir});
@@ -81,16 +82,18 @@ class _AttendanceManagementScreenState
       ),
       body: Container(
         decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
-        child: _isLoading
-            ? const Center(child: CircularProgressIndicator())
-            : Column(
-                children: [
-                  _buildEventDetails(),
-                  _buildQuickStats(),
-                  Expanded(child: _buildMembersList()),
-                  _buildActionButtons(),
-                ],
-              ),
+        child: PageColumn(
+          child: _isLoading
+              ? const Center(child: CircularProgressIndicator())
+              : Column(
+                  children: [
+                    _buildEventDetails(),
+                    _buildQuickStats(),
+                    Expanded(child: _buildMembersList()),
+                    _buildActionButtons(),
+                  ],
+                ),
+        ),
       ),
     );
   }

@@ -8,6 +8,7 @@ import '../../controllers/member_controller.dart';
 import '../../models/models.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/helpers.dart';
+import '../../widgets/page_column.dart';
 
 class MemberRolesScreen extends StatefulWidget {
   const MemberRolesScreen({super.key, required this.choir});
@@ -114,31 +115,33 @@ class _MemberRolesScreenState extends State<MemberRolesScreen> {
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
       ),
-      body: Consumer3<MemberController, ChoirController, AuthController>(
-        builder:
-            (
-              context,
-              memberController,
-              choirController,
-              authController,
-              child,
-            ) {
-              if (_isLoading) {
-                return const Center(child: CircularProgressIndicator());
-              }
+      body: PageColumn(
+        child: Consumer3<MemberController, ChoirController, AuthController>(
+          builder:
+              (
+                context,
+                memberController,
+                choirController,
+                authController,
+                child,
+              ) {
+                if (_isLoading) {
+                  return const Center(child: CircularProgressIndicator());
+                }
 
-              return SingleChildScrollView(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildRoleDefinitions(),
-                    const SizedBox(height: 24),
-                    _buildMembersList(memberController, authController),
-                  ],
-                ),
-              );
-            },
+                return SingleChildScrollView(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildRoleDefinitions(),
+                      const SizedBox(height: 24),
+                      _buildMembersList(memberController, authController),
+                    ],
+                  ),
+                );
+              },
+        ),
       ),
     );
   }

@@ -5,6 +5,7 @@ import '../../theme/app_colors.dart';
 import '../../utils/currency_utils.dart';
 import '../../utils/helpers.dart';
 import '../../widgets/custom_widgets.dart';
+import '../../widgets/page_column.dart';
 
 class ReportDetailScreen extends StatefulWidget {
   const ReportDetailScreen({
@@ -69,17 +70,19 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
       ),
       body: Container(
         decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildReportHeader(),
-              const SizedBox(height: 24),
-              _buildReportSummary(),
-              const SizedBox(height: 24),
-              _buildReportContent(),
-            ],
+        child: PageColumn(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildReportHeader(),
+                const SizedBox(height: 24),
+                _buildReportSummary(),
+                const SizedBox(height: 24),
+                _buildReportContent(),
+              ],
+            ),
           ),
         ),
       ),

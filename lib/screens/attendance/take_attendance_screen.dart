@@ -10,6 +10,7 @@ import '../../models/models.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/app_translations.dart';
 import '../../utils/logger.dart';
+import '../../widgets/page_column.dart';
 
 class TakeAttendanceScreen extends StatefulWidget {
   const TakeAttendanceScreen({super.key, this.sessionId, this.existingSession});
@@ -356,370 +357,378 @@ class _TakeAttendanceScreenState extends State<TakeAttendanceScreen> {
           ),
         ],
       ),
-      body: Consumer<AttendanceController>(
-        builder: (context, attendanceController, child) {
-          if (attendanceController.isLoading) {
-            return const Center(child: CircularProgressIndicator());
-          }
+      body: PageColumn(
+        child: Consumer<AttendanceController>(
+          builder: (context, attendanceController, child) {
+            if (attendanceController.isLoading) {
+              return const Center(child: CircularProgressIndicator());
+            }
 
-          return Column(
-            children: [
-              // Session Details Card
-              Card(
-                margin: const EdgeInsets.all(16),
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            return Column(
+              children: [
+                // Session Details Card
+                Card(
+                  margin: const EdgeInsets.all(16),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          context.tr('attSessionDetailsHeading'),
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.bold),
+                        ),
+                        const SizedBox(height: 12),
+                        TextField(
+                          controller: _sessionTitleController,
+                          decoration: InputDecoration(
+                            labelText: context.tr('attSessionTitleLabel'),
+                            prefixIcon: const Icon(Icons.title),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        TextField(
+                          controller: _sessionDescriptionController,
+                          decoration: InputDecoration(
+                            labelText: context.tr(
+                              'attDescriptionOptionalLabel',
+                            ),
+                            prefixIcon: const Icon(Icons.description),
+                          ),
+                          maxLines: 2,
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: DropdownButtonFormField<EventType>(
+                                initialValue: _selectedEventType,
+                                decoration: InputDecoration(
+                                  labelText: context.tr('attEventTypeLabel'),
+                                  prefixIcon: const Icon(Icons.event),
+                                ),
+                                items: EventType.values.map((type) {
+                                  return DropdownMenuItem(
+                                    value: type,
+                                    child: Text(type.name.toUpperCase()),
+                                  );
+                                }).toList(),
+                                onChanged: (value) {
+                                  if (value != null) {
+                                    setState(() {
+                                      _selectedEventType = value;
+                                    });
+                                  }
+                                },
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: TextFormField(
+                                initialValue: _graceMinutes.toString(),
+                                decoration: InputDecoration(
+                                  labelText: context.tr('attGraceMinutesLabel'),
+                                  prefixIcon: const Icon(Icons.timer),
+                                ),
+                                keyboardType: TextInputType.number,
+                                onChanged: (value) {
+                                  final minutes = int.tryParse(value);
+                                  if (minutes != null && minutes >= 0) {
+                                    setState(() {
+                                      _graceMinutes = minutes;
+                                    });
+                                  }
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                // Quick Stats
+                Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
                     children: [
-                      Text(
-                        context.tr('attSessionDetailsHeading'),
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(height: 12),
-                      TextField(
-                        controller: _sessionTitleController,
-                        decoration: InputDecoration(
-                          labelText: context.tr('attSessionTitleLabel'),
-                          prefixIcon: const Icon(Icons.title),
+                      Expanded(
+                        child: _buildStatCard(
+                          context.tr('attPresent'),
+                          _presentCount,
+                          AppColors.success,
                         ),
                       ),
-                      const SizedBox(height: 12),
-                      TextField(
-                        controller: _sessionDescriptionController,
-                        decoration: InputDecoration(
-                          labelText: context.tr('attDescriptionOptionalLabel'),
-                          prefixIcon: const Icon(Icons.description),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _buildStatCard(
+                          context.tr('attLate'),
+                          _lateCount,
+                          AppColors.warning,
                         ),
-                        maxLines: 2,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _buildStatCard(
+                          context.tr('attAbsent'),
+                          _absentCount,
+                          AppColors.error,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Controls
+                Container(
+                  margin: const EdgeInsets.all(16),
+                  child: Column(
+                    children: [
+                      // Search Bar
+                      TextField(
+                        controller: _searchController,
+                        decoration: InputDecoration(
+                          hintText: context.tr('attSearchMembersHint'),
+                          prefixIcon: const Icon(Icons.search),
+                          suffixIcon: _searchController.text.isNotEmpty
+                              ? IconButton(
+                                  icon: const Icon(Icons.clear),
+                                  onPressed: () {
+                                    _searchController.clear();
+                                    _filterMembers('');
+                                  },
+                                )
+                              : null,
+                        ),
+                        onChanged: _filterMembers,
                       ),
                       const SizedBox(height: 12),
+
+                      // Action Buttons
                       Row(
                         children: [
                           Expanded(
-                            child: DropdownButtonFormField<EventType>(
-                              initialValue: _selectedEventType,
-                              decoration: InputDecoration(
-                                labelText: context.tr('attEventTypeLabel'),
-                                prefixIcon: const Icon(Icons.event),
+                            child: OutlinedButton.icon(
+                              onPressed: _markAllPresent,
+                              icon: const Icon(
+                                Icons.check_circle,
+                                color: AppColors.success,
                               ),
-                              items: EventType.values.map((type) {
-                                return DropdownMenuItem(
-                                  value: type,
-                                  child: Text(type.name.toUpperCase()),
-                                );
-                              }).toList(),
-                              onChanged: (value) {
-                                if (value != null) {
-                                  setState(() {
-                                    _selectedEventType = value;
-                                  });
-                                }
-                              },
+                              label: Text(context.tr('attAllPresent')),
                             ),
                           ),
-                          const SizedBox(width: 12),
+                          const SizedBox(width: 8),
                           Expanded(
-                            child: TextFormField(
-                              initialValue: _graceMinutes.toString(),
-                              decoration: InputDecoration(
-                                labelText: context.tr('attGraceMinutesLabel'),
-                                prefixIcon: const Icon(Icons.timer),
+                            child: OutlinedButton.icon(
+                              onPressed: _markAllAbsent,
+                              icon: const Icon(
+                                Icons.cancel,
+                                color: AppColors.error,
                               ),
-                              keyboardType: TextInputType.number,
-                              onChanged: (value) {
-                                final minutes = int.tryParse(value);
-                                if (minutes != null && minutes >= 0) {
-                                  setState(() {
-                                    _graceMinutes = minutes;
-                                  });
-                                }
-                              },
+                              label: Text(context.tr('attAllAbsent')),
                             ),
+                          ),
+                          const SizedBox(width: 8),
+                          IconButton(
+                            onPressed: _toggleShowOnlyUnmarked,
+                            icon: Icon(
+                              _showOnlyUnmarked
+                                  ? Icons.filter_alt
+                                  : Icons.filter_alt_outlined,
+                              color: _showOnlyUnmarked
+                                  ? AppColors.primary
+                                  : Colors.grey,
+                            ),
+                            tooltip: context.tr('attShowOnlyUnmarked'),
                           ),
                         ],
                       ),
                     ],
                   ),
                 ),
-              ),
 
-              // Quick Stats
-              Container(
-                margin: const EdgeInsets.symmetric(horizontal: 16),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: _buildStatCard(
-                        context.tr('attPresent'),
-                        _presentCount,
-                        AppColors.success,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _buildStatCard(
-                        context.tr('attLate'),
-                        _lateCount,
-                        AppColors.warning,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _buildStatCard(
-                        context.tr('attAbsent'),
-                        _absentCount,
-                        AppColors.error,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              // Controls
-              Container(
-                margin: const EdgeInsets.all(16),
-                child: Column(
-                  children: [
-                    // Search Bar
-                    TextField(
-                      controller: _searchController,
-                      decoration: InputDecoration(
-                        hintText: context.tr('attSearchMembersHint'),
-                        prefixIcon: const Icon(Icons.search),
-                        suffixIcon: _searchController.text.isNotEmpty
-                            ? IconButton(
-                                icon: const Icon(Icons.clear),
-                                onPressed: () {
-                                  _searchController.clear();
-                                  _filterMembers('');
-                                },
-                              )
-                            : null,
-                      ),
-                      onChanged: _filterMembers,
-                    ),
-                    const SizedBox(height: 12),
-
-                    // Action Buttons
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: _markAllPresent,
-                            icon: const Icon(
-                              Icons.check_circle,
-                              color: AppColors.success,
-                            ),
-                            label: Text(context.tr('attAllPresent')),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: _markAllAbsent,
-                            icon: const Icon(
-                              Icons.cancel,
-                              color: AppColors.error,
-                            ),
-                            label: Text(context.tr('attAllAbsent')),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        IconButton(
-                          onPressed: _toggleShowOnlyUnmarked,
-                          icon: Icon(
-                            _showOnlyUnmarked
-                                ? Icons.filter_alt
-                                : Icons.filter_alt_outlined,
-                            color: _showOnlyUnmarked
-                                ? AppColors.primary
-                                : Colors.grey,
-                          ),
-                          tooltip: context.tr('attShowOnlyUnmarked'),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-
-              // Member List
-              Expanded(
-                child: _filteredMembers.isEmpty
-                    ? Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.people_outline,
-                              size: 64,
-                              color: Colors.grey[400],
-                            ),
-                            const SizedBox(height: 16),
-                            Text(
-                              _showOnlyUnmarked
-                                  ? context.tr('attAllMembersMarked')
-                                  : context.tr('attNoMembersFoundFiltered'),
-                              style: const TextStyle(
-                                fontSize: 18,
-                                color: Colors.grey,
+                // Member List
+                Expanded(
+                  child: _filteredMembers.isEmpty
+                      ? Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.people_outline,
+                                size: 64,
+                                color: Colors.grey[400],
                               ),
-                            ),
-                          ],
-                        ),
-                      )
-                    : ListView.builder(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        itemCount: _filteredMembers.length,
-                        itemBuilder: (context, index) {
-                          final member = _filteredMembers[index];
-                          final memberId = member['id'] ?? '';
-                          final status =
-                              _attendanceStatus[memberId] ??
-                              AttendanceStatus.absent;
-                          final fullName =
-                              member['full_name'] ??
-                              context.tr('attUnknownMember');
-                          final email = member['email'] ?? '';
-                          final regNumber = member['registration_number'] ?? '';
-
-                          return Card(
-                            margin: const EdgeInsets.only(bottom: 8),
-                            child: Container(
-                              constraints: const BoxConstraints(minHeight: 72),
-                              child: ListTile(
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 8,
+                              const SizedBox(height: 16),
+                              Text(
+                                _showOnlyUnmarked
+                                    ? context.tr('attAllMembersMarked')
+                                    : context.tr('attNoMembersFoundFiltered'),
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  color: Colors.grey,
                                 ),
-                                leading: CircleAvatar(
-                                  backgroundColor: _getStatusColor(
-                                    status,
-                                  ).withAlpha(30),
-                                  child: Text(
-                                    fullName.isNotEmpty
-                                        ? fullName[0].toUpperCase()
-                                        : 'M',
-                                    style: TextStyle(
-                                      color: _getStatusColor(status),
-                                      fontWeight: FontWeight.bold,
+                              ),
+                            ],
+                          ),
+                        )
+                      : ListView.builder(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          itemCount: _filteredMembers.length,
+                          itemBuilder: (context, index) {
+                            final member = _filteredMembers[index];
+                            final memberId = member['id'] ?? '';
+                            final status =
+                                _attendanceStatus[memberId] ??
+                                AttendanceStatus.absent;
+                            final fullName =
+                                member['full_name'] ??
+                                context.tr('attUnknownMember');
+                            final email = member['email'] ?? '';
+                            final regNumber =
+                                member['registration_number'] ?? '';
+
+                            return Card(
+                              margin: const EdgeInsets.only(bottom: 8),
+                              child: Container(
+                                constraints: const BoxConstraints(
+                                  minHeight: 72,
+                                ),
+                                child: ListTile(
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 8,
+                                  ),
+                                  leading: CircleAvatar(
+                                    backgroundColor: _getStatusColor(
+                                      status,
+                                    ).withAlpha(30),
+                                    child: Text(
+                                      fullName.isNotEmpty
+                                          ? fullName[0].toUpperCase()
+                                          : 'M',
+                                      style: TextStyle(
+                                        color: _getStatusColor(status),
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                     ),
                                   ),
-                                ),
-                                title: Text(
-                                  fullName,
-                                  overflow: TextOverflow.ellipsis,
-                                  maxLines: 1,
-                                ),
-                                subtitle: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    if (regNumber.isNotEmpty)
-                                      Text(
-                                        '${context.tr('attIdPrefix')} $regNumber',
-                                        overflow: TextOverflow.ellipsis,
-                                        maxLines: 1,
-                                      ),
-                                    if (email.isNotEmpty)
-                                      Text(
-                                        email,
-                                        overflow: TextOverflow.ellipsis,
-                                        maxLines: 1,
-                                      ),
-                                  ],
-                                ),
-                                trailing: PopupMenuButton<AttendanceStatus>(
-                                  onSelected: (newStatus) =>
-                                      _markAttendance(memberId, newStatus),
-                                  itemBuilder: (context) => [
-                                    PopupMenuItem(
-                                      value: AttendanceStatus.present,
-                                      child: Row(
-                                        children: [
-                                          const Icon(
-                                            Icons.check_circle,
-                                            color: AppColors.success,
-                                            size: 20,
-                                          ),
-                                          const SizedBox(width: 8),
-                                          Text(context.tr('attPresent')),
-                                        ],
-                                      ),
-                                    ),
-                                    PopupMenuItem(
-                                      value: AttendanceStatus.late,
-                                      child: Row(
-                                        children: [
-                                          const Icon(
-                                            Icons.schedule,
-                                            color: AppColors.warning,
-                                            size: 20,
-                                          ),
-                                          const SizedBox(width: 8),
-                                          Text(context.tr('attLate')),
-                                        ],
-                                      ),
-                                    ),
-                                    PopupMenuItem(
-                                      value: AttendanceStatus.absent,
-                                      child: Row(
-                                        children: [
-                                          const Icon(
-                                            Icons.cancel,
-                                            color: AppColors.error,
-                                            size: 20,
-                                          ),
-                                          const SizedBox(width: 8),
-                                          Text(context.tr('attAbsent')),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 6,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: _getStatusColor(
-                                        status,
-                                      ).withAlpha(30),
-                                      borderRadius: BorderRadius.circular(16),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          _getStatusIcon(status),
-                                          size: 16,
-                                          color: _getStatusColor(status),
-                                        ),
-                                        const SizedBox(width: 4),
+                                  title: Text(
+                                    fullName,
+                                    overflow: TextOverflow.ellipsis,
+                                    maxLines: 1,
+                                  ),
+                                  subtitle: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      if (regNumber.isNotEmpty)
                                         Text(
-                                          status.name.toUpperCase(),
-                                          style: TextStyle(
-                                            color: _getStatusColor(status),
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 12,
-                                          ),
+                                          '${context.tr('attIdPrefix')} $regNumber',
+                                          overflow: TextOverflow.ellipsis,
+                                          maxLines: 1,
                                         ),
-                                      ],
+                                      if (email.isNotEmpty)
+                                        Text(
+                                          email,
+                                          overflow: TextOverflow.ellipsis,
+                                          maxLines: 1,
+                                        ),
+                                    ],
+                                  ),
+                                  trailing: PopupMenuButton<AttendanceStatus>(
+                                    onSelected: (newStatus) =>
+                                        _markAttendance(memberId, newStatus),
+                                    itemBuilder: (context) => [
+                                      PopupMenuItem(
+                                        value: AttendanceStatus.present,
+                                        child: Row(
+                                          children: [
+                                            const Icon(
+                                              Icons.check_circle,
+                                              color: AppColors.success,
+                                              size: 20,
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Text(context.tr('attPresent')),
+                                          ],
+                                        ),
+                                      ),
+                                      PopupMenuItem(
+                                        value: AttendanceStatus.late,
+                                        child: Row(
+                                          children: [
+                                            const Icon(
+                                              Icons.schedule,
+                                              color: AppColors.warning,
+                                              size: 20,
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Text(context.tr('attLate')),
+                                          ],
+                                        ),
+                                      ),
+                                      PopupMenuItem(
+                                        value: AttendanceStatus.absent,
+                                        child: Row(
+                                          children: [
+                                            const Icon(
+                                              Icons.cancel,
+                                              color: AppColors.error,
+                                              size: 20,
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Text(context.tr('attAbsent')),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 6,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: _getStatusColor(
+                                          status,
+                                        ).withAlpha(30),
+                                        borderRadius: BorderRadius.circular(16),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            _getStatusIcon(status),
+                                            size: 16,
+                                            color: _getStatusColor(status),
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Text(
+                                            status.name.toUpperCase(),
+                                            style: TextStyle(
+                                              color: _getStatusColor(status),
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 12,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ),
+                                  isThreeLine: regNumber.isNotEmpty,
                                 ),
-                                isThreeLine: regNumber.isNotEmpty,
                               ),
-                            ),
-                          );
-                        },
-                      ),
-              ),
-            ],
-          );
-        },
+                            );
+                          },
+                        ),
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }

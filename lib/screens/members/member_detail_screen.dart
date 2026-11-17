@@ -6,6 +6,7 @@ import '../attendance/attendance_export_screen.dart';
 import '../communication/compose_message_screen.dart';
 import '../payments/add_payment_screen.dart';
 import 'edit_member_screen.dart';
+import '../../widgets/page_column.dart';
 
 class MemberDetailScreen extends StatelessWidget {
   const MemberDetailScreen({super.key, required this.member});
@@ -47,212 +48,217 @@ class MemberDetailScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Profile Card
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 40,
-                      backgroundColor: _getStatusColor(status).withAlpha(50),
-                      child: Text(
-                        name.isNotEmpty ? name[0].toUpperCase() : 'U',
-                        style: TextStyle(
-                          color: _getStatusColor(status),
-                          fontWeight: FontWeight.bold,
-                          fontSize: 24,
+      body: PageColumn(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Profile Card
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 40,
+                        backgroundColor: _getStatusColor(status).withAlpha(50),
+                        child: Text(
+                          name.isNotEmpty ? name[0].toUpperCase() : 'U',
+                          style: TextStyle(
+                            color: _getStatusColor(status),
+                            fontWeight: FontWeight.bold,
+                            fontSize: 24,
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              name,
+                              style: Theme.of(context).textTheme.titleLarge
+                                  ?.copyWith(fontWeight: FontWeight.bold),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Reg: $regNumber',
+                              style: TextStyle(
+                                color: Colors.grey[600],
+                                fontSize: 14,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: _getStatusColor(status).withAlpha(30),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Text(
+                                status.toUpperCase(),
+                                style: TextStyle(
+                                  color: _getStatusColor(status),
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 16),
+
+              // Contact Information
+              _buildSectionCard(
+                title: 'Contact Information',
+                icon: Icons.contact_phone,
+                children: [
+                  _buildInfoRow('Email', email),
+                  if (phone.isNotEmpty) _buildInfoRow('Phone', phone),
+                  _buildInfoRow('Join Date', _formatDate(joinDate)),
+                ],
+              ),
+
+              const SizedBox(height: 16),
+
+              // Financial Information
+              _buildSectionCard(
+                title: 'Financial Information',
+                icon: Icons.payment,
+                children: [
+                  _buildInfoRow(
+                    'Outstanding Fees',
+                    '\$${outstandingFees.toStringAsFixed(2)}',
+                  ),
+                  _buildInfoRow(
+                    'Total Paid',
+                    '\$${totalPaid.toStringAsFixed(2)}',
+                  ),
+                  _buildInfoRow(
+                    'Balance',
+                    '\$${(totalPaid - outstandingFees).toStringAsFixed(2)}',
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 16),
+
+              // Attendance Statistics
+              _buildSectionCard(
+                title: 'Attendance Statistics',
+                icon: Icons.check_circle,
+                children: [
+                  _buildInfoRow(
+                    'Total Attendances',
+                    totalAttendances.toString(),
+                  ),
+                  _buildInfoRow('Total Absences', totalAbsences.toString()),
+                  _buildInfoRow('Late Arrivals', totalLateArrivals.toString()),
+                  _buildInfoRow(
+                    'Attendance Rate',
+                    '${_calculateAttendanceRate(totalAttendances, totalAbsences).toStringAsFixed(1)}%',
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 16),
+
+              // Quick Actions
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
                         children: [
+                          const Icon(Icons.settings, size: 20),
+                          const SizedBox(width: 8),
                           Text(
-                            name,
-                            style: Theme.of(context).textTheme.titleLarge
+                            'Quick Actions',
+                            style: Theme.of(context).textTheme.titleMedium
                                 ?.copyWith(fontWeight: FontWeight.bold),
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Reg: $regNumber',
-                            style: TextStyle(
-                              color: Colors.grey[600],
-                              fontSize: 14,
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          _buildActionButton(
+                            label: 'Record Payment',
+                            icon: Icons.payment,
+                            color: Colors.green,
+                            onTap: () => Get.to(
+                              () => AddPaymentScreen(
+                                choirId: member['choir_id'],
+                                memberId: member['id'],
+                              ),
                             ),
                           ),
-                          const SizedBox(height: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: _getStatusColor(status).withAlpha(30),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                              status.toUpperCase(),
-                              style: TextStyle(
-                                color: _getStatusColor(status),
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
+                          _buildActionButton(
+                            label: 'Export Attendance',
+                            icon: Icons.file_download,
+                            color: Colors.blue,
+                            onTap: () =>
+                                Get.to(() => const AttendanceExportScreen()),
+                          ),
+                          _buildActionButton(
+                            label: 'Send Message',
+                            icon: Icons.message,
+                            color: Colors.purple,
+                            onTap: () => Get.to(
+                              () => ComposeMessageScreen(
+                                subject: 'Message to $name',
                               ),
+                            ),
+                          ),
+                          _buildActionButton(
+                            label: 'View History',
+                            icon: Icons.history,
+                            color: Colors.orange,
+                            onTap: () => _showMemberHistory(context, member),
+                          ),
+                          _buildActionButton(
+                            label: 'Show QR Code',
+                            icon: Icons.qr_code,
+                            color: Colors.indigo,
+                            onTap: () => _showQRCode(
+                              context,
+                              name,
+                              regNumber,
+                              member['choir_id'] ?? '',
                             ),
                           ),
                         ],
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
 
-            const SizedBox(height: 16),
-
-            // Contact Information
-            _buildSectionCard(
-              title: 'Contact Information',
-              icon: Icons.contact_phone,
-              children: [
-                _buildInfoRow('Email', email),
-                if (phone.isNotEmpty) _buildInfoRow('Phone', phone),
-                _buildInfoRow('Join Date', _formatDate(joinDate)),
-              ],
-            ),
-
-            const SizedBox(height: 16),
-
-            // Financial Information
-            _buildSectionCard(
-              title: 'Financial Information',
-              icon: Icons.payment,
-              children: [
-                _buildInfoRow(
-                  'Outstanding Fees',
-                  '\$${outstandingFees.toStringAsFixed(2)}',
-                ),
-                _buildInfoRow(
-                  'Total Paid',
-                  '\$${totalPaid.toStringAsFixed(2)}',
-                ),
-                _buildInfoRow(
-                  'Balance',
-                  '\$${(totalPaid - outstandingFees).toStringAsFixed(2)}',
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 16),
-
-            // Attendance Statistics
-            _buildSectionCard(
-              title: 'Attendance Statistics',
-              icon: Icons.check_circle,
-              children: [
-                _buildInfoRow('Total Attendances', totalAttendances.toString()),
-                _buildInfoRow('Total Absences', totalAbsences.toString()),
-                _buildInfoRow('Late Arrivals', totalLateArrivals.toString()),
-                _buildInfoRow(
-                  'Attendance Rate',
-                  '${_calculateAttendanceRate(totalAttendances, totalAbsences).toStringAsFixed(1)}%',
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 16),
-
-            // Quick Actions
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const Icon(Icons.settings, size: 20),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Quick Actions',
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(fontWeight: FontWeight.bold),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        _buildActionButton(
-                          label: 'Record Payment',
-                          icon: Icons.payment,
-                          color: Colors.green,
-                          onTap: () => Get.to(
-                            () => AddPaymentScreen(
-                              choirId: member['choir_id'],
-                              memberId: member['id'],
-                            ),
-                          ),
-                        ),
-                        _buildActionButton(
-                          label: 'Export Attendance',
-                          icon: Icons.file_download,
-                          color: Colors.blue,
-                          onTap: () =>
-                              Get.to(() => const AttendanceExportScreen()),
-                        ),
-                        _buildActionButton(
-                          label: 'Send Message',
-                          icon: Icons.message,
-                          color: Colors.purple,
-                          onTap: () => Get.to(
-                            () => ComposeMessageScreen(
-                              subject: 'Message to $name',
-                            ),
-                          ),
-                        ),
-                        _buildActionButton(
-                          label: 'View History',
-                          icon: Icons.history,
-                          color: Colors.orange,
-                          onTap: () => _showMemberHistory(context, member),
-                        ),
-                        _buildActionButton(
-                          label: 'Show QR Code',
-                          icon: Icons.qr_code,
-                          color: Colors.indigo,
-                          onTap: () => _showQRCode(
-                            context,
-                            name,
-                            regNumber,
-                            member['choir_id'] ?? '',
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+              // QR Code Section
+              const SizedBox(height: 16),
+              QRGenerator.buildMemberQRCard(
+                fullName: name,
+                registrationNumber: regNumber,
+                choirId: member['choir_id'] ?? '',
+                qrSize: 150,
               ),
-            ),
-
-            // QR Code Section
-            const SizedBox(height: 16),
-            QRGenerator.buildMemberQRCard(
-              fullName: name,
-              registrationNumber: regNumber,
-              choirId: member['choir_id'] ?? '',
-              qrSize: 150,
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

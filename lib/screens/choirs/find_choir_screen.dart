@@ -7,6 +7,7 @@ import '../../models/models.dart';
 import '../../services/choir_service.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/app_translations.dart';
+import '../../widgets/page_column.dart';
 
 /// Lets a signed-in person look for a choir and ask to join it.
 class FindChoirScreen extends StatelessWidget {
@@ -129,58 +130,60 @@ class _FindChoirViewState extends State<_FindChoirView> {
       appBar: AppBar(title: Text(context.tr('joinFindChoirTitle'))),
       body: Container(
         decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-              child: TextField(
-                controller: _searchController,
-                onChanged: (_) => setState(() {}),
-                decoration: InputDecoration(
-                  hintText: context.tr('joinSearchHint'),
-                  prefixIcon: const Icon(Icons.search),
-                  filled: true,
-                  fillColor: Colors.white,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 14),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide.none,
+        child: PageColumn(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                child: TextField(
+                  controller: _searchController,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    hintText: context.tr('joinSearchHint'),
+                    prefixIcon: const Icon(Icons.search),
+                    filled: true,
+                    fillColor: Colors.white,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide.none,
+                    ),
                   ),
                 ),
               ),
-            ),
-            Expanded(
-              child: _loading
-                  ? const Center(child: CircularProgressIndicator())
-                  : shown.isEmpty
-                  ? Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.search_off,
-                            size: 48,
-                            color: AppColors.gray400,
-                          ),
-                          const SizedBox(height: 8),
-                          Text(context.tr('joinNoChoirsFound')),
-                        ],
-                      ),
-                    )
-                  : ListView.builder(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                      itemCount: shown.length,
-                      itemBuilder: (context, index) => _ChoirTile(
-                        choir: shown[index],
-                        isMember: controller.myChoirIds.contains(
-                          shown[index].id,
+              Expanded(
+                child: _loading
+                    ? const Center(child: CircularProgressIndicator())
+                    : shown.isEmpty
+                    ? Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.search_off,
+                              size: 48,
+                              color: AppColors.gray400,
+                            ),
+                            const SizedBox(height: 8),
+                            Text(context.tr('joinNoChoirsFound')),
+                          ],
                         ),
-                        isPending: controller.hasPendingFor(shown[index].id),
-                        onRequest: () => _request(shown[index]),
+                      )
+                    : ListView.builder(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                        itemCount: shown.length,
+                        itemBuilder: (context, index) => _ChoirTile(
+                          choir: shown[index],
+                          isMember: controller.myChoirIds.contains(
+                            shown[index].id,
+                          ),
+                          isPending: controller.hasPendingFor(shown[index].id),
+                          onRequest: () => _request(shown[index]),
+                        ),
                       ),
-                    ),
-            ),
-          ],
+              ),
+            ],
+          ),
         ),
       ),
     );

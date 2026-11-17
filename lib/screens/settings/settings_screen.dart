@@ -9,6 +9,7 @@ import '../../utils/helpers.dart';
 import '../../utils/logger.dart';
 import '../../widgets/custom_widgets.dart';
 import 'edit_profile_screen.dart';
+import '../../widgets/page_column.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -34,239 +35,258 @@ class _SettingsScreenState extends State<SettingsScreen> {
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
       ),
-      body: Consumer2<AuthController, LanguageController>(
-        builder: (context, authController, languageController, child) {
-          final user = authController.currentUser;
+      body: PageColumn(
+        child: Consumer2<AuthController, LanguageController>(
+          builder: (context, authController, languageController, child) {
+            final user = authController.currentUser;
 
-          return ListView(
-            children: [
-              // Profile Section
-              _buildSectionHeader('Profile'),
-              Card(
-                margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                child: Column(
-                  children: [
-                    ListTile(
-                      leading: CircleAvatar(
-                        backgroundColor: AppColors.primary,
-                        backgroundImage:
-                            (user?.profileImageUrl != null &&
-                                user?.profileImageUrl?.isNotEmpty == true)
-                            ? NetworkImage(user!.profileImageUrl!)
-                            : null,
-                        child:
-                            (user?.profileImageUrl == null ||
-                                user?.profileImageUrl?.isEmpty != false)
-                            ? Text(
-                                user?.fullName.substring(0, 1).toUpperCase() ??
-                                    'U',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              )
-                            : null,
-                      ),
-                      title: Text(user?.fullName ?? 'User'),
-                      subtitle: Text(user?.email ?? 'No email'),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => _editProfile(user),
-                    ),
-                  ],
-                ),
-              ),
-
-              // App Preferences
-              _buildSectionHeader('App Preferences'),
-              Card(
-                margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                child: Column(
-                  children: [
-                    ListTile(
-                      title: const Text('Theme'),
-                      subtitle: const Text('Choose your preferred theme'),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => _showThemeSelection(),
-                    ),
-                    const Divider(height: 1),
-                    ListTile(
-                      title: const Text('Language'),
-                      subtitle: Text(
-                        _getLanguageName(
-                          languageController.currentLanguageCode,
-                        ),
-                      ),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => _showLanguageSelection(languageController),
-                    ),
-                  ],
-                ),
-              ),
-
-              // Notifications
-              _buildSectionHeader('Notifications'),
-              Card(
-                margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                child: Column(
-                  children: [
-                    SwitchListTile(
-                      title: const Text('Push Notifications'),
-                      subtitle: const Text('Receive push notifications'),
-                      value: _notificationsEnabled,
-                      onChanged: (value) {
-                        setState(() => _notificationsEnabled = value);
-                        _updateNotificationSettings();
-                      },
-                    ),
-                    const Divider(height: 1),
-                    SwitchListTile(
-                      title: const Text('Email Notifications'),
-                      subtitle: const Text('Receive notifications via email'),
-                      value: _emailNotifications,
-                      onChanged: _notificationsEnabled
-                          ? (value) {
-                              setState(() => _emailNotifications = value);
-                              _updateNotificationSettings();
-                            }
-                          : null,
-                    ),
-                    const Divider(height: 1),
-                    SwitchListTile(
-                      title: const Text('SMS Notifications'),
-                      subtitle: const Text('Receive notifications via SMS'),
-                      value: _smsNotifications,
-                      onChanged: _notificationsEnabled
-                          ? (value) {
-                              setState(() => _smsNotifications = value);
-                              _updateNotificationSettings();
-                            }
-                          : null,
-                    ),
-                    const Divider(height: 1),
-                    SwitchListTile(
-                      title: const Text('Attendance Reminders'),
-                      subtitle: const Text(
-                        'Get reminded about upcoming rehearsals',
-                      ),
-                      value: _attendanceReminders,
-                      onChanged: _notificationsEnabled
-                          ? (value) {
-                              setState(() => _attendanceReminders = value);
-                              _updateNotificationSettings();
-                            }
-                          : null,
-                    ),
-                    const Divider(height: 1),
-                    SwitchListTile(
-                      title: const Text('Payment Reminders'),
-                      subtitle: const Text(
-                        'Get reminded about outstanding payments',
-                      ),
-                      value: _paymentReminders,
-                      onChanged: _notificationsEnabled
-                          ? (value) {
-                              setState(() => _paymentReminders = value);
-                              _updateNotificationSettings();
-                            }
-                          : null,
-                    ),
-                  ],
-                ),
-              ),
-
-              // Account & Security
-              _buildSectionHeader('Account & Security'),
-              Card(
-                margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                child: Column(
-                  children: [
-                    ListTile(
-                      leading: const Icon(Icons.lock_outline),
-                      title: const Text('Change Password'),
-                      subtitle: const Text('Update your account password'),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => _changePassword(),
-                    ),
-                    const Divider(height: 1),
-                    ListTile(
-                      leading: const Icon(Icons.security),
-                      title: const Text('Two-Factor Authentication'),
-                      subtitle: const Text(
-                        'Add extra security to your account',
-                      ),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => _setup2FA(),
-                    ),
-                    const Divider(height: 1),
-                    ListTile(
-                      leading: const Icon(Icons.download),
-                      title: const Text('Export Data'),
-                      subtitle: const Text('Download your personal data'),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => _exportData(),
-                    ),
-                  ],
-                ),
-              ),
-
-              // Support & About
-              _buildSectionHeader('Support & About'),
-              Card(
-                margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                child: Column(
-                  children: [
-                    ListTile(
-                      leading: const Icon(Icons.help_outline),
-                      title: const Text('Help & Support'),
-                      subtitle: const Text('Get help using the app'),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => _showHelp(),
-                    ),
-                    const Divider(height: 1),
-                    ListTile(
-                      leading: const Icon(Icons.privacy_tip_outlined),
-                      title: const Text('Privacy Policy'),
-                      subtitle: const Text('Read our privacy policy'),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => _showPrivacyPolicy(),
-                    ),
-                    const Divider(height: 1),
-                    ListTile(
-                      leading: const Icon(Icons.description_outlined),
-                      title: const Text('Terms of Service'),
-                      subtitle: const Text('Read our terms of service'),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => _showTermsOfService(),
-                    ),
-                    const Divider(height: 1),
-                    ListTile(
-                      leading: const Icon(Icons.info_outline),
-                      title: const Text('About'),
-                      subtitle: const Text('Version 1.0.0'),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => _showAbout(),
-                    ),
-                  ],
-                ),
-              ),
-
-              // Logout
-              Card(
-                margin: const EdgeInsets.all(16),
-                child: ListTile(
-                  leading: const Icon(Icons.logout, color: Colors.red),
-                  title: const Text(
-                    'Logout',
-                    style: TextStyle(color: Colors.red),
+            return ListView(
+              children: [
+                // Profile Section
+                _buildSectionHeader('Profile'),
+                Card(
+                  margin: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
                   ),
-                  onTap: () => _logout(authController),
+                  child: Column(
+                    children: [
+                      ListTile(
+                        leading: CircleAvatar(
+                          backgroundColor: AppColors.primary,
+                          backgroundImage:
+                              (user?.profileImageUrl != null &&
+                                  user?.profileImageUrl?.isNotEmpty == true)
+                              ? NetworkImage(user!.profileImageUrl!)
+                              : null,
+                          child:
+                              (user?.profileImageUrl == null ||
+                                  user?.profileImageUrl?.isEmpty != false)
+                              ? Text(
+                                  user?.fullName
+                                          .substring(0, 1)
+                                          .toUpperCase() ??
+                                      'U',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                )
+                              : null,
+                        ),
+                        title: Text(user?.fullName ?? 'User'),
+                        subtitle: Text(user?.email ?? 'No email'),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => _editProfile(user),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
 
-              const SizedBox(height: 32),
-            ],
-          );
-        },
+                // App Preferences
+                _buildSectionHeader('App Preferences'),
+                Card(
+                  margin: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  child: Column(
+                    children: [
+                      ListTile(
+                        title: const Text('Theme'),
+                        subtitle: const Text('Choose your preferred theme'),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => _showThemeSelection(),
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        title: const Text('Language'),
+                        subtitle: Text(
+                          _getLanguageName(
+                            languageController.currentLanguageCode,
+                          ),
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => _showLanguageSelection(languageController),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Notifications
+                _buildSectionHeader('Notifications'),
+                Card(
+                  margin: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  child: Column(
+                    children: [
+                      SwitchListTile(
+                        title: const Text('Push Notifications'),
+                        subtitle: const Text('Receive push notifications'),
+                        value: _notificationsEnabled,
+                        onChanged: (value) {
+                          setState(() => _notificationsEnabled = value);
+                          _updateNotificationSettings();
+                        },
+                      ),
+                      const Divider(height: 1),
+                      SwitchListTile(
+                        title: const Text('Email Notifications'),
+                        subtitle: const Text('Receive notifications via email'),
+                        value: _emailNotifications,
+                        onChanged: _notificationsEnabled
+                            ? (value) {
+                                setState(() => _emailNotifications = value);
+                                _updateNotificationSettings();
+                              }
+                            : null,
+                      ),
+                      const Divider(height: 1),
+                      SwitchListTile(
+                        title: const Text('SMS Notifications'),
+                        subtitle: const Text('Receive notifications via SMS'),
+                        value: _smsNotifications,
+                        onChanged: _notificationsEnabled
+                            ? (value) {
+                                setState(() => _smsNotifications = value);
+                                _updateNotificationSettings();
+                              }
+                            : null,
+                      ),
+                      const Divider(height: 1),
+                      SwitchListTile(
+                        title: const Text('Attendance Reminders'),
+                        subtitle: const Text(
+                          'Get reminded about upcoming rehearsals',
+                        ),
+                        value: _attendanceReminders,
+                        onChanged: _notificationsEnabled
+                            ? (value) {
+                                setState(() => _attendanceReminders = value);
+                                _updateNotificationSettings();
+                              }
+                            : null,
+                      ),
+                      const Divider(height: 1),
+                      SwitchListTile(
+                        title: const Text('Payment Reminders'),
+                        subtitle: const Text(
+                          'Get reminded about outstanding payments',
+                        ),
+                        value: _paymentReminders,
+                        onChanged: _notificationsEnabled
+                            ? (value) {
+                                setState(() => _paymentReminders = value);
+                                _updateNotificationSettings();
+                              }
+                            : null,
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Account & Security
+                _buildSectionHeader('Account & Security'),
+                Card(
+                  margin: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  child: Column(
+                    children: [
+                      ListTile(
+                        leading: const Icon(Icons.lock_outline),
+                        title: const Text('Change Password'),
+                        subtitle: const Text('Update your account password'),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => _changePassword(),
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: const Icon(Icons.security),
+                        title: const Text('Two-Factor Authentication'),
+                        subtitle: const Text(
+                          'Add extra security to your account',
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => _setup2FA(),
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: const Icon(Icons.download),
+                        title: const Text('Export Data'),
+                        subtitle: const Text('Download your personal data'),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => _exportData(),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Support & About
+                _buildSectionHeader('Support & About'),
+                Card(
+                  margin: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  child: Column(
+                    children: [
+                      ListTile(
+                        leading: const Icon(Icons.help_outline),
+                        title: const Text('Help & Support'),
+                        subtitle: const Text('Get help using the app'),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => _showHelp(),
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: const Icon(Icons.privacy_tip_outlined),
+                        title: const Text('Privacy Policy'),
+                        subtitle: const Text('Read our privacy policy'),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => _showPrivacyPolicy(),
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: const Icon(Icons.description_outlined),
+                        title: const Text('Terms of Service'),
+                        subtitle: const Text('Read our terms of service'),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => _showTermsOfService(),
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        leading: const Icon(Icons.info_outline),
+                        title: const Text('About'),
+                        subtitle: const Text('Version 1.0.0'),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => _showAbout(),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Logout
+                Card(
+                  margin: const EdgeInsets.all(16),
+                  child: ListTile(
+                    leading: const Icon(Icons.logout, color: Colors.red),
+                    title: const Text(
+                      'Logout',
+                      style: TextStyle(color: Colors.red),
+                    ),
+                    onTap: () => _logout(authController),
+                  ),
+                ),
+
+                const SizedBox(height: 32),
+              ],
+            );
+          },
+        ),
       ),
     );
   }

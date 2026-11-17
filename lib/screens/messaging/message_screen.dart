@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../controllers/choir_controller.dart';
 import '../../models/models.dart';
 import '../../theme/app_colors.dart';
+import '../../widgets/page_column.dart';
 
 class MessageScreen extends StatefulWidget {
   const MessageScreen({super.key, this.member, required this.choir});
@@ -73,234 +74,238 @@ class _MessageScreenState extends State<MessageScreen> {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          // Header Section
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [AppColors.primary, AppColors.primary.withAlpha(200)],
-              ),
-            ),
-            child: Column(
-              children: [
-                // Message Type Selection
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildMessageTypeCard('SMS', Icons.sms, 'sms'),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _buildMessageTypeCard(
-                        'Email',
-                        Icons.email,
-                        'email',
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _buildMessageTypeCard(
-                        'Push',
-                        Icons.notifications,
-                        'push',
-                      ),
-                    ),
-                  ],
+      body: PageColumn(
+        child: Column(
+          children: [
+            // Header Section
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [AppColors.primary, AppColors.primary.withAlpha(200)],
                 ),
-                const SizedBox(height: 16),
-                // Recipients Summary
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withAlpha(40),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
+              ),
+              child: Column(
+                children: [
+                  // Message Type Selection
+                  Row(
                     children: [
-                      Icon(
-                        Icons.people,
-                        color: Colors.white.withAlpha(200),
-                        size: 20,
+                      Expanded(
+                        child: _buildMessageTypeCard('SMS', Icons.sms, 'sms'),
                       ),
-                      const SizedBox(width: 8),
-                      Text(
-                        widget.member != null
-                            ? '1 recipient selected'
-                            : '${_selectedMembers.length} recipients selected',
-                        style: TextStyle(
-                          color: Colors.white.withAlpha(200),
-                          fontSize: 14,
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _buildMessageTypeCard(
+                          'Email',
+                          Icons.email,
+                          'email',
                         ),
                       ),
-                      const Spacer(),
-                      if (widget.member == null)
-                        TextButton(
-                          onPressed: _selectRecipients,
-                          child: Text(
-                            'Select Recipients',
-                            style: TextStyle(
-                              color: Colors.white.withAlpha(240),
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _buildMessageTypeCard(
+                          'Push',
+                          Icons.notifications,
+                          'push',
                         ),
+                      ),
                     ],
                   ),
-                ),
-              ],
-            ),
-          ),
-
-          // Message Content
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Quick Message Templates
-                  if (_predefinedMessages.isNotEmpty) ...[
-                    _buildSectionHeader('Quick Messages', Icons.flash_on),
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      height: 120,
-                      child: ListView.builder(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: _predefinedMessages.length,
-                        itemBuilder: (context, index) {
-                          return _buildQuickMessageCard(
-                            _predefinedMessages[index],
-                          );
-                        },
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                  ],
-
-                  // Subject (for email)
-                  if (_messageType == 'email') ...[
-                    _buildSectionHeader('Subject', Icons.subject),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: _subjectController,
-                      focusNode: _subjectFocusNode,
-                      decoration: InputDecoration(
-                        hintText: 'Enter message subject...',
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        prefixIcon: const Icon(
-                          Icons.title,
-                          color: AppColors.primary,
-                        ),
-                        filled: true,
-                        fillColor: Colors.grey[50],
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                  ],
-
-                  // Message Content
-                  _buildSectionHeader('Message', Icons.message),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _messageController,
-                    focusNode: _messageFocusNode,
-                    maxLines: _messageType == 'sms' ? 3 : 8,
-                    decoration: InputDecoration(
-                      hintText: _getMessageHint(),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      prefixIcon: const Padding(
-                        padding: EdgeInsets.only(bottom: 60),
-                        child: Icon(Icons.edit, color: AppColors.primary),
-                      ),
-                      filled: true,
-                      fillColor: Colors.grey[50],
-                      counterText: _messageType == 'sms'
-                          ? '${_messageController.text.length}/160'
-                          : null,
-                    ),
-                    onChanged: (text) {
-                      if (_messageType == 'sms') {
-                        setState(() {}); // Update character counter
-                      }
-                    },
-                  ),
-
-                  const SizedBox(height: 24),
-
-                  // Message Options
-                  _buildSectionHeader('Options', Icons.tune),
-                  const SizedBox(height: 12),
-
-                  // Priority Toggle
+                  const SizedBox(height: 16),
+                  // Recipients Summary
                   Container(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.grey[50],
+                      color: Colors.white.withAlpha(40),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.grey.withAlpha(60)),
                     ),
-                    child: Column(
+                    child: Row(
                       children: [
-                        SwitchListTile(
-                          title: const Text('Mark as Urgent'),
-                          subtitle: Text(
-                            'Recipients will receive high priority notification',
-                            style: TextStyle(color: Colors.grey[600]),
-                          ),
-                          value: _isUrgent,
-                          onChanged: (value) =>
-                              setState(() => _isUrgent = value),
-                          activeThumbColor: AppColors.primary,
-                          secondary: Icon(
-                            Icons.priority_high,
-                            color: _isUrgent ? AppColors.primary : Colors.grey,
+                        Icon(
+                          Icons.people,
+                          color: Colors.white.withAlpha(200),
+                          size: 20,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          widget.member != null
+                              ? '1 recipient selected'
+                              : '${_selectedMembers.length} recipients selected',
+                          style: TextStyle(
+                            color: Colors.white.withAlpha(200),
+                            fontSize: 14,
                           ),
                         ),
-
-                        const Divider(),
-
-                        // Schedule Message
-                        SwitchListTile(
-                          title: const Text('Schedule Message'),
-                          subtitle: Text(
-                            _scheduledDate != null && _scheduledTime != null
-                                ? 'Scheduled for ${_formatScheduledDateTime()}'
-                                : 'Send message at a specific time',
-                            style: TextStyle(color: Colors.grey[600]),
+                        const Spacer(),
+                        if (widget.member == null)
+                          TextButton(
+                            onPressed: _selectRecipients,
+                            child: Text(
+                              'Select Recipients',
+                              style: TextStyle(
+                                color: Colors.white.withAlpha(240),
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                           ),
-                          value: _scheduleMessage,
-                          onChanged: (value) {
-                            setState(() => _scheduleMessage = value);
-                            if (value) {
-                              _selectScheduleTime();
-                            }
-                          },
-                          activeThumbColor: AppColors.primary,
-                          secondary: Icon(
-                            Icons.schedule,
-                            color: _scheduleMessage
-                                ? AppColors.primary
-                                : Colors.grey,
-                          ),
-                        ),
                       ],
                     ),
                   ),
-
-                  const SizedBox(height: 97), // Space for FAB
                 ],
               ),
             ),
-          ),
-        ],
+
+            // Message Content
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Quick Message Templates
+                    if (_predefinedMessages.isNotEmpty) ...[
+                      _buildSectionHeader('Quick Messages', Icons.flash_on),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        height: 120,
+                        child: ListView.builder(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: _predefinedMessages.length,
+                          itemBuilder: (context, index) {
+                            return _buildQuickMessageCard(
+                              _predefinedMessages[index],
+                            );
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                    ],
+
+                    // Subject (for email)
+                    if (_messageType == 'email') ...[
+                      _buildSectionHeader('Subject', Icons.subject),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: _subjectController,
+                        focusNode: _subjectFocusNode,
+                        decoration: InputDecoration(
+                          hintText: 'Enter message subject...',
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          prefixIcon: const Icon(
+                            Icons.title,
+                            color: AppColors.primary,
+                          ),
+                          filled: true,
+                          fillColor: Colors.grey[50],
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                    ],
+
+                    // Message Content
+                    _buildSectionHeader('Message', Icons.message),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _messageController,
+                      focusNode: _messageFocusNode,
+                      maxLines: _messageType == 'sms' ? 3 : 8,
+                      decoration: InputDecoration(
+                        hintText: _getMessageHint(),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        prefixIcon: const Padding(
+                          padding: EdgeInsets.only(bottom: 60),
+                          child: Icon(Icons.edit, color: AppColors.primary),
+                        ),
+                        filled: true,
+                        fillColor: Colors.grey[50],
+                        counterText: _messageType == 'sms'
+                            ? '${_messageController.text.length}/160'
+                            : null,
+                      ),
+                      onChanged: (text) {
+                        if (_messageType == 'sms') {
+                          setState(() {}); // Update character counter
+                        }
+                      },
+                    ),
+
+                    const SizedBox(height: 24),
+
+                    // Message Options
+                    _buildSectionHeader('Options', Icons.tune),
+                    const SizedBox(height: 12),
+
+                    // Priority Toggle
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.grey[50],
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Colors.grey.withAlpha(60)),
+                      ),
+                      child: Column(
+                        children: [
+                          SwitchListTile(
+                            title: const Text('Mark as Urgent'),
+                            subtitle: Text(
+                              'Recipients will receive high priority notification',
+                              style: TextStyle(color: Colors.grey[600]),
+                            ),
+                            value: _isUrgent,
+                            onChanged: (value) =>
+                                setState(() => _isUrgent = value),
+                            activeThumbColor: AppColors.primary,
+                            secondary: Icon(
+                              Icons.priority_high,
+                              color: _isUrgent
+                                  ? AppColors.primary
+                                  : Colors.grey,
+                            ),
+                          ),
+
+                          const Divider(),
+
+                          // Schedule Message
+                          SwitchListTile(
+                            title: const Text('Schedule Message'),
+                            subtitle: Text(
+                              _scheduledDate != null && _scheduledTime != null
+                                  ? 'Scheduled for ${_formatScheduledDateTime()}'
+                                  : 'Send message at a specific time',
+                              style: TextStyle(color: Colors.grey[600]),
+                            ),
+                            value: _scheduleMessage,
+                            onChanged: (value) {
+                              setState(() => _scheduleMessage = value);
+                              if (value) {
+                                _selectScheduleTime();
+                              }
+                            },
+                            activeThumbColor: AppColors.primary,
+                            secondary: Icon(
+                              Icons.schedule,
+                              color: _scheduleMessage
+                                  ? AppColors.primary
+                                  : Colors.grey,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 97), // Space for FAB
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
 
       floatingActionButton: FloatingActionButton.extended(

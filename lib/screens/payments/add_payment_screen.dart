@@ -14,6 +14,7 @@ import '../../utils/currency_utils.dart';
 import '../../utils/helpers.dart';
 import '../../utils/validators.dart';
 import '../../widgets/custom_widgets.dart';
+import '../../widgets/page_column.dart';
 
 class AddPaymentScreen extends StatefulWidget {
   const AddPaymentScreen({super.key, this.choirId, this.memberId});
@@ -128,38 +129,40 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
       ),
       body: Container(
         decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
-        child: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _buildHeader(),
-                  const SizedBox(height: 24),
-                  _buildChoirSelection(),
-                  const SizedBox(height: 16),
-                  _buildMemberSelection(),
-                  const SizedBox(height: 16),
-                  _buildPaymentTypeSelection(),
-                  const SizedBox(height: 16),
-                  _buildCurrencySelection(),
-                  const SizedBox(height: 16),
-                  _buildAmountField(),
-                  const SizedBox(height: 16),
-                  _buildPaymentMethodSelection(),
-                  const SizedBox(height: 16),
-                  _buildPaymentDateField(),
-                  const SizedBox(height: 16),
-                  _buildDescriptionField(),
-                  const SizedBox(height: 16),
-                  _buildReferenceField(),
-                  const SizedBox(height: 16),
-                  _buildNotesField(),
-                  const SizedBox(height: 32),
-                  _buildSubmitButton(),
-                ],
+        child: PageColumn(
+          child: SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _buildHeader(),
+                    const SizedBox(height: 24),
+                    _buildChoirSelection(),
+                    const SizedBox(height: 16),
+                    _buildMemberSelection(),
+                    const SizedBox(height: 16),
+                    _buildPaymentTypeSelection(),
+                    const SizedBox(height: 16),
+                    _buildCurrencySelection(),
+                    const SizedBox(height: 16),
+                    _buildAmountField(),
+                    const SizedBox(height: 16),
+                    _buildPaymentMethodSelection(),
+                    const SizedBox(height: 16),
+                    _buildPaymentDateField(),
+                    const SizedBox(height: 16),
+                    _buildDescriptionField(),
+                    const SizedBox(height: 16),
+                    _buildReferenceField(),
+                    const SizedBox(height: 16),
+                    _buildNotesField(),
+                    const SizedBox(height: 32),
+                    _buildSubmitButton(),
+                  ],
+                ),
               ),
             ),
           ),

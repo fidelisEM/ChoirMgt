@@ -10,6 +10,7 @@ import '../../utils/helpers.dart';
 import '../../utils/logger.dart';
 import '../../utils/validators.dart';
 import '../../widgets/custom_widgets.dart';
+import '../../widgets/page_column.dart';
 
 class EditMemberScreen extends StatefulWidget {
   const EditMemberScreen({super.key, required this.member});
@@ -99,22 +100,24 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
       ),
       body: Container(
         decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
-        child: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _buildHeader(),
-                  const SizedBox(height: 24),
-                  _buildPersonalInfoSection(),
-                  const SizedBox(height: 16),
-                  _buildMembershipInfoSection(),
-                  const SizedBox(height: 32),
-                  _buildActionButtons(),
-                ],
+        child: PageColumn(
+          child: SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _buildHeader(),
+                    const SizedBox(height: 24),
+                    _buildPersonalInfoSection(),
+                    const SizedBox(height: 16),
+                    _buildMembershipInfoSection(),
+                    const SizedBox(height: 32),
+                    _buildActionButtons(),
+                  ],
+                ),
               ),
             ),
           ),

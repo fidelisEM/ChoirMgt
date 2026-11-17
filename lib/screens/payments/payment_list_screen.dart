@@ -8,6 +8,7 @@ import '../../controllers/payment_controller.dart';
 import '../../utils/currency_utils.dart';
 import '../../utils/helpers.dart';
 import 'add_payment_screen.dart';
+import '../../widgets/page_column.dart';
 
 class PaymentListScreen extends StatefulWidget {
   const PaymentListScreen({super.key});
@@ -47,303 +48,310 @@ class _PaymentListScreenState extends State<PaymentListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Consumer3<AuthController, ChoirController, PaymentController>(
-        builder: (context, authController, choirController, paymentController, child) {
-          final selectedChoir = choirController.selectedChoir;
+      body: PageColumn(
+        child: Consumer3<AuthController, ChoirController, PaymentController>(
+          builder: (context, authController, choirController, paymentController, child) {
+            final selectedChoir = choirController.selectedChoir;
 
-          if (selectedChoir == null) {
-            return const Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.info_outline, size: 64, color: Colors.grey),
-                  SizedBox(height: 16),
-                  Text('No Choir Selected'),
-                  Text('Please select a choir from the Choirs tab first'),
-                ],
-              ),
-            );
-          }
-
-          return SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Header Card
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.payment,
-                              color: Theme.of(context).colorScheme.primary,
-                              size: 32,
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Payment Management',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleLarge
-                                        ?.copyWith(fontWeight: FontWeight.bold),
-                                  ),
-                                  Text(
-                                    'Manage payments for ${selectedChoir.name}',
-                                    style: TextStyle(color: Colors.grey[600]),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-                        // Quick Stats
-                        Row(
-                          children: [
-                            Expanded(
-                              child: _buildStatCard(
-                                'Total Collected',
-                                CurrencyUtils.formatKSH(
-                                  paymentController
-                                          .paymentStats['completed_amount'] ??
-                                      0,
-                                ),
-                                Icons.payments,
-                                Colors.green,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: _buildStatCard(
-                                'Outstanding',
-                                CurrencyUtils.formatKSH(
-                                  paymentController.getTotalOutstandingFees(),
-                                ),
-                                Icons.pending,
-                                Colors.orange,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: _buildStatCard(
-                                'This Month',
-                                CurrencyUtils.formatKSH(
-                                  _getThisMonthPayments(
-                                    paymentController.payments,
-                                  ),
-                                ),
-                                Icons.today,
-                                Colors.blue,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 16),
-
-                // Action Buttons
-                if (authController.isChoirLeader) ...[
-                  Column(
-                    children: [
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton.icon(
-                          onPressed: () => _recordPayment(),
-                          icon: const Icon(Icons.add, size: 20),
-                          label: const Text(
-                            'Record Payment',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Theme.of(
-                              context,
-                            ).colorScheme.primary,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 16,
-                              horizontal: 24,
-                            ),
-                            minimumSize: const Size(double.infinity, 56),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        width: double.infinity,
-                        child: OutlinedButton.icon(
-                          onPressed: () => _viewOutstandingFees(),
-                          icon: const Icon(Icons.list, size: 20),
-                          label: const Text(
-                            'View Outstanding Fees',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 16,
-                              horizontal: 24,
-                            ),
-                            minimumSize: const Size(double.infinity, 56),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                ],
-
-                // Recent Payments Section
-                Row(
+            if (selectedChoir == null) {
+              return const Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Expanded(
-                      child: Text(
-                        'Recent Payments',
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.bold),
-                      ),
-                    ),
+                    Icon(Icons.info_outline, size: 64, color: Colors.grey),
+                    SizedBox(height: 16),
+                    Text('No Choir Selected'),
+                    Text('Please select a choir from the Choirs tab first'),
                   ],
                 ),
-                const SizedBox(height: 8),
+              );
+            }
 
-                // Search field for payments
-                if (paymentController.payments.isNotEmpty &&
-                    !paymentController.isLoading) ...[
-                  TextField(
-                    controller: _searchController,
-                    decoration: const InputDecoration(
-                      hintText: 'Search payments by member name or type...',
-                      prefixIcon: Icon(Icons.search),
-                      border: OutlineInputBorder(),
-                      filled: true,
-                      fillColor: Colors.white,
-                    ),
-                    onChanged: (value) => setState(() {}),
-                  ),
-                  const SizedBox(height: 16),
-                ],
-
-                // Payments List
-                if (paymentController.isLoading)
-                  const Card(
-                    child: Padding(
-                      padding: EdgeInsets.all(32),
-                      child: Center(child: CircularProgressIndicator()),
-                    ),
-                  )
-                else if (paymentController.payments.isEmpty)
+            return SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Header Card
                   Card(
                     child: Padding(
                       padding: const EdgeInsets.all(16),
                       child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(
-                            Icons.receipt_long,
-                            size: 48,
-                            color: Colors.grey,
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.payment,
+                                color: Theme.of(context).colorScheme.primary,
+                                size: 32,
+                              ),
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Payment Management',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleLarge
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                    ),
+                                    Text(
+                                      'Manage payments for ${selectedChoir.name}',
+                                      style: TextStyle(color: Colors.grey[600]),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 16),
-                          const Text(
-                            'No payments recorded yet',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w500,
-                              color: Colors.grey,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            authController.isChoirLeader
-                                ? 'Start by recording your first payment'
-                                : 'Payment history will appear here',
-                            style: TextStyle(color: Colors.grey[600]),
-                            textAlign: TextAlign.center,
-                          ),
-                          if (authController.isChoirLeader) ...[
-                            const SizedBox(height: 16),
-                            Container(
-                              width: double.infinity,
-                              margin: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                              ),
-                              child: ElevatedButton.icon(
-                                onPressed: () =>
-                                    _recordPayment(selectedChoir.id),
-                                icon: const Icon(Icons.add, size: 20),
-                                label: const Text(
-                                  'Record First Payment',
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w600,
-                                    letterSpacing: 0.5,
+                          // Quick Stats
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _buildStatCard(
+                                  'Total Collected',
+                                  CurrencyUtils.formatKSH(
+                                    paymentController
+                                            .paymentStats['completed_amount'] ??
+                                        0,
                                   ),
-                                ),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: Theme.of(
-                                    context,
-                                  ).colorScheme.primary,
-                                  foregroundColor: Colors.white,
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 18,
-                                    horizontal: 28,
-                                  ),
-                                  minimumSize: const Size(double.infinity, 60),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  elevation: 2,
+                                  Icons.payments,
+                                  Colors.green,
                                 ),
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: _buildStatCard(
+                                  'Outstanding',
+                                  CurrencyUtils.formatKSH(
+                                    paymentController.getTotalOutstandingFees(),
+                                  ),
+                                  Icons.pending,
+                                  Colors.orange,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: _buildStatCard(
+                                  'This Month',
+                                  CurrencyUtils.formatKSH(
+                                    _getThisMonthPayments(
+                                      paymentController.payments,
+                                    ),
+                                  ),
+                                  Icons.today,
+                                  Colors.blue,
+                                ),
+                              ),
+                            ],
+                          ),
                         ],
                       ),
                     ),
-                  )
-                else
-                  _buildFilteredPaymentsList(paymentController),
+                  ),
 
-                if (paymentController.payments.isNotEmpty &&
-                    paymentController.payments.length > 10)
-                  Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Center(
-                      child: TextButton(
-                        onPressed: _viewAllPayments,
+                  const SizedBox(height: 16),
+
+                  // Action Buttons
+                  if (authController.isChoirLeader) ...[
+                    Column(
+                      children: [
+                        SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton.icon(
+                            onPressed: () => _recordPayment(),
+                            icon: const Icon(Icons.add, size: 20),
+                            label: const Text(
+                              'Record Payment',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Theme.of(
+                                context,
+                              ).colorScheme.primary,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 16,
+                                horizontal: 24,
+                              ),
+                              minimumSize: const Size(double.infinity, 56),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            onPressed: () => _viewOutstandingFees(),
+                            icon: const Icon(Icons.list, size: 20),
+                            label: const Text(
+                              'View Outstanding Fees',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 16,
+                                horizontal: 24,
+                              ),
+                              minimumSize: const Size(double.infinity, 56),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+
+                  // Recent Payments Section
+                  Row(
+                    children: [
+                      Expanded(
                         child: Text(
-                          'View All Payments (${paymentController.payments.length})',
+                          'Recent Payments',
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+
+                  // Search field for payments
+                  if (paymentController.payments.isNotEmpty &&
+                      !paymentController.isLoading) ...[
+                    TextField(
+                      controller: _searchController,
+                      decoration: const InputDecoration(
+                        hintText: 'Search payments by member name or type...',
+                        prefixIcon: Icon(Icons.search),
+                        border: OutlineInputBorder(),
+                        filled: true,
+                        fillColor: Colors.white,
+                      ),
+                      onChanged: (value) => setState(() {}),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+
+                  // Payments List
+                  if (paymentController.isLoading)
+                    const Card(
+                      child: Padding(
+                        padding: EdgeInsets.all(32),
+                        child: Center(child: CircularProgressIndicator()),
+                      ),
+                    )
+                  else if (paymentController.payments.isEmpty)
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          children: [
+                            const Icon(
+                              Icons.receipt_long,
+                              size: 48,
+                              color: Colors.grey,
+                            ),
+                            const SizedBox(height: 16),
+                            const Text(
+                              'No payments recorded yet',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w500,
+                                color: Colors.grey,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              authController.isChoirLeader
+                                  ? 'Start by recording your first payment'
+                                  : 'Payment history will appear here',
+                              style: TextStyle(color: Colors.grey[600]),
+                              textAlign: TextAlign.center,
+                            ),
+                            if (authController.isChoirLeader) ...[
+                              const SizedBox(height: 16),
+                              Container(
+                                width: double.infinity,
+                                margin: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                ),
+                                child: ElevatedButton.icon(
+                                  onPressed: () =>
+                                      _recordPayment(selectedChoir.id),
+                                  icon: const Icon(Icons.add, size: 20),
+                                  label: const Text(
+                                    'Record First Payment',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                      letterSpacing: 0.5,
+                                    ),
+                                  ),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: Theme.of(
+                                      context,
+                                    ).colorScheme.primary,
+                                    foregroundColor: Colors.white,
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 18,
+                                      horizontal: 28,
+                                    ),
+                                    minimumSize: const Size(
+                                      double.infinity,
+                                      60,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    elevation: 2,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    )
+                  else
+                    _buildFilteredPaymentsList(paymentController),
+
+                  if (paymentController.payments.isNotEmpty &&
+                      paymentController.payments.length > 10)
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Center(
+                        child: TextButton(
+                          onPressed: _viewAllPayments,
+                          child: Text(
+                            'View All Payments (${paymentController.payments.length})',
+                          ),
                         ),
                       ),
                     ),
-                  ),
-              ],
-            ),
-          );
-        },
+                ],
+              ),
+            );
+          },
+        ),
       ),
     );
   }

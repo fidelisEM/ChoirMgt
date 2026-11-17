@@ -5,6 +5,7 @@ import '../../controllers/music_controller.dart';
 import '../../models/music_model.dart';
 import 'add_music_screen.dart';
 import 'music_detail_screen.dart';
+import '../../widgets/page_column.dart';
 
 class MusicListScreen extends StatefulWidget {
   const MusicListScreen({super.key});
@@ -152,44 +153,46 @@ class _MusicListScreenState extends State<MusicListScreen> {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          _buildWebsiteHeader(),
-          _buildNavigationBar(),
-          _buildSearchAndFilters(),
-          Expanded(
-            child: Consumer<MusicController>(
-              builder: (context, musicController, child) {
-                if (musicController.isLoading) {
-                  return const Center(
-                    child: CircularProgressIndicator(
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                        Color(0xFF2D7D52),
+      body: PageColumn(
+        child: Column(
+          children: [
+            _buildWebsiteHeader(),
+            _buildNavigationBar(),
+            _buildSearchAndFilters(),
+            Expanded(
+              child: Consumer<MusicController>(
+                builder: (context, musicController, child) {
+                  if (musicController.isLoading) {
+                    return const Center(
+                      child: CircularProgressIndicator(
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          Color(0xFF2D7D52),
+                        ),
                       ),
-                    ),
+                    );
+                  }
+
+                  if (musicController.errorMessage != null) {
+                    return _buildErrorState(musicController.errorMessage!);
+                  }
+
+                  final musicList = _getFilteredMusic(musicController);
+
+                  if (musicList.isEmpty) {
+                    return _buildEmptyState('No music found');
+                  }
+
+                  return RefreshIndicator(
+                    onRefresh: () => musicController.refreshData(),
+                    child: _isGridView
+                        ? _buildMusicGrid(musicList)
+                        : _buildMusicList(musicList),
                   );
-                }
-
-                if (musicController.errorMessage != null) {
-                  return _buildErrorState(musicController.errorMessage!);
-                }
-
-                final musicList = _getFilteredMusic(musicController);
-
-                if (musicList.isEmpty) {
-                  return _buildEmptyState('No music found');
-                }
-
-                return RefreshIndicator(
-                  onRefresh: () => musicController.refreshData(),
-                  child: _isGridView
-                      ? _buildMusicGrid(musicList)
-                      : _buildMusicList(musicList),
-                );
-              },
+                },
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _fetchFromWeb(),

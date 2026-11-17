@@ -13,6 +13,7 @@ import '../../utils/helpers.dart';
 import 'add_member_screen.dart';
 import 'edit_member_screen.dart';
 import 'member_detail_screen.dart';
+import '../../widgets/page_column.dart';
 
 class MembersListScreen extends StatefulWidget {
   const MembersListScreen({super.key});
@@ -277,160 +278,164 @@ class _MembersListScreenState extends State<MembersListScreen> {
           ),
         ),
       ),
-      body: Consumer3<MemberController, AuthController, ChoirController>(
-        builder:
-            (
-              context,
-              memberController,
-              authController,
-              choirController,
-              child,
-            ) {
-              if (choirController.selectedChoir == null) {
-                return Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.people_outline,
-                        size: 64,
-                        color: Colors.grey[400],
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        context.tr('memberSelectChoirPrompt'),
-                        style: TextStyle(
-                          fontSize: 18,
-                          color: Colors.grey[600],
-                          fontWeight: FontWeight.w500,
+      body: PageColumn(
+        child: Consumer3<MemberController, AuthController, ChoirController>(
+          builder:
+              (
+                context,
+                memberController,
+                authController,
+                choirController,
+                child,
+              ) {
+                if (choirController.selectedChoir == null) {
+                  return Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.people_outline,
+                          size: 64,
+                          color: Colors.grey[400],
                         ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        context.tr('memberChooseChoirHint'),
-                        style: TextStyle(color: Colors.grey[500], fontSize: 14),
-                      ),
-                    ],
-                  ),
-                );
-              }
-
-              if (memberController.isLoading) {
-                return const Center(child: CircularProgressIndicator());
-              }
-
-              if (memberController.errorMessage != null) {
-                return Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.error_outline,
-                        size: 64,
-                        color: Colors.red[300],
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        context.tr('memberErrorLoadingMembers'),
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        memberController.errorMessage!,
-                        style: TextStyle(color: Colors.grey[600]),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 16),
-                      ElevatedButton(
-                        onPressed: () {
-                          memberController.clearError();
-                          _loadMembers();
-                        },
-                        child: Text(context.tr('retry')),
-                      ),
-                    ],
-                  ),
-                );
-              }
-
-              // Use filtered members if search is active, otherwise all members
-              final members = _searchController.text.isNotEmpty
-                  ? _filteredMembers
-                  : memberController.membersWithUserInfo;
-
-              if (members.isEmpty) {
-                return Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.people_outline,
-                        size: 64,
-                        color: Colors.grey[400],
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        _searchController.text.isEmpty
-                            ? context.tr('memberNoMembersFound')
-                            : context.tr('memberNoMatchingMembers'),
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          color: Colors.grey[600],
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        _searchController.text.isEmpty
-                            ? context.tr('memberAddFirstPrompt')
-                            : context.tr('memberAdjustSearchPrompt'),
-                        style: TextStyle(color: Colors.grey[600]),
-                        textAlign: TextAlign.center,
-                      ),
-                      if (_searchController.text.isEmpty) ...[
                         const SizedBox(height: 16),
-                        ElevatedButton.icon(
-                          onPressed: () => _showAddMemberDialog(),
-                          icon: const Icon(Icons.person_add),
-                          label: Text(context.tr('addMember')),
+                        Text(
+                          context.tr('memberSelectChoirPrompt'),
+                          style: TextStyle(
+                            fontSize: 18,
+                            color: Colors.grey[600],
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          context.tr('memberChooseChoirHint'),
+                          style: TextStyle(
+                            color: Colors.grey[500],
+                            fontSize: 14,
+                          ),
                         ),
                       ],
-                    ],
-                  ),
-                );
-              }
-
-              return Column(
-                children: [
-                  // Statistics bar
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    color: Theme.of(context).colorScheme.surface,
-                    child: _buildStatisticsBar(
-                      context,
-                      memberController.memberStatistics,
                     ),
-                  ),
+                  );
+                }
 
-                  // Members list
-                  Expanded(
-                    child: RefreshIndicator(
-                      onRefresh: () async => _loadMembers(),
-                      child: ListView.builder(
-                        padding: const EdgeInsets.all(16),
-                        itemCount: members.length,
-                        itemBuilder: (context, index) {
-                          final member = members[index];
-                          return _buildMemberCard(
-                            context,
-                            member,
-                            authController,
-                          );
-                        },
+                if (memberController.isLoading) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+
+                if (memberController.errorMessage != null) {
+                  return Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.error_outline,
+                          size: 64,
+                          color: Colors.red[300],
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          context.tr('memberErrorLoadingMembers'),
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          memberController.errorMessage!,
+                          style: TextStyle(color: Colors.grey[600]),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 16),
+                        ElevatedButton(
+                          onPressed: () {
+                            memberController.clearError();
+                            _loadMembers();
+                          },
+                          child: Text(context.tr('retry')),
+                        ),
+                      ],
+                    ),
+                  );
+                }
+
+                // Use filtered members if search is active, otherwise all members
+                final members = _searchController.text.isNotEmpty
+                    ? _filteredMembers
+                    : memberController.membersWithUserInfo;
+
+                if (members.isEmpty) {
+                  return Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.people_outline,
+                          size: 64,
+                          color: Colors.grey[400],
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          _searchController.text.isEmpty
+                              ? context.tr('memberNoMembersFound')
+                              : context.tr('memberNoMatchingMembers'),
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(color: Colors.grey[600]),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          _searchController.text.isEmpty
+                              ? context.tr('memberAddFirstPrompt')
+                              : context.tr('memberAdjustSearchPrompt'),
+                          style: TextStyle(color: Colors.grey[600]),
+                          textAlign: TextAlign.center,
+                        ),
+                        if (_searchController.text.isEmpty) ...[
+                          const SizedBox(height: 16),
+                          ElevatedButton.icon(
+                            onPressed: () => _showAddMemberDialog(),
+                            icon: const Icon(Icons.person_add),
+                            label: Text(context.tr('addMember')),
+                          ),
+                        ],
+                      ],
+                    ),
+                  );
+                }
+
+                return Column(
+                  children: [
+                    // Statistics bar
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      color: Theme.of(context).colorScheme.surface,
+                      child: _buildStatisticsBar(
+                        context,
+                        memberController.memberStatistics,
                       ),
                     ),
-                  ),
-                ],
-              );
-            },
+
+                    // Members list
+                    Expanded(
+                      child: RefreshIndicator(
+                        onRefresh: () async => _loadMembers(),
+                        child: ListView.builder(
+                          padding: const EdgeInsets.all(16),
+                          itemCount: members.length,
+                          itemBuilder: (context, index) {
+                            final member = members[index];
+                            return _buildMemberCard(
+                              context,
+                              member,
+                              authController,
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+        ),
       ),
       floatingActionButton: Consumer2<AuthController, ChoirController>(
         builder: (context, authController, choirController, child) {

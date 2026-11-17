@@ -7,6 +7,7 @@ import '../../controllers/choir_controller.dart';
 import '../../controllers/communication_controller.dart';
 import '../../theme/app_colors.dart';
 import 'compose_message_screen.dart';
+import '../../widgets/page_column.dart';
 
 class MessageScreen extends StatefulWidget {
   const MessageScreen({super.key});
@@ -89,41 +90,56 @@ class _MessageScreenState extends State<MessageScreen>
           ),
         ],
       ),
-      body: Consumer3<CommunicationController, ChoirController, AuthController>(
-        builder:
-            (
-              context,
-              communicationController,
-              choirController,
-              authController,
-              child,
-            ) {
-              if (choirController.selectedChoir == null) {
-                return const Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.info_outline, size: 64, color: Colors.grey),
-                      SizedBox(height: 16),
-                      Text('No Choir Selected'),
-                      Text('Please select a choir from the Choirs tab first'),
-                    ],
-                  ),
-                );
-              }
-
-              return TabBarView(
-                controller: _tabController,
-                children: [
-                  _buildAllMessagesTab(communicationController, authController),
-                  _buildAnnouncementsTab(
+      body: PageColumn(
+        child:
+            Consumer3<CommunicationController, ChoirController, AuthController>(
+              builder:
+                  (
+                    context,
                     communicationController,
+                    choirController,
                     authController,
-                  ),
-                  _buildDiscussionsTab(communicationController, authController),
-                ],
-              );
-            },
+                    child,
+                  ) {
+                    if (choirController.selectedChoir == null) {
+                      return const Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.info_outline,
+                              size: 64,
+                              color: Colors.grey,
+                            ),
+                            SizedBox(height: 16),
+                            Text('No Choir Selected'),
+                            Text(
+                              'Please select a choir from the Choirs tab first',
+                            ),
+                          ],
+                        ),
+                      );
+                    }
+
+                    return TabBarView(
+                      controller: _tabController,
+                      children: [
+                        _buildAllMessagesTab(
+                          communicationController,
+                          authController,
+                        ),
+                        _buildAnnouncementsTab(
+                          communicationController,
+                          authController,
+                        ),
+                        _buildDiscussionsTab(
+                          communicationController,
+                          authController,
+                        ),
+                      ],
+                    );
+                  },
+            ),
       ),
       floatingActionButton: Consumer<AuthController>(
         builder: (context, authController, child) {

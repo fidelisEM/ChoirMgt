@@ -5,6 +5,7 @@ import '../../controllers/music_controller.dart';
 import '../../models/music_model.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/custom_widgets.dart';
+import '../../widgets/page_column.dart';
 
 class AddMusicScreen extends StatefulWidget {
   // For editing existing music
@@ -120,24 +121,26 @@ class _AddMusicScreenState extends State<AddMusicScreen> {
       ),
       body: Container(
         decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
-        child: Form(
-          key: _formKey,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildBasicInfoSection(),
-                const SizedBox(height: 24),
-                _buildCategorySection(),
-                const SizedBox(height: 24),
-                _buildContentSection(),
-                const SizedBox(height: 24),
-                _buildMediaSection(),
-                const SizedBox(height: 24),
-                _buildSettingsSection(),
-                const SizedBox(height: 32),
-              ],
+        child: PageColumn(
+          child: Form(
+            key: _formKey,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildBasicInfoSection(),
+                  const SizedBox(height: 24),
+                  _buildCategorySection(),
+                  const SizedBox(height: 24),
+                  _buildContentSection(),
+                  const SizedBox(height: 24),
+                  _buildMediaSection(),
+                  const SizedBox(height: 24),
+                  _buildSettingsSection(),
+                  const SizedBox(height: 32),
+                ],
+              ),
             ),
           ),
         ),

@@ -10,6 +10,7 @@ import '../../theme/app_colors.dart';
 import '../../widgets/custom_widgets.dart';
 import 'compose_message_screen.dart';
 import 'message_detail_screen.dart';
+import '../../widgets/page_column.dart';
 
 class MessagesListScreen extends StatefulWidget {
   const MessagesListScreen({super.key});
@@ -192,10 +193,13 @@ class _MessagesListScreenState extends State<MessagesListScreen>
       ),
       body: Container(
         decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
-        child: Consumer2<CommunicationController, ChoirController>(
-          builder: (context, communicationController, choirController, child) {
-            return _buildBody(communicationController, choirController);
-          },
+        child: PageColumn(
+          child: Consumer2<CommunicationController, ChoirController>(
+            builder:
+                (context, communicationController, choirController, child) {
+                  return _buildBody(communicationController, choirController);
+                },
+          ),
         ),
       ),
       floatingActionButton: FloatingActionButton(

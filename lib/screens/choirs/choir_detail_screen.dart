@@ -23,6 +23,7 @@ import '../reports/report_detail_screen.dart';
 import '../reports/reports_screen.dart';
 import '../settings/choir_settings_screen.dart';
 import 'edit_choir_screen.dart';
+import '../../widgets/page_column.dart';
 
 class ChoirDetailScreen extends StatefulWidget {
   const ChoirDetailScreen({super.key, required this.choir});
@@ -309,14 +310,16 @@ class _ChoirDetailScreenState extends State<ChoirDetailScreen>
         decoration: const BoxDecoration(
           gradient: MusicLibraryColors.backgroundGradient,
         ),
-        child: TabBarView(
-          controller: _tabController,
-          children: [
-            _buildOverviewTab(),
-            _buildMembersTab(),
-            _buildAttendanceTab(),
-            _buildReportsTab(),
-          ],
+        child: PageColumn(
+          child: TabBarView(
+            controller: _tabController,
+            children: [
+              _buildOverviewTab(),
+              _buildMembersTab(),
+              _buildAttendanceTab(),
+              _buildReportsTab(),
+            ],
+          ),
         ),
       ),
       floatingActionButton: Consumer<AuthController>(

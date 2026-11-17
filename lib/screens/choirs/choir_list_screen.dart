@@ -11,6 +11,7 @@ import 'choir_detail_screen.dart';
 import 'create_choir_screen.dart';
 import 'edit_choir_screen.dart';
 import 'join_requests_screen.dart';
+import '../../widgets/page_column.dart';
 
 class ChoirListScreen extends StatefulWidget {
   const ChoirListScreen({super.key});
@@ -84,113 +85,115 @@ class _ChoirListScreenState extends State<ChoirListScreen> {
           ),
         ),
       ),
-      body: Consumer2<ChoirController, AuthController>(
-        builder: (context, choirController, authController, child) {
-          if (choirController.isLoading) {
-            return const Center(child: CircularProgressIndicator());
-          }
+      body: PageColumn(
+        child: Consumer2<ChoirController, AuthController>(
+          builder: (context, choirController, authController, child) {
+            if (choirController.isLoading) {
+              return const Center(child: CircularProgressIndicator());
+            }
 
-          if (choirController.errorMessage != null) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.error_outline, size: 64, color: Colors.red[300]),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Error loading choirs',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    choirController.errorMessage!,
-                    style: TextStyle(color: Colors.grey[600]),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 16),
-                  ElevatedButton(
-                    onPressed: () {
-                      choirController.clearError();
-                      _loadChoirs();
-                    },
-                    child: const Text('Retry'),
-                  ),
-                ],
-              ),
-            );
-          }
-
-          // Filter choirs based on search query
-          final allChoirs = choirController.choirs;
-          Logger.debug('All choirs count: ${allChoirs.length}');
-          Logger.debug('Search text: "${_searchController.text}"');
-
-          final choirs = _searchController.text.isEmpty
-              ? allChoirs
-              : allChoirs.where((choir) {
-                  final query = _searchController.text.toLowerCase();
-                  final matches =
-                      choir.name.toLowerCase().contains(query) ||
-                      choir.description.toLowerCase().contains(query);
-                  Logger.debug(
-                    'Choir "${choir.name}" matches "$query": $matches',
-                  );
-                  return matches;
-                }).toList();
-
-          Logger.debug('Filtered choirs count: ${choirs.length}');
-
-          if (choirs.isEmpty) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.music_note_outlined,
-                    size: 64,
-                    color: Colors.grey[400],
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'No choirs found',
-                    style: Theme.of(
-                      context,
-                    ).textTheme.titleLarge?.copyWith(color: Colors.grey[600]),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    _searchController.text.isEmpty
-                        ? 'Create your first choir to get started'
-                        : 'Try different search terms',
-                    style: TextStyle(color: Colors.grey[600]),
-                    textAlign: TextAlign.center,
-                  ),
-                  if (_searchController.text.isEmpty &&
-                      authController.isAdmin) ...[
+            if (choirController.errorMessage != null) {
+              return Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.error_outline, size: 64, color: Colors.red[300]),
                     const SizedBox(height: 16),
-                    ElevatedButton.icon(
-                      onPressed: () => _showCreateChoirDialog(context),
-                      icon: const Icon(Icons.add),
-                      label: const Text('Create Choir'),
+                    Text(
+                      'Error loading choirs',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      choirController.errorMessage!,
+                      style: TextStyle(color: Colors.grey[600]),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      onPressed: () {
+                        choirController.clearError();
+                        _loadChoirs();
+                      },
+                      child: const Text('Retry'),
                     ),
                   ],
-                ],
+                ),
+              );
+            }
+
+            // Filter choirs based on search query
+            final allChoirs = choirController.choirs;
+            Logger.debug('All choirs count: ${allChoirs.length}');
+            Logger.debug('Search text: "${_searchController.text}"');
+
+            final choirs = _searchController.text.isEmpty
+                ? allChoirs
+                : allChoirs.where((choir) {
+                    final query = _searchController.text.toLowerCase();
+                    final matches =
+                        choir.name.toLowerCase().contains(query) ||
+                        choir.description.toLowerCase().contains(query);
+                    Logger.debug(
+                      'Choir "${choir.name}" matches "$query": $matches',
+                    );
+                    return matches;
+                  }).toList();
+
+            Logger.debug('Filtered choirs count: ${choirs.length}');
+
+            if (choirs.isEmpty) {
+              return Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.music_note_outlined,
+                      size: 64,
+                      color: Colors.grey[400],
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'No choirs found',
+                      style: Theme.of(
+                        context,
+                      ).textTheme.titleLarge?.copyWith(color: Colors.grey[600]),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      _searchController.text.isEmpty
+                          ? 'Create your first choir to get started'
+                          : 'Try different search terms',
+                      style: TextStyle(color: Colors.grey[600]),
+                      textAlign: TextAlign.center,
+                    ),
+                    if (_searchController.text.isEmpty &&
+                        authController.isAdmin) ...[
+                      const SizedBox(height: 16),
+                      ElevatedButton.icon(
+                        onPressed: () => _showCreateChoirDialog(context),
+                        icon: const Icon(Icons.add),
+                        label: const Text('Create Choir'),
+                      ),
+                    ],
+                  ],
+                ),
+              );
+            }
+
+            return RefreshIndicator(
+              onRefresh: () async => _loadChoirs(),
+              child: ListView.builder(
+                padding: const EdgeInsets.all(16),
+                itemCount: choirs.length,
+                itemBuilder: (context, index) {
+                  final choir = choirs[index];
+                  return _buildChoirCard(context, choir, authController);
+                },
               ),
             );
-          }
-
-          return RefreshIndicator(
-            onRefresh: () async => _loadChoirs(),
-            child: ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: choirs.length,
-              itemBuilder: (context, index) {
-                final choir = choirs[index];
-                return _buildChoirCard(context, choir, authController);
-              },
-            ),
-          );
-        },
+          },
+        ),
       ),
       floatingActionButton: Consumer<AuthController>(
         builder: (context, authController, child) {

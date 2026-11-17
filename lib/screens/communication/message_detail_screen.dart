@@ -8,6 +8,7 @@ import '../../models/communication_model.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/custom_widgets.dart';
 import 'compose_message_screen.dart';
+import '../../widgets/page_column.dart';
 
 class MessageDetailScreen extends StatefulWidget {
   const MessageDetailScreen({super.key, required this.message});
@@ -102,21 +103,23 @@ class _MessageDetailScreenState extends State<MessageDetailScreen> {
       ),
       body: Container(
         decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildMessageHeader(),
-              const SizedBox(height: 24),
-              _buildMessageContent(),
-              const SizedBox(height: 24),
-              _buildMessageStats(),
-              const SizedBox(height: 24),
-              _buildConversationThread(),
-              const SizedBox(height: 32),
-              _buildActionButtons(),
-            ],
+        child: PageColumn(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildMessageHeader(),
+                const SizedBox(height: 24),
+                _buildMessageContent(),
+                const SizedBox(height: 24),
+                _buildMessageStats(),
+                const SizedBox(height: 24),
+                _buildConversationThread(),
+                const SizedBox(height: 32),
+                _buildActionButtons(),
+              ],
+            ),
           ),
         ),
       ),

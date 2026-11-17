@@ -10,6 +10,7 @@ import '../../theme/app_colors.dart';
 import '../../utils/app_translations.dart';
 import '../../utils/helpers.dart';
 import '../../widgets/custom_widgets.dart';
+import '../../widgets/page_column.dart';
 
 class AttendanceExportScreen extends StatefulWidget {
   const AttendanceExportScreen({super.key});
@@ -50,24 +51,26 @@ class _AttendanceExportScreenState extends State<AttendanceExportScreen> {
       ),
       body: Container(
         decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
-        child: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _buildHeader(),
-                const SizedBox(height: 24),
-                _buildDateRangeSection(),
-                const SizedBox(height: 16),
-                _buildFormatSection(),
-                const SizedBox(height: 16),
-                _buildFilterSection(),
-                const SizedBox(height: 16),
-                _buildPreviewSection(),
-                const SizedBox(height: 32),
-                _buildExportButton(),
-              ],
+        child: PageColumn(
+          child: SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _buildHeader(),
+                  const SizedBox(height: 24),
+                  _buildDateRangeSection(),
+                  const SizedBox(height: 16),
+                  _buildFormatSection(),
+                  const SizedBox(height: 16),
+                  _buildFilterSection(),
+                  const SizedBox(height: 16),
+                  _buildPreviewSection(),
+                  const SizedBox(height: 32),
+                  _buildExportButton(),
+                ],
+              ),
             ),
           ),
         ),

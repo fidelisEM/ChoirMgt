@@ -10,6 +10,7 @@ import '../../services/export_service.dart';
 import '../../utils/app_translations.dart';
 import '../../utils/helpers.dart';
 import '../qr_scanner_screen.dart';
+import '../../widgets/page_column.dart';
 
 class SessionDetailScreen extends StatefulWidget {
   const SessionDetailScreen({super.key, required this.session});
@@ -152,227 +153,243 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
           ),
         ],
       ),
-      body: Consumer3<AttendanceController, MemberController, AuthController>(
-        builder:
-            (
-              context,
-              attendanceController,
-              memberController,
-              authController,
-              child,
-            ) {
-              if (attendanceController.isLoading ||
-                  memberController.isLoading) {
-                return const Center(child: CircularProgressIndicator());
-              }
+      body: PageColumn(
+        child:
+            Consumer3<AttendanceController, MemberController, AuthController>(
+              builder:
+                  (
+                    context,
+                    attendanceController,
+                    memberController,
+                    authController,
+                    child,
+                  ) {
+                    if (attendanceController.isLoading ||
+                        memberController.isLoading) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
 
-              // Handle error states
-              if (attendanceController.errorMessage != null) {
-                return Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.error_outline,
-                        size: 64,
-                        color: Colors.red[300],
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        context.tr('attErrorLoadingData'),
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        attendanceController.errorMessage!,
-                        style: TextStyle(color: Colors.grey[600]),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 16),
-                      ElevatedButton(
-                        onPressed: () => _loadSessionData(),
-                        child: Text(context.tr('retry')),
-                      ),
-                    ],
-                  ),
-                );
-              }
-
-              // Handle case where members list is empty
-              if (memberController.membersWithUserInfo.isEmpty) {
-                return Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(
-                        Icons.people_outline,
-                        size: 64,
-                        color: Colors.grey,
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        context.tr('attNoMembersFound'),
-                        style: const TextStyle(
-                          fontSize: 18,
-                          color: Colors.grey,
+                    // Handle error states
+                    if (attendanceController.errorMessage != null) {
+                      return Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.error_outline,
+                              size: 64,
+                              color: Colors.red[300],
+                            ),
+                            const SizedBox(height: 16),
+                            Text(
+                              context.tr('attErrorLoadingData'),
+                              style: Theme.of(context).textTheme.titleLarge,
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              attendanceController.errorMessage!,
+                              style: TextStyle(color: Colors.grey[600]),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 16),
+                            ElevatedButton(
+                              onPressed: () => _loadSessionData(),
+                              child: Text(context.tr('retry')),
+                            ),
+                          ],
                         ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        context.tr('attAddMembersPrompt'),
-                        style: const TextStyle(color: Colors.grey),
-                      ),
-                    ],
-                  ),
-                );
-              }
+                      );
+                    }
 
-              final members = memberController.membersWithUserInfo
-                  .where(
-                    (member) =>
-                        _searchQuery.isEmpty ||
-                        (member['users']?['full_name']?.toLowerCase() ?? '')
-                            .contains(_searchQuery.toLowerCase()) ||
-                        (member['registration_number']?.toLowerCase() ?? '')
-                            .contains(_searchQuery.toLowerCase()),
-                  )
-                  .toList();
-
-              return Column(
-                children: [
-                  // Session Info Card
-                  Card(
-                    margin: const EdgeInsets.all(16),
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(8),
-                                decoration: BoxDecoration(
-                                  color: _getEventTypeColor(
-                                    widget.session.eventType,
-                                  ).withAlpha(50),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Icon(
-                                  _getEventTypeIcon(widget.session.eventType),
-                                  color: _getEventTypeColor(
-                                    widget.session.eventType,
-                                  ),
-                                ),
+                    // Handle case where members list is empty
+                    if (memberController.membersWithUserInfo.isEmpty) {
+                      return Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(
+                              Icons.people_outline,
+                              size: 64,
+                              color: Colors.grey,
+                            ),
+                            const SizedBox(height: 16),
+                            Text(
+                              context.tr('attNoMembersFound'),
+                              style: const TextStyle(
+                                fontSize: 18,
+                                color: Colors.grey,
                               ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              context.tr('attAddMembersPrompt'),
+                              style: const TextStyle(color: Colors.grey),
+                            ),
+                          ],
+                        ),
+                      );
+                    }
+
+                    final members = memberController.membersWithUserInfo
+                        .where(
+                          (member) =>
+                              _searchQuery.isEmpty ||
+                              (member['users']?['full_name']?.toLowerCase() ??
+                                      '')
+                                  .contains(_searchQuery.toLowerCase()) ||
+                              (member['registration_number']?.toLowerCase() ??
+                                      '')
+                                  .contains(_searchQuery.toLowerCase()),
+                        )
+                        .toList();
+
+                    return Column(
+                      children: [
+                        // Session Info Card
+                        Card(
+                          margin: const EdgeInsets.all(16),
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
                                   children: [
-                                    Text(
-                                      widget.session.eventType
-                                          .toString()
-                                          .split('.')
-                                          .last
-                                          .toUpperCase(),
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 12,
+                                    Container(
+                                      padding: const EdgeInsets.all(8),
+                                      decoration: BoxDecoration(
+                                        color: _getEventTypeColor(
+                                          widget.session.eventType,
+                                        ).withAlpha(50),
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: Icon(
+                                        _getEventTypeIcon(
+                                          widget.session.eventType,
+                                        ),
+                                        color: _getEventTypeColor(
+                                          widget.session.eventType,
+                                        ),
                                       ),
                                     ),
-                                    if (widget
-                                            .session
-                                            .description
-                                            ?.isNotEmpty ??
-                                        false)
-                                      Text(
-                                        widget.session.description!,
-                                        style: TextStyle(
-                                          color: Colors.grey[600],
-                                          fontSize: 14,
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            widget.session.eventType
+                                                .toString()
+                                                .split('.')
+                                                .last
+                                                .toUpperCase(),
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 12,
+                                            ),
+                                          ),
+                                          if (widget
+                                                  .session
+                                                  .description
+                                                  ?.isNotEmpty ??
+                                              false)
+                                            Text(
+                                              widget.session.description!,
+                                              style: TextStyle(
+                                                color: Colors.grey[600],
+                                                fontSize: 14,
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                    if (widget.session.isActive)
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: Colors.green.withAlpha(30),
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          context.tr('active').toUpperCase(),
+                                          style: const TextStyle(
+                                            color: Colors.green,
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.bold,
+                                          ),
                                         ),
                                       ),
                                   ],
                                 ),
-                              ),
-                              if (widget.session.isActive)
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: Colors.green.withAlpha(30),
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Text(
-                                    context.tr('active').toUpperCase(),
-                                    style: const TextStyle(
-                                      color: Colors.green,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
+                                const SizedBox(height: 16),
+                                _buildAttendanceStats(
+                                  attendanceController,
+                                  members,
                                 ),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
-                          _buildAttendanceStats(attendanceController, members),
-                        ],
-                      ),
-                    ),
-                  ),
-
-                  // Search Bar
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: TextField(
-                      controller: _searchController,
-                      decoration: InputDecoration(
-                        hintText: context.tr('attSearchMembersHint'),
-                        prefixIcon: const Icon(Icons.search),
-                        border: const OutlineInputBorder(),
-                      ),
-                      onChanged: (value) {
-                        setState(() {
-                          _searchQuery = value;
-                        });
-                      },
-                    ),
-                  ),
-
-                  const SizedBox(height: 16),
-
-                  // Members List
-                  Expanded(
-                    child: members.isEmpty
-                        ? Center(
-                            child: Text(
-                              context.tr('attNoMembersFoundFiltered'),
-                              style: const TextStyle(color: Colors.grey),
+                              ],
                             ),
-                          )
-                        : ListView.builder(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            itemCount: members.length,
-                            itemBuilder: (context, index) {
-                              final member = members[index];
-                              final attendanceRecord = attendanceController
-                                  .getAttendanceRecord(member['id']);
+                          ),
+                        ),
 
-                              return _buildMemberAttendanceCard(
-                                member,
-                                attendanceRecord,
-                                authController.isChoirLeader &&
-                                    widget.session.isActive,
-                              );
+                        // Search Bar
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: TextField(
+                            controller: _searchController,
+                            decoration: InputDecoration(
+                              hintText: context.tr('attSearchMembersHint'),
+                              prefixIcon: const Icon(Icons.search),
+                              border: const OutlineInputBorder(),
+                            ),
+                            onChanged: (value) {
+                              setState(() {
+                                _searchQuery = value;
+                              });
                             },
                           ),
-                  ),
-                ],
-              );
-            },
+                        ),
+
+                        const SizedBox(height: 16),
+
+                        // Members List
+                        Expanded(
+                          child: members.isEmpty
+                              ? Center(
+                                  child: Text(
+                                    context.tr('attNoMembersFoundFiltered'),
+                                    style: const TextStyle(color: Colors.grey),
+                                  ),
+                                )
+                              : ListView.builder(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                  ),
+                                  itemCount: members.length,
+                                  itemBuilder: (context, index) {
+                                    final member = members[index];
+                                    final attendanceRecord =
+                                        attendanceController
+                                            .getAttendanceRecord(member['id']);
+
+                                    return _buildMemberAttendanceCard(
+                                      member,
+                                      attendanceRecord,
+                                      authController.isChoirLeader &&
+                                          widget.session.isActive,
+                                    );
+                                  },
+                                ),
+                        ),
+                      ],
+                    );
+                  },
+            ),
       ),
     );
   }
