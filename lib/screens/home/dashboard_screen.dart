@@ -31,6 +31,7 @@ import '../payments/basic_payments_screen.dart';
 import '../reports/reports_screen.dart';
 import '../settings/edit_profile_screen.dart';
 import '../settings/settings_screen.dart';
+import '../../widgets/page_column.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -358,7 +359,10 @@ class _DashboardScreenState extends State<DashboardScreen>
                 Expanded(
                   child: Container(
                     color: const Color(0xFFF5F8FC),
-                    child: _buildBody(user),
+                    // Wider than other pages: the dashboard has stat cards and
+                    // grids that use the space, but still stop short of the
+                    // full window.
+                    child: PageColumn(maxWidth: 960, child: _buildBody(user)),
                   ),
                 ),
               ],
