@@ -435,22 +435,27 @@ class _MusicListScreenState extends State<MusicListScreen> {
   }
 
   Widget _buildMusicGrid(List<MusicModel> musicList) {
-    return GridView.builder(
-      padding: const EdgeInsets.all(16),
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: MediaQuery.of(context).size.width > 1200
-            ? 4
-            : MediaQuery.of(context).size.width > 800
-            ? 3
-            : 2,
-        crossAxisSpacing: 16,
-        mainAxisSpacing: 16,
-        childAspectRatio: 0.75,
-      ),
-      itemCount: musicList.length,
-      itemBuilder: (context, index) {
-        final music = musicList[index];
-        return _buildWebsiteMusicCard(music);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        return GridView.builder(
+          padding: const EdgeInsets.all(16),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: width > 1200
+                ? 4
+                : width > 800
+                ? 3
+                : 2,
+            crossAxisSpacing: 16,
+            mainAxisSpacing: 16,
+            childAspectRatio: width > 520 ? 0.85 : 0.75,
+          ),
+          itemCount: musicList.length,
+          itemBuilder: (context, index) {
+            final music = musicList[index];
+            return _buildWebsiteMusicCard(music);
+          },
+        );
       },
     );
   }
