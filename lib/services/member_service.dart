@@ -245,37 +245,39 @@ class MemberService {
     }
   }
 
-  // Search available users to add to choir
+  /// People an admin can add to [choirId]: anyone who is not in a choir yet
+  /// and has not asked to join one. With an empty [query] it lists them all;
+  /// otherwise it only narrows that list by name or email.
   Future<List<UserModel>> searchUsersToAdd({
     required String choirId,
     required String query,
   }) async {
     try {
-      if (query.trim().isEmpty) {
-        return [];
-      }
-
-      // PostgREST can't run a sub-query, so look up the current members first.
+      // PostgREST can't run a sub-query, so look up who to leave out first.
       final memberRows = await _supabase
           .from('choir_members')
+          .select('user_id');
+      final requestRows = await _supabase
+          .from('choir_join_requests')
           .select('user_id')
-          .eq('choir_id', choirId);
-      final memberIds = memberRows
-          .map<String>((r) => (r['user_id'] ?? '') as String)
-          .where((id) => id.isNotEmpty)
-          .toList();
+          .eq('status', 'pending');
+      final taken = <String>{
+        for (final r in [...memberRows, ...requestRows])
+          if (((r['user_id'] ?? '') as String).isNotEmpty)
+            r['user_id'] as String,
+      };
+
+      var request = _supabase.from('users').select();
 
       // Commas and parentheses would break the or() filter syntax.
-      final term = query.trim().replaceAll(RegExp(r'[,()%*]'), ' ');
-
-      var request = _supabase
-          .from('users')
-          .select()
-          .or('full_name.ilike.%$term%,email.ilike.%$term%');
-      if (memberIds.isNotEmpty) {
-        request = request.not('id', 'in', '(${memberIds.join(',')})');
+      final term = query.trim().replaceAll(RegExp(r'[,()%*]'), ' ').trim();
+      if (term.isNotEmpty) {
+        request = request.or('full_name.ilike.%$term%,email.ilike.%$term%');
       }
-      final response = await request.limit(10);
+      if (taken.isNotEmpty) {
+        request = request.not('id', 'in', '(${taken.join(',')})');
+      }
+      final response = await request.order('full_name').limit(50);
 
       return response
           .map<UserModel>((json) => UserModel.fromJson(json))

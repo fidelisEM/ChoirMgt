@@ -39,6 +39,7 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _generateRegistrationNumber();
+      _searchUsers('');
     });
   }
 
@@ -520,7 +521,7 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
               ),
 
               // Search results
-              if (_searchQuery.isNotEmpty && _selectedUser == null)
+              if (_selectedUser == null)
                 Expanded(
                   flex: 2,
                   child: Consumer<MemberController>(
@@ -909,49 +910,6 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
                         ),
                       ],
                     ),
-                  ),
-                ),
-
-              // Initial state - no search or selection
-              if (_searchQuery.isEmpty && _selectedUser == null)
-                Expanded(
-                  child: Container(
-                    color: Colors.grey[50],
-                    child: Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(
-                            Icons.person_search,
-                            size: 64,
-                            color: Colors.grey,
-                          ),
-                          const SizedBox(height: 16),
-                          Text(
-                            context.tr('memberSearchForUsers'),
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            context.tr('memberStartTypingHint'),
-                            style: const TextStyle(color: Colors.grey),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-
-              // Fallback container to ensure something is always visible
-              if (_searchQuery.isNotEmpty &&
-                  _selectedUser == null &&
-                  _searchQuery.length < 2)
-                Expanded(
-                  child: Center(
-                    child: Text(context.tr('memberMinCharsSearch')),
                   ),
                 ),
             ],
