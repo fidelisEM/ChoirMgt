@@ -253,6 +253,21 @@ class MemberService {
     required String query,
   }) async {
     try {
+      // The database function sees every choir and request whatever the
+      // caller's row level security allows (migration 020).
+      try {
+        final rows = await _supabase.rpc(
+          'users_available_to_add',
+          params: {'search_term': query.trim()},
+        );
+        return (rows as List)
+            .map<UserModel>((json) => UserModel.fromJson(json))
+            .where((user) => user.id.isNotEmpty)
+            .toList();
+      } catch (e) {
+        debugPrint('users_available_to_add is not available, falling back: $e');
+      }
+
       // PostgREST can't run a sub-query, so look up who to leave out first.
       final memberRows = await _supabase
           .from('choir_members')
