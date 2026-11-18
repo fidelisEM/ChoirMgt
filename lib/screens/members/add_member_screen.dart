@@ -12,6 +12,8 @@ import '../../utils/app_translations.dart';
 import '../../utils/logger.dart';
 import '../../widgets/form_widgets.dart';
 import '../../widgets/page_column.dart';
+import '../../controllers/auth_controller.dart';
+import '../../controllers/choir_controller.dart';
 
 class AddMemberScreen extends StatefulWidget {
   const AddMemberScreen({
@@ -68,6 +70,11 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
       query: query,
     );
   }
+
+  /// Only an admin can make someone the choir admin.
+  bool _canPickRole(MemberRole role) =>
+      role != MemberRole.admin ||
+      (context.read<AuthController>().currentUser?.isAdmin ?? false);
 
   void _selectUser(UserModel user) {
     setState(() {
@@ -130,6 +137,16 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
               memberController.errorMessage ?? context.tr('memberAddFailed'),
             );
           }
+
+          // The choir's admin is a column on the choir, not just a member role.
+          if (_selectedRole == MemberRole.admin) {
+            final adminSet = await context
+                .read<ChoirController>()
+                .setChoirAdmin(widget.choirId, _selectedUser!.id);
+            if (!adminSet) {
+              throw Exception(context.tr('memberAdminAssignFailed'));
+            }
+          }
         },
         loadingMessage:
             '${context.tr('memberAddingPrefix')} ${_selectedUser!.fullName} ${context.tr('memberAddingSuffix')}',
@@ -180,7 +197,7 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
           child: Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: MemberRole.values.map((role) {
+            children: MemberRole.values.where(_canPickRole).map((role) {
               final isSelected = _selectedRole == role;
               return FilterChip(
                 selected: isSelected,
@@ -245,6 +262,8 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
 
   String _getRoleDisplayName(MemberRole role) {
     switch (role) {
+      case MemberRole.admin:
+        return context.tr('memberRoleAdmin');
       case MemberRole.leader:
         return context.tr('memberRoleLeader');
       case MemberRole.committee:
@@ -262,6 +281,8 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
 
   IconData _getRoleIcon(MemberRole role) {
     switch (role) {
+      case MemberRole.admin:
+        return Icons.verified_user;
       case MemberRole.leader:
         return Icons.admin_panel_settings;
       case MemberRole.committee:
@@ -279,6 +300,8 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
 
   Color _getRoleColor(MemberRole role) {
     switch (role) {
+      case MemberRole.admin:
+        return Colors.deepPurple;
       case MemberRole.leader:
         return Colors.red.shade600;
       case MemberRole.committee:
@@ -296,6 +319,8 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
 
   String _getRoleDescription(MemberRole role) {
     switch (role) {
+      case MemberRole.admin:
+        return context.tr('memberRoleDescAdmin');
       case MemberRole.leader:
         return context.tr('memberRoleDescLeader');
       case MemberRole.committee:

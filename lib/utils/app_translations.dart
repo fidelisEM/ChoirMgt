@@ -392,6 +392,12 @@ class AppTranslations {
       'memberAddFailedRetry':
           'Failed to add member to choir. Please try again.',
       'memberRoleLabel': 'Member Role',
+      'memberRoleAdmin': 'Choir Admin',
+      'memberAdminAssignFailed':
+          'Added, but could not make this person the choir admin',
+      'memberRoleDescAdmin':
+          'Runs the choir: approves requests, manages members',
+      'memberRoleDescAdminShort': 'Runs the choir',
       'memberRoleLeader': 'Leader',
       'memberRoleCommittee': 'Committee',
       'memberRoleBoard': 'Board',
@@ -1902,6 +1908,12 @@ class AppTranslations {
       'memberAddFailedRetry':
           'Imeshindwa kuongeza mwanachama kwenye kwaya. Tafadhali jaribu tena.',
       'memberRoleLabel': 'Nafasi ya Mwanachama',
+      'memberRoleAdmin': 'Msimamizi wa Kwaya',
+      'memberAdminAssignFailed':
+          'Ameongezwa, lakini hakuweza kuteuliwa kuwa msimamizi wa kwaya',
+      'memberRoleDescAdmin':
+          'Anaendesha kwaya: anakubali maombi, anasimamia wanachama',
+      'memberRoleDescAdminShort': 'Anaendesha kwaya',
       'memberRoleLeader': 'Kiongozi',
       'memberRoleCommittee': 'Kamati',
       'memberRoleBoard': 'Bodi',

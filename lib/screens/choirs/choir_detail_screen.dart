@@ -1301,6 +1301,8 @@ class _ChoirDetailScreenState extends State<ChoirDetailScreen>
 
   Color _getRoleColor(MemberRole role) {
     switch (role) {
+      case MemberRole.admin:
+        return Colors.deepPurple;
       case MemberRole.leader:
         return Colors.amber;
       case MemberRole.committee:

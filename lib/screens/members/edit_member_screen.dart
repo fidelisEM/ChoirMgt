@@ -12,6 +12,7 @@ import '../../utils/logger.dart';
 import '../../utils/validators.dart';
 import '../../widgets/custom_widgets.dart';
 import '../../widgets/page_column.dart';
+import '../../controllers/choir_controller.dart';
 
 class EditMemberScreen extends StatefulWidget {
   const EditMemberScreen({super.key, required this.member});
@@ -275,28 +276,38 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
               border: const OutlineInputBorder(),
               prefixIcon: const Icon(Icons.admin_panel_settings),
             ),
-            items: _roleOptions.map((role) {
-              return DropdownMenuItem<MemberRole>(
-                value: role,
-                child: Row(
-                  children: [
-                    Icon(
-                      _getRoleIcon(role),
-                      size: 16,
-                      color: _getRoleColor(role),
+            items: _roleOptions
+                .where((role) {
+                  // Only an admin can hand out the choir admin role; keep it in
+                  // the list for someone who already has it.
+                  return role != MemberRole.admin ||
+                      _selectedRole == MemberRole.admin ||
+                      (context.read<AuthController>().currentUser?.isAdmin ??
+                          false);
+                })
+                .map((role) {
+                  return DropdownMenuItem<MemberRole>(
+                    value: role,
+                    child: Row(
+                      children: [
+                        Icon(
+                          _getRoleIcon(role),
+                          size: 16,
+                          color: _getRoleColor(role),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          '${_getRoleLabel(role)} - ${_getRoleDescription(role)}',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w500,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 8),
-                    Text(
-                      '${_getRoleLabel(role)} - ${_getRoleDescription(role)}',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w500,
-                        fontSize: 14,
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            }).toList(),
+                  );
+                })
+                .toList(),
             onChanged: (value) {
               setState(() {
                 _selectedRole = value!;
@@ -567,6 +578,8 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
 
   String _getRoleLabel(MemberRole role) {
     switch (role) {
+      case MemberRole.admin:
+        return context.tr('memberRoleAdmin');
       case MemberRole.leader:
         return context.tr('memberRoleLeader');
       case MemberRole.committee:
@@ -584,6 +597,8 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
 
   String _getRoleDescription(MemberRole role) {
     switch (role) {
+      case MemberRole.admin:
+        return context.tr('memberRoleDescAdminShort');
       case MemberRole.leader:
         return context.tr('memberRoleDescLeaderShort');
       case MemberRole.committee:
@@ -601,6 +616,8 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
 
   IconData _getRoleIcon(MemberRole role) {
     switch (role) {
+      case MemberRole.admin:
+        return Icons.verified_user;
       case MemberRole.leader:
         return Icons.star;
       case MemberRole.committee:
@@ -618,6 +635,8 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
 
   Color _getRoleColor(MemberRole role) {
     switch (role) {
+      case MemberRole.admin:
+        return Colors.deepPurple;
       case MemberRole.leader:
         return Colors.amber;
       case MemberRole.committee:
@@ -774,6 +793,15 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
         newRole: _selectedRole.name,
       );
 
+      var adminSuccess = true;
+      if (_selectedRole == MemberRole.admin &&
+          widget.member['user_id'] != null) {
+        adminSuccess = await context.read<ChoirController>().setChoirAdmin(
+          widget.member['choir_id'],
+          widget.member['user_id'],
+        );
+      }
+
       final levelSuccess = await memberController.updateMemberLevel(
         memberId: widget.member['id'],
         choirId: widget.member['choir_id'],
@@ -783,6 +811,7 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
       if (success &&
           detailsSuccess &&
           roleSuccess &&
+          adminSuccess &&
           levelSuccess &&
           userProfileSuccess) {
         Helpers.showSuccessSnackbar(context.tr('memberProfileUpdateSuccess'));

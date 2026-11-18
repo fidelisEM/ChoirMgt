@@ -1,6 +1,6 @@
 enum MemberStatus { active, inactive, suspended }
 
-enum MemberRole { leader, committee, board, choir, patron, trainer }
+enum MemberRole { admin, leader, committee, board, choir, patron, trainer }
 
 enum MemberLevel { national, diocese, parish, choir }
 
@@ -175,6 +175,8 @@ class ChoirMemberModel {
 
   String get roleDisplayName {
     switch (role) {
+      case MemberRole.admin:
+        return 'Choir Admin';
       case MemberRole.leader:
         return 'Leader';
       case MemberRole.committee:
