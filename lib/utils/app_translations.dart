@@ -393,6 +393,12 @@ class AppTranslations {
           'Failed to add member to choir. Please try again.',
       'memberRoleLabel': 'Member Role',
       'memberRoleAdmin': 'Choir Admin',
+      'memberRolesLabel': 'Roles',
+      'memberAddRole': 'Add a role',
+      'memberAddRoleTitle': 'Add another role',
+      'memberNoMoreRoles': 'There are no more roles to add',
+      'memberExtraRolesHint':
+          'One person can hold several roles, e.g. secretary and choir admin',
       'memberAdminAssignFailed':
           'Added, but could not make this person the choir admin',
       'memberRoleDescAdmin':
@@ -1909,6 +1915,12 @@ class AppTranslations {
           'Imeshindwa kuongeza mwanachama kwenye kwaya. Tafadhali jaribu tena.',
       'memberRoleLabel': 'Nafasi ya Mwanachama',
       'memberRoleAdmin': 'Msimamizi wa Kwaya',
+      'memberRolesLabel': 'Majukumu',
+      'memberAddRole': 'Ongeza jukumu',
+      'memberAddRoleTitle': 'Ongeza jukumu lingine',
+      'memberNoMoreRoles': 'Hakuna majukumu mengine ya kuongeza',
+      'memberExtraRolesHint':
+          'Mtu mmoja anaweza kuwa na majukumu mengi, mf. katibu na msimamizi wa kwaya',
       'memberAdminAssignFailed':
           'Ameongezwa, lakini hakuweza kuteuliwa kuwa msimamizi wa kwaya',
       'memberRoleDescAdmin':

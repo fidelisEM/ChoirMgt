@@ -13,6 +13,7 @@ import '../../utils/validators.dart';
 import '../../widgets/custom_widgets.dart';
 import '../../widgets/page_column.dart';
 import '../../controllers/choir_controller.dart';
+import '../../utils/member_role_labels.dart';
 
 class EditMemberScreen extends StatefulWidget {
   const EditMemberScreen({super.key, required this.member});
@@ -31,6 +32,8 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
 
   MemberStatus _selectedStatus = MemberStatus.active;
   MemberRole _selectedRole = MemberRole.choir;
+  final List<MemberRole> _extraRoles = [];
+  bool _hadExtraRoles = false;
   MemberLevel _selectedLevel = MemberLevel.choir;
   bool _isLoading = false;
   String? _selectedPosition;
@@ -74,6 +77,9 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
       (level) => level.name == levelString,
       orElse: () => MemberLevel.choir,
     );
+
+    _extraRoles.addAll(extraRolesFromMetadata(widget.member['metadata']));
+    _hadExtraRoles = _extraRoles.isNotEmpty;
 
     // Initialize position/committee from metadata
     final metadata = widget.member['metadata'] as Map<String, dynamic>?;
@@ -316,6 +322,30 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
                 _selectedCommittee = null;
               });
             },
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              for (final role in _extraRoles)
+                InputChip(
+                  avatar: Icon(_getRoleIcon(role), size: 16),
+                  label: Text(memberRoleLabel(context, role)),
+                  onDeleted: () => setState(() => _extraRoles.remove(role)),
+                ),
+              OutlinedButton.icon(
+                onPressed: _addRole,
+                icon: const Icon(Icons.add, size: 18),
+                label: Text(context.tr('memberAddRole')),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            context.tr('memberExtraRolesHint'),
+            style: const TextStyle(color: Colors.grey, fontSize: 12),
           ),
           const SizedBox(height: 16),
           DropdownButtonFormField<MemberLevel>(
@@ -576,6 +606,53 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
     }
   }
 
+  /// Roles this member could still be given on top of their main one.
+  List<MemberRole> _rolesToAdd() {
+    final isAdmin =
+        context.read<AuthController>().currentUser?.isAdmin ?? false;
+    return MemberRole.values
+        .where(
+          (role) =>
+              role != _selectedRole &&
+              role != MemberRole.choir &&
+              !_extraRoles.contains(role) &&
+              (role != MemberRole.admin || isAdmin),
+        )
+        .toList();
+  }
+
+  Future<void> _addRole() async {
+    final options = _rolesToAdd();
+    if (options.isEmpty) {
+      Helpers.showErrorSnackbar(context.tr('memberNoMoreRoles'));
+      return;
+    }
+    final picked = await showDialog<MemberRole>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: Text(context.tr('memberAddRoleTitle')),
+        children: [
+          for (final role in options)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(context, role),
+              child: Row(
+                children: [
+                  Icon(
+                    _getRoleIcon(role),
+                    size: 18,
+                    color: _getRoleColor(role),
+                  ),
+                  const SizedBox(width: 12),
+                  Text(memberRoleLabel(context, role)),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+    if (picked != null && mounted) setState(() => _extraRoles.add(picked));
+  }
+
   String _getRoleLabel(MemberRole role) {
     switch (role) {
       case MemberRole.admin:
@@ -779,6 +856,13 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
           _selectedPosition != null) {
         metadata = {'position': _selectedPosition};
       }
+
+      // Extra roles live next to the position/committee in the metadata.
+      final merged = <String, dynamic>{...?metadata};
+      if (_extraRoles.isNotEmpty) {
+        merged['extra_roles'] = [for (final role in _extraRoles) role.name];
+      }
+      metadata = (merged.isEmpty && !_hadExtraRoles) ? null : merged;
 
       final detailsSuccess = await memberController.updateMemberDetails(
         memberId: widget.member['id'],

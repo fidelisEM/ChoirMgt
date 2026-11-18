@@ -8,10 +8,22 @@ import '../communication/compose_message_screen.dart';
 import '../payments/add_payment_screen.dart';
 import 'edit_member_screen.dart';
 import '../../widgets/page_column.dart';
+import '../../utils/member_role_labels.dart';
+import '../../models/models.dart';
 
 class MemberDetailScreen extends StatelessWidget {
   const MemberDetailScreen({super.key, required this.member});
   final Map<String, dynamic> member;
+
+  /// The main role plus any extra ones, e.g. "Leader, Choir Admin".
+  String rolesText(BuildContext context) {
+    final main = MemberRole.values.firstWhere(
+      (role) => role.name == member['role'],
+      orElse: () => MemberRole.choir,
+    );
+    final all = [main, ...extraRolesFromMetadata(member['metadata'])];
+    return all.map((role) => memberRoleLabel(context, role)).join(', ');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -128,6 +140,10 @@ class MemberDetailScreen extends StatelessWidget {
                 title: context.tr('memberContactInfoSection'),
                 icon: Icons.contact_phone,
                 children: [
+                  _buildInfoRow(
+                    context.tr('memberRolesLabel'),
+                    rolesText(context),
+                  ),
                   _buildInfoRow(context.tr('email'), email),
                   if (phone.isNotEmpty)
                     _buildInfoRow(context.tr('phone'), phone),
