@@ -1164,6 +1164,10 @@ class AppTranslations {
       'rolesUpdateRoleFailed': 'Failed to update member role',
       'rolesUpdateRoleError': 'Error updating role',
       'rolesLoadMembersFailed': 'Failed to load members',
+      'rolesAdminTitle': 'Choir Admin',
+      'rolesAdminDescription':
+          'Runs the choir: approves join requests and manages members',
+      'rolesAdminOnlyHint': 'Only an admin can assign the choir admin',
       'rolesLeaderTitle': 'Choir Leader',
       'rolesLeaderDescription':
           'Full access to manage choir, members, and settings',
@@ -2693,6 +2697,10 @@ class AppTranslations {
       'rolesUpdateRoleFailed': 'Imeshindikana kusasisha jukumu la mwanachama',
       'rolesUpdateRoleError': 'Hitilafu katika kusasisha jukumu',
       'rolesLoadMembersFailed': 'Imeshindikana kupakia wanachama',
+      'rolesAdminTitle': 'Msimamizi wa Kwaya',
+      'rolesAdminDescription':
+          'Anaendesha kwaya: anakubali maombi ya kujiunga na kusimamia wanachama',
+      'rolesAdminOnlyHint': 'Msimamizi mkuu pekee ndiye anayeweza kumteua',
       'rolesLeaderTitle': 'Kiongozi wa Kwaya',
       'rolesLeaderDescription':
           'Ufikiaji kamili wa kusimamia kwaya, wanachama, na mipangilio',

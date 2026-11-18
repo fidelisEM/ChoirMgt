@@ -139,6 +139,9 @@ class ChoirController extends ChangeNotifier {
   }
 
   // Update choir information
+  Future<bool> setChoirAdmin(String choirId, String userId) =>
+      _choirService.setChoirAdmin(choirId, userId);
+
   Future<bool> updateChoir(ChoirModel choir) async {
     try {
       Logger.debug('ChoirController: Starting updateChoir for ID: ${choir.id}');

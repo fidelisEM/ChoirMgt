@@ -269,6 +269,22 @@ class ChoirService {
     }
   }
 
+  /// Makes [userId] the administrator of the choir. Returns false when
+  /// nothing changed, which is what a row level security refusal looks like.
+  Future<bool> setChoirAdmin(String choirId, String userId) async {
+    try {
+      final rows = await _supabase
+          .from('choirs')
+          .update({'admin_id': userId})
+          .eq('id', choirId)
+          .select('id');
+      return rows.isNotEmpty;
+    } catch (e) {
+      Logger.error('Error setting choir admin: $e');
+      return false;
+    }
+  }
+
   Future<bool> updateChoir(ChoirModel choir) async {
     try {
       Logger.debug('Updating choir in database...');
