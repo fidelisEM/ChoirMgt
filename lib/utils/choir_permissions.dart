@@ -10,6 +10,15 @@ enum ChoirPermission {
   sendMessages,
   viewReports,
   assignRoles,
+
+  /// Create, edit, cancel and delete any event.
+  manageEvents,
+
+  /// The same, for rehearsals only.
+  manageRehearsals,
+
+  /// Create events and manage the ones you created.
+  manageCommitteeEvents,
 }
 
 /// What each role and leadership position may do. The same table lives in the
@@ -25,6 +34,9 @@ class ChoirPermissions {
     ChoirPermission.sendMessages,
     ChoirPermission.viewReports,
     ChoirPermission.assignRoles,
+    ChoirPermission.manageEvents,
+    ChoirPermission.manageRehearsals,
+    ChoirPermission.manageCommitteeEvents,
   };
 
   /// Assistant and vice positions have the rights of the position they help.
@@ -56,6 +68,7 @@ class ChoirPermissions {
     ChoirPermission.takeAttendance,
     ChoirPermission.sendMessages,
     ChoirPermission.viewReports,
+    ChoirPermission.manageEvents,
   };
 
   /// Rights of one role, given the member's leadership [position] (only used
@@ -81,6 +94,7 @@ class ChoirPermissions {
             ChoirPermission.approveJoinRequests,
             ChoirPermission.takeAttendance,
             ChoirPermission.sendMessages,
+            ChoirPermission.manageRehearsals,
           };
         }
         return const {};
@@ -93,7 +107,11 @@ class ChoirPermissions {
       case MemberRole.trainer:
         return {ChoirPermission.takeAttendance};
       case MemberRole.committee:
-        return {ChoirPermission.sendMessages, ChoirPermission.viewReports};
+        return {
+          ChoirPermission.sendMessages,
+          ChoirPermission.viewReports,
+          ChoirPermission.manageCommitteeEvents,
+        };
       case MemberRole.board:
         return {ChoirPermission.viewReports};
       case MemberRole.choir:
