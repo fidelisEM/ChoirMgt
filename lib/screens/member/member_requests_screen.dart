@@ -28,6 +28,43 @@ String memberRequestTypeLabel(BuildContext context, MemberRequestType type) {
   }
 }
 
+String requestSubtypeLabel(BuildContext context, String? subtype) =>
+    subtype == null ? '' : context.tr('reqSub_$subtype');
+
+/// Who sent it, as leaders see it: no name when the member asked to stay
+/// anonymous.
+String requestSenderLabel(BuildContext context, MemberRequestModel request) {
+  if (request.anonymous) return context.tr('reqAnonymousMember');
+  return request.userName.isEmpty ? request.userEmail : request.userName;
+}
+
+enum RequestFilter { all, urgent, mine, prayer, welfare, feedback, corrections }
+
+bool matchesRequestFilter(
+  MemberRequestModel request,
+  RequestFilter filter,
+  String me,
+) {
+  switch (filter) {
+    case RequestFilter.all:
+      return true;
+    case RequestFilter.urgent:
+      return request.urgent;
+    case RequestFilter.mine:
+      return request.assignedTo == me;
+    case RequestFilter.prayer:
+      return request.type == MemberRequestType.prayer;
+    case RequestFilter.welfare:
+      return request.type == MemberRequestType.welfare;
+    case RequestFilter.feedback:
+      return request.type == MemberRequestType.feedback;
+    case RequestFilter.corrections:
+      return request.type == MemberRequestType.profileCorrection ||
+          request.type == MemberRequestType.paymentCorrection ||
+          request.type == MemberRequestType.attendanceCorrection;
+  }
+}
+
 /// What members asked their leaders to look at. The database only returns the
 /// kinds of request this person may handle.
 class MemberRequestsScreen extends StatefulWidget {
@@ -43,6 +80,7 @@ class _MemberRequestsScreenState extends State<MemberRequestsScreen> {
   final _service = MemberRequestService();
   List<MemberRequestModel> _requests = [];
   bool _loading = true;
+  RequestFilter _filter = RequestFilter.all;
 
   @override
   void initState() {
@@ -136,8 +174,12 @@ class _MemberRequestsScreenState extends State<MemberRequestsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final open = _requests.where((r) => r.needsAction).toList();
-    final closed = _requests.where((r) => !r.needsAction).toList();
+    final me = context.read<AuthController>().currentUser?.id ?? '';
+    final shown = sortForLeaders(
+      _requests.where((r) => matchesRequestFilter(r, _filter, me)).toList(),
+    );
+    final open = shown.where((r) => r.needsAction).toList();
+    final closed = shown.where((r) => !r.needsAction).toList();
 
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('reqMemberRequests'))),
@@ -152,6 +194,19 @@ class _MemberRequestsScreenState extends State<MemberRequestsScreen> {
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.all(16),
                     children: [
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        children: [
+                          for (final f in RequestFilter.values)
+                            ChoiceChip(
+                              label: Text(context.tr('reqFilter_${f.name}')),
+                              selected: _filter == f,
+                              onSelected: (_) => setState(() => _filter = f),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
                       if (open.isEmpty)
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 48),
@@ -215,7 +270,7 @@ class _RequestCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final who = request.userName.isEmpty ? request.userEmail : request.userName;
+    final who = requestSenderLabel(context, request);
     return InkWell(
       borderRadius: BorderRadius.circular(16),
       onTap: onOpen,

@@ -49,6 +49,10 @@ class MemberRequestModel {
     this.refId,
     this.response,
     DateTime? handledAt,
+    this.subtype,
+    this.urgent = false,
+    this.anonymous = false,
+    this.assignedTo,
     this.userName = '',
     this.userEmail = '',
   }) : _handledAt = handledAt;
@@ -71,6 +75,10 @@ class MemberRequestModel {
       handledAt: json['handled_at'] == null
           ? null
           : DateTime.tryParse(json['handled_at'] as String),
+      subtype: json['subtype'] as String?,
+      urgent: json['priority'] == 'urgent',
+      anonymous: (json['is_anonymous'] ?? false) as bool,
+      assignedTo: json['assigned_to'] as String?,
       userName: (user['full_name'] ?? '') as String,
       userEmail: (user['email'] ?? '') as String,
     );
@@ -87,6 +95,16 @@ class MemberRequestModel {
   final String? refId;
   final String? response;
   final DateTime? _handledAt;
+
+  /// The kind within the type: healing, sickness, suggestion...
+  final String? subtype;
+  final bool urgent;
+
+  /// The member asked for their name not to be shown on leaders' screens.
+  final bool anonymous;
+
+  /// The officer who took the case.
+  final String? assignedTo;
   final String userName;
   final String userEmail;
 
@@ -134,3 +152,58 @@ class MemberRequestMessage {
   final String body;
   final DateTime createdAt;
 }
+
+/// A private note leaders keep on a request. Members never see these.
+class MemberRequestNote {
+  const MemberRequestNote({
+    required this.id,
+    required this.requestId,
+    required this.authorId,
+    required this.body,
+    required this.createdAt,
+  });
+
+  factory MemberRequestNote.fromJson(Map<String, dynamic> json) =>
+      MemberRequestNote(
+        id: (json['id'] ?? '') as String,
+        requestId: (json['request_id'] ?? '') as String,
+        authorId: (json['author_id'] ?? '') as String,
+        body: (json['body'] ?? '') as String,
+        createdAt:
+            DateTime.tryParse((json['created_at'] ?? '') as String) ??
+            DateTime.now(),
+      );
+
+  final String id;
+  final String requestId;
+  final String authorId;
+  final String body;
+  final DateTime createdAt;
+}
+
+/// The kinds a member can pick for each type of request.
+const requestSubtypes = {
+  MemberRequestType.prayer: [
+    'healing',
+    'thanksgiving',
+    'family',
+    'guidance',
+    'other',
+  ],
+  MemberRequestType.welfare: [
+    'sickness',
+    'bereavement',
+    'financial',
+    'family',
+    'other',
+  ],
+  MemberRequestType.feedback: ['suggestion', 'complaint', 'compliment'],
+};
+
+/// Most urgent first, then those nobody has answered, then newest.
+List<MemberRequestModel> sortForLeaders(List<MemberRequestModel> requests) =>
+    [...requests]..sort((a, b) {
+      if (a.urgent != b.urgent) return a.urgent ? -1 : 1;
+      if (a.needsAction != b.needsAction) return a.needsAction ? -1 : 1;
+      return b.createdAt.compareTo(a.createdAt);
+    });

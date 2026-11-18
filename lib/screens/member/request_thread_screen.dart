@@ -63,6 +63,7 @@ class _RequestThreadScreenState extends State<RequestThreadScreen> {
   final _input = TextEditingController();
   late MemberRequestModel _request = widget.request;
   List<MemberRequestMessage> _messages = [];
+  List<MemberRequestNote> _notes = [];
   bool _loading = true;
   bool _sending = false;
 
@@ -80,6 +81,9 @@ class _RequestThreadScreenState extends State<RequestThreadScreen> {
 
   Future<void> _load() async {
     final messages = await _service.messages(_request.id);
+    final notes = widget.asStaff
+        ? await _service.notes(_request.id)
+        : <MemberRequestNote>[];
     // Pick up the status the trigger may have changed.
     final fresh = widget.asStaff
         ? null
@@ -89,6 +93,7 @@ class _RequestThreadScreenState extends State<RequestThreadScreen> {
     if (!mounted) return;
     setState(() {
       _messages = messages;
+      _notes = notes;
       if (fresh != null) _request = fresh;
       _loading = false;
     });
@@ -114,6 +119,101 @@ class _RequestThreadScreenState extends State<RequestThreadScreen> {
     } else {
       Helpers.showErrorSnackbar(context.tr('reqNotSent'));
     }
+  }
+
+  Future<void> _take() async {
+    final me = context.read<AuthController>().currentUser?.id ?? '';
+    final ok = await _service.take(_request.id, me);
+    if (!mounted) return;
+    if (ok) Helpers.showSuccessSnackbar(context.tr('reqTaken'));
+    await _load();
+  }
+
+  Future<void> _addNote() async {
+    final controller = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(context.tr('reqAddNote')),
+        content: TextField(
+          controller: controller,
+          maxLines: 4,
+          autofocus: true,
+          decoration: InputDecoration(hintText: context.tr('reqNoteHint')),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(context.tr('cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(context.tr('evSave')),
+          ),
+        ],
+      ),
+    );
+    final text = controller.text;
+    controller.dispose();
+    if (ok != true || text.trim().isEmpty || !mounted) return;
+    final me = context.read<AuthController>().currentUser?.id ?? '';
+    await _service.addNote(requestId: _request.id, authorId: me, body: text);
+    if (mounted) await _load();
+  }
+
+  /// What only the leaders see: who took the case and their private notes.
+  Widget _staffPanel(BuildContext context) {
+    final me = context.read<AuthController>().currentUser?.id ?? '';
+    final mine = _request.assignedTo == me;
+    return Container(
+      margin: const EdgeInsets.only(top: 16),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.warning.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.warning.withValues(alpha: 0.4)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.lock_outline, size: 16),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  context.tr('reqPrivateNotes'),
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ),
+              if (_request.isOpen && !mine)
+                TextButton(
+                  onPressed: _take,
+                  child: Text(context.tr('reqTake')),
+                ),
+              TextButton(
+                onPressed: _addNote,
+                child: Text(context.tr('reqAddNote')),
+              ),
+            ],
+          ),
+          if (_request.assignedTo != null)
+            Text(
+              mine
+                  ? context.tr('reqTaken')
+                  : context.tr('reqAssignedElsewhere'),
+              style: const TextStyle(color: AppColors.gray500, fontSize: 12),
+            ),
+          for (final note in _notes)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                '${DateFormat.yMMMd().add_Hm().format(note.createdAt.toLocal())}  ·  ${note.body}',
+              ),
+            ),
+        ],
+      ),
+    );
   }
 
   Future<void> _close(MemberRequestStatus status) async {
@@ -204,9 +304,7 @@ class _RequestThreadScreenState extends State<RequestThreadScreen> {
                           const SizedBox(height: 12),
                           _Bubble(
                             who: widget.asStaff
-                                ? (_request.userName.isEmpty
-                                      ? _request.userEmail
-                                      : _request.userName)
+                                ? requestSenderLabel(context, _request)
                                 : context.tr('reqYou'),
                             body: [
                               if (_request.subject.isNotEmpty) _request.subject,
@@ -220,14 +318,13 @@ class _RequestThreadScreenState extends State<RequestThreadScreen> {
                               who: m.fromStaff
                                   ? context.tr('reqLeaders')
                                   : (widget.asStaff
-                                        ? (_request.userName.isEmpty
-                                              ? _request.userEmail
-                                              : _request.userName)
+                                        ? requestSenderLabel(context, _request)
                                         : context.tr('reqYou')),
                               body: m.body,
                               at: m.createdAt,
                               mine: m.fromStaff == widget.asStaff,
                             ),
+                          if (widget.asStaff) _staffPanel(context),
                           if (!canWrite)
                             Padding(
                               padding: const EdgeInsets.only(top: 16),

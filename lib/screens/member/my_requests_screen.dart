@@ -13,6 +13,7 @@ import '../../widgets/page_column.dart';
 import '../../widgets/request_dialog.dart';
 import 'member_requests_screen.dart';
 import 'request_thread_screen.dart';
+import 'new_request_screen.dart';
 
 /// Everything the member has asked their leaders, with the status and the
 /// answers. Only their own requests are ever returned.
@@ -46,16 +47,11 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
     });
   }
 
-  Future<void> _new(MemberRequestType type, String title, String hint) async {
-    final choirId = context.read<ChoirController>().selectedChoir?.id;
-    final sent = await showRequestDialog(
-      context,
-      title: title,
-      hint: hint,
-      type: type,
-      choirId: choirId,
+  Future<void> _new(MemberRequestType type) async {
+    final sent = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => NewRequestScreen(type: type)),
     );
-    if (sent) await _load();
+    if (sent == true) await _load();
   }
 
   @override
@@ -72,11 +68,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
           PopupMenuButton<MemberRequestType>(
             tooltip: context.tr('reqNew'),
             icon: const Icon(Icons.add_circle_outline),
-            onSelected: (type) => _new(
-              type,
-              memberRequestTypeLabel(context, type),
-              _hintFor(context, type),
-            ),
+            onSelected: _new,
             itemBuilder: (context) => [
               for (final type in const [
                 MemberRequestType.prayer,
@@ -132,17 +124,6 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
         ),
       ),
     );
-  }
-}
-
-String _hintFor(BuildContext context, MemberRequestType type) {
-  switch (type) {
-    case MemberRequestType.prayer:
-      return context.tr('reqPrayerHint');
-    case MemberRequestType.welfare:
-      return context.tr('reqWelfareHint');
-    default:
-      return context.tr('reqFeedbackHint');
   }
 }
 

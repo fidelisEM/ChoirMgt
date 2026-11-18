@@ -21,6 +21,7 @@ class MemberRequestsCard extends StatefulWidget {
 
 class _MemberRequestsCardState extends State<MemberRequestsCard> {
   int _open = 0;
+  int _urgent = 0;
 
   @override
   void initState() {
@@ -41,7 +42,11 @@ class _MemberRequestsCardState extends State<MemberRequestsCard> {
       widget.choirs.map((c) => c.id).toList(),
     );
     if (!mounted) return;
-    setState(() => _open = rows.where((r) => r.needsAction).length);
+    final waiting = rows.where((r) => r.needsAction);
+    setState(() {
+      _open = waiting.length;
+      _urgent = waiting.where((r) => r.urgent).length;
+    });
   }
 
   @override
@@ -65,6 +70,24 @@ class _MemberRequestsCardState extends State<MemberRequestsCard> {
               ),
             ),
           ),
+          if (_urgent > 0) ...[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppColors.error,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                '$_urgent ${context.tr('reqUrgent')}',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+          ],
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             decoration: BoxDecoration(

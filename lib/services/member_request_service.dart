@@ -17,9 +17,15 @@ class MemberRequestService {
     required String subject,
     required String message,
     String? refId,
+    String? subtype,
+    bool urgent = false,
+    bool anonymous = false,
   }) async {
     try {
       await _supabase.from('member_requests').insert({
+        'subtype': subtype,
+        'priority': urgent ? 'urgent' : 'normal',
+        'is_anonymous': anonymous,
         'choir_id': choirId,
         'user_id': userId,
         'type': type.value,
@@ -122,6 +128,58 @@ class MemberRequestService {
       return true;
     } catch (e) {
       debugPrint('Could not send the reply: $e');
+      return false;
+    }
+  }
+
+  /// The officer takes the case: it is theirs and under review.
+  Future<bool> take(String requestId, String officerId) async {
+    try {
+      final rows = await _supabase
+          .from('member_requests')
+          .update({
+            'assigned_to': officerId,
+            'status': 'in_review',
+            'handled_by': officerId,
+            'handled_at': DateTime.now().toUtc().toIso8601String(),
+          })
+          .eq('id', requestId)
+          .select('id');
+      return rows.isNotEmpty;
+    } catch (e) {
+      debugPrint('Could not take the case: $e');
+      return false;
+    }
+  }
+
+  Future<List<MemberRequestNote>> notes(String requestId) async {
+    try {
+      final rows = await _supabase
+          .from('member_request_notes')
+          .select()
+          .eq('request_id', requestId)
+          .order('created_at');
+      return rows.map<MemberRequestNote>(MemberRequestNote.fromJson).toList();
+    } catch (e) {
+      debugPrint('Could not load the case notes: $e');
+      return [];
+    }
+  }
+
+  Future<bool> addNote({
+    required String requestId,
+    required String authorId,
+    required String body,
+  }) async {
+    try {
+      await _supabase.from('member_request_notes').insert({
+        'request_id': requestId,
+        'author_id': authorId,
+        'body': body.trim(),
+      });
+      return true;
+    } catch (e) {
+      debugPrint('Could not save the note: $e');
       return false;
     }
   }
