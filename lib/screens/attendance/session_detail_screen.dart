@@ -11,6 +11,8 @@ import '../../utils/app_translations.dart';
 import '../../utils/helpers.dart';
 import '../qr_scanner_screen.dart';
 import '../../widgets/page_column.dart';
+import '../../controllers/my_choir_permissions.dart';
+import '../../utils/choir_permissions.dart';
 
 class SessionDetailScreen extends StatefulWidget {
   const SessionDetailScreen({super.key, required this.session});
@@ -83,7 +85,8 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
         actions: [
           Consumer<AuthController>(
             builder: (context, authController, child) {
-              if (!authController.isChoirLeader || !widget.session.isActive) {
+              if (!context.can(ChoirPermission.takeAttendance) ||
+                  !widget.session.isActive) {
                 return const SizedBox.shrink();
               }
 
@@ -380,7 +383,9 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
                                     return _buildMemberAttendanceCard(
                                       member,
                                       attendanceRecord,
-                                      authController.isChoirLeader &&
+                                      context.can(
+                                            ChoirPermission.takeAttendance,
+                                          ) &&
                                           widget.session.isActive,
                                     );
                                   },

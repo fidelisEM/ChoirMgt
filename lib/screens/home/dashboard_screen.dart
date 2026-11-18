@@ -32,6 +32,8 @@ import '../reports/reports_screen.dart';
 import '../settings/edit_profile_screen.dart';
 import '../settings/settings_screen.dart';
 import '../../widgets/page_column.dart';
+import '../../controllers/my_choir_permissions.dart';
+import '../../utils/choir_permissions.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -150,6 +152,12 @@ class _DashboardScreenState extends State<DashboardScreen>
           userId: user.id,
           adminView: user.isAdmin,
         );
+        if (mounted) {
+          await context.read<MyChoirPermissions>().load(
+            user,
+            choirController.choirs,
+          );
+        }
         if (mounted) {
           context.read<AuthController>().setRunsAChoir(
             _runsAChoir(user, choirController.choirs),
@@ -319,6 +327,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         final user = authController.currentUser;
         // Rebuild when the choirs load: being a choir's admin opens the tabs.
         context.watch<ChoirController>();
+        context.watch<MyChoirPermissions>();
 
         if (user == null) {
           return const LoginScreen();
@@ -575,14 +584,15 @@ class _DashboardScreenState extends State<DashboardScreen>
                           .choirs
                           .isNotEmpty,
                     ),
-                    if (_hasStaffAccess(user))
+                    if (_can(user, ChoirPermission.approveJoinRequests))
                       PendingRequestsCard(
                         choirs: [
                           for (final choir
                               in context.watch<ChoirController>().choirs)
-                            if (user.isAdmin ||
-                                choir.adminId == user.id ||
-                                choir.leaderId == user.id)
+                            if (context.watch<MyChoirPermissions>().can(
+                              ChoirPermission.approveJoinRequests,
+                              choir.id,
+                            ))
                               choir,
                         ],
                       ),
@@ -1148,20 +1158,22 @@ class _DashboardScreenState extends State<DashboardScreen>
   List<Widget> _getQuickActions(UserModel user) {
     final List<QuickAction> actions = [];
 
-    if (_hasStaffAccess(user)) {
-      actions.addAll([
+    final staffActions = <QuickAction>[
+      if (_can(user, ChoirPermission.manageMembers))
         QuickAction(
           icon: Icons.person_add_rounded,
           title: context.tr('addMember'),
           gradient: AppColors.primaryGradient,
           onTap: () => _showAddMemberOptions(),
         ),
+      if (_can(user, ChoirPermission.takeAttendance))
         QuickAction(
           icon: Icons.check_circle_rounded,
           title: context.tr('takeAttendance'),
           gradient: AppColors.secondaryGradient,
           onTap: () => setState(() => _selectedIndex = 4),
         ),
+      if (_can(user, ChoirPermission.managePayments))
         QuickAction(
           icon: Icons.payment_rounded,
           title: context.tr('recordPayment'),
@@ -1170,6 +1182,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           ),
           onTap: () => setState(() => _selectedIndex = 5),
         ),
+      if (_can(user, ChoirPermission.viewReports))
         QuickAction(
           icon: Icons.analytics_rounded,
           title: context.tr('viewReports'),
@@ -1178,7 +1191,9 @@ class _DashboardScreenState extends State<DashboardScreen>
           ),
           onTap: () => setState(() => _selectedIndex = 6),
         ),
-      ]);
+    ];
+    if (staffActions.isNotEmpty) {
+      actions.addAll(staffActions);
     } else {
       actions.addAll([
         QuickAction(
@@ -1261,17 +1276,25 @@ class _DashboardScreenState extends State<DashboardScreen>
   bool _hasStaffAccess(UserModel user) =>
       user.isAdmin ||
       user.role == UserRole.choirLeader ||
+      context.read<MyChoirPermissions>().hasAnyStaffRight ||
       _runsAChoir(user, context.read<ChoirController>().choirs);
 
+  /// Whether [user] may do [permission] in at least one choir. Admins and
+  /// account-level leaders may do everything.
+  bool _can(UserModel user, ChoirPermission permission) =>
+      user.isAdmin ||
+      user.role == UserRole.choirLeader ||
+      context.read<MyChoirPermissions>().canAnywhere(permission);
+
   bool _canAccessTab(UserModel user, int tabIndex) {
-    final isAdminOrLeader = _hasStaffAccess(user);
     switch (tabIndex) {
       case 0: // Dashboard
         return true;
-      case 1: // Choirs
-        return isAdminOrLeader;
+      case 1: // Choirs: where join requests are handled
+        return _can(user, ChoirPermission.approveJoinRequests) ||
+            _can(user, ChoirPermission.manageMembers);
       case 2: // Members
-        return isAdminOrLeader;
+        return _can(user, ChoirPermission.manageMembers);
       case 3: // Music
         return true; // Music is accessible to all users
       case 4: // Attendance
@@ -1279,7 +1302,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       case 5: // Payments
         return true;
       case 6: // Reports
-        return isAdminOrLeader;
+        return _can(user, ChoirPermission.viewReports);
       default:
         return false;
     }

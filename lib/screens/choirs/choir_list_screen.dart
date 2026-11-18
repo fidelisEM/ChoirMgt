@@ -14,6 +14,8 @@ import 'edit_choir_screen.dart';
 import 'join_requests_screen.dart';
 import 'join_requests_screen.dart';
 import '../../widgets/page_column.dart';
+import '../../controllers/my_choir_permissions.dart';
+import '../../utils/choir_permissions.dart';
 
 class ChoirListScreen extends StatefulWidget {
   const ChoirListScreen({super.key});
@@ -388,31 +390,43 @@ class _ChoirListScreenState extends State<ChoirListScreen> {
                       ),
                     const Spacer(),
                     if (authController.isAdmin ||
-                        choir.leaderId == authController.currentUser?.id)
+                        choir.adminId == authController.currentUser?.id ||
+                        choir.leaderId == authController.currentUser?.id ||
+                        context.read<MyChoirPermissions>().can(
+                          ChoirPermission.approveJoinRequests,
+                          choir.id,
+                        ))
                       PopupMenuButton<String>(
                         onSelected: (value) =>
                             _handleChoirAction(context, choir, value),
                         itemBuilder: (context) => [
-                          PopupMenuItem(
-                            value: 'requests',
-                            child: Row(
-                              children: [
-                                const Icon(Icons.how_to_reg, size: 16),
-                                const SizedBox(width: 8),
-                                Text(context.tr('joinRequests')),
-                              ],
+                          if (context.read<MyChoirPermissions>().can(
+                            ChoirPermission.approveJoinRequests,
+                            choir.id,
+                          ))
+                            PopupMenuItem(
+                              value: 'requests',
+                              child: Row(
+                                children: [
+                                  const Icon(Icons.how_to_reg, size: 16),
+                                  const SizedBox(width: 8),
+                                  Text(context.tr('joinRequests')),
+                                ],
+                              ),
                             ),
-                          ),
-                          PopupMenuItem(
-                            value: 'edit',
-                            child: Row(
-                              children: [
-                                const Icon(Icons.edit, size: 16),
-                                const SizedBox(width: 8),
-                                Text(context.tr('edit')),
-                              ],
+                          if (authController.isAdmin ||
+                              choir.adminId == authController.currentUser?.id ||
+                              choir.leaderId == authController.currentUser?.id)
+                            PopupMenuItem(
+                              value: 'edit',
+                              child: Row(
+                                children: [
+                                  const Icon(Icons.edit, size: 16),
+                                  const SizedBox(width: 8),
+                                  Text(context.tr('edit')),
+                                ],
+                              ),
                             ),
-                          ),
                           if (authController.isAdmin)
                             PopupMenuItem(
                               value: 'delete',

@@ -10,6 +10,8 @@ import '../../theme/app_colors.dart';
 import '../../utils/app_translations.dart';
 import '../../utils/helpers.dart';
 import '../../widgets/page_column.dart';
+import '../../controllers/my_choir_permissions.dart';
+import '../../utils/choir_permissions.dart';
 
 class MemberRolesScreen extends StatefulWidget {
   const MemberRolesScreen({super.key, required this.choir});
@@ -348,9 +350,18 @@ class _MemberRolesScreenState extends State<MemberRolesScreen> {
     final me = authController.currentUser;
     final canManage =
         me != null &&
-        (me.isAdmin || me.id == widget.choir.leaderId || me.id == _adminId);
+        (me.isAdmin ||
+            me.id == widget.choir.leaderId ||
+            me.id == _adminId ||
+            context.read<MyChoirPermissions>().can(
+              ChoirPermission.assignRoles,
+              widget.choir.id,
+            ));
     final canEdit = canManage && !isLeader && !isChoirAdmin;
-    final canAssignAdmin = me?.isAdmin ?? false;
+    final canAssignAdmin = context.read<MyChoirPermissions>().can(
+      ChoirPermission.assignRoles,
+      widget.choir.id,
+    );
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),

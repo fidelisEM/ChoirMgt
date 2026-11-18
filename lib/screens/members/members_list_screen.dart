@@ -14,6 +14,8 @@ import 'add_member_screen.dart';
 import 'edit_member_screen.dart';
 import 'member_detail_screen.dart';
 import '../../widgets/page_column.dart';
+import '../../controllers/my_choir_permissions.dart';
+import '../../utils/choir_permissions.dart';
 
 class MembersListScreen extends StatefulWidget {
   const MembersListScreen({super.key});
@@ -220,7 +222,7 @@ class _MembersListScreenState extends State<MembersListScreen> {
           Consumer2<AuthController, ChoirController>(
             builder: (context, authController, choirController, child) {
               if (choirController.selectedChoir == null ||
-                  !authController.isChoirLeader) {
+                  !context.can(ChoirPermission.manageMembers)) {
                 return const SizedBox.shrink();
               }
 
@@ -440,7 +442,7 @@ class _MembersListScreenState extends State<MembersListScreen> {
       floatingActionButton: Consumer2<AuthController, ChoirController>(
         builder: (context, authController, choirController, child) {
           if (choirController.selectedChoir == null ||
-              !authController.isChoirLeader) {
+              !context.can(ChoirPermission.manageMembers)) {
             return const SizedBox.shrink();
           }
 
@@ -576,7 +578,7 @@ class _MembersListScreenState extends State<MembersListScreen> {
                       ],
                     ),
                   ),
-                  if (authController.isChoirLeader)
+                  if (context.can(ChoirPermission.manageMembers))
                     PopupMenuButton<String>(
                       onSelected: (value) =>
                           _handleMemberAction(context, member, value),

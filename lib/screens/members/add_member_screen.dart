@@ -14,6 +14,8 @@ import '../../widgets/form_widgets.dart';
 import '../../widgets/page_column.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/choir_controller.dart';
+import '../../controllers/my_choir_permissions.dart';
+import '../../utils/choir_permissions.dart';
 
 class AddMemberScreen extends StatefulWidget {
   const AddMemberScreen({
@@ -74,7 +76,10 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
   /// Only an admin can make someone the choir admin.
   bool _canPickRole(MemberRole role) =>
       role != MemberRole.admin ||
-      (context.read<AuthController>().currentUser?.isAdmin ?? false);
+      context.read<MyChoirPermissions>().can(
+        ChoirPermission.assignRoles,
+        widget.choirId,
+      );
 
   void _selectUser(UserModel user) {
     setState(() {

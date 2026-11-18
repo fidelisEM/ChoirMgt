@@ -24,6 +24,7 @@ import 'screens/home/dashboard_screen.dart';
 import 'screens/splash_screen.dart';
 import 'utils/logger.dart';
 import 'widgets/error_boundary.dart';
+import 'controllers/my_choir_permissions.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -117,6 +118,7 @@ class ChoirManagementApp extends StatelessWidget {
         providers: [
           ChangeNotifierProvider(create: (_) => AuthController()),
           ChangeNotifierProvider(create: (_) => ChoirController()),
+          ChangeNotifierProvider(create: (_) => MyChoirPermissions()),
           ChangeNotifierProvider(create: (_) => MemberController()),
           ChangeNotifierProvider(create: (_) => AttendanceController()),
           ChangeNotifierProvider(create: (_) => FeeController()),

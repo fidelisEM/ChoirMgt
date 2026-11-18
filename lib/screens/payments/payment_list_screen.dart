@@ -9,6 +9,8 @@ import '../../utils/currency_utils.dart';
 import '../../utils/helpers.dart';
 import 'add_payment_screen.dart';
 import '../../widgets/page_column.dart';
+import '../../controllers/my_choir_permissions.dart';
+import '../../utils/choir_permissions.dart';
 
 class PaymentListScreen extends StatefulWidget {
   const PaymentListScreen({super.key});
@@ -159,7 +161,7 @@ class _PaymentListScreenState extends State<PaymentListScreen> {
                   const SizedBox(height: 16),
 
                   // Action Buttons
-                  if (authController.isChoirLeader) ...[
+                  if (context.can(ChoirPermission.managePayments)) ...[
                     Column(
                       children: [
                         SizedBox(
@@ -281,13 +283,15 @@ class _PaymentListScreenState extends State<PaymentListScreen> {
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              authController.isChoirLeader
+                              context.can(ChoirPermission.managePayments)
                                   ? 'Start by recording your first payment'
                                   : 'Payment history will appear here',
                               style: TextStyle(color: Colors.grey[600]),
                               textAlign: TextAlign.center,
                             ),
-                            if (authController.isChoirLeader) ...[
+                            if (context.can(
+                              ChoirPermission.managePayments,
+                            )) ...[
                               const SizedBox(height: 16),
                               Container(
                                 width: double.infinity,

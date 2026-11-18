@@ -9,6 +9,8 @@ import '../../models/models.dart';
 import 'create_session_screen.dart';
 import 'session_detail_screen.dart';
 import '../../widgets/page_column.dart';
+import '../../controllers/my_choir_permissions.dart';
+import '../../utils/choir_permissions.dart';
 
 class AttendanceListScreen extends StatefulWidget {
   const AttendanceListScreen({super.key});
@@ -180,7 +182,9 @@ class _AttendanceListScreenState extends State<AttendanceListScreen> {
                                     'Create your first attendance session',
                                     style: TextStyle(color: Colors.grey),
                                   ),
-                                  if (authController.isChoirLeader) ...[
+                                  if (context.can(
+                                    ChoirPermission.takeAttendance,
+                                  )) ...[
                                     const SizedBox(height: 16),
                                     ElevatedButton.icon(
                                       onPressed: () => _createAttendanceSession(
@@ -216,7 +220,8 @@ class _AttendanceListScreenState extends State<AttendanceListScreen> {
       floatingActionButton: Consumer2<AuthController, ChoirController>(
         builder: (context, authController, choirController, child) {
           final selectedChoir = choirController.selectedChoir;
-          if (selectedChoir == null || !authController.isChoirLeader) {
+          if (selectedChoir == null ||
+              !context.can(ChoirPermission.takeAttendance)) {
             return const SizedBox.shrink();
           }
 
@@ -348,7 +353,8 @@ class _AttendanceListScreenState extends State<AttendanceListScreen> {
                     color: Colors.blue,
                   ),
                   const Spacer(),
-                  if (authController.isChoirLeader && session.isActive)
+                  if (context.can(ChoirPermission.takeAttendance) &&
+                      session.isActive)
                     TextButton.icon(
                       onPressed: () => _endSession(session),
                       icon: const Icon(Icons.stop, size: 16),

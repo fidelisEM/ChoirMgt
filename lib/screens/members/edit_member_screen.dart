@@ -14,6 +14,8 @@ import '../../widgets/custom_widgets.dart';
 import '../../widgets/page_column.dart';
 import '../../controllers/choir_controller.dart';
 import '../../utils/member_role_labels.dart';
+import '../../controllers/my_choir_permissions.dart';
+import '../../utils/choir_permissions.dart';
 
 class EditMemberScreen extends StatefulWidget {
   const EditMemberScreen({super.key, required this.member});
@@ -314,14 +316,16 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
                   );
                 })
                 .toList(),
-            onChanged: (value) {
-              setState(() {
-                _selectedRole = value!;
-                // Clear position/committee when role changes
-                _selectedPosition = null;
-                _selectedCommittee = null;
-              });
-            },
+            onChanged: !_canAssignRoles
+                ? null
+                : (value) {
+                    setState(() {
+                      _selectedRole = value!;
+                      // Clear position/committee when role changes
+                      _selectedPosition = null;
+                      _selectedCommittee = null;
+                    });
+                  },
           ),
           const SizedBox(height: 12),
           Wrap(
@@ -336,7 +340,7 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
                   onDeleted: () => setState(() => _extraRoles.remove(role)),
                 ),
               OutlinedButton.icon(
-                onPressed: _addRole,
+                onPressed: _canAssignRoles ? _addRole : null,
                 icon: const Icon(Icons.add, size: 18),
                 label: Text(context.tr('memberAddRole')),
               ),
@@ -606,10 +610,15 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
     }
   }
 
+  /// Only an admin (global or the choir's own) may assign roles and positions.
+  bool get _canAssignRoles => context.read<MyChoirPermissions>().can(
+    ChoirPermission.assignRoles,
+    widget.member['choir_id'],
+  );
+
   /// Roles this member could still be given on top of their main one.
   List<MemberRole> _rolesToAdd() {
-    final isAdmin =
-        context.read<AuthController>().currentUser?.isAdmin ?? false;
+    final isAdmin = _canAssignRoles;
     return MemberRole.values
         .where(
           (role) =>
@@ -798,7 +807,7 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
         listen: false,
       );
 
-      if (!authController.isChoirLeader) {
+      if (!context.can(ChoirPermission.manageMembers)) {
         Helpers.showErrorSnackbar(context.tr('memberOnlyLeadersCanEdit'));
         return;
       }

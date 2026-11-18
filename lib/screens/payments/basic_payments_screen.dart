@@ -13,6 +13,8 @@ import '../../utils/helpers.dart';
 import '../../widgets/custom_widgets.dart';
 import '../choirs/choir_list_screen.dart';
 import 'add_payment_screen.dart';
+import '../../controllers/my_choir_permissions.dart';
+import '../../utils/choir_permissions.dart';
 
 class BasicPaymentsScreen extends StatefulWidget {
   const BasicPaymentsScreen({super.key});
@@ -730,7 +732,8 @@ class _BasicPaymentsScreenState extends State<BasicPaymentsScreen> {
     final userId = authController.currentUser?.id;
     return authController.isAdmin ||
         (userId != null &&
-            (choir?.leaderId == userId || choir?.adminId == userId));
+            (choir?.leaderId == userId || choir?.adminId == userId)) ||
+        context.can(ChoirPermission.managePayments);
   }
 
   Future<void> _confirmDeletePayment(String paymentId) async {
