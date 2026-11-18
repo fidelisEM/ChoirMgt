@@ -11,6 +11,7 @@ import '../../widgets/page_column.dart';
 import '../../controllers/choir_controller.dart';
 import '../../models/models.dart';
 import '../../widgets/request_dialog.dart';
+import '../../widgets/ui_kit.dart';
 
 /// A member's own attendance: the totals and every event recorded for them.
 class MyAttendanceScreen extends StatefulWidget {
@@ -72,14 +73,9 @@ class _MyAttendanceScreenState extends State<MyAttendanceScreen> {
                     ),
                     const SizedBox(height: 8),
                     if (rows.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 32),
-                        child: Center(
-                          child: Text(
-                            context.tr('portalAttendanceNone'),
-                            style: const TextStyle(color: AppColors.gray500),
-                          ),
-                        ),
+                      EmptyState(
+                        icon: Icons.fact_check_outlined,
+                        text: context.tr('portalAttendanceNone'),
                       ),
                     for (final row in rows)
                       _AttendanceTile(

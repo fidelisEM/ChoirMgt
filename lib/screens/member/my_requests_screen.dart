@@ -14,6 +14,7 @@ import '../../widgets/request_dialog.dart';
 import 'member_requests_screen.dart';
 import 'request_thread_screen.dart';
 import 'new_request_screen.dart';
+import '../../widgets/ui_kit.dart';
 
 /// Everything the member has asked their leaders, with the status and the
 /// answers. Only their own requests are ever returned.
@@ -94,15 +95,27 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.all(16),
                     children: [
-                      if (_requests.isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 48),
-                          child: Center(
-                            child: Text(
-                              context.tr('reqNoneYet'),
-                              style: const TextStyle(color: AppColors.gray500),
-                            ),
+                      HeroHeader(
+                        icon: Icons.forum_rounded,
+                        title: context.tr('reqMyRequests'),
+                        subtitle: context.tr('reqAskAnything'),
+                        stats: [
+                          HeroStat('${_requests.length}', context.tr('reqAll')),
+                          HeroStat(
+                            '${_requests.where((r) => r.isOpen).length}',
+                            context.tr('reqOpen'),
                           ),
+                          HeroStat(
+                            '${fresh.length}',
+                            context.tr('reqNewAnswer'),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      if (_requests.isEmpty)
+                        EmptyState(
+                          icon: Icons.mark_email_read_outlined,
+                          text: context.tr('reqNoneYet'),
                         ),
                       for (final request in _requests)
                         _Tile(

@@ -9,6 +9,7 @@ import '../../models/models.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/app_translations.dart';
 import '../../widgets/page_column.dart';
+import '../../widgets/ui_kit.dart';
 
 /// What the choir's leaders have published, newest first. Read only.
 class AnnouncementsScreen extends StatefulWidget {
@@ -58,25 +59,21 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.all(16),
                     children: [
-                      if (items.isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 48),
-                          child: Column(
-                            children: [
-                              Icon(
-                                Icons.campaign_outlined,
-                                size: 56,
-                                color: AppColors.gray400.withValues(alpha: 0.8),
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                context.tr('portalAnnouncementsNone'),
-                                style: const TextStyle(
-                                  color: AppColors.gray500,
-                                ),
-                              ),
-                            ],
+                      HeroHeader(
+                        icon: Icons.campaign_rounded,
+                        title: context.tr('portalAnnouncements'),
+                        stats: [
+                          HeroStat(
+                            '${items.length}',
+                            context.tr('portalAnnouncements'),
                           ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      if (items.isEmpty)
+                        EmptyState(
+                          icon: Icons.campaign_outlined,
+                          text: context.tr('portalAnnouncementsNone'),
                         ),
                       for (final message in items)
                         _AnnouncementCard(message: message),

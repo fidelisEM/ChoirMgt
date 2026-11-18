@@ -13,6 +13,7 @@ import '../../models/models.dart';
 import '../../services/export_service.dart';
 import '../../utils/helpers.dart';
 import '../../widgets/request_dialog.dart';
+import '../../widgets/ui_kit.dart';
 
 class _Loaded {
   const _Loaded(this.rows, this.balance);
@@ -118,14 +119,9 @@ class _MyContributionsScreenState extends State<MyContributionsScreen> {
                     _Title(context.tr('portalPaymentHistory')),
                     const SizedBox(height: 8),
                     if (data.rows.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 32),
-                        child: Center(
-                          child: Text(
-                            context.tr('portalContributionsNone'),
-                            style: const TextStyle(color: AppColors.gray500),
-                          ),
-                        ),
+                      EmptyState(
+                        icon: Icons.receipt_long_outlined,
+                        text: context.tr('portalContributionsNone'),
                       ),
                     for (final row in data.rows)
                       _PaymentTile(

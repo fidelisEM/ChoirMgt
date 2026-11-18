@@ -16,6 +16,7 @@ import '../../utils/project_helpers.dart';
 import '../../widgets/page_column.dart';
 import 'project_form_screen.dart';
 import 'projects_screen.dart';
+import '../../widgets/ui_kit.dart';
 
 /// One project: where it stands, its tasks, money and volunteers.
 class ProjectDetailScreen extends StatefulWidget {
@@ -325,6 +326,26 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.all(16),
                     children: [
+                      HeroHeader(
+                        icon: Icons.assignment_rounded,
+                        title: _project.title,
+                        subtitle:
+                            '${context.tr('pjStatus_${_project.status.value}')}  ·  ${context.tr('pjArea_${_project.area}')}',
+                        colors: [color, color.withValues(alpha: 0.7)],
+                        stats: [
+                          HeroStat('$progress%', context.tr('pjProgress')),
+                          HeroStat(
+                            '${_tasks.where((t) => t.done).length}/${_tasks.length}',
+                            context.tr('pjTasks'),
+                          ),
+                          if (budget != null)
+                            HeroStat(
+                              '${budget.usedPercent.round()}%',
+                              context.tr('pjSpent'),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
                       _Card(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,

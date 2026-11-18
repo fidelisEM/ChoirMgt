@@ -13,6 +13,7 @@ import '../../utils/project_helpers.dart';
 import '../../widgets/page_column.dart';
 import 'project_detail_screen.dart';
 import 'project_form_screen.dart';
+import '../../widgets/ui_kit.dart';
 
 Color projectStatusColor(ProjectStatus status) {
   switch (status) {
@@ -135,6 +136,26 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.all(16),
                     children: [
+                      HeroHeader(
+                        icon: Icons.assignment_rounded,
+                        title: context.tr('pjProjects'),
+                        subtitle: context.tr('pjSubtitle'),
+                        stats: [
+                          HeroStat(
+                            '${_projects.where((p) => p.status == ProjectStatus.active).length}',
+                            context.tr('pjActive'),
+                          ),
+                          HeroStat(
+                            '${_projects.where((p) => p.status == ProjectStatus.completed).length}',
+                            context.tr('pjCompleted'),
+                          ),
+                          HeroStat(
+                            '${_projects.where((p) => p.isLate(DateTime.now())).length}',
+                            context.tr('pjLate'),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
                       Wrap(
                         spacing: 8,
                         children: [
@@ -153,14 +174,9 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                       ),
                       const SizedBox(height: 12),
                       if (shown.isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 40),
-                          child: Center(
-                            child: Text(
-                              context.tr('pjNone'),
-                              style: const TextStyle(color: AppColors.gray500),
-                            ),
-                          ),
+                        EmptyState(
+                          icon: Icons.assignment_outlined,
+                          text: context.tr('pjNone'),
                         ),
                       for (final p in shown)
                         _ProjectCard(

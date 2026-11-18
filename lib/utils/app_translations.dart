@@ -701,6 +701,10 @@ class AppTranslations {
       'cmShowInDirectory': 'Show me in the choir directory',
       'cmShowInDirectoryNote':
           'Other members see only your name, photo and voice part.',
+      'evThisWeek': 'This week',
+      'pjSubtitle': 'What the choir is working on',
+      'reqAll': 'All',
+      'reqOpen': 'Open',
       'reqSend': 'Send',
       'reqSent': 'Request sent to the choir leaders',
       'reqNotSent': 'The request could not be sent',
@@ -2570,6 +2574,10 @@ class AppTranslations {
       'cmShowInDirectory': 'Nionyeshe kwenye orodha ya kwaya',
       'cmShowInDirectoryNote':
           'Wanachama wengine wanaona jina lako, picha na sauti yako pekee.',
+      'evThisWeek': 'Wiki hii',
+      'pjSubtitle': 'Kile ambacho kwaya inakifanyia kazi',
+      'reqAll': 'Yote',
+      'reqOpen': 'Yaliyo wazi',
       'reqSend': 'Tuma',
       'reqSent': 'Ombi limetumwa kwa viongozi wa kwaya',
       'reqNotSent': 'Ombi halikuweza kutumwa',

@@ -14,6 +14,7 @@ import '../../utils/app_translations.dart';
 import '../../utils/choir_permissions.dart';
 import '../../utils/community_helpers.dart';
 import '../../utils/helpers.dart';
+import '../../widgets/ui_kit.dart';
 
 /// Approved choir photos and videos, grouped by album. Members can submit
 /// their own; a leader approves them before everyone sees them.
@@ -221,6 +222,16 @@ class _GalleryTabState extends State<GalleryTab> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(16),
         children: [
+          HeroHeader(
+            icon: Icons.photo_library_rounded,
+            title: context.tr('cmGallery'),
+            stats: [
+              HeroStat('${approved.length}', context.tr('cmGallery')),
+              HeroStat('${albums.length}', context.tr('cmAlbum')),
+              HeroStat('${waiting.length}', context.tr('cmWaitingApproval')),
+            ],
+          ),
+          const SizedBox(height: 14),
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
@@ -249,14 +260,9 @@ class _GalleryTabState extends State<GalleryTab> {
             _grid(waiting, moderator: moderator, pending: true),
           ],
           if (albums.isEmpty && waiting.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 40),
-              child: Center(
-                child: Text(
-                  context.tr('cmGalleryEmpty'),
-                  style: const TextStyle(color: AppColors.gray500),
-                ),
-              ),
+            EmptyState(
+              icon: Icons.photo_outlined,
+              text: context.tr('cmGalleryEmpty'),
             ),
           for (final entry in albums.entries) ...[
             const SizedBox(height: 16),

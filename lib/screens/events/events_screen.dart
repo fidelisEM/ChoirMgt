@@ -17,6 +17,7 @@ import 'event_categories_screen.dart';
 import 'event_detail_screen.dart';
 import 'event_form_screen.dart';
 import 'event_tile.dart';
+import '../../widgets/ui_kit.dart';
 
 enum _View { agenda, month, week }
 
@@ -159,6 +160,8 @@ class _EventsScreenState extends State<EventsScreen> {
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.all(16),
                     children: [
+                      _hero(context),
+                      const SizedBox(height: 14),
                       _controls(context),
                       const SizedBox(height: 12),
                       switch (_view) {
@@ -171,6 +174,27 @@ class _EventsScreenState extends State<EventsScreen> {
                 ),
         ),
       ),
+    );
+  }
+
+  Widget _hero(BuildContext context) {
+    final now = DateTime.now();
+    final upcoming = _events.where((e) => !e.isDraft && !e.isPast(now));
+    final soon = upcoming.where(
+      (e) => e.startsAt.isBefore(now.add(const Duration(days: 7))),
+    );
+    final waiting = upcoming.where(
+      (e) => e.registrationRequired && !e.isCancelled && _mine[e.id] == null,
+    );
+    return HeroHeader(
+      icon: Icons.event_rounded,
+      title: context.tr('evEvents'),
+      subtitle: DateFormat('EEEE d MMMM').format(now),
+      stats: [
+        HeroStat('${upcoming.length}', context.tr('evUpcomingEvents')),
+        HeroStat('${soon.length}', context.tr('evThisWeek')),
+        HeroStat('${waiting.length}', context.tr('evRespondPrompt')),
+      ],
     );
   }
 
@@ -239,14 +263,9 @@ class _EventsScreenState extends State<EventsScreen> {
     onTap: () => _open(e),
   );
 
-  Widget _empty(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 40),
-    child: Center(
-      child: Text(
-        context.tr('evNoEvents'),
-        style: const TextStyle(color: AppColors.gray500),
-      ),
-    ),
+  Widget _empty(BuildContext context) => EmptyState(
+    icon: Icons.event_busy_outlined,
+    text: context.tr('evNoEvents'),
   );
 
   Widget _agenda(BuildContext context) {

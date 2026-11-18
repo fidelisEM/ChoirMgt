@@ -6,6 +6,7 @@ import '../../theme/app_colors.dart';
 import '../../utils/app_translations.dart';
 import '../../utils/community_helpers.dart';
 import '../../utils/voice_part.dart';
+import '../../widgets/ui_kit.dart';
 
 /// The members who agreed to be listed: a photo, a name and a voice part.
 /// There are no contact details or records here.
@@ -51,6 +52,16 @@ class _DirectoryTabState extends State<DirectoryTab> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(16),
         children: [
+          HeroHeader(
+            icon: Icons.groups_rounded,
+            title: context.tr('cmDirectory'),
+            subtitle: context.tr('cmShowInDirectoryNote'),
+            stats: [
+              HeroStat('${_entries.length}', context.tr('members')),
+              HeroStat('${counts.length}', context.tr('reqVoicePart')),
+            ],
+          ),
+          const SizedBox(height: 14),
           TextField(
             onChanged: (v) => setState(() => _query = v),
             decoration: InputDecoration(
@@ -79,14 +90,9 @@ class _DirectoryTabState extends State<DirectoryTab> {
           ),
           const SizedBox(height: 12),
           if (shown.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 40),
-              child: Center(
-                child: Text(
-                  context.tr('cmNoMembers'),
-                  style: const TextStyle(color: AppColors.gray500),
-                ),
-              ),
+            EmptyState(
+              icon: Icons.person_search_outlined,
+              text: context.tr('cmNoMembers'),
             ),
           for (final e in shown)
             Container(

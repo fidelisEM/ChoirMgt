@@ -18,6 +18,7 @@ import '../../widgets/page_column.dart';
 import '../attendance/session_detail_screen.dart';
 import 'event_form_screen.dart';
 import 'event_report_screen.dart';
+import '../../widgets/ui_kit.dart';
 
 /// One event: the details, the member's response, and for organizers the
 /// responses, editing, cancelling and the attendance session.
@@ -293,6 +294,27 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                                   : ': ${_event.cancelledReason}'),
                           AppColors.error,
                         ),
+                      HeroHeader(
+                        icon: Icons.event_rounded,
+                        title: _event.title,
+                        subtitle: eventWhen(_event),
+                        colors: [color, color.withValues(alpha: 0.7)],
+                        stats: [
+                          if (_event.registrationRequired)
+                            HeroStat('${_counts.going}', context.tr('evGoing')),
+                          if (_event.capacity != null)
+                            HeroStat(
+                              '${_counts.spacesLeft ?? 0}',
+                              context.tr('evSpaces'),
+                            ),
+                          if (_event.registrationRequired)
+                            HeroStat(
+                              '${_counts.waitlisted}',
+                              context.tr('evWaitingList'),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
                       Container(
                         padding: const EdgeInsets.all(16),
                         decoration: _card(border: color),

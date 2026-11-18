@@ -12,6 +12,7 @@ import '../../theme/app_colors.dart';
 import '../../utils/app_translations.dart';
 import '../../utils/choir_permissions.dart';
 import '../../utils/helpers.dart';
+import '../../widgets/ui_kit.dart';
 
 /// A member's own certificates, which they can download. The people who
 /// manage members also see the choir's certificates and issue new ones.
@@ -192,18 +193,25 @@ class _CertificatesTabState extends State<CertificatesTab> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(16),
         children: [
-          Text(
-            context.tr('cmMyCertificates'),
-            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
+          HeroHeader(
+            icon: Icons.workspace_premium_rounded,
+            title: context.tr('cmCertificates'),
+            colors: [
+              AppColors.warning,
+              AppColors.warning.withValues(alpha: 0.7),
+            ],
+            stats: [
+              HeroStat('${_mine.length}', context.tr('cmMyCertificates')),
+              if (_canIssue)
+                HeroStat('${_all.length}', context.tr('cmIssuedByChoir')),
+            ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 14),
+          SectionTitle(context.tr('cmMyCertificates')),
           if (_mine.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 20),
-              child: Text(
-                context.tr('cmNoCertificates'),
-                style: const TextStyle(color: AppColors.gray500),
-              ),
+            EmptyState(
+              icon: Icons.workspace_premium_outlined,
+              text: context.tr('cmNoCertificates'),
             ),
           for (final c in _mine) _tile(c, mine: true),
           if (_canIssue) ...[

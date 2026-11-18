@@ -18,6 +18,7 @@ import '../../utils/member_summaries.dart';
 import '../../utils/project_helpers.dart';
 import '../../widgets/page_column.dart';
 import 'meeting_form_screen.dart';
+import '../../widgets/ui_kit.dart';
 
 /// The board's workspace: an overview, meetings with minutes, resolutions
 /// with votes, annual objectives and the risk register.
@@ -699,14 +700,9 @@ class _GovernanceScreenState extends State<GovernanceScreen> {
             ),
             const SizedBox(height: 12),
             if (children.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 40),
-                child: Center(
-                  child: Text(
-                    context.tr('pjNone'),
-                    style: const TextStyle(color: AppColors.gray500),
-                  ),
-                ),
+              EmptyState(
+                icon: Icons.inbox_outlined,
+                text: context.tr('pjNone'),
               ),
             ...children,
           ],
@@ -729,6 +725,23 @@ class _GovernanceScreenState extends State<GovernanceScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(16),
         children: [
+          HeroHeader(
+            icon: Icons.gavel_rounded,
+            title: context.tr('gvGovernance'),
+            subtitle: DateFormat('EEEE d MMMM').format(DateTime.now()),
+            stats: [
+              HeroStat(
+                '${overview.objectivesProgress}%',
+                context.tr('gvAnnualObjectives'),
+              ),
+              HeroStat(
+                '${overview.pendingResolutions}',
+                context.tr('gvPending'),
+              ),
+              HeroStat('${overview.highRisks}', context.tr('gvHighRisks')),
+            ],
+          ),
+          const SizedBox(height: 16),
           Wrap(
             spacing: 12,
             runSpacing: 12,
