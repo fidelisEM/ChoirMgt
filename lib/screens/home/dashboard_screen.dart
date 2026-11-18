@@ -150,12 +150,19 @@ class _DashboardScreenState extends State<DashboardScreen>
           userId: user.id,
           adminView: user.isAdmin,
         );
+        if (mounted) {
+          context.read<AuthController>().setRunsAChoir(
+            _runsAChoir(user, choirController.choirs),
+          );
+        }
       } catch (e) {
         Logger.error('Error loading choirs', e);
       }
 
       // Calculate stats based on user role
-      if (user.isAdmin || user.role == UserRole.choirLeader) {
+      if (user.isAdmin ||
+          user.role == UserRole.choirLeader ||
+          _runsAChoir(user, choirController.choirs)) {
         // Admin/Leader view: aggregate data from all accessible choirs
         int totalMembers = 0;
         double totalAttendance = 0;
@@ -310,6 +317,8 @@ class _DashboardScreenState extends State<DashboardScreen>
     return Consumer<AuthController>(
       builder: (context, authController, child) {
         final user = authController.currentUser;
+        // Rebuild when the choirs load: being a choir's admin opens the tabs.
+        context.watch<ChoirController>();
 
         if (user == null) {
           return const LoginScreen();
@@ -345,7 +354,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           AppSidebar(
             items: _getNavItems(context),
             selectedIndex: _selectedIndex,
-            canAccess: (index) => _canAccessTab(user.role, index),
+            canAccess: (index) => _canAccessTab(user, index),
             onSelect: (index) => setState(() => _selectedIndex = index),
           ),
           Expanded(
@@ -490,7 +499,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   Widget _buildBody(UserModel user) {
-    if (!_canAccessTab(user.role, _selectedIndex)) {
+    if (!_canAccessTab(user, _selectedIndex)) {
       return Center(
         child: GlassCard(
           child: Column(
@@ -566,9 +575,16 @@ class _DashboardScreenState extends State<DashboardScreen>
                           .choirs
                           .isNotEmpty,
                     ),
-                    if (user.isAdmin || user.role == UserRole.choirLeader)
+                    if (_hasStaffAccess(user))
                       PendingRequestsCard(
-                        choirs: context.watch<ChoirController>().choirs,
+                        choirs: [
+                          for (final choir
+                              in context.watch<ChoirController>().choirs)
+                            if (user.isAdmin ||
+                                choir.adminId == user.id ||
+                                choir.leaderId == user.id)
+                              choir,
+                        ],
                       ),
                     // A member who is not in a choir yet has nothing to count,
                     // so skip the numbers until a choir approves them.
@@ -881,7 +897,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           crossAxisSpacing: 16,
           mainAxisSpacing: 16,
           childAspectRatio: 1.2,
-          children: _getQuickActions(user.role),
+          children: _getQuickActions(user),
         ),
       ],
     );
@@ -1066,7 +1082,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           type: BottomNavigationBarType.fixed,
           currentIndex: _selectedIndex,
           onTap: (index) {
-            if (_canAccessTab(user.role, index)) {
+            if (_canAccessTab(user, index)) {
               setState(() {
                 _selectedIndex = index;
               });
@@ -1081,7 +1097,7 @@ class _DashboardScreenState extends State<DashboardScreen>
             final index = entry.key;
             final item = entry.value;
 
-            if (!_canAccessTab(user.role, index)) {
+            if (!_canAccessTab(user, index)) {
               return BottomNavigationBarItem(
                 icon: const Icon(Icons.lock_rounded, color: AppColors.gray300),
                 label: context.tr('restricted'),
@@ -1129,12 +1145,10 @@ class _DashboardScreenState extends State<DashboardScreen>
     );
   }
 
-  List<Widget> _getQuickActions(UserRole role) {
+  List<Widget> _getQuickActions(UserModel user) {
     final List<QuickAction> actions = [];
 
-    if (role == UserRole.superAdmin ||
-        role == UserRole.admin ||
-        role == UserRole.choirLeader) {
+    if (_hasStaffAccess(user)) {
       actions.addAll([
         QuickAction(
           icon: Icons.person_add_rounded,
@@ -1238,11 +1252,19 @@ class _DashboardScreenState extends State<DashboardScreen>
     );
   }
 
-  bool _canAccessTab(UserRole role, int tabIndex) {
-    final isAdminOrLeader =
-        role == UserRole.superAdmin ||
-        role == UserRole.admin ||
-        role == UserRole.choirLeader;
+  /// Whether this person is the admin or leader of at least one choir.
+  bool _runsAChoir(UserModel user, List<ChoirModel> choirs) =>
+      choirs.any((c) => c.adminId == user.id || c.leaderId == user.id);
+
+  /// Admins and account-level leaders, plus anyone who has been made the
+  /// admin or leader of a choir (for example from the member roles).
+  bool _hasStaffAccess(UserModel user) =>
+      user.isAdmin ||
+      user.role == UserRole.choirLeader ||
+      _runsAChoir(user, context.read<ChoirController>().choirs);
+
+  bool _canAccessTab(UserModel user, int tabIndex) {
+    final isAdminOrLeader = _hasStaffAccess(user);
     switch (tabIndex) {
       case 0: // Dashboard
         return true;
@@ -1358,7 +1380,7 @@ class _DashboardScreenState extends State<DashboardScreen>
             final user = authController.currentUser;
             if (user == null) return const SizedBox();
 
-            final quickActionWidgets = _getQuickActions(user.role);
+            final quickActionWidgets = _getQuickActions(user);
 
             return GridView.count(
               shrinkWrap: true,
@@ -1562,7 +1584,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                 );
               },
             ),
-            if (user.isAdmin || user.role == UserRole.choirLeader) ...[
+            if (_hasStaffAccess(user)) ...[
               const Divider(),
               ListTile(
                 leading: Container(
