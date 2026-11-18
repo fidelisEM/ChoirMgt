@@ -41,7 +41,7 @@ class _MemberRequestsCardState extends State<MemberRequestsCard> {
       widget.choirs.map((c) => c.id).toList(),
     );
     if (!mounted) return;
-    setState(() => _open = rows.where((r) => r.isOpen).length);
+    setState(() => _open = rows.where((r) => r.needsAction).length);
   }
 
   @override

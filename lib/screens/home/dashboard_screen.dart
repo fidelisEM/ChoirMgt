@@ -40,6 +40,7 @@ import '../member/my_contributions_screen.dart';
 import '../../widgets/member_summary_card.dart';
 import '../../widgets/member_requests_card.dart';
 import '../../widgets/my_membership_card.dart';
+import '../../widgets/my_requests_card.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -654,6 +655,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                       const MemberSummaryCard(),
                       const SizedBox(height: 16),
                       const MyMembershipCard(),
+                      const SizedBox(height: 16),
+                      const MyRequestsCard(),
                       const SizedBox(height: 24),
                       _buildQuickActionsSection(user),
                     ] else if (!_isNewMemberWithoutChoir(user)) ...[

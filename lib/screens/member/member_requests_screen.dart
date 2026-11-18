@@ -9,6 +9,7 @@ import '../../theme/app_colors.dart';
 import '../../utils/app_translations.dart';
 import '../../utils/helpers.dart';
 import '../../widgets/page_column.dart';
+import 'request_thread_screen.dart';
 
 String memberRequestTypeLabel(BuildContext context, MemberRequestType type) {
   switch (type) {
@@ -60,6 +61,15 @@ class _MemberRequestsScreenState extends State<MemberRequestsScreen> {
     });
   }
 
+  Future<void> _open(MemberRequestModel request) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<bool>(
+        builder: (_) => RequestThreadScreen(request: request, asStaff: true),
+      ),
+    );
+    await _load();
+  }
+
   String _choirName(String id) => widget.choirs
       .firstWhere((c) => c.id == id, orElse: () => widget.choirs.first)
       .name;
@@ -99,6 +109,16 @@ class _MemberRequestsScreenState extends State<MemberRequestsScreen> {
     note.dispose();
     if (confirmed != true) return;
 
+    // The answer goes into the conversation so the member reads it there.
+    if (text.isNotEmpty) {
+      await _service.addMessage(
+        requestId: request.id,
+        senderId: reviewer,
+        fromStaff: true,
+        body: text,
+      );
+    }
+
     final ok = await _service.respond(
       requestId: request.id,
       status: status,
@@ -116,8 +136,8 @@ class _MemberRequestsScreenState extends State<MemberRequestsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final open = _requests.where((r) => r.isOpen).toList();
-    final closed = _requests.where((r) => !r.isOpen).toList();
+    final open = _requests.where((r) => r.needsAction).toList();
+    final closed = _requests.where((r) => !r.needsAction).toList();
 
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('reqMemberRequests'))),
@@ -146,6 +166,7 @@ class _MemberRequestsScreenState extends State<MemberRequestsScreen> {
                         _RequestCard(
                           request: request,
                           choirName: _choirName(request.choirId),
+                          onOpen: () => _open(request),
                           onResolve: () =>
                               _answer(request, MemberRequestStatus.resolved),
                           onReject: () =>
@@ -165,6 +186,7 @@ class _MemberRequestsScreenState extends State<MemberRequestsScreen> {
                           _RequestCard(
                             request: request,
                             choirName: _choirName(request.choirId),
+                            onOpen: () => _open(request),
                           ),
                       ],
                     ],
@@ -180,94 +202,100 @@ class _RequestCard extends StatelessWidget {
   const _RequestCard({
     required this.request,
     required this.choirName,
+    required this.onOpen,
     this.onResolve,
     this.onReject,
   });
 
   final MemberRequestModel request;
   final String choirName;
+  final VoidCallback onOpen;
   final VoidCallback? onResolve;
   final VoidCallback? onReject;
 
   @override
   Widget build(BuildContext context) {
     final who = request.userName.isEmpty ? request.userEmail : request.userName;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            memberRequestTypeLabel(context, request.type),
-            style: const TextStyle(
-              fontWeight: FontWeight.w600,
-              color: AppColors.primary,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            '${context.tr('reqFrom')}: $who  ·  $choirName  ·  ${DateFormat.yMMMd().format(request.createdAt)}',
-            style: const TextStyle(color: AppColors.gray500, fontSize: 13),
-          ),
-          if (request.subject.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Text(
-              request.subject,
-              style: const TextStyle(fontWeight: FontWeight.w600),
+    return InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: onOpen,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.06),
+              blurRadius: 10,
+              offset: const Offset(0, 3),
             ),
           ],
-          const SizedBox(height: 8),
-          Text(request.message),
-          if ((request.response ?? '').isNotEmpty) ...[
-            const SizedBox(height: 8),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
             Text(
-              request.response!,
+              memberRequestTypeLabel(context, request.type),
               style: const TextStyle(
-                fontStyle: FontStyle.italic,
-                color: AppColors.gray500,
+                fontWeight: FontWeight.w600,
+                color: AppColors.primary,
               ),
             ),
-          ],
-          if (onResolve != null) ...[
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: onReject,
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.error,
-                      side: const BorderSide(color: AppColors.error),
-                    ),
-                    child: Text(context.tr('reqReject')),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: FilledButton(
-                    onPressed: onResolve,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.success,
-                    ),
-                    child: Text(context.tr('reqResolve')),
-                  ),
-                ),
-              ],
+            const SizedBox(height: 4),
+            Text(
+              '${context.tr('reqFrom')}: $who  ·  $choirName  ·  ${DateFormat.yMMMd().format(request.createdAt)}',
+              style: const TextStyle(color: AppColors.gray500, fontSize: 13),
             ),
+            if (request.subject.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                request.subject,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ],
+            const SizedBox(height: 8),
+            Text(request.message),
+            if ((request.response ?? '').isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                request.response!,
+                style: const TextStyle(
+                  fontStyle: FontStyle.italic,
+                  color: AppColors.gray500,
+                ),
+              ),
+            ],
+            if (onResolve != null) ...[
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: onReject,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.error,
+                        side: const BorderSide(color: AppColors.error),
+                      ),
+                      child: Text(context.tr('reqReject')),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: onResolve,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.success,
+                      ),
+                      child: Text(context.tr('reqResolve')),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

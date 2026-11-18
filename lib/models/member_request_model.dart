@@ -20,6 +20,7 @@ enum MemberRequestType {
 enum MemberRequestStatus {
   pending,
   inReview('in_review'),
+  responded,
   resolved,
   rejected;
 
@@ -47,9 +48,10 @@ class MemberRequestModel {
     required this.createdAt,
     this.refId,
     this.response,
+    DateTime? handledAt,
     this.userName = '',
     this.userEmail = '',
-  });
+  }) : _handledAt = handledAt;
 
   factory MemberRequestModel.fromJson(Map<String, dynamic> json) {
     final user = json['users'] is Map ? json['users'] as Map : const {};
@@ -66,6 +68,9 @@ class MemberRequestModel {
           DateTime.now(),
       refId: json['ref_id'] as String?,
       response: json['response'] as String?,
+      handledAt: json['handled_at'] == null
+          ? null
+          : DateTime.tryParse(json['handled_at'] as String),
       userName: (user['full_name'] ?? '') as String,
       userEmail: (user['email'] ?? '') as String,
     );
@@ -81,10 +86,51 @@ class MemberRequestModel {
   final DateTime createdAt;
   final String? refId;
   final String? response;
+  final DateTime? _handledAt;
   final String userName;
   final String userEmail;
 
+  /// Not closed yet: the member can still follow up.
   bool get isOpen =>
+      status != MemberRequestStatus.resolved &&
+      status != MemberRequestStatus.rejected;
+
+  /// Waiting for an officer to answer.
+  bool get needsAction =>
       status == MemberRequestStatus.pending ||
       status == MemberRequestStatus.inReview;
+
+  /// When the officers last answered or changed the status, if they did.
+  DateTime? get handledAt => _handledAt;
+}
+
+/// One reply in a request's conversation.
+class MemberRequestMessage {
+  const MemberRequestMessage({
+    required this.id,
+    required this.requestId,
+    required this.senderId,
+    required this.fromStaff,
+    required this.body,
+    required this.createdAt,
+  });
+
+  factory MemberRequestMessage.fromJson(Map<String, dynamic> json) =>
+      MemberRequestMessage(
+        id: (json['id'] ?? '') as String,
+        requestId: (json['request_id'] ?? '') as String,
+        senderId: (json['sender_id'] ?? '') as String,
+        fromStaff: (json['from_staff'] ?? false) as bool,
+        body: (json['body'] ?? '') as String,
+        createdAt:
+            DateTime.tryParse((json['created_at'] ?? '') as String) ??
+            DateTime.now(),
+      );
+
+  final String id;
+  final String requestId;
+  final String senderId;
+  final bool fromStaff;
+  final String body;
+  final DateTime createdAt;
 }

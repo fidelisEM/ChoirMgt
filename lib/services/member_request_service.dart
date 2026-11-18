@@ -90,6 +90,42 @@ class MemberRequestService {
     }
   }
 
+  Future<List<MemberRequestMessage>> messages(String requestId) async {
+    try {
+      final rows = await _supabase
+          .from('member_request_messages')
+          .select()
+          .eq('request_id', requestId)
+          .order('created_at');
+      return rows
+          .map<MemberRequestMessage>(MemberRequestMessage.fromJson)
+          .toList();
+    } catch (e) {
+      debugPrint('Could not load the replies: $e');
+      return [];
+    }
+  }
+
+  Future<bool> addMessage({
+    required String requestId,
+    required String senderId,
+    required bool fromStaff,
+    required String body,
+  }) async {
+    try {
+      await _supabase.from('member_request_messages').insert({
+        'request_id': requestId,
+        'sender_id': senderId,
+        'from_staff': fromStaff,
+        'body': body.trim(),
+      });
+      return true;
+    } catch (e) {
+      debugPrint('Could not send the reply: $e');
+      return false;
+    }
+  }
+
   /// The signed-in member's own record in a choir, for the membership card.
   Future<Map<String, dynamic>?> myMembership(
     String userId,
