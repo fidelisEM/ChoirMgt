@@ -25,6 +25,7 @@ void main() {
           ChoirPermission.viewReports,
           ChoirPermission.manageEvents,
           ChoirPermission.manageProjects,
+          ChoirPermission.manageGovernance,
         }, reason: position);
       }
     });
@@ -72,7 +73,30 @@ void main() {
       expect(ChoirPermissions.forRole(MemberRole.board), {
         ChoirPermission.viewReports,
         ChoirPermission.overseeProjects,
+        ChoirPermission.manageGovernance,
+        ChoirPermission.voteResolutions,
       });
+    });
+
+    test('only the board and the choir admin vote on resolutions', () {
+      for (final role in MemberRole.values) {
+        final votes = ChoirPermissions.forRole(
+          role,
+          position: 'Chairperson',
+        ).contains(ChoirPermission.voteResolutions);
+        expect(
+          votes,
+          role == MemberRole.board || role == MemberRole.admin,
+          reason: role.name,
+        );
+      }
+    });
+
+    test('the committee never reads the board records', () {
+      expect(
+        ChoirPermissions.forRole(MemberRole.committee),
+        isNot(contains(ChoirPermission.manageGovernance)),
+      );
     });
 
     test('an ordinary member has none', () {

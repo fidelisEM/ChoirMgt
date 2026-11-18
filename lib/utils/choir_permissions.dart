@@ -25,6 +25,12 @@ enum ChoirPermission {
 
   /// See every project with its budget and spending, without changing it.
   overseeProjects,
+
+  /// Read and write the board's meetings, resolutions, objectives and risks.
+  manageGovernance,
+
+  /// Vote on a resolution.
+  voteResolutions,
 }
 
 /// What each role and leadership position may do. The same table lives in the
@@ -45,6 +51,8 @@ class ChoirPermissions {
     ChoirPermission.manageCommitteeEvents,
     ChoirPermission.manageProjects,
     ChoirPermission.overseeProjects,
+    ChoirPermission.manageGovernance,
+    ChoirPermission.voteResolutions,
   };
 
   /// Assistant and vice positions have the rights of the position they help.
@@ -78,6 +86,7 @@ class ChoirPermissions {
     ChoirPermission.viewReports,
     ChoirPermission.manageEvents,
     ChoirPermission.manageProjects,
+    ChoirPermission.manageGovernance,
   };
 
   /// Rights of one role, given the member's leadership [position] (only used
@@ -124,7 +133,12 @@ class ChoirPermissions {
           ChoirPermission.manageProjects,
         };
       case MemberRole.board:
-        return {ChoirPermission.viewReports, ChoirPermission.overseeProjects};
+        return {
+          ChoirPermission.viewReports,
+          ChoirPermission.overseeProjects,
+          ChoirPermission.manageGovernance,
+          ChoirPermission.voteResolutions,
+        };
       case MemberRole.choir:
         return const {};
     }
