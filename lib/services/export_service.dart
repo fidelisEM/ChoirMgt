@@ -1936,6 +1936,85 @@ class ExportService {
     }
   }
 
+  /// A single certificate as a landscape PDF.
+  Future<String?> exportCertificate({
+    required String holderName,
+    required String choirName,
+    required String title,
+    required String note,
+    required String certificateNo,
+    required DateTime issuedOn,
+  }) async {
+    try {
+      final pdf = pw.Document();
+      pdf.addPage(
+        pw.Page(
+          pageFormat: PdfPageFormat.a4.landscape,
+          margin: const pw.EdgeInsets.all(40),
+          build: (context) => pw.Container(
+            decoration: pw.BoxDecoration(
+              border: pw.Border.all(width: 3, color: PdfColors.indigo),
+            ),
+            padding: const pw.EdgeInsets.all(32),
+            child: pw.Column(
+              mainAxisAlignment: pw.MainAxisAlignment.center,
+              children: [
+                pw.Text(
+                  choirName,
+                  style: pw.TextStyle(
+                    fontSize: 22,
+                    fontWeight: pw.FontWeight.bold,
+                    color: PdfColors.indigo,
+                  ),
+                ),
+                pw.SizedBox(height: 16),
+                pw.Text('CERTIFICATE', style: const pw.TextStyle(fontSize: 34)),
+                pw.SizedBox(height: 20),
+                pw.Text('This is awarded to'),
+                pw.SizedBox(height: 8),
+                pw.Text(
+                  holderName,
+                  style: pw.TextStyle(
+                    fontSize: 28,
+                    fontWeight: pw.FontWeight.bold,
+                  ),
+                ),
+                pw.SizedBox(height: 16),
+                pw.Text(title, style: const pw.TextStyle(fontSize: 20)),
+                if (note.isNotEmpty) ...[
+                  pw.SizedBox(height: 10),
+                  pw.Text(note, textAlign: pw.TextAlign.center),
+                ],
+                pw.SizedBox(height: 28),
+                pw.Text(
+                  'Issued on ${issuedOn.toString().split(' ').first}   ·   $certificateNo',
+                  style: const pw.TextStyle(
+                    fontSize: 10,
+                    color: PdfColors.grey700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      final bytes = await pdf.save();
+      final fileName = 'certificate_$certificateNo.pdf';
+      if (kIsWeb) {
+        _downloadFileOnWeb(bytes, fileName);
+        return fileName;
+      }
+      final directory = await getApplicationDocumentsDirectory();
+      final file = File('${directory.path}/$fileName');
+      await file.writeAsBytes(bytes);
+      return file.path;
+    } catch (e, stackTrace) {
+      Logger.error('Error exporting certificate', e, stackTrace);
+      return null;
+    }
+  }
+
   // Platform-specific download function
   void _downloadFileOnWeb(Uint8List bytes, String fileName) {
     if (kIsWeb) {

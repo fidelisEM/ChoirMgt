@@ -15,3 +15,4 @@ export 'member_request_model.dart';
 export 'event_model.dart';
 export 'project_model.dart';
 export 'governance_model.dart';
+export 'community_model.dart';

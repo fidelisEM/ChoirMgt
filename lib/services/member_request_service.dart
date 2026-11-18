@@ -193,7 +193,7 @@ class MemberRequestService {
       var query = _supabase
           .from('choir_members')
           .select(
-            'registration_number, status, join_date, role, level, metadata, '
+            'registration_number, status, join_date, role, level, metadata, show_in_directory, '
             'choir_id, choirs!choir_members_choir_id_fkey(name)',
           )
           .eq('user_id', userId);

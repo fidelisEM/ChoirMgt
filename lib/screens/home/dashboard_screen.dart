@@ -46,6 +46,7 @@ import '../../widgets/upcoming_events_card.dart';
 import '../projects/projects_screen.dart';
 import '../../widgets/projects_summary_card.dart';
 import '../governance/governance_screen.dart';
+import '../community/community_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -89,9 +90,10 @@ class _DashboardScreenState extends State<DashboardScreen>
     NavItem(icon: Icons.event_rounded, label: context.tr('evEvents')),
     NavItem(icon: Icons.assignment_rounded, label: context.tr('pjProjects')),
     NavItem(icon: Icons.gavel_rounded, label: context.tr('gvGovernance')),
+    NavItem(icon: Icons.groups_rounded, label: context.tr('cmCommunity')),
   ];
 
-  static const int _tabCount = 11;
+  static const int _tabCount = 12;
 
   /// Tabs this person may open, in menu order. Locked tabs are left out
   /// rather than shown greyed out.
@@ -611,6 +613,8 @@ class _DashboardScreenState extends State<DashboardScreen>
         return const ProjectsScreen();
       case 10:
         return const GovernanceScreen();
+      case 11:
+        return const CommunityScreen();
       case 6:
         return const ReportsScreen();
       default:
@@ -1391,6 +1395,8 @@ class _DashboardScreenState extends State<DashboardScreen>
         return context.read<ChoirController>().choirs.isNotEmpty;
       case 10: // Governance: the board and the officers who serve it
         return _can(user, ChoirPermission.manageGovernance);
+      case 11: // Community: directory, gallery and certificates
+        return context.read<ChoirController>().choirs.isNotEmpty;
       default:
         return false;
     }
@@ -1420,6 +1426,8 @@ class _DashboardScreenState extends State<DashboardScreen>
         return context.tr('pjProjects');
       case 10:
         return context.tr('gvGovernance');
+      case 11:
+        return context.tr('cmCommunity');
       default:
         return context.tr('appName');
     }

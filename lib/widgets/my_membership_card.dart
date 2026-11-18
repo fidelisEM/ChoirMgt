@@ -12,6 +12,7 @@ import '../utils/member_role_labels.dart';
 import '../utils/voice_part.dart';
 import 'custom_widgets.dart';
 import 'request_dialog.dart';
+import '../services/community_service.dart';
 
 /// A member's own membership: registration number, voice part, status and
 /// roles. Sensitive details change only through a request to the leaders.
@@ -25,6 +26,7 @@ class MyMembershipCard extends StatefulWidget {
 class _MyMembershipCardState extends State<MyMembershipCard> {
   Map<String, dynamic>? _membership;
   bool _loaded = false;
+  bool _inDirectory = true;
 
   @override
   void initState() {
@@ -39,6 +41,7 @@ class _MyMembershipCardState extends State<MyMembershipCard> {
     if (!mounted) return;
     setState(() {
       _membership = row;
+      _inDirectory = (row?['show_in_directory'] ?? true) as bool;
       _loaded = true;
     });
   }
@@ -97,6 +100,23 @@ class _MyMembershipCardState extends State<MyMembershipCard> {
                 context.tr('reqJoinedOn'),
                 DateFormat.yMMMd().format(joined),
               ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              title: Text(context.tr('cmShowInDirectory')),
+              subtitle: Text(context.tr('cmShowInDirectoryNote')),
+              value: _inDirectory,
+              onChanged: (v) async {
+                final choirId = row?['choir_id'] as String?;
+                if (choirId == null) return;
+                setState(() => _inDirectory = v);
+                final ok = await CommunityService().setDirectoryVisibility(
+                  choirId,
+                  v,
+                );
+                if (!ok && mounted) setState(() => _inDirectory = !v);
+              },
+            ),
             const SizedBox(height: 8),
             Align(
               alignment: Alignment.centerLeft,
