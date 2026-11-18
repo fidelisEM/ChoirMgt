@@ -11,3 +11,4 @@ export 'notification_model.dart';
 export 'parish_model.dart';
 export 'payment_model.dart';
 export 'user_model.dart';
+export 'member_request_model.dart';

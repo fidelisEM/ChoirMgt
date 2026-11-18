@@ -1,0 +1,113 @@
+import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../models/models.dart';
+
+/// Requests members send to their choir's leaders, and the leaders' answers.
+class MemberRequestService {
+  SupabaseClient get _supabase => Supabase.instance.client;
+
+  static const _select =
+      '*, users!member_requests_user_id_fkey(full_name,email)';
+
+  Future<bool> create({
+    required String? choirId,
+    required String userId,
+    required MemberRequestType type,
+    required String subject,
+    required String message,
+    String? refId,
+  }) async {
+    try {
+      await _supabase.from('member_requests').insert({
+        'choir_id': choirId,
+        'user_id': userId,
+        'type': type.value,
+        'subject': subject,
+        'message': message.trim(),
+        'ref_id': refId,
+      });
+      return true;
+    } catch (e) {
+      debugPrint('Could not send the request: $e');
+      return false;
+    }
+  }
+
+  Future<List<MemberRequestModel>> mine(String userId) async {
+    try {
+      final rows = await _supabase
+          .from('member_requests')
+          .select(_select)
+          .eq('user_id', userId)
+          .order('created_at', ascending: false);
+      return rows.map<MemberRequestModel>(MemberRequestModel.fromJson).toList();
+    } catch (e) {
+      debugPrint('Could not load my requests: $e');
+      return [];
+    }
+  }
+
+  /// Requests the signed-in person may act on. Row level security already
+  /// limits them to the kinds they handle; [choirIds] narrows it to choirs.
+  Future<List<MemberRequestModel>> forStaff(List<String> choirIds) async {
+    if (choirIds.isEmpty) return [];
+    try {
+      final rows = await _supabase
+          .from('member_requests')
+          .select(_select)
+          .inFilter('choir_id', choirIds)
+          .order('created_at', ascending: false);
+      return rows.map<MemberRequestModel>(MemberRequestModel.fromJson).toList();
+    } catch (e) {
+      debugPrint('Could not load member requests: $e');
+      return [];
+    }
+  }
+
+  /// Whether a row changed (row level security refuses silently).
+  Future<bool> respond({
+    required String requestId,
+    required MemberRequestStatus status,
+    required String reviewerId,
+    String? response,
+  }) async {
+    try {
+      final rows = await _supabase
+          .from('member_requests')
+          .update({
+            'status': status.value,
+            'response': response,
+            'handled_by': reviewerId,
+            'handled_at': DateTime.now().toUtc().toIso8601String(),
+          })
+          .eq('id', requestId)
+          .select('id');
+      return rows.isNotEmpty;
+    } catch (e) {
+      debugPrint('Could not answer the request: $e');
+      return false;
+    }
+  }
+
+  /// The signed-in member's own record in a choir, for the membership card.
+  Future<Map<String, dynamic>?> myMembership(
+    String userId,
+    String? choirId,
+  ) async {
+    try {
+      var query = _supabase
+          .from('choir_members')
+          .select(
+            'registration_number, status, join_date, role, level, metadata, '
+            'choir_id, choirs!choir_members_choir_id_fkey(name)',
+          )
+          .eq('user_id', userId);
+      if (choirId != null) query = query.eq('choir_id', choirId);
+      return await query.limit(1).maybeSingle();
+    } catch (e) {
+      debugPrint('Could not load my membership: $e');
+      return null;
+    }
+  }
+}

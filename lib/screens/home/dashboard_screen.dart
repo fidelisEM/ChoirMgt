@@ -38,6 +38,8 @@ import '../member/announcements_screen.dart';
 import '../member/my_attendance_screen.dart';
 import '../member/my_contributions_screen.dart';
 import '../../widgets/member_summary_card.dart';
+import '../../widgets/member_requests_card.dart';
+import '../../widgets/my_membership_card.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -639,11 +641,19 @@ class _DashboardScreenState extends State<DashboardScreen>
                       ),
                     // A member who is not in a choir yet has nothing to count,
                     // so skip the numbers until a choir approves them.
+                    if (_can(user, ChoirPermission.manageMembers) ||
+                        _can(user, ChoirPermission.managePayments) ||
+                        _can(user, ChoirPermission.takeAttendance))
+                      MemberRequestsCard(
+                        choirs: context.watch<ChoirController>().choirs,
+                      ),
                     if (!_isNewMemberWithoutChoir(user) &&
                         !_hasStaffAccess(user)) ...[
                       // Members see their own numbers, never the choir's.
                       const SizedBox(height: 24),
                       const MemberSummaryCard(),
+                      const SizedBox(height: 16),
+                      const MyMembershipCard(),
                       const SizedBox(height: 24),
                       _buildQuickActionsSection(user),
                     ] else if (!_isNewMemberWithoutChoir(user)) ...[

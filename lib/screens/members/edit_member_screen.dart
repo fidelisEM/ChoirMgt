@@ -16,6 +16,7 @@ import '../../controllers/choir_controller.dart';
 import '../../utils/member_role_labels.dart';
 import '../../controllers/my_choir_permissions.dart';
 import '../../utils/choir_permissions.dart';
+import '../../utils/voice_part.dart';
 
 class EditMemberScreen extends StatefulWidget {
   const EditMemberScreen({super.key, required this.member});
@@ -36,6 +37,8 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
   MemberRole _selectedRole = MemberRole.choir;
   final List<MemberRole> _extraRoles = [];
   bool _hadExtraRoles = false;
+  String? _voicePart;
+  bool _hadVoicePart = false;
   MemberLevel _selectedLevel = MemberLevel.choir;
   bool _isLoading = false;
   String? _selectedPosition;
@@ -82,6 +85,8 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
 
     _extraRoles.addAll(extraRolesFromMetadata(widget.member['metadata']));
     _hadExtraRoles = _extraRoles.isNotEmpty;
+    _voicePart = voicePartFromMetadata(widget.member['metadata']);
+    _hadVoicePart = _voicePart != null;
 
     // Initialize position/committee from metadata
     final metadata = widget.member['metadata'] as Map<String, dynamic>?;
@@ -350,6 +355,27 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
           Text(
             context.tr('memberExtraRolesHint'),
             style: const TextStyle(color: Colors.grey, fontSize: 12),
+          ),
+          const SizedBox(height: 16),
+          DropdownButtonFormField<String?>(
+            initialValue: _voicePart,
+            decoration: InputDecoration(
+              labelText: context.tr('reqVoicePart'),
+              border: const OutlineInputBorder(),
+              prefixIcon: const Icon(Icons.record_voice_over),
+            ),
+            items: [
+              DropdownMenuItem<String?>(
+                value: null,
+                child: Text(context.tr('reqVoicePartNotSet')),
+              ),
+              for (final part in voiceParts)
+                DropdownMenuItem<String?>(
+                  value: part,
+                  child: Text(voicePartLabel(context, part)),
+                ),
+            ],
+            onChanged: (value) => setState(() => _voicePart = value),
           ),
           const SizedBox(height: 16),
           DropdownButtonFormField<MemberLevel>(
@@ -871,7 +897,10 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
       if (_extraRoles.isNotEmpty) {
         merged['extra_roles'] = [for (final role in _extraRoles) role.name];
       }
-      metadata = (merged.isEmpty && !_hadExtraRoles) ? null : merged;
+      if (_voicePart != null) merged['voice_part'] = _voicePart;
+      metadata = (merged.isEmpty && !_hadExtraRoles && !_hadVoicePart)
+          ? null
+          : merged;
 
       final detailsSuccess = await memberController.updateMemberDetails(
         memberId: widget.member['id'],

@@ -9,6 +9,10 @@ import '../../theme/app_colors.dart';
 import '../../utils/app_translations.dart';
 import '../../utils/member_summaries.dart';
 import '../../widgets/page_column.dart';
+import '../../models/models.dart';
+import '../../services/export_service.dart';
+import '../../utils/helpers.dart';
+import '../../widgets/request_dialog.dart';
 
 class _Loaded {
   const _Loaded(this.rows, this.balance);
@@ -44,6 +48,25 @@ class _MyContributionsScreenState extends State<MyContributionsScreen> {
     return _Loaded(rows, balance);
   }
 
+  Future<void> _downloadStatement(
+    _Loaded data,
+    ContributionSummary summary,
+  ) async {
+    final user = context.read<AuthController>().currentUser;
+    final choir = context.read<ChoirController>().selectedChoir;
+    final saved = await ExportService().exportMemberStatement(
+      memberName: user?.fullName ?? '',
+      choirName: choir?.name ?? '',
+      currency: summary.currency,
+      payments: data.rows,
+      totalPaid: summary.totalPaid,
+      outstanding: data.balance,
+    );
+    if (!mounted) return;
+    if (saved == null)
+      Helpers.showErrorSnackbar(context.tr('reqStatementFailed'));
+  }
+
   Future<void> _refresh() async {
     final next = _load();
     setState(() => _data = next);
@@ -72,6 +95,15 @@ class _MyContributionsScreenState extends State<MyContributionsScreen> {
                   padding: const EdgeInsets.all(16),
                   children: [
                     ContributionStats(summary: summary, balance: data.balance),
+                    const SizedBox(height: 8),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: () => _downloadStatement(data, summary),
+                        icon: const Icon(Icons.download, size: 18),
+                        label: Text(context.tr('reqDownloadStatement')),
+                      ),
+                    ),
                     if (summary.byType.isNotEmpty) ...[
                       const SizedBox(height: 20),
                       _Title(context.tr('portalContributionsByType')),
@@ -95,7 +127,20 @@ class _MyContributionsScreenState extends State<MyContributionsScreen> {
                           ),
                         ),
                       ),
-                    for (final row in data.rows) _PaymentTile(row: row),
+                    for (final row in data.rows)
+                      _PaymentTile(
+                        row: row,
+                        onReport: () => showRequestDialog(
+                          context,
+                          title: context.tr('reqReportPayment'),
+                          hint: context.tr('reqReportPaymentHint'),
+                          type: MemberRequestType.paymentCorrection,
+                          choirId: row['choir_id'] as String?,
+                          refId: row['id'] as String?,
+                          subject:
+                              '${(row['description'] ?? '')} ${formatMoney((row['amount'] as num?)?.toDouble() ?? 0, (row['currency'] ?? 'TZS') as String)}',
+                        ),
+                      ),
                   ],
                 ),
               );
@@ -222,9 +267,10 @@ class _Line extends StatelessWidget {
 }
 
 class _PaymentTile extends StatelessWidget {
-  const _PaymentTile({required this.row});
+  const _PaymentTile({required this.row, required this.onReport});
 
   final Map<String, dynamic> row;
+  final VoidCallback onReport;
 
   @override
   Widget build(BuildContext context) {
@@ -294,6 +340,12 @@ class _PaymentTile extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+          IconButton(
+            tooltip: context.tr('reqReportProblem'),
+            icon: const Icon(Icons.flag_outlined, size: 20),
+            color: AppColors.gray400,
+            onPressed: onReport,
           ),
         ],
       ),

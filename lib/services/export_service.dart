@@ -1842,6 +1842,100 @@ class ExportService {
     }
   }
 
+  /// A member's own payment statement as a PDF. [payments] are rows from the
+  /// payments table; only completed ones are counted in the total.
+  Future<String?> exportMemberStatement({
+    required String memberName,
+    required String choirName,
+    required String currency,
+    required List<Map<String, dynamic>> payments,
+    required double totalPaid,
+    required double outstanding,
+  }) async {
+    try {
+      final pdf = pw.Document();
+      String money(num value) => '$currency ${value.round()}';
+      final rows = [
+        for (final p in payments)
+          [
+            ((p['payment_date'] ?? '') as String).split('T').first,
+            ((p['description'] ?? '') as String).isEmpty
+                ? ((p['type'] ?? '') as String)
+                : (p['description'] as String),
+            ((p['reference'] ?? '') as String),
+            money((p['amount'] as num?) ?? 0),
+            ((p['status'] ?? '') as String),
+          ],
+      ];
+
+      pdf.addPage(
+        pw.MultiPage(
+          pageFormat: PdfPageFormat.a4,
+          margin: const pw.EdgeInsets.all(32),
+          build: (context) => [
+            pw.Header(
+              level: 0,
+              child: pw.Text(
+                'Contribution statement',
+                style: pw.TextStyle(
+                  fontSize: 24,
+                  fontWeight: pw.FontWeight.bold,
+                ),
+              ),
+            ),
+            pw.Text('Member: $memberName'),
+            pw.Text('Choir: $choirName'),
+            pw.Text('Generated on: ${DateTime.now().toString().split('.')[0]}'),
+            pw.SizedBox(height: 16),
+            pw.Container(
+              padding: const pw.EdgeInsets.all(12),
+              decoration: pw.BoxDecoration(border: pw.Border.all()),
+              child: pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Text('Total paid: ${money(totalPaid)}'),
+                  pw.Text('Outstanding balance: ${money(outstanding)}'),
+                ],
+              ),
+            ),
+            pw.SizedBox(height: 16),
+            if (rows.isEmpty)
+              pw.Text('No payments recorded.')
+            else
+              pw.TableHelper.fromTextArray(
+                headers: [
+                  'Date',
+                  'Description',
+                  'Reference',
+                  'Amount',
+                  'Status',
+                ],
+                data: rows,
+                headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+                cellAlignment: pw.Alignment.centerLeft,
+              ),
+          ],
+        ),
+      );
+
+      final bytes = await pdf.save();
+      final fileName =
+          'statement_${memberName.replaceAll(' ', '_')}_${DateTime.now().millisecondsSinceEpoch}.pdf';
+
+      if (kIsWeb) {
+        _downloadFileOnWeb(bytes, fileName);
+        return fileName;
+      }
+      final directory = await getApplicationDocumentsDirectory();
+      final file = File('${directory.path}/$fileName');
+      await file.writeAsBytes(bytes);
+      return file.path;
+    } catch (e, stackTrace) {
+      Logger.error('Error exporting member statement', e, stackTrace);
+      return null;
+    }
+  }
+
   // Platform-specific download function
   void _downloadFileOnWeb(Uint8List bytes, String fileName) {
     if (kIsWeb) {

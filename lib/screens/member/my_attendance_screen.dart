@@ -8,6 +8,9 @@ import '../../theme/app_colors.dart';
 import '../../utils/app_translations.dart';
 import '../../utils/member_summaries.dart';
 import '../../widgets/page_column.dart';
+import '../../controllers/choir_controller.dart';
+import '../../models/models.dart';
+import '../../widgets/request_dialog.dart';
 
 /// A member's own attendance: the totals and every event recorded for them.
 class MyAttendanceScreen extends StatefulWidget {
@@ -78,7 +81,25 @@ class _MyAttendanceScreenState extends State<MyAttendanceScreen> {
                           ),
                         ),
                       ),
-                    for (final row in rows) _AttendanceTile(row: row),
+                    for (final row in rows)
+                      _AttendanceTile(
+                        row: row,
+                        onReport: () => showRequestDialog(
+                          context,
+                          title: context.tr('reqReportAttendance'),
+                          hint: context.tr('reqReportAttendanceHint'),
+                          type: MemberRequestType.attendanceCorrection,
+                          choirId: context
+                              .read<ChoirController>()
+                              .selectedChoir
+                              ?.id,
+                          refId: row['id'] as String?,
+                          subject:
+                              ((row['attendance_sessions'] as Map?)?['title'] ??
+                                      '')
+                                  as String,
+                        ),
+                      ),
                   ],
                 ),
               );
@@ -188,9 +209,10 @@ class _Count extends StatelessWidget {
 }
 
 class _AttendanceTile extends StatelessWidget {
-  const _AttendanceTile({required this.row});
+  const _AttendanceTile({required this.row, required this.onReport});
 
   final Map<String, dynamic> row;
+  final VoidCallback onReport;
 
   @override
   Widget build(BuildContext context) {
@@ -247,6 +269,12 @@ class _AttendanceTile extends StatelessWidget {
                 fontWeight: FontWeight.w600,
               ),
             ),
+          ),
+          IconButton(
+            tooltip: context.tr('reqReportProblem'),
+            icon: const Icon(Icons.flag_outlined, size: 20),
+            color: AppColors.gray400,
+            onPressed: onReport,
           ),
         ],
       ),
