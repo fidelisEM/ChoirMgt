@@ -43,6 +43,8 @@ import '../../widgets/my_membership_card.dart';
 import '../../widgets/my_requests_card.dart';
 import '../events/events_screen.dart';
 import '../../widgets/upcoming_events_card.dart';
+import '../projects/projects_screen.dart';
+import '../../widgets/projects_summary_card.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -84,9 +86,10 @@ class _DashboardScreenState extends State<DashboardScreen>
       label: context.tr('portalAnnouncements'),
     ),
     NavItem(icon: Icons.event_rounded, label: context.tr('evEvents')),
+    NavItem(icon: Icons.assignment_rounded, label: context.tr('pjProjects')),
   ];
 
-  static const int _tabCount = 9;
+  static const int _tabCount = 10;
 
   /// Tabs this person may open, in menu order. Locked tabs are left out
   /// rather than shown greyed out.
@@ -602,6 +605,8 @@ class _DashboardScreenState extends State<DashboardScreen>
         return const AnnouncementsScreen();
       case 8:
         return const EventsScreen();
+      case 9:
+        return const ProjectsScreen();
       case 6:
         return const ReportsScreen();
       default:
@@ -633,6 +638,11 @@ class _DashboardScreenState extends State<DashboardScreen>
                           .choirs
                           .isNotEmpty,
                     ),
+                    if (_can(user, ChoirPermission.manageProjects) ||
+                        _can(user, ChoirPermission.overseeProjects)) ...[
+                      const SizedBox(height: 16),
+                      const ProjectsSummaryCard(),
+                    ],
                     if (!_isNewMemberWithoutChoir(user)) ...[
                       const SizedBox(height: 16),
                       UpcomingEventsCard(
@@ -1373,6 +1383,8 @@ class _DashboardScreenState extends State<DashboardScreen>
         return !_can(user, ChoirPermission.sendMessages);
       case 8: // Events: anyone who belongs to a choir
         return context.read<ChoirController>().choirs.isNotEmpty;
+      case 9: // Projects: members see the public ones
+        return context.read<ChoirController>().choirs.isNotEmpty;
       default:
         return false;
     }
@@ -1398,6 +1410,8 @@ class _DashboardScreenState extends State<DashboardScreen>
         return context.tr('portalAnnouncements');
       case 8:
         return context.tr('evEvents');
+      case 9:
+        return context.tr('pjProjects');
       default:
         return context.tr('appName');
     }

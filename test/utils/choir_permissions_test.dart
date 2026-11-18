@@ -24,6 +24,7 @@ void main() {
           ChoirPermission.sendMessages,
           ChoirPermission.viewReports,
           ChoirPermission.manageEvents,
+          ChoirPermission.manageProjects,
         }, reason: position);
       }
     });
@@ -34,6 +35,7 @@ void main() {
           ChoirPermission.managePayments,
           ChoirPermission.sendMessages,
           ChoirPermission.viewReports,
+          ChoirPermission.overseeProjects,
         });
       }
     });
@@ -65,9 +67,11 @@ void main() {
         ChoirPermission.sendMessages,
         ChoirPermission.viewReports,
         ChoirPermission.manageCommitteeEvents,
+        ChoirPermission.manageProjects,
       });
       expect(ChoirPermissions.forRole(MemberRole.board), {
         ChoirPermission.viewReports,
+        ChoirPermission.overseeProjects,
       });
     });
 
