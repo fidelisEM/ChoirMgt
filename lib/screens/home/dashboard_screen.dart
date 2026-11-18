@@ -34,6 +34,10 @@ import '../settings/settings_screen.dart';
 import '../../widgets/page_column.dart';
 import '../../controllers/my_choir_permissions.dart';
 import '../../utils/choir_permissions.dart';
+import '../member/announcements_screen.dart';
+import '../member/my_attendance_screen.dart';
+import '../member/my_contributions_screen.dart';
+import '../../widgets/member_summary_card.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -70,7 +74,37 @@ class _DashboardScreenState extends State<DashboardScreen>
     NavItem(icon: Icons.check_circle_rounded, label: context.tr('attendance')),
     NavItem(icon: Icons.payment_rounded, label: context.tr('payments')),
     NavItem(icon: Icons.analytics_rounded, label: context.tr('reports')),
+    NavItem(
+      icon: Icons.campaign_rounded,
+      label: context.tr('portalAnnouncements'),
+    ),
   ];
+
+  static const int _tabCount = 8;
+
+  /// Tabs this person may open, in menu order. Locked tabs are left out
+  /// rather than shown greyed out.
+  List<int> _visibleTabs(UserModel user) => [
+    for (var i = 0; i < _tabCount; i++)
+      if (_canAccessTab(user, i)) i,
+  ];
+
+  /// The menu entries for [user]: attendance and payments read as "My ..."
+  /// for people who only see their own records.
+  List<NavItem> _navItemsFor(UserModel user) {
+    final all = _getNavItems(context);
+    final ownAttendance = !_can(user, ChoirPermission.takeAttendance);
+    final ownPayments = !_can(user, ChoirPermission.managePayments);
+    return [
+      for (final i in _visibleTabs(user))
+        if (i == 4 && ownAttendance)
+          NavItem(icon: all[i].icon, label: context.tr('portalMyAttendance'))
+        else if (i == 5 && ownPayments)
+          NavItem(icon: all[i].icon, label: context.tr('portalMyContributions'))
+        else
+          all[i],
+    ];
+  }
 
   @override
   void initState() {
@@ -361,10 +395,11 @@ class _DashboardScreenState extends State<DashboardScreen>
       body: Row(
         children: [
           AppSidebar(
-            items: _getNavItems(context),
-            selectedIndex: _selectedIndex,
-            canAccess: (index) => _canAccessTab(user, index),
-            onSelect: (index) => setState(() => _selectedIndex = index),
+            items: _navItemsFor(user),
+            selectedIndex: _visibleTabs(user).indexOf(_selectedIndex),
+            canAccess: (_) => true,
+            onSelect: (index) =>
+                setState(() => _selectedIndex = _visibleTabs(user)[index]),
           ),
           Expanded(
             child: Column(
@@ -550,9 +585,15 @@ class _DashboardScreenState extends State<DashboardScreen>
       case 3:
         return const MusicListScreen();
       case 4:
-        return const AttendanceScreen();
+        return _can(user, ChoirPermission.takeAttendance)
+            ? const AttendanceScreen()
+            : const MyAttendanceScreen();
       case 5:
-        return const BasicPaymentsScreen();
+        return _can(user, ChoirPermission.managePayments)
+            ? const BasicPaymentsScreen()
+            : const MyContributionsScreen();
+      case 7:
+        return const AnnouncementsScreen();
       case 6:
         return const ReportsScreen();
       default:
@@ -598,7 +639,14 @@ class _DashboardScreenState extends State<DashboardScreen>
                       ),
                     // A member who is not in a choir yet has nothing to count,
                     // so skip the numbers until a choir approves them.
-                    if (!_isNewMemberWithoutChoir(user)) ...[
+                    if (!_isNewMemberWithoutChoir(user) &&
+                        !_hasStaffAccess(user)) ...[
+                      // Members see their own numbers, never the choir's.
+                      const SizedBox(height: 24),
+                      const MemberSummaryCard(),
+                      const SizedBox(height: 24),
+                      _buildQuickActionsSection(user),
+                    ] else if (!_isNewMemberWithoutChoir(user)) ...[
                       const SizedBox(height: 24),
                       _buildStatsOverview(user),
                       const SizedBox(height: 24),
@@ -1090,34 +1138,28 @@ class _DashboardScreenState extends State<DashboardScreen>
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         child: BottomNavigationBar(
           type: BottomNavigationBarType.fixed,
-          currentIndex: _selectedIndex,
+          currentIndex: _visibleTabs(user).contains(_selectedIndex)
+              ? _visibleTabs(user).indexOf(_selectedIndex)
+              : 0,
           onTap: (index) {
-            if (_canAccessTab(user, index)) {
-              setState(() {
-                _selectedIndex = index;
-              });
-            }
+            setState(() {
+              _selectedIndex = _visibleTabs(user)[index];
+            });
           },
           backgroundColor: Colors.transparent,
           elevation: 0,
           selectedItemColor: AppColors.primary,
           unselectedItemColor: AppColors.gray400,
           selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600),
-          items: _getNavItems(context).asMap().entries.map((entry) {
+          items: _navItemsFor(user).asMap().entries.map((entry) {
             final index = entry.key;
             final item = entry.value;
-
-            if (!_canAccessTab(user, index)) {
-              return BottomNavigationBarItem(
-                icon: const Icon(Icons.lock_rounded, color: AppColors.gray300),
-                label: context.tr('restricted'),
-              );
-            }
+            final selected = _visibleTabs(user)[index] == _selectedIndex;
 
             return BottomNavigationBarItem(
               icon: Container(
                 padding: const EdgeInsets.all(8),
-                decoration: _selectedIndex == index
+                decoration: selected
                     ? BoxDecoration(
                         color: AppColors.primary.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(12),
@@ -1303,6 +1345,8 @@ class _DashboardScreenState extends State<DashboardScreen>
         return true;
       case 6: // Reports
         return _can(user, ChoirPermission.viewReports);
+      case 7: // Announcements, for people who do not send messages themselves
+        return !_can(user, ChoirPermission.sendMessages);
       default:
         return false;
     }
@@ -1324,6 +1368,8 @@ class _DashboardScreenState extends State<DashboardScreen>
         return context.tr('payments');
       case 6:
         return context.tr('reports');
+      case 7:
+        return context.tr('portalAnnouncements');
       default:
         return context.tr('appName');
     }
