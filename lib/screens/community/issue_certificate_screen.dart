@@ -10,6 +10,7 @@ import '../../utils/app_translations.dart';
 import '../../utils/helpers.dart';
 import '../../widgets/page_column.dart';
 import '../../widgets/ui_kit.dart';
+import '../../services/certificate_pdf.dart';
 
 /// Issue a certificate to a member: who receives it, what kind it is and what
 /// it says, with a preview of the finished certificate.
@@ -19,11 +20,13 @@ class IssueCertificateScreen extends StatefulWidget {
     required this.choirId,
     required this.choirName,
     required this.people,
+    this.logoUrl,
   });
 
   final String choirId;
   final String choirName;
   final Map<String, String> people;
+  final String? logoUrl;
 
   @override
   State<IssueCertificateScreen> createState() => _IssueCertificateScreenState();
@@ -187,6 +190,7 @@ class _IssueCertificateScreenState extends State<IssueCertificateScreen> {
                 SectionTitle(context.tr('cmPreview')),
                 _Preview(
                   choirName: widget.choirName,
+                  logoUrl: widget.logoUrl,
                   holder: holder,
                   title: _title.text,
                   note: _note.text,
@@ -219,43 +223,59 @@ class _IssueCertificateScreenState extends State<IssueCertificateScreen> {
   }
 }
 
-/// A small picture of how the certificate will look: the same double border,
-/// wording, signature lines and seal as the PDF.
+/// A small picture of how the certificate will look: the same ivory paper,
+/// navy and gold double border, logo, wording and three signatories as the PDF.
 class _Preview extends StatelessWidget {
   const _Preview({
     required this.choirName,
     required this.holder,
     required this.title,
     required this.note,
+    this.logoUrl,
   });
 
   final String choirName;
   final String holder;
   final String title;
   final String note;
+  final String? logoUrl;
 
   static const _gold = Color(0xFFB8860B);
-  static const _indigo = Color(0xFF4F46E5);
+  static const _navy = Color(0xFF1B2A5C);
+  static const _paper = Color(0xFFFBF7EC);
 
   @override
   Widget build(BuildContext context) {
-    Widget line(String label) => Column(
-      children: [
-        Container(width: 70, height: 1, color: AppColors.gray800),
-        const SizedBox(height: 3),
-        Text(
-          label,
-          style: const TextStyle(color: AppColors.gray500, fontSize: 10),
-        ),
-      ],
+    Widget signature(CertificateSignatory who) => Expanded(
+      child: Column(
+        children: [
+          Container(height: 1, color: AppColors.gray800),
+          const SizedBox(height: 3),
+          Text(
+            who.english,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: _navy,
+              fontWeight: FontWeight.bold,
+              fontSize: 8,
+            ),
+          ),
+          Text(
+            who.swahili,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: AppColors.gray500, fontSize: 8),
+          ),
+        ],
+      ),
     );
 
+    final hasLogo = (logoUrl ?? '').isNotEmpty;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: _indigo, width: 3),
+        color: _paper,
+        border: Border.all(color: _navy, width: 3),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.08),
@@ -265,55 +285,85 @@ class _Preview extends StatelessWidget {
         ],
       ),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
         decoration: BoxDecoration(border: Border.all(color: _gold, width: 1)),
         child: Column(
           children: [
+            if (hasLogo)
+              SizedBox(
+                height: 44,
+                child: Image.network(
+                  logoUrl!,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                ),
+              )
+            else
+              Container(
+                width: 44,
+                height: 44,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: _gold, width: 1.5),
+                ),
+                child: Text(
+                  '${DateTime.now().year}',
+                  style: const TextStyle(
+                    color: _gold,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 10,
+                  ),
+                ),
+              ),
+            const SizedBox(height: 6),
             Text(
               choirName.toUpperCase(),
               textAlign: TextAlign.center,
               style: const TextStyle(
-                color: _indigo,
+                color: _navy,
                 fontWeight: FontWeight.bold,
-                fontSize: 12,
+                fontSize: 11,
                 letterSpacing: 2,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Container(width: 40, height: 1, color: _gold),
+                Container(width: 36, height: 1, color: _gold),
                 const SizedBox(width: 6),
                 Transform.rotate(
                   angle: 0.785398,
                   child: Container(width: 6, height: 6, color: _gold),
                 ),
                 const SizedBox(width: 6),
-                Container(width: 40, height: 1, color: _gold),
+                Container(width: 36, height: 1, color: _gold),
               ],
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 12),
             Text(
               title.trim().isEmpty ? '…' : title.trim(),
               textAlign: TextAlign.center,
               style: const TextStyle(
                 fontFamily: 'serif',
-                color: _indigo,
+                color: _navy,
                 fontWeight: FontWeight.bold,
-                fontSize: 22,
+                fontSize: 21,
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             Text(
               context.tr('cmPresentedTo'),
+              textAlign: TextAlign.center,
               style: const TextStyle(
+                fontFamily: 'serif',
                 fontStyle: FontStyle.italic,
                 color: AppColors.gray500,
-                fontSize: 12,
+                fontSize: 11,
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 5),
             Container(
               padding: const EdgeInsets.only(left: 18, right: 18, bottom: 3),
               decoration: const BoxDecoration(
@@ -325,56 +375,33 @@ class _Preview extends StatelessWidget {
                 style: const TextStyle(
                   fontFamily: 'serif',
                   fontStyle: FontStyle.italic,
-                  fontSize: 22,
+                  fontSize: 21,
                   color: AppColors.gray800,
                 ),
               ),
             ),
             if (note.trim().isNotEmpty) ...[
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               Text(
                 note.trim(),
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 12),
+                style: const TextStyle(fontSize: 11),
               ),
             ],
             const SizedBox(height: 18),
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                line(context.tr('cmSignChair')),
-                Column(
-                  children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(color: _gold, width: 1.5),
-                      ),
-                      child: Text(
-                        '${DateTime.now().year}',
-                        style: const TextStyle(
-                          color: _gold,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 10,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      DateFormat('d MMM yyyy').format(DateTime.now()),
-                      style: const TextStyle(
-                        color: AppColors.gray400,
-                        fontSize: 9,
-                      ),
-                    ),
-                  ],
-                ),
-                line(context.tr('cmSignSecretary')),
+                for (var i = 0; i < certificateSignatories.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 10),
+                  signature(certificateSignatories[i]),
+                ],
               ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              DateFormat('d MMMM yyyy').format(DateTime.now()),
+              style: const TextStyle(color: AppColors.gray400, fontSize: 9),
             ),
           ],
         ),

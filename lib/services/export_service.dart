@@ -1947,8 +1947,7 @@ class ExportService {
     required String certificateNo,
     required DateTime issuedOn,
     String presentedTo = 'This certificate is proudly presented to',
-    String signatureLeft = 'Chairperson',
-    String signatureRight = 'Secretary',
+    Uint8List? logo,
   }) async {
     try {
       final bytes = await buildCertificatePdf(
@@ -1959,8 +1958,7 @@ class ExportService {
         certificateNo: certificateNo,
         issuedOn: issuedOn,
         presentedTo: presentedTo,
-        signatureLeft: signatureLeft,
-        signatureRight: signatureRight,
+        logo: logo,
       );
       final fileName = 'certificate_$certificateNo.pdf';
       if (kIsWeb) {

@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -15,6 +16,7 @@ import '../../utils/helpers.dart';
 import '../../widgets/ui_kit.dart';
 import '../../controllers/choir_controller.dart';
 import 'issue_certificate_screen.dart';
+import 'package:http/http.dart' as http;
 
 /// A member's own certificates, which they can download. The people who
 /// manage members also see the choir's certificates and issue new ones.
@@ -71,7 +73,26 @@ class _CertificatesTabState extends State<CertificatesTab> {
     });
   }
 
+  /// The choir's logo as bytes, or null when it has none or cannot be read.
+  Future<Uint8List?> _logo() async {
+    final url = context
+        .read<ChoirController>()
+        .choirs
+        .where((c) => c.id == widget.choirId)
+        .firstOrNull
+        ?.imageUrl;
+    if (url == null || url.isEmpty) return null;
+    try {
+      final response = await http.get(Uri.parse(url));
+      return response.statusCode == 200 ? response.bodyBytes : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> _download(CertificateModel c) async {
+    final logo = await _logo();
+    if (!mounted) return;
     final saved = await ExportService().exportCertificate(
       holderName: c.holderName,
       choirName: c.choirName,
@@ -80,8 +101,7 @@ class _CertificatesTabState extends State<CertificatesTab> {
       certificateNo: c.certificateNo,
       issuedOn: c.issuedOn,
       presentedTo: context.tr('cmPresentedTo'),
-      signatureLeft: context.tr('cmSignChair'),
-      signatureRight: context.tr('cmSignSecretary'),
+      logo: logo,
     );
     if (saved == null && mounted) {
       Helpers.showErrorSnackbar(context.tr('reqStatementFailed'));
@@ -89,17 +109,18 @@ class _CertificatesTabState extends State<CertificatesTab> {
   }
 
   Future<void> _issue() async {
-    final choirName = context
+    final choir = context
         .read<ChoirController>()
         .choirs
         .where((c) => c.id == widget.choirId)
-        .firstOrNull
-        ?.name;
+        .firstOrNull;
+    final choirName = choir?.name;
     final issued = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => IssueCertificateScreen(
           choirId: widget.choirId,
           choirName: choirName ?? '',
+          logoUrl: choir?.imageUrl,
           people: _people,
         ),
       ),
