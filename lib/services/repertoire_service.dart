@@ -73,6 +73,24 @@ class RepertoireService {
     }
   }
 
+  /// Deletes several songs at once. Returns how many were removed.
+  Future<int> deleteSongs(List<String> ids) async {
+    var removed = 0;
+    try {
+      for (var i = 0; i < ids.length; i += 100) {
+        final rows = await _supabase
+            .from('choir_songs')
+            .delete()
+            .inFilter('id', ids.skip(i).take(100).toList())
+            .select('id');
+        removed += rows.length;
+      }
+    } catch (e) {
+      debugPrint('Could not delete the songs: $e');
+    }
+    return removed;
+  }
+
   /// Saves a batch of new songs. Returns how many went in.
   Future<int> importSongs(
     List<ChoirSong> songs, {

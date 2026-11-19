@@ -79,7 +79,7 @@ class _SongFormScreenState extends State<SongFormScreen> {
     final sure = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(context.tr('pjDelete')),
+        title: Text(context.tr('olDelete')),
         content: Text(widget.song!.title),
         actions: [
           TextButton(
@@ -89,7 +89,7 @@ class _SongFormScreenState extends State<SongFormScreen> {
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.error),
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(context.tr('pjDelete')),
+            child: Text(context.tr('olDelete')),
           ),
         ],
       ),
@@ -114,7 +114,7 @@ class _SongFormScreenState extends State<SongFormScreen> {
         actions: [
           if (_editing)
             IconButton(
-              tooltip: context.tr('pjDelete'),
+              tooltip: context.tr('olDelete'),
               icon: const Icon(Icons.delete_outline),
               onPressed: _delete,
             ),

@@ -39,6 +39,8 @@ class _OurListTabState extends State<OurListTab> {
   String _query = '';
   String? _part;
   bool _loading = true;
+  bool _selecting = false;
+  final Set<String> _picked = {};
 
   bool get _canManage {
     final perms = context.read<MyChoirPermissions>();
@@ -71,6 +73,41 @@ class _OurListTabState extends State<OurListTab> {
                 s.composer.toLowerCase().contains(q)))
           s,
     ];
+  }
+
+  Future<void> _deletePicked() async {
+    final count = _picked.length;
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(context.tr('olDeleteTitle')),
+        content: Text('$count ${context.tr('olDeleteBody')}'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(context.tr('cancel')),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(context.tr('olDelete')),
+          ),
+        ],
+      ),
+    );
+    if (sure != true) return;
+    final removed = await _service.deleteSongs(_picked.toList());
+    if (!mounted) return;
+    if (removed == count) {
+      Helpers.showSuccessSnackbar('$removed ${context.tr('olDeleted')}');
+    } else {
+      Helpers.showErrorSnackbar('$removed / $count ${context.tr('olDeleted')}');
+    }
+    setState(() {
+      _selecting = false;
+      _picked.clear();
+    });
+    await _load();
   }
 
   Future<void> _edit([ChoirSong? song]) async {
@@ -274,6 +311,12 @@ class _OurListTabState extends State<OurListTab> {
                   icon: const Icon(Icons.add, size: 18),
                   label: Text(context.tr('olAddSong')),
                 ),
+                if (_songs.isNotEmpty)
+                  OutlinedButton.icon(
+                    onPressed: () => setState(() => _selecting = true),
+                    icon: const Icon(Icons.checklist, size: 18),
+                    label: Text(context.tr('olSelect')),
+                  ),
                 OutlinedButton.icon(
                   onPressed: _import,
                   icon: const Icon(Icons.upload_file, size: 18),
@@ -321,6 +364,50 @@ class _OurListTabState extends State<OurListTab> {
               ),
             ],
           ),
+          if (_selecting) ...[
+            const SizedBox(height: 12),
+            SoftCard(
+              margin: EdgeInsets.zero,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    '${_picked.length} ${context.tr('olSelected')}',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  TextButton(
+                    onPressed: () => setState(() {
+                      final ids = shown.map((s) => s.id).toSet();
+                      if (_picked.containsAll(ids)) {
+                        _picked.removeAll(ids);
+                      } else {
+                        _picked.addAll(ids);
+                      }
+                    }),
+                    child: Text(context.tr('olSelectAll')),
+                  ),
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.error,
+                    ),
+                    onPressed: _picked.isEmpty ? null : _deletePicked,
+                    icon: const Icon(Icons.delete_outline, size: 18),
+                    label: Text(context.tr('olDelete')),
+                  ),
+                  TextButton(
+                    onPressed: () => setState(() {
+                      _selecting = false;
+                      _picked.clear();
+                    }),
+                    child: Text(context.tr('cancel')),
+                  ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           TextField(
             onChanged: (v) => setState(() => _query = v),
@@ -358,11 +445,31 @@ class _OurListTabState extends State<OurListTab> {
             ),
           for (final s in shown)
             SoftCard(
-              onTap: _canManage ? () => _edit(s) : null,
+              onTap: !_canManage
+                  ? null
+                  : _selecting
+                  ? () => setState(
+                      () => _picked.contains(s.id)
+                          ? _picked.remove(s.id)
+                          : _picked.add(s.id),
+                    )
+                  : () => _edit(s),
               padding: const EdgeInsets.all(14),
               margin: const EdgeInsets.only(bottom: 10),
               child: Row(
                 children: [
+                  if (_selecting)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 10),
+                      child: Icon(
+                        _picked.contains(s.id)
+                            ? Icons.check_box
+                            : Icons.check_box_outline_blank,
+                        color: _picked.contains(s.id)
+                            ? AppColors.primary
+                            : AppColors.gray400,
+                      ),
+                    ),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

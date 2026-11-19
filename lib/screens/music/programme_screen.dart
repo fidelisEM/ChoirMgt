@@ -139,7 +139,7 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
     final sure = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(context.tr('pjDelete')),
+        title: Text(context.tr('olDelete')),
         content: Text(_title.text),
         actions: [
           TextButton(
@@ -149,7 +149,7 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.error),
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(context.tr('pjDelete')),
+            child: Text(context.tr('olDelete')),
           ),
         ],
       ),
@@ -393,7 +393,7 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
           ),
           if (_editing && canManage)
             IconButton(
-              tooltip: context.tr('pjDelete'),
+              tooltip: context.tr('olDelete'),
               icon: const Icon(Icons.delete_outline),
               onPressed: _delete,
             ),
