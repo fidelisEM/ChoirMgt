@@ -11,6 +11,8 @@ import '../../utils/app_translations.dart';
 import '../../utils/choir_permissions.dart';
 import '../../utils/helpers.dart';
 import '../../widgets/page_column.dart';
+import '../../utils/event_ui.dart';
+import '../../widgets/ui_kit.dart';
 
 /// Create or edit an event: what, where, when, and whether people register.
 class EventFormScreen extends StatefulWidget {
@@ -175,6 +177,7 @@ class _EventFormScreenState extends State<EventFormScreen> {
     final selectedCategory = widget.categories
         .where((c) => c.id == _categoryId)
         .firstOrNull;
+    final color = colorFromHex(selectedCategory?.color ?? '#6366F1');
 
     return Scaffold(
       appBar: AppBar(
@@ -190,211 +193,259 @@ class _EventFormScreenState extends State<EventFormScreen> {
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                TextFormField(
-                  controller: _title,
-                  decoration: InputDecoration(labelText: context.tr('evTitle')),
-                  validator: (v) => (v ?? '').trim().isEmpty
-                      ? context.tr('evTitleRequired')
-                      : null,
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String?>(
-                  initialValue: categories.any((c) => c.id == _categoryId)
-                      ? _categoryId
-                      : null,
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: context.tr('evCategory'),
-                  ),
-                  items: [
-                    for (final c in categories)
-                      DropdownMenuItem<String?>(
-                        value: c.id,
-                        child: Text(c.name),
-                      ),
-                  ],
-                  onChanged: (v) => setState(() {
-                    _categoryId = v;
-                    final chosen = widget.categories
-                        .where((c) => c.id == v)
-                        .firstOrNull;
-                    // Rehearsals and Masses start without registration.
-                    if (!_editing && chosen != null) {
-                      _registration = chosen.registrationDefault;
-                    }
-                  }),
-                ),
-                const SizedBox(height: 12),
-                _DateField(
-                  label: context.tr('evStarts'),
-                  value: _fmt(_starts),
-                  onTap: () async {
-                    final picked = await _pick(_starts);
-                    if (picked != null) setState(() => _starts = picked);
-                  },
-                ),
-                const SizedBox(height: 12),
-                _DateField(
-                  label: context.tr('evEnds'),
-                  value: _ends == null ? '—' : _fmt(_ends!),
-                  onTap: () async {
-                    final picked = await _pick(
-                      _ends ?? _starts.add(const Duration(hours: 2)),
-                    );
-                    if (picked != null) setState(() => _ends = picked);
-                  },
-                  onClear: _ends == null
-                      ? null
-                      : () => setState(() => _ends = null),
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _venue,
-                  decoration: InputDecoration(labelText: context.tr('evVenue')),
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _description,
-                  maxLines: 4,
-                  decoration: InputDecoration(
-                    labelText: context.tr('evDescription'),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _links,
-                  maxLines: 3,
-                  decoration: InputDecoration(labelText: context.tr('evLinks')),
-                ),
-                const SizedBox(height: 12),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(context.tr('evRegistrationRequired')),
-                  value: _registration,
-                  onChanged: (v) => setState(() => _registration = v),
-                ),
-                if (_registration) ...[
-                  _DateField(
-                    label: context.tr('evDeadline'),
-                    value: _deadline == null
-                        ? context.tr('evNoDeadline')
-                        : _fmt(_deadline!),
-                    onTap: () async {
-                      final picked = await _pick(
-                        _deadline ?? _starts.subtract(const Duration(days: 3)),
-                      );
-                      if (picked != null) setState(() => _deadline = picked);
-                    },
-                    onClear: _deadline == null
-                        ? null
-                        : () => setState(() => _deadline = null),
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _capacity,
-                    keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      labelText: context.tr('evCapacity'),
-                      helperText: context.tr('evUnlimited'),
+                HeroHeader(
+                  icon: Icons.event_rounded,
+                  title: _title.text.trim().isEmpty
+                      ? (_editing
+                            ? context.tr('evEditEvent')
+                            : context.tr('evNewEvent'))
+                      : _title.text.trim(),
+                  subtitle: DateFormat(
+                    'EEEE d MMMM yyyy, HH:mm',
+                  ).format(_starts),
+                  colors: [color, color.withValues(alpha: 0.7)],
+                  stats: [
+                    HeroStat(
+                      selectedCategory?.name ?? '—',
+                      context.tr('evCategory'),
                     ),
-                    validator: (v) {
-                      final text = (v ?? '').trim();
-                      if (text.isEmpty) return null;
-                      final n = int.tryParse(text);
-                      return n == null || n < 1
-                          ? context.tr('evCapacity')
-                          : null;
-                    },
-                  ),
-                ],
-                const SizedBox(height: 8),
-                DropdownButtonFormField<EventStatus>(
-                  initialValue: _status,
-                  decoration: InputDecoration(
-                    labelText: context.tr('evStatusLabel'),
-                  ),
-                  items: [
-                    DropdownMenuItem(
-                      value: EventStatus.published,
-                      child: Text(context.tr('evPublished')),
-                    ),
-                    DropdownMenuItem(
-                      value: EventStatus.draft,
-                      child: Text(context.tr('evDraft')),
+                    HeroStat(
+                      _registration
+                          ? (int.tryParse(_capacity.text.trim())?.toString() ??
+                                context.tr('evUnlimitedShort'))
+                          : '—',
+                      context.tr('evCapacity'),
                     ),
                   ],
-                  onChanged: (v) =>
-                      setState(() => _status = v ?? EventStatus.published),
                 ),
-                if (!_editing) ...[
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(context.tr('evRepeat')),
-                    value: _repeat,
-                    onChanged: (v) => setState(() => _repeat = v),
-                  ),
-                  if (_repeat)
+                const SizedBox(height: 16),
+                FormSection(
+                  title: context.tr('evSecBasics'),
+                  icon: Icons.edit_outlined,
+                  children: [
                     TextFormField(
-                      controller: _weeks,
-                      keyboardType: TextInputType.number,
+                      controller: _title,
+                      onChanged: (_) => setState(() {}),
+                      textCapitalization: TextCapitalization.sentences,
                       decoration: InputDecoration(
-                        labelText: context.tr('evRepeatTimes'),
+                        labelText: context.tr('evTitle'),
+                      ),
+                      validator: (v) => (v ?? '').trim().isEmpty
+                          ? context.tr('evTitleRequired')
+                          : null,
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      context.tr('evCategory'),
+                      style: const TextStyle(color: AppColors.gray500),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final c in categories)
+                          ChoiceChip(
+                            avatar: CircleAvatar(
+                              radius: 6,
+                              backgroundColor: colorFromHex(c.color),
+                            ),
+                            label: Text(c.name),
+                            selected: _categoryId == c.id,
+                            selectedColor: colorFromHex(
+                              c.color,
+                            ).withValues(alpha: 0.2),
+                            onSelected: (_) => setState(() {
+                              _categoryId = c.id;
+                              // Rehearsals and Masses start without registration.
+                              if (!_editing) {
+                                _registration = c.registrationDefault;
+                              }
+                            }),
+                          ),
+                      ],
+                    ),
+                    if (categories.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: Text(
+                          context.tr('evNoCategoryAllowed'),
+                          style: const TextStyle(color: AppColors.error),
+                        ),
+                      ),
+                  ],
+                ),
+                FormSection(
+                  title: context.tr('evSecWhen'),
+                  icon: Icons.schedule_outlined,
+                  children: [
+                    PickerField(
+                      label: context.tr('evStarts'),
+                      value: _fmt(_starts),
+                      onTap: () async {
+                        final picked = await _pick(_starts);
+                        if (picked != null) setState(() => _starts = picked);
+                      },
+                    ),
+                    const SizedBox(height: 14),
+                    PickerField(
+                      label: context.tr('evEnds'),
+                      value: _ends == null ? '—' : _fmt(_ends!),
+                      onClear: _ends == null
+                          ? null
+                          : () => setState(() => _ends = null),
+                      onTap: () async {
+                        final picked = await _pick(
+                          _ends ?? _starts.add(const Duration(hours: 2)),
+                        );
+                        if (picked != null) setState(() => _ends = picked);
+                      },
+                    ),
+                    const SizedBox(height: 14),
+                    TextFormField(
+                      controller: _venue,
+                      textCapitalization: TextCapitalization.words,
+                      decoration: InputDecoration(
+                        labelText: context.tr('evVenue'),
+                        prefixIcon: const Icon(Icons.place_outlined),
                       ),
                     ),
-                ],
-                if (selectedCategory == null && categories.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: Text(
-                      context.tr('evNoCategoryAllowed'),
-                      style: const TextStyle(color: AppColors.error),
-                    ),
-                  ),
-                const SizedBox(height: 20),
-                FilledButton(
-                  onPressed: _saving ? null : _save,
-                  child: _saving
-                      ? const SizedBox(
-                          height: 18,
-                          width: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text(context.tr('evSave')),
+                    if (!_editing) ...[
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(context.tr('evRepeat')),
+                        value: _repeat,
+                        onChanged: (v) => setState(() => _repeat = v),
+                      ),
+                      if (_repeat)
+                        TextFormField(
+                          controller: _weeks,
+                          keyboardType: TextInputType.number,
+                          decoration: InputDecoration(
+                            labelText: context.tr('evRepeatTimes'),
+                            prefixIcon: const Icon(Icons.repeat),
+                          ),
+                        ),
+                    ],
+                  ],
                 ),
+                FormSection(
+                  title: context.tr('evSecDetails'),
+                  icon: Icons.notes_outlined,
+                  children: [
+                    TextFormField(
+                      controller: _description,
+                      maxLines: 4,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: InputDecoration(
+                        labelText: context.tr('evDescription'),
+                        alignLabelWithHint: true,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    TextFormField(
+                      controller: _links,
+                      maxLines: 3,
+                      decoration: InputDecoration(
+                        labelText: context.tr('evLinks'),
+                        alignLabelWithHint: true,
+                        prefixIcon: const Icon(Icons.attach_file),
+                      ),
+                    ),
+                  ],
+                ),
+                FormSection(
+                  title: context.tr('evRegistration'),
+                  icon: Icons.how_to_reg_outlined,
+                  children: [
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(context.tr('evRegistrationRequired')),
+                      value: _registration,
+                      onChanged: (v) => setState(() => _registration = v),
+                    ),
+                    if (_registration) ...[
+                      const SizedBox(height: 6),
+                      PickerField(
+                        label: context.tr('evDeadline'),
+                        value: _deadline == null
+                            ? context.tr('evNoDeadline')
+                            : _fmt(_deadline!),
+                        onClear: _deadline == null
+                            ? null
+                            : () => setState(() => _deadline = null),
+                        onTap: () async {
+                          final picked = await _pick(
+                            _deadline ??
+                                _starts.subtract(const Duration(days: 3)),
+                          );
+                          if (picked != null)
+                            setState(() => _deadline = picked);
+                        },
+                      ),
+                      const SizedBox(height: 14),
+                      TextFormField(
+                        controller: _capacity,
+                        keyboardType: TextInputType.number,
+                        onChanged: (_) => setState(() {}),
+                        decoration: InputDecoration(
+                          labelText: context.tr('evCapacity'),
+                          helperText: context.tr('evUnlimited'),
+                          prefixIcon: const Icon(Icons.people_outline),
+                        ),
+                        validator: (v) {
+                          final text = (v ?? '').trim();
+                          if (text.isEmpty) return null;
+                          final n = int.tryParse(text);
+                          return n == null || n < 1
+                              ? context.tr('evCapacity')
+                              : null;
+                        },
+                      ),
+                    ],
+                  ],
+                ),
+                FormSection(
+                  title: context.tr('evSecPublishing'),
+                  icon: Icons.publish_outlined,
+                  children: [
+                    ChipChoice<EventStatus>(
+                      label: context.tr('evStatusLabel'),
+                      selected: _status,
+                      colorOf: (s) => s == EventStatus.draft
+                          ? AppColors.gray500
+                          : AppColors.success,
+                      options: [
+                        (EventStatus.published, context.tr('evPublished')),
+                        (EventStatus.draft, context.tr('evDraft')),
+                      ],
+                      onSelected: (v) => setState(() => _status = v),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                SizedBox(
+                  height: 50,
+                  child: FilledButton.icon(
+                    onPressed: _saving ? null : _save,
+                    icon: _saving
+                        ? const SizedBox(
+                            height: 18,
+                            width: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(Icons.check),
+                    label: Text(context.tr('evSave')),
+                  ),
+                ),
+                const SizedBox(height: 24),
               ],
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _DateField extends StatelessWidget {
-  const _DateField({
-    required this.label,
-    required this.value,
-    required this.onTap,
-    this.onClear,
-  });
-
-  final String label;
-  final String value;
-  final VoidCallback onTap;
-  final VoidCallback? onClear;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      child: InputDecorator(
-        decoration: InputDecoration(
-          labelText: label,
-          suffixIcon: onClear == null
-              ? const Icon(Icons.event)
-              : IconButton(icon: const Icon(Icons.clear), onPressed: onClear),
-        ),
-        child: Text(value),
       ),
     );
   }
