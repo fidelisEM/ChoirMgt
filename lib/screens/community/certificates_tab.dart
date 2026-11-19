@@ -13,6 +13,8 @@ import '../../utils/app_translations.dart';
 import '../../utils/choir_permissions.dart';
 import '../../utils/helpers.dart';
 import '../../widgets/ui_kit.dart';
+import '../../controllers/choir_controller.dart';
+import 'issue_certificate_screen.dart';
 
 /// A member's own certificates, which they can download. The people who
 /// manage members also see the choir's certificates and issue new ones.
@@ -84,99 +86,22 @@ class _CertificatesTabState extends State<CertificatesTab> {
   }
 
   Future<void> _issue() async {
-    final title = TextEditingController();
-    final note = TextEditingController();
-    String? person;
-    var kind = 'appreciation';
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setState) => AlertDialog(
-          title: Text(context.tr('cmIssueCertificate')),
-          content: SingleChildScrollView(
-            child: SizedBox(
-              width: 420,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  DropdownButtonFormField<String?>(
-                    initialValue: person,
-                    isExpanded: true,
-                    decoration: InputDecoration(
-                      labelText: context.tr('cmRecipient'),
-                    ),
-                    items: [
-                      for (final e in _people.entries)
-                        DropdownMenuItem<String?>(
-                          value: e.key,
-                          child: Text(e.value, overflow: TextOverflow.ellipsis),
-                        ),
-                    ],
-                    onChanged: (v) => setState(() => person = v),
-                  ),
-                  const SizedBox(height: 8),
-                  DropdownButtonFormField<String>(
-                    initialValue: kind,
-                    decoration: InputDecoration(
-                      labelText: context.tr('reqKind'),
-                    ),
-                    items: [
-                      for (final k in certificateKinds)
-                        DropdownMenuItem(
-                          value: k,
-                          child: Text(context.tr('cmKind_$k')),
-                        ),
-                    ],
-                    onChanged: (v) => setState(() => kind = v ?? kind),
-                  ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: title,
-                    decoration: InputDecoration(
-                      labelText: context.tr('evTitle'),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: note,
-                    maxLines: 3,
-                    decoration: InputDecoration(
-                      labelText: context.tr('cmNote'),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: Text(context.tr('cancel')),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: Text(context.tr('cmIssue')),
-            ),
-          ],
+    final choirName = context
+        .read<ChoirController>()
+        .choirs
+        .where((c) => c.id == widget.choirId)
+        .firstOrNull
+        ?.name;
+    final issued = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => IssueCertificateScreen(
+          choirId: widget.choirId,
+          choirName: choirName ?? '',
+          people: _people,
         ),
       ),
     );
-    final titleText = title.text;
-    final noteText = note.text;
-    title.dispose();
-    note.dispose();
-    if (ok != true || person == null || titleText.trim().isEmpty) return;
-    final saved = await _service.issueCertificate(
-      choirId: widget.choirId,
-      userId: person!,
-      kind: kind,
-      title: titleText,
-      note: noteText,
-      issuedBy: _me,
-    );
-    if (!mounted) return;
-    if (!saved) Helpers.showErrorSnackbar(context.tr('evSaveFailed'));
-    await _load();
+    if (issued == true) await _load();
   }
 
   Future<void> _withdraw(CertificateModel c) async {
