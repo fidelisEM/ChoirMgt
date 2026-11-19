@@ -17,6 +17,8 @@ import '../../widgets/ui_kit.dart';
 import '../../controllers/choir_controller.dart';
 import 'issue_certificate_screen.dart';
 import 'package:http/http.dart' as http;
+import '../../utils/certificate_signatories.dart';
+import '../../utils/certificate_verify.dart';
 
 /// A member's own certificates, which they can download. The people who
 /// manage members also see the choir's certificates and issue new ones.
@@ -92,6 +94,9 @@ class _CertificatesTabState extends State<CertificatesTab> {
 
   Future<void> _download(CertificateModel c) async {
     final logo = await _logo();
+    final members = await MemberService().getChoirMembersWithUserInfo(
+      c.choirId,
+    );
     if (!mounted) return;
     final saved = await ExportService().exportCertificate(
       holderName: c.holderName,
@@ -102,6 +107,11 @@ class _CertificatesTabState extends State<CertificatesTab> {
       issuedOn: c.issuedOn,
       presentedTo: context.tr('cmPresentedTo'),
       logo: logo,
+      verifyUrl: certificateVerifyUrl(c.verifyCode),
+      signatories: pickSignatories(members),
+      issuedLabel: context.tr('cmDateOfIssue'),
+      numberLabel: context.tr('cmCertificateNo'),
+      verifyCaption: context.tr('cmScanToVerify'),
     );
     if (saved == null && mounted) {
       Helpers.showErrorSnackbar(context.tr('reqStatementFailed'));

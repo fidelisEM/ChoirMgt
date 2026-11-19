@@ -25,6 +25,8 @@ import 'screens/splash_screen.dart';
 import 'utils/logger.dart';
 import 'widgets/error_boundary.dart';
 import 'controllers/my_choir_permissions.dart';
+import 'screens/community/verify_certificate_screen.dart';
+import 'utils/certificate_verify.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -216,7 +218,9 @@ class ChoirManagementApp extends StatelessWidget {
                 fontFamily: 'Inter',
                 scaffoldBackgroundColor: const Color(0xFF0F172A),
               ),
-              home: const SplashScreen(),
+              home: verifyCodeFromUri(Uri.base) != null
+                  ? VerifyCertificateScreen(code: verifyCodeFromUri(Uri.base)!)
+                  : const SplashScreen(),
               getPages: [
                 GetPage(name: '/', page: () => const SplashScreen()),
                 GetPage(name: '/login', page: () => const LoginScreen()),

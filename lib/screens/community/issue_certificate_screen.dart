@@ -240,9 +240,9 @@ class _Preview extends StatelessWidget {
   final String note;
   final String? logoUrl;
 
-  static const _gold = Color(0xFFB8860B);
-  static const _navy = Color(0xFF1B2A5C);
-  static const _paper = Color(0xFFFBF7EC);
+  static const _gold = Color(0xFFC6A04A);
+  static const _navy = Color(0xFF142B49);
+  static const _paper = Color(0xFFFFFDF5);
 
   @override
   Widget build(BuildContext context) {

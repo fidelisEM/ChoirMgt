@@ -81,6 +81,7 @@ class CertificateModel {
     required this.title,
     required this.issuedOn,
     required this.certificateNo,
+    this.verifyCode = '',
     this.note = '',
     this.holderName = '',
     this.choirName = '',
@@ -100,6 +101,7 @@ class CertificateModel {
           DateTime.tryParse((json['issued_on'] ?? '') as String) ??
           DateTime.now(),
       certificateNo: (json['certificate_no'] ?? '') as String,
+      verifyCode: (json['verify_code'] ?? '') as String,
       holderName: (user['full_name'] ?? '') as String,
       choirName: (choir['name'] ?? '') as String,
     );
@@ -115,6 +117,9 @@ class CertificateModel {
   final String note;
   final DateTime issuedOn;
   final String certificateNo;
+
+  /// The random code in the certificate's QR code.
+  final String verifyCode;
   final String holderName;
   final String choirName;
 }

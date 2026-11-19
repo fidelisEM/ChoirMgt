@@ -224,6 +224,23 @@ class CommunityService {
     }
   }
 
+  /// Checks a certificate by the code in its QR code. Works without signing
+  /// in. Returns null when no certificate has that code.
+  Future<Map<String, dynamic>?> verifyCertificate(String code) async {
+    try {
+      final rows = await _supabase.rpc(
+        'verify_certificate',
+        params: {'p_code': code},
+      );
+      final list = rows as List;
+      if (list.isEmpty) return null;
+      return Map<String, dynamic>.from(list.first as Map);
+    } catch (e) {
+      debugPrint('Could not verify the certificate: $e');
+      return null;
+    }
+  }
+
   Future<bool> withdrawCertificate(String id) async {
     try {
       final rows = await _supabase

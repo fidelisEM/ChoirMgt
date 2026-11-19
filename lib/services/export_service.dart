@@ -12,6 +12,7 @@ import 'export_service_web.dart'
     if (dart.library.io) 'export_service_io.dart'
     as platform;
 import 'certificate_pdf.dart';
+import '../utils/certificate_signatories.dart';
 
 class ExportService {
   factory ExportService() => _instance;
@@ -1948,6 +1949,11 @@ class ExportService {
     required DateTime issuedOn,
     String presentedTo = 'This certificate is proudly presented to',
     Uint8List? logo,
+    String? verifyUrl,
+    SignatoryNames signatories = const SignatoryNames(),
+    String issuedLabel = 'Date of issue',
+    String numberLabel = 'Certificate No.',
+    String verifyCaption = 'Scan to verify',
   }) async {
     try {
       final bytes = await buildCertificatePdf(
@@ -1959,6 +1965,11 @@ class ExportService {
         issuedOn: issuedOn,
         presentedTo: presentedTo,
         logo: logo,
+        verifyUrl: verifyUrl,
+        signatories: signatories,
+        issuedLabel: issuedLabel,
+        numberLabel: numberLabel,
+        verifyCaption: verifyCaption,
       );
       final fileName = 'certificate_$certificateNo.pdf';
       if (kIsWeb) {
