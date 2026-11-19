@@ -11,6 +11,7 @@ import '../utils/logger.dart';
 import 'export_service_web.dart'
     if (dart.library.io) 'export_service_io.dart'
     as platform;
+import 'certificate_pdf.dart';
 
 class ExportService {
   factory ExportService() => _instance;
@@ -1936,7 +1937,8 @@ class ExportService {
     }
   }
 
-  /// A single certificate as a landscape PDF.
+  /// A single certificate as a landscape PDF: a double border, the choir
+  /// name, the wording, the recipient, two signature lines and a seal.
   Future<String?> exportCertificate({
     required String holderName,
     required String choirName,
@@ -1944,62 +1946,22 @@ class ExportService {
     required String note,
     required String certificateNo,
     required DateTime issuedOn,
+    String presentedTo = 'This certificate is proudly presented to',
+    String signatureLeft = 'Chairperson',
+    String signatureRight = 'Secretary',
   }) async {
     try {
-      final pdf = pw.Document();
-      pdf.addPage(
-        pw.Page(
-          pageFormat: PdfPageFormat.a4.landscape,
-          margin: const pw.EdgeInsets.all(40),
-          build: (context) => pw.Container(
-            decoration: pw.BoxDecoration(
-              border: pw.Border.all(width: 3, color: PdfColors.indigo),
-            ),
-            padding: const pw.EdgeInsets.all(32),
-            child: pw.Column(
-              mainAxisAlignment: pw.MainAxisAlignment.center,
-              children: [
-                pw.Text(
-                  choirName,
-                  style: pw.TextStyle(
-                    fontSize: 22,
-                    fontWeight: pw.FontWeight.bold,
-                    color: PdfColors.indigo,
-                  ),
-                ),
-                pw.SizedBox(height: 16),
-                pw.Text('CERTIFICATE', style: const pw.TextStyle(fontSize: 34)),
-                pw.SizedBox(height: 20),
-                pw.Text('This is awarded to'),
-                pw.SizedBox(height: 8),
-                pw.Text(
-                  holderName,
-                  style: pw.TextStyle(
-                    fontSize: 28,
-                    fontWeight: pw.FontWeight.bold,
-                  ),
-                ),
-                pw.SizedBox(height: 16),
-                pw.Text(title, style: const pw.TextStyle(fontSize: 20)),
-                if (note.isNotEmpty) ...[
-                  pw.SizedBox(height: 10),
-                  pw.Text(note, textAlign: pw.TextAlign.center),
-                ],
-                pw.SizedBox(height: 28),
-                pw.Text(
-                  'Issued on ${issuedOn.toString().split(' ').first}   ·   $certificateNo',
-                  style: const pw.TextStyle(
-                    fontSize: 10,
-                    color: PdfColors.grey700,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
+      final bytes = await buildCertificatePdf(
+        holderName: holderName,
+        choirName: choirName,
+        title: title,
+        note: note,
+        certificateNo: certificateNo,
+        issuedOn: issuedOn,
+        presentedTo: presentedTo,
+        signatureLeft: signatureLeft,
+        signatureRight: signatureRight,
       );
-
-      final bytes = await pdf.save();
       final fileName = 'certificate_$certificateNo.pdf';
       if (kIsWeb) {
         _downloadFileOnWeb(bytes, fileName);

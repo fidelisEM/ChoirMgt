@@ -79,6 +79,9 @@ class _CertificatesTabState extends State<CertificatesTab> {
       note: c.note,
       certificateNo: c.certificateNo,
       issuedOn: c.issuedOn,
+      presentedTo: context.tr('cmPresentedTo'),
+      signatureLeft: context.tr('cmSignChair'),
+      signatureRight: context.tr('cmSignSecretary'),
     );
     if (saved == null && mounted) {
       Helpers.showErrorSnackbar(context.tr('reqStatementFailed'));

@@ -219,7 +219,8 @@ class _IssueCertificateScreenState extends State<IssueCertificateScreen> {
   }
 }
 
-/// A small picture of how the certificate will look.
+/// A small picture of how the certificate will look: the same double border,
+/// wording, signature lines and seal as the PDF.
 class _Preview extends StatelessWidget {
   const _Preview({
     required this.choirName,
@@ -233,74 +234,150 @@ class _Preview extends StatelessWidget {
   final String title;
   final String note;
 
+  static const _gold = Color(0xFFB8860B);
+  static const _indigo = Color(0xFF4F46E5);
+
   @override
   Widget build(BuildContext context) {
+    Widget line(String label) => Column(
+      children: [
+        Container(width: 70, height: 1, color: AppColors.gray800),
+        const SizedBox(height: 3),
+        Text(
+          label,
+          style: const TextStyle(color: AppColors.gray500, fontSize: 10),
+        ),
+      ],
+    );
+
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.primary, width: 2),
+        border: Border.all(color: _indigo, width: 3),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 14,
+            offset: const Offset(0, 5),
           ),
         ],
       ),
-      child: Column(
-        children: [
-          Text(
-            choirName,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: AppColors.primary,
-              fontWeight: FontWeight.bold,
-              fontSize: 15,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            context.tr('cmCertificateWord'),
-            style: const TextStyle(
-              fontSize: 22,
-              letterSpacing: 3,
-              fontWeight: FontWeight.w300,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            context.tr('cmAwardedTo'),
-            style: const TextStyle(color: AppColors.gray500, fontSize: 12),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            holder,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            title.trim().isEmpty ? '…' : title.trim(),
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 15),
-          ),
-          if (note.trim().isNotEmpty) ...[
-            const SizedBox(height: 6),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
+        decoration: BoxDecoration(border: Border.all(color: _gold, width: 1)),
+        child: Column(
+          children: [
             Text(
-              note.trim(),
+              choirName.toUpperCase(),
               textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.gray500, fontSize: 13),
+              style: const TextStyle(
+                color: _indigo,
+                fontWeight: FontWeight.bold,
+                fontSize: 12,
+                letterSpacing: 2,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(width: 40, height: 1, color: _gold),
+                const SizedBox(width: 6),
+                Transform.rotate(
+                  angle: 0.785398,
+                  child: Container(width: 6, height: 6, color: _gold),
+                ),
+                const SizedBox(width: 6),
+                Container(width: 40, height: 1, color: _gold),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Text(
+              title.trim().isEmpty ? '…' : title.trim(),
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontFamily: 'serif',
+                color: _indigo,
+                fontWeight: FontWeight.bold,
+                fontSize: 22,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              context.tr('cmPresentedTo'),
+              style: const TextStyle(
+                fontStyle: FontStyle.italic,
+                color: AppColors.gray500,
+                fontSize: 12,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Container(
+              padding: const EdgeInsets.only(left: 18, right: 18, bottom: 3),
+              decoration: const BoxDecoration(
+                border: Border(bottom: BorderSide(color: _gold)),
+              ),
+              child: Text(
+                holder,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontFamily: 'serif',
+                  fontStyle: FontStyle.italic,
+                  fontSize: 22,
+                  color: AppColors.gray800,
+                ),
+              ),
+            ),
+            if (note.trim().isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Text(
+                note.trim(),
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 12),
+              ),
+            ],
+            const SizedBox(height: 18),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                line(context.tr('cmSignChair')),
+                Column(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: _gold, width: 1.5),
+                      ),
+                      child: Text(
+                        '${DateTime.now().year}',
+                        style: const TextStyle(
+                          color: _gold,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 10,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      DateFormat('d MMM yyyy').format(DateTime.now()),
+                      style: const TextStyle(
+                        color: AppColors.gray400,
+                        fontSize: 9,
+                      ),
+                    ),
+                  ],
+                ),
+                line(context.tr('cmSignSecretary')),
+              ],
             ),
           ],
-          const SizedBox(height: 12),
-          Text(
-            DateFormat('d MMMM yyyy').format(DateTime.now()),
-            style: const TextStyle(color: AppColors.gray400, fontSize: 11),
-          ),
-        ],
+        ),
       ),
     );
   }
