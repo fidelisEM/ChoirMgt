@@ -1,0 +1,306 @@
+import 'package:choir_management_system/models/models.dart';
+import 'package:choir_management_system/utils/repertoire_tables.dart';
+import 'package:choir_management_system/utils/spreadsheet_io.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+ChoirSong song(String title, {String composer = ''}) =>
+    ChoirSong(id: 's', choirId: 'c', title: title, composer: composer);
+
+void main() {
+  group('parseCsv', () {
+    test('reads simple rows', () {
+      expect(parseCsv('a,b,c\n1,2,3'), [
+        ['a', 'b', 'c'],
+        ['1', '2', '3'],
+      ]);
+    });
+
+    test('keeps commas, quotes and line breaks inside quoted cells', () {
+      expect(parseCsv('"Hello, world","He said ""hi""","two\nlines"'), [
+        ['Hello, world', 'He said "hi"', 'two\nlines'],
+      ]);
+    });
+
+    test('copes with Windows line endings and a byte-order mark', () {
+      expect(parseCsv('﻿Title,Key\r\nAve,G\r\n'), [
+        ['Title', 'Key'],
+        ['Ave', 'G'],
+      ]);
+    });
+
+    test('drops blank rows', () {
+      expect(parseCsv('a,b\n\n,\n1,2\n'), [
+        ['a', 'b'],
+        ['1', '2'],
+      ]);
+    });
+
+    test('reads semicolon and tab separated files', () {
+      expect(parseCsv('Title;Key\nAve;G'), [
+        ['Title', 'Key'],
+        ['Ave', 'G'],
+      ]);
+      expect(parseCsv('Title\tKey\nAve\tG'), [
+        ['Title', 'Key'],
+        ['Ave', 'G'],
+      ]);
+    });
+
+    test('an empty file has no rows', () {
+      expect(parseCsv(''), isEmpty);
+      expect(parseCsv('   \n'), isEmpty);
+    });
+  });
+
+  group('buildCsv', () {
+    test('quotes only the cells that need it', () {
+      final csv = buildCsv([
+        ['Title', 'Note'],
+        ['Ave, Maria', 'She said "yes"'],
+        ['Plain', 'two\nlines'],
+      ]);
+      expect(csv, contains('"Ave, Maria"'));
+      expect(csv, contains('"She said ""yes"""'));
+      expect(csv, contains('"two\nlines"'));
+      expect(csv, contains('\r\nPlain,'));
+    });
+
+    test('round-trips through parseCsv', () {
+      final rows = [
+        ['Title', 'Composer'],
+        ['Ave, Maria', 'J. "Jo" Smith'],
+        ['Wimbo wa Mwanzo', ''],
+        ['Two\nlines', 'x'],
+      ];
+      expect(parseCsv(buildCsv(rows)), rows);
+    });
+
+    test(
+      'defuses cells a spreadsheet would run as a formula, and restores them',
+      () {
+        final csv = buildCsv([
+          ['=SUM(A1)', '+1', '-2', '@x', 'ok'],
+        ]);
+        expect(csv, contains("'=SUM(A1)"));
+        expect(parseCsv(csv), [
+          ['=SUM(A1)', '+1', '-2', '@x', 'ok'],
+        ]);
+      },
+    );
+  });
+
+  group('massPartKey', () {
+    test('recognises English and Swahili names in any case or spacing', () {
+      expect(massPartKey('Kyrie'), 'kyrie');
+      expect(massPartKey('  ENTRANCE  '), 'entrance');
+      expect(massPartKey('Wimbo wa Mwanzo'), 'entrance');
+      expect(massPartKey('Lamb of God'), 'agnus_dei');
+      expect(massPartKey('Responsorial Psalm'), 'psalm');
+      expect(massPartKey('Komunyo'), 'communion');
+      expect(massPartKey('Baba Yetu'), 'our_father');
+    });
+
+    test('accepts the stored keys', () {
+      for (final key in massParts) {
+        expect(massPartKey(key), key, reason: key);
+      }
+    });
+
+    test('anything else is "other"', () {
+      expect(massPartKey('Something odd'), 'other');
+      expect(massPartKey(''), 'other');
+    });
+
+    test('says whether a name was understood', () {
+      expect(massPartRecognised('Gloria'), isTrue);
+      expect(massPartRecognised(''), isTrue);
+      expect(massPartRecognised('Other'), isTrue);
+      expect(massPartRecognised('Zzz'), isFalse);
+    });
+  });
+
+  group('parseSongRows', () {
+    test('finds the columns by name, in any order', () {
+      final result = parseSongRows([
+        ['Key', 'Title', 'Language', 'Composer', 'Category'],
+        ['G', 'Bwana Utuhurumie', 'Swahili', 'Fr. A', 'Kyrie'],
+      ], choirId: 'c');
+      final s = result.songs.single;
+      expect(s.title, 'Bwana Utuhurumie');
+      expect(s.composer, 'Fr. A');
+      expect(s.category, 'kyrie');
+      expect(s.language, 'Swahili');
+      expect(s.musicalKey, 'G');
+    });
+
+    test('reads Swahili headings', () {
+      final result = parseSongRows([
+        ['Wimbo', 'Mtunzi', 'Sehemu', 'Lugha', 'Funguo'],
+        ['Utukufu', 'Mzee', 'Gloria', 'Kiswahili', 'D'],
+      ], choirId: 'c');
+      expect(result.songs.single.title, 'Utukufu');
+      expect(result.songs.single.category, 'gloria');
+      expect(result.songs.single.musicalKey, 'D');
+    });
+
+    test('reads columns in the usual order when there is no header', () {
+      final result = parseSongRows([
+        ['Ave Maria', 'Schubert', 'Hymn', 'Latin', 'Bb'],
+      ], choirId: 'c');
+      expect(result.songs.single.title, 'Ave Maria');
+      expect(result.songs.single.category, 'hymn');
+    });
+
+    test('a file with only a title column works', () {
+      final result = parseSongRows([
+        ['Title'],
+        ['One'],
+        ['Two'],
+      ], choirId: 'c');
+      expect(result.songs.map((s) => s.title), ['One', 'Two']);
+    });
+
+    test('skips rows with no title, and counts them', () {
+      final result = parseSongRows([
+        ['Title', 'Composer'],
+        ['', 'Nobody'],
+        ['Real', ''],
+      ], choirId: 'c');
+      expect(result.songs.length, 1);
+      expect(result.withoutTitle, 1);
+    });
+
+    test('skips songs the choir already has, and repeats within the file', () {
+      final result = parseSongRows(
+        [
+          ['Title', 'Composer'],
+          ['Ave Maria', 'Schubert'],
+          ['ave maria', 'SCHUBERT'],
+          ['Ave Maria', 'Bach'],
+          ['New one', ''],
+        ],
+        choirId: 'c',
+        existing: [song('Ave Maria', composer: 'Schubert')],
+      );
+      expect(result.songs.map((s) => s.title), ['Ave Maria', 'New one']);
+      expect(result.songs.first.composer, 'Bach');
+      expect(result.duplicates, 2);
+    });
+
+    test('reports Mass part names it did not understand', () {
+      final result = parseSongRows([
+        ['Title', 'Category'],
+        ['A', 'Zzz'],
+        ['B', 'Kyrie'],
+      ], choirId: 'c');
+      expect(result.unknownParts, {'Zzz'});
+      expect(result.songs.first.category, 'other');
+    });
+  });
+
+  group('exporting', () {
+    test('songsToRows writes a header and one row per song', () {
+      final rows = songsToRows([
+        const ChoirSong(
+          id: '1',
+          choirId: 'c',
+          title: 'Ave',
+          composer: 'Bach',
+          category: 'hymn',
+          language: 'Latin',
+          musicalKey: 'G',
+        ),
+      ], partLabel: (k) => k.toUpperCase());
+      expect(rows, [
+        ['Title', 'Composer', 'Category', 'Language', 'Key'],
+        ['Ave', 'Bach', 'HYMN', 'Latin', 'G'],
+      ]);
+    });
+
+    test('an exported list imports back the same', () {
+      final songs = [
+        const ChoirSong(
+          id: '1',
+          choirId: 'c',
+          title: 'Ave, Maria',
+          composer: 'Schubert',
+          category: 'communion',
+          language: 'Latin',
+          musicalKey: 'Bb',
+        ),
+      ];
+      final csv = buildCsv(
+        songsToRows(
+          songs,
+          partLabel: (k) => k == 'communion' ? 'Communion' : k,
+        ),
+      );
+      final back = parseSongRows(parseCsv(csv), choirId: 'c').songs.single;
+      expect(back.title, 'Ave, Maria');
+      expect(back.category, 'communion');
+      expect(back.musicalKey, 'Bb');
+    });
+
+    test('the template imports as two songs', () {
+      final result = parseSongRows(songsTemplateRows(), choirId: 'c');
+      expect(result.songs.length, 2);
+      expect(result.unknownParts, isEmpty);
+    });
+
+    test('programmeToRows orders the parts and numbers them', () {
+      final rows = programmeToRows([
+        const ProgrammeItem(
+          id: 'b',
+          programmeId: 'p',
+          position: 1,
+          part: 'gloria',
+          songTitle: 'Utukufu',
+          leader: 'Neema',
+        ),
+        const ProgrammeItem(
+          id: 'a',
+          programmeId: 'p',
+          position: 0,
+          part: 'entrance',
+          songTitle: 'Tuingie',
+        ),
+      ], partLabel: (k) => k);
+      expect(rows[1], ['1', 'entrance', 'Tuingie', '', '']);
+      expect(rows[2], ['2', 'gloria', 'Utukufu', 'Neema', '']);
+    });
+
+    test('renumbered gives 0, 1, 2 in the current order', () {
+      final items = [
+        const ProgrammeItem(id: 'x', programmeId: 'p', position: 5),
+        const ProgrammeItem(id: 'y', programmeId: 'p', position: 9),
+      ];
+      expect(renumbered(items).map((i) => i.position), [0, 1]);
+      expect(renumbered(items).map((i) => i.id), ['x', 'y']);
+    });
+  });
+
+  group('Excel files', () {
+    test('write and read back the same table', () {
+      final rows = [
+        ['Title', 'Composer', 'Key'],
+        ['Ave Maria', 'Schubert', 'Bb'],
+        ['Wimbo wa Mwanzo', '', 'G'],
+        ['Accents: é ñ ü', 'x', ''],
+      ];
+      final bytes = encodeXlsx('Our List', rows);
+      expect(bytes.length, greaterThan(500));
+      final back = decodeXlsx(bytes);
+      expect(back.length, rows.length);
+      expect(back[1], ['Ave Maria', 'Schubert', 'Bb']);
+      expect(back[2][0], 'Wimbo wa Mwanzo');
+      expect(back[3][0], 'Accents: é ñ ü');
+    });
+
+    test('an exported list imports from the workbook', () {
+      final bytes = encodeXlsx('Our List', songsTemplateRows());
+      final result = parseSongRows(decodeXlsx(bytes), choirId: 'c');
+      expect(result.songs.length, 2);
+      expect(result.songs.first.category, 'kyrie');
+    });
+  });
+}

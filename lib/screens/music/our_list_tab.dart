@@ -1,0 +1,406 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../controllers/auth_controller.dart';
+import '../../controllers/my_choir_permissions.dart';
+import '../../models/models.dart';
+import '../../services/export_service.dart';
+import '../../services/music_pdf.dart';
+import '../../services/repertoire_service.dart';
+import '../../theme/app_colors.dart';
+import '../../utils/app_translations.dart';
+import '../../utils/choir_permissions.dart';
+import '../../utils/helpers.dart';
+import '../../utils/music_labels.dart';
+import '../../utils/repertoire_tables.dart';
+import '../../utils/spreadsheet_io.dart';
+import '../../widgets/ui_kit.dart';
+import 'song_form_screen.dart';
+
+/// The choir's own song list: add songs by hand or import a CSV or Excel
+/// file, and export the list as Excel, CSV or PDF.
+class OurListTab extends StatefulWidget {
+  const OurListTab({super.key, required this.choirId, required this.choirName});
+
+  final String choirId;
+  final String choirName;
+
+  @override
+  State<OurListTab> createState() => _OurListTabState();
+}
+
+class _OurListTabState extends State<OurListTab> {
+  final _service = RepertoireService();
+  List<ChoirSong> _songs = [];
+  String _query = '';
+  String? _part;
+  bool _loading = true;
+
+  bool get _canManage {
+    final perms = context.read<MyChoirPermissions>();
+    return perms.can(ChoirPermission.manageEvents, widget.choirId) ||
+        perms.can(ChoirPermission.manageRehearsals, widget.choirId);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final songs = await _service.songs(widget.choirId);
+    if (!mounted) return;
+    setState(() {
+      _songs = songs;
+      _loading = false;
+    });
+  }
+
+  List<ChoirSong> get _shown {
+    final q = _query.trim().toLowerCase();
+    return [
+      for (final s in _songs)
+        if ((_part == null || s.category == _part) &&
+            (q.isEmpty ||
+                s.title.toLowerCase().contains(q) ||
+                s.composer.toLowerCase().contains(q)))
+          s,
+    ];
+  }
+
+  Future<void> _edit([ChoirSong? song]) async {
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => SongFormScreen(choirId: widget.choirId, song: song),
+      ),
+    );
+    if (saved == true) await _load();
+  }
+
+  // -------------------------------------------------------------- import
+  Future<void> _import() async {
+    final picked = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const ['csv', 'xlsx'],
+      withData: true,
+    );
+    final file = picked?.files.firstOrNull;
+    final bytes = file?.bytes;
+    if (file == null || bytes == null || !mounted) return;
+
+    List<List<String>> rows;
+    try {
+      rows = file.name.toLowerCase().endsWith('.xlsx')
+          ? decodeXlsx(bytes)
+          : parseCsv(utf8.decode(bytes, allowMalformed: true));
+    } catch (_) {
+      Helpers.showErrorSnackbar(context.tr('olImportUnreadable'));
+      return;
+    }
+
+    final result = parseSongRows(
+      rows,
+      choirId: widget.choirId,
+      existing: _songs,
+    );
+    if (!mounted) return;
+    if (result.songs.isEmpty) {
+      Helpers.showErrorSnackbar(
+        '${context.tr('olImportNothing')} '
+        '(${result.duplicates} ${context.tr('olImportDuplicates')}, '
+        '${result.withoutTitle} ${context.tr('olImportNoTitle')})',
+      );
+      return;
+    }
+
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(context.tr('olImportTitle')),
+        content: SizedBox(
+          width: 380,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${result.songs.length} ${context.tr('olImportNew')}',
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 16,
+                ),
+              ),
+              if (result.duplicates > 0)
+                Text(
+                  '${result.duplicates} ${context.tr('olImportDuplicates')}',
+                ),
+              if (result.withoutTitle > 0)
+                Text('${result.withoutTitle} ${context.tr('olImportNoTitle')}'),
+              if (result.unknownParts.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    '${context.tr('olImportUnknownParts')}: ${result.unknownParts.take(5).join(', ')}',
+                    style: const TextStyle(color: AppColors.warning),
+                  ),
+                ),
+              const Divider(height: 24),
+              for (final s in result.songs.take(6))
+                Text(
+                  '• ${s.title}${s.composer.isEmpty ? '' : '  -  ${s.composer}'}',
+                  overflow: TextOverflow.ellipsis,
+                ),
+              if (result.songs.length > 6)
+                Text('… +${result.songs.length - 6}'),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(context.tr('cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(context.tr('olImportAction')),
+          ),
+        ],
+      ),
+    );
+    if (go != true || !mounted) return;
+
+    final me = context.read<AuthController>().currentUser?.id ?? '';
+    final saved = await _service.importSongs(result.songs, createdBy: me);
+    if (!mounted) return;
+    if (saved == result.songs.length) {
+      Helpers.showSuccessSnackbar('$saved ${context.tr('olImported')}');
+    } else {
+      Helpers.showErrorSnackbar(
+        '$saved / ${result.songs.length} ${context.tr('olImported')}',
+      );
+    }
+    await _load();
+  }
+
+  // -------------------------------------------------------------- export
+  List<String> get _headers => [
+    context.tr('olTitle'),
+    context.tr('olComposer'),
+    context.tr('olPart'),
+    context.tr('olLanguage'),
+    context.tr('olKey'),
+  ];
+
+  Future<void> _export(String format, {bool template = false}) async {
+    final rows = template
+        ? songsTemplateRows(headers: _headers)
+        : songsToRows(
+            _songs,
+            partLabel: (key) => massPartLabel(context, key),
+            headers: _headers,
+          );
+    final name = template ? 'our-list-template' : 'our-list';
+    final export = ExportService();
+    String? saved;
+    switch (format) {
+      case 'xlsx':
+        saved = await export.saveBytes(
+          encodeXlsx(context.tr('olListSheet'), rows),
+          '$name.xlsx',
+        );
+      case 'csv':
+        saved = await export.saveBytes(
+          Uint8List.fromList(utf8.encode(buildCsv(rows))),
+          '$name.csv',
+        );
+      default:
+        saved = await export.saveBytes(
+          await buildSongListPdf(
+            choirName: widget.choirName,
+            title: context.tr('olListSheet'),
+            rows: rows,
+          ),
+          '$name.pdf',
+        );
+    }
+    if (!mounted) return;
+    if (saved == null) Helpers.showErrorSnackbar(context.tr('fileSaveFailed'));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) return const Center(child: CircularProgressIndicator());
+    final shown = _shown;
+    final usedParts = [
+      for (final part in massParts)
+        if (_songs.any((s) => s.category == part)) part,
+    ];
+
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        children: [
+          HeroHeader(
+            icon: Icons.queue_music_rounded,
+            title: context.tr('olOurList'),
+            subtitle: context.tr('olSubtitle'),
+            stats: [
+              HeroStat('${_songs.length}', context.tr('olSongs')),
+              HeroStat('${usedParts.length}', context.tr('olParts')),
+              HeroStat(
+                '${{for (final s in _songs)
+                  if (s.composer.isNotEmpty) s.composer.toLowerCase()}.length}',
+                context.tr('olComposers'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.end,
+            children: [
+              if (_canManage) ...[
+                FilledButton.icon(
+                  onPressed: () => _edit(),
+                  icon: const Icon(Icons.add, size: 18),
+                  label: Text(context.tr('olAddSong')),
+                ),
+                OutlinedButton.icon(
+                  onPressed: _import,
+                  icon: const Icon(Icons.upload_file, size: 18),
+                  label: Text(context.tr('olImport')),
+                ),
+              ],
+              PopupMenuButton<String>(
+                onSelected: (v) {
+                  if (v == 'template') {
+                    _export('xlsx', template: true);
+                  } else if (v == 'template-csv') {
+                    _export('csv', template: true);
+                  } else {
+                    _export(v);
+                  }
+                },
+                itemBuilder: (context) => [
+                  PopupMenuItem(
+                    value: 'xlsx',
+                    child: Text(context.tr('olExportExcel')),
+                  ),
+                  PopupMenuItem(
+                    value: 'csv',
+                    child: Text(context.tr('olExportCsv')),
+                  ),
+                  PopupMenuItem(
+                    value: 'pdf',
+                    child: Text(context.tr('olExportPdf')),
+                  ),
+                  const PopupMenuDivider(),
+                  PopupMenuItem(
+                    value: 'template',
+                    child: Text(context.tr('olTemplateExcel')),
+                  ),
+                  PopupMenuItem(
+                    value: 'template-csv',
+                    child: Text(context.tr('olTemplateCsv')),
+                  ),
+                ],
+                child: OutlinedButton.icon(
+                  onPressed: null,
+                  icon: const Icon(Icons.download, size: 18),
+                  label: Text(context.tr('olExport')),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            onChanged: (v) => setState(() => _query = v),
+            decoration: InputDecoration(
+              hintText: context.tr('olSearch'),
+              prefixIcon: const Icon(Icons.search),
+            ),
+          ),
+          const SizedBox(height: 10),
+          if (usedParts.isNotEmpty)
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                ChoiceChip(
+                  label: Text(context.tr('reqFilter_all')),
+                  selected: _part == null,
+                  onSelected: (_) => setState(() => _part = null),
+                ),
+                for (final part in usedParts)
+                  ChoiceChip(
+                    label: Text(massPartLabel(context, part)),
+                    selected: _part == part,
+                    onSelected: (_) => setState(() => _part = part),
+                  ),
+              ],
+            ),
+          const SizedBox(height: 12),
+          if (shown.isEmpty)
+            EmptyState(
+              icon: Icons.library_music_outlined,
+              text: _songs.isEmpty
+                  ? context.tr('olEmpty')
+                  : context.tr('olNoMatch'),
+            ),
+          for (final s in shown)
+            SoftCard(
+              onTap: _canManage ? () => _edit(s) : null,
+              padding: const EdgeInsets.all(14),
+              margin: const EdgeInsets.only(bottom: 10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          s.title,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.gray800,
+                          ),
+                        ),
+                        if (s.composer.isNotEmpty ||
+                            s.language.isNotEmpty ||
+                            s.musicalKey.isNotEmpty)
+                          Text(
+                            [
+                              if (s.composer.isNotEmpty) s.composer,
+                              if (s.language.isNotEmpty) s.language,
+                              if (s.musicalKey.isNotEmpty)
+                                '${context.tr('olKey')} ${s.musicalKey}',
+                            ].join('  ·  '),
+                            style: const TextStyle(
+                              color: AppColors.gray500,
+                              fontSize: 13,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  StatusPill(
+                    massPartLabel(context, s.category),
+                    AppColors.primary,
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}

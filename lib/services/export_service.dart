@@ -1986,6 +1986,24 @@ class ExportService {
     }
   }
 
+  /// Saves a file: downloads it in the browser, or writes it to the
+  /// documents folder. Returns the file name or path, or null on failure.
+  Future<String?> saveBytes(Uint8List bytes, String fileName) async {
+    try {
+      if (kIsWeb) {
+        _downloadFileOnWeb(bytes, fileName);
+        return fileName;
+      }
+      final directory = await getApplicationDocumentsDirectory();
+      final file = File('${directory.path}/$fileName');
+      await file.writeAsBytes(bytes);
+      return file.path;
+    } catch (e, stackTrace) {
+      Logger.error('Error saving $fileName', e, stackTrace);
+      return null;
+    }
+  }
+
   // Platform-specific download function
   void _downloadFileOnWeb(Uint8List bytes, String fileName) {
     if (kIsWeb) {

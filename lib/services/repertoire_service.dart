@@ -1,0 +1,199 @@
+import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../models/models.dart';
+
+/// The choir's own song list and its service programmes. Who may change them
+/// is decided by the database (migration 031).
+class RepertoireService {
+  SupabaseClient get _supabase => Supabase.instance.client;
+
+  // ----------------------------------------------------------------- songs
+  Future<List<ChoirSong>> songs(String choirId) async {
+    try {
+      final rows = await _supabase
+          .from('choir_songs')
+          .select()
+          .eq('choir_id', choirId)
+          .order('title');
+      return rows.map<ChoirSong>(ChoirSong.fromJson).toList();
+    } catch (e) {
+      debugPrint('Could not load the song list: $e');
+      return [];
+    }
+  }
+
+  Map<String, dynamic> _songRow(ChoirSong s) => {
+    'choir_id': s.choirId,
+    'title': s.title.trim(),
+    'composer': s.composer.trim(),
+    'category': s.category,
+    'language': s.language.trim(),
+    'musical_key': s.musicalKey.trim(),
+  };
+
+  /// Adds a song, or changes it when it already has an id. Returns an error
+  /// message, or null when it worked.
+  Future<String?> saveSong(ChoirSong song, {required String createdBy}) async {
+    try {
+      if (song.id.isEmpty) {
+        await _supabase.from('choir_songs').insert({
+          ..._songRow(song),
+          'created_by': createdBy,
+        });
+      } else {
+        final rows = await _supabase
+            .from('choir_songs')
+            .update(_songRow(song))
+            .eq('id', song.id)
+            .select('id');
+        if (rows.isEmpty) return 'not-allowed';
+      }
+      return null;
+    } on PostgrestException catch (e) {
+      // 23505 is a duplicate title and composer.
+      return e.code == '23505' ? 'duplicate' : e.message;
+    } catch (e) {
+      return e.toString();
+    }
+  }
+
+  Future<bool> deleteSong(String id) async {
+    try {
+      final rows = await _supabase
+          .from('choir_songs')
+          .delete()
+          .eq('id', id)
+          .select('id');
+      return rows.isNotEmpty;
+    } catch (e) {
+      debugPrint('Could not delete the song: $e');
+      return false;
+    }
+  }
+
+  /// Saves a batch of new songs. Returns how many went in.
+  Future<int> importSongs(
+    List<ChoirSong> songs, {
+    required String createdBy,
+  }) async {
+    var saved = 0;
+    try {
+      for (var i = 0; i < songs.length; i += 100) {
+        final chunk = songs.skip(i).take(100).toList();
+        await _supabase.from('choir_songs').insert([
+          for (final s in chunk) {..._songRow(s), 'created_by': createdBy},
+        ]);
+        saved += chunk.length;
+      }
+    } catch (e) {
+      debugPrint('Could not import the songs: $e');
+    }
+    return saved;
+  }
+
+  // ----------------------------------------------------------- programmes
+  Future<List<ServiceProgramme>> programmes(String choirId) async {
+    try {
+      final rows = await _supabase
+          .from('service_programmes')
+          .select()
+          .eq('choir_id', choirId)
+          .order('service_date', ascending: false);
+      return rows.map<ServiceProgramme>(ServiceProgramme.fromJson).toList();
+    } catch (e) {
+      debugPrint('Could not load the programmes: $e');
+      return [];
+    }
+  }
+
+  Map<String, dynamic> _programmeRow(ServiceProgramme p) => {
+    'choir_id': p.choirId,
+    'title': p.title.trim(),
+    'service_date': p.serviceDate.toIso8601String().split('T').first,
+    'service_time': p.serviceTime == null ? null : '${p.timeText}:00',
+    'venue': p.venue.trim(),
+    'notes': p.notes.trim(),
+  };
+
+  /// Saves the programme and returns its id, or null when it failed.
+  Future<String?> saveProgramme(
+    ServiceProgramme p, {
+    required String createdBy,
+  }) async {
+    try {
+      if (p.id.isEmpty) {
+        final row = await _supabase
+            .from('service_programmes')
+            .insert({..._programmeRow(p), 'created_by': createdBy})
+            .select('id')
+            .single();
+        return row['id'] as String;
+      }
+      final rows = await _supabase
+          .from('service_programmes')
+          .update(_programmeRow(p))
+          .eq('id', p.id)
+          .select('id');
+      return rows.isEmpty ? null : p.id;
+    } catch (e) {
+      debugPrint('Could not save the programme: $e');
+      return null;
+    }
+  }
+
+  Future<bool> deleteProgramme(String id) async {
+    try {
+      final rows = await _supabase
+          .from('service_programmes')
+          .delete()
+          .eq('id', id)
+          .select('id');
+      return rows.isNotEmpty;
+    } catch (e) {
+      debugPrint('Could not delete the programme: $e');
+      return false;
+    }
+  }
+
+  Future<List<ProgrammeItem>> items(String programmeId) async {
+    try {
+      final rows = await _supabase
+          .from('programme_items')
+          .select()
+          .eq('programme_id', programmeId)
+          .order('position');
+      return rows.map<ProgrammeItem>(ProgrammeItem.fromJson).toList();
+    } catch (e) {
+      debugPrint('Could not load the programme items: $e');
+      return [];
+    }
+  }
+
+  /// Replaces the programme's items with [items], in this order.
+  Future<bool> saveItems(String programmeId, List<ProgrammeItem> items) async {
+    try {
+      await _supabase
+          .from('programme_items')
+          .delete()
+          .eq('programme_id', programmeId);
+      if (items.isEmpty) return true;
+      await _supabase.from('programme_items').insert([
+        for (var i = 0; i < items.length; i++)
+          {
+            'programme_id': programmeId,
+            'position': i,
+            'part': items[i].part,
+            'song_id': items[i].songId,
+            'song_title': items[i].songTitle.trim(),
+            'leader': items[i].leader.trim(),
+            'notes': items[i].notes.trim(),
+          },
+      ]);
+      return true;
+    } catch (e) {
+      debugPrint('Could not save the programme items: $e');
+      return false;
+    }
+  }
+}

@@ -1,0 +1,156 @@
+import 'dart:typed_data';
+
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+
+final _navy = PdfColor.fromInt(0xFF142B49);
+final _gold = PdfColor.fromInt(0xFFC6A04A);
+final _muted = PdfColor.fromInt(0xFF5B6B7F);
+final _stripe = PdfColor.fromInt(0xFFFBF7EC);
+
+pw.Widget _header(String choirName, String title, List<String> details) {
+  return pw.Column(
+    crossAxisAlignment: pw.CrossAxisAlignment.start,
+    children: [
+      pw.Text(
+        choirName.toUpperCase(),
+        style: pw.TextStyle(
+          font: pw.Font.helveticaBold(),
+          fontSize: 9,
+          color: _gold,
+          letterSpacing: 1.5,
+        ),
+      ),
+      pw.SizedBox(height: 4),
+      pw.Text(
+        title,
+        style: pw.TextStyle(
+          font: pw.Font.timesBold(),
+          fontSize: 24,
+          color: _navy,
+        ),
+      ),
+      if (details.any((d) => d.isNotEmpty)) ...[
+        pw.SizedBox(height: 4),
+        pw.Text(
+          details.where((d) => d.isNotEmpty).join('   |   '),
+          style: pw.TextStyle(
+            font: pw.Font.helvetica(),
+            fontSize: 10.5,
+            color: _muted,
+          ),
+        ),
+      ],
+      pw.SizedBox(height: 8),
+      pw.Container(height: 1.5, color: _gold),
+      pw.SizedBox(height: 12),
+    ],
+  );
+}
+
+pw.Widget _table(
+  List<List<String>> rows,
+  Map<int, pw.TableColumnWidth> widths,
+) {
+  final head = rows.first;
+  return pw.TableHelper.fromTextArray(
+    headers: head,
+    data: rows.skip(1).toList(),
+    columnWidths: widths,
+    headerStyle: pw.TextStyle(
+      font: pw.Font.helveticaBold(),
+      fontSize: 10,
+      color: PdfColors.white,
+    ),
+    headerDecoration: pw.BoxDecoration(color: _navy),
+    cellStyle: pw.TextStyle(
+      font: pw.Font.helvetica(),
+      fontSize: 10,
+      color: _navy,
+    ),
+    cellPadding: const pw.EdgeInsets.symmetric(horizontal: 7, vertical: 6),
+    cellAlignment: pw.Alignment.centerLeft,
+    oddRowDecoration: pw.BoxDecoration(color: _stripe),
+    border: pw.TableBorder(
+      bottom: pw.BorderSide(color: _gold, width: 0.6),
+      horizontalInside: pw.BorderSide(color: _gold, width: 0.3),
+    ),
+  );
+}
+
+pw.Widget _footer(pw.Context context, String text) => pw.Container(
+  alignment: pw.Alignment.centerRight,
+  margin: const pw.EdgeInsets.only(top: 8),
+  child: pw.Text(
+    '$text   -   ${context.pageNumber}/${context.pagesCount}',
+    style: pw.TextStyle(font: pw.Font.helvetica(), fontSize: 8, color: _muted),
+  ),
+);
+
+/// A service programme as a printable page: the order of the service with the
+/// song and who leads each part. [rows] has a header row first.
+Future<Uint8List> buildProgrammePdf({
+  required String choirName,
+  required String title,
+  required List<String> details,
+  required String notes,
+  required List<List<String>> rows,
+}) async {
+  final pdf = pw.Document(title: title, author: choirName);
+  pdf.addPage(
+    pw.MultiPage(
+      pageFormat: PdfPageFormat.a4,
+      margin: const pw.EdgeInsets.fromLTRB(40, 40, 40, 36),
+      header: (_) => _header(choirName, title, details),
+      footer: (context) => _footer(context, choirName),
+      build: (_) => [
+        _table(rows, {
+          0: const pw.FixedColumnWidth(30),
+          1: const pw.FlexColumnWidth(2.2),
+          2: const pw.FlexColumnWidth(3),
+          3: const pw.FlexColumnWidth(2),
+          4: const pw.FlexColumnWidth(2.4),
+        }),
+        if (notes.trim().isNotEmpty) ...[
+          pw.SizedBox(height: 14),
+          pw.Text(
+            notes.trim(),
+            style: pw.TextStyle(
+              font: pw.Font.timesItalic(),
+              fontSize: 11,
+              color: _navy,
+            ),
+          ),
+        ],
+      ],
+    ),
+  );
+  return pdf.save();
+}
+
+/// The choir's song list as a printable page. [rows] has a header row first.
+Future<Uint8List> buildSongListPdf({
+  required String choirName,
+  required String title,
+  required List<List<String>> rows,
+}) async {
+  final pdf = pw.Document(title: title, author: choirName);
+  pdf.addPage(
+    pw.MultiPage(
+      pageFormat: PdfPageFormat.a4,
+      margin: const pw.EdgeInsets.fromLTRB(40, 40, 40, 36),
+      header: (_) => _header(choirName, title, ['${rows.length - 1}']),
+      footer: (context) => _footer(context, choirName),
+      build: (_) => [
+        _table(rows, {
+          0: const pw.FlexColumnWidth(3.2),
+          1: const pw.FlexColumnWidth(2.4),
+          2: const pw.FlexColumnWidth(2),
+          3: const pw.FlexColumnWidth(1.4),
+          4: const pw.FixedColumnWidth(44),
+        }),
+      ],
+    ),
+  );
+  return pdf.save();
+}

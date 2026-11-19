@@ -26,7 +26,6 @@ import '../communication/compose_message_screen.dart';
 import '../communication/messages_list_screen.dart';
 import '../members/add_member_screen.dart';
 import '../members/members_list_screen.dart';
-import '../music/music_list_screen.dart';
 import '../payments/basic_payments_screen.dart';
 import '../reports/reports_screen.dart';
 import '../settings/edit_profile_screen.dart';
@@ -47,6 +46,7 @@ import '../projects/projects_screen.dart';
 import '../../widgets/projects_summary_card.dart';
 import '../governance/governance_screen.dart';
 import '../community/community_screen.dart';
+import '../music/music_hub_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -596,7 +596,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       case 2:
         return const MembersListScreen();
       case 3:
-        return const MusicListScreen();
+        return const MusicHubScreen();
       case 4:
         return _can(user, ChoirPermission.takeAttendance)
             ? const AttendanceScreen()

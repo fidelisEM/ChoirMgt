@@ -1,0 +1,698 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
+
+import '../../controllers/auth_controller.dart';
+import '../../controllers/my_choir_permissions.dart';
+import '../../models/models.dart';
+import '../../services/export_service.dart';
+import '../../services/music_pdf.dart';
+import '../../services/repertoire_service.dart';
+import '../../theme/app_colors.dart';
+import '../../utils/app_translations.dart';
+import '../../utils/choir_permissions.dart';
+import '../../utils/helpers.dart';
+import '../../utils/music_labels.dart';
+import '../../utils/repertoire_tables.dart';
+import '../../utils/spreadsheet_io.dart';
+import '../../widgets/page_column.dart';
+import '../../widgets/ui_kit.dart';
+
+/// One service programme: when and where, and the order of the service with
+/// the song and who leads each part. People who run music arrange it by
+/// dragging; everyone else reads it. It exports as PDF, Excel or CSV.
+class ProgrammeScreen extends StatefulWidget {
+  const ProgrammeScreen({
+    super.key,
+    required this.choirId,
+    required this.choirName,
+    this.programme,
+  });
+
+  final String choirId;
+  final String choirName;
+  final ServiceProgramme? programme;
+
+  @override
+  State<ProgrammeScreen> createState() => _ProgrammeScreenState();
+}
+
+class _ProgrammeScreenState extends State<ProgrammeScreen> {
+  final _service = RepertoireService();
+  final _formKey = GlobalKey<FormState>();
+  late final _title = TextEditingController(
+    text: widget.programme?.title ?? '',
+  );
+  late final _venue = TextEditingController(
+    text: widget.programme?.venue ?? '',
+  );
+  late final _notes = TextEditingController(
+    text: widget.programme?.notes ?? '',
+  );
+  late DateTime _date = widget.programme?.serviceDate ?? _nextSunday();
+  late TimeOfDay? _time = widget.programme?.serviceTime == null
+      ? const TimeOfDay(hour: 9, minute: 0)
+      : TimeOfDay(
+          hour: widget.programme!.serviceTime!.hour,
+          minute: widget.programme!.serviceTime!.minute,
+        );
+
+  List<ProgrammeItem> _items = [];
+  List<ChoirSong> _songs = [];
+  bool _loading = true;
+  bool _saving = false;
+  int _newIds = 0;
+
+  bool get _editing => widget.programme != null;
+
+  bool get _canManage {
+    final perms = context.read<MyChoirPermissions>();
+    return perms.can(ChoirPermission.manageEvents, widget.choirId) ||
+        perms.can(ChoirPermission.manageRehearsals, widget.choirId);
+  }
+
+  static DateTime _nextSunday() {
+    final now = DateTime.now();
+    final days = (DateTime.sunday - now.weekday) % 7;
+    return DateTime(now.year, now.month, now.day + (days == 0 ? 7 : days));
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    for (final c in [_title, _venue, _notes]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final songs = await _service.songs(widget.choirId);
+    final items = _editing
+        ? await _service.items(widget.programme!.id)
+        : <ProgrammeItem>[];
+    if (!mounted) return;
+    setState(() {
+      _songs = songs;
+      _items = items;
+      _loading = false;
+    });
+  }
+
+  ServiceProgramme get _current => ServiceProgramme(
+    id: widget.programme?.id ?? '',
+    choirId: widget.choirId,
+    title: _title.text,
+    serviceDate: _date,
+    serviceTime: _time == null
+        ? null
+        : (hour: _time!.hour, minute: _time!.minute),
+    venue: _venue.text,
+    notes: _notes.text,
+  );
+
+  Future<void> _save() async {
+    if (!_formKey.currentState!.validate()) return;
+    final me = context.read<AuthController>().currentUser?.id ?? '';
+    setState(() => _saving = true);
+    final id = await _service.saveProgramme(_current, createdBy: me);
+    final ok = id != null && await _service.saveItems(id, renumbered(_items));
+    if (!mounted) return;
+    setState(() => _saving = false);
+    if (ok) {
+      Helpers.showSuccessSnackbar(context.tr('evSaved'));
+      Navigator.of(context).pop(true);
+    } else {
+      Helpers.showErrorSnackbar(context.tr('evSaveFailed'));
+    }
+  }
+
+  Future<void> _delete() async {
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(context.tr('pjDelete')),
+        content: Text(_title.text),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(context.tr('cancel')),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(context.tr('pjDelete')),
+          ),
+        ],
+      ),
+    );
+    if (sure != true) return;
+    final ok = await _service.deleteProgramme(widget.programme!.id);
+    if (!mounted) return;
+    if (ok) {
+      Navigator.of(context).pop(true);
+    } else {
+      Helpers.showErrorSnackbar(context.tr('evSaveFailed'));
+    }
+  }
+
+  // ------------------------------------------------------------ the parts
+  Future<void> _editItem([ProgrammeItem? existing]) async {
+    var part = existing?.part ?? 'entrance';
+    final title = TextEditingController(text: existing?.songTitle ?? '');
+    final leader = TextEditingController(text: existing?.leader ?? '');
+    final notes = TextEditingController(text: existing?.notes ?? '');
+    String? songId = existing?.songId;
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setState) => AlertDialog(
+          title: Text(
+            existing == null
+                ? context.tr('pgAddPart')
+                : context.tr('pgEditPart'),
+          ),
+          content: SingleChildScrollView(
+            child: SizedBox(
+              width: 420,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  DropdownButtonFormField<String>(
+                    initialValue: part,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      labelText: context.tr('olPart'),
+                    ),
+                    items: [
+                      for (final p in massParts)
+                        DropdownMenuItem(
+                          value: p,
+                          child: Text(massPartLabel(context, p)),
+                        ),
+                    ],
+                    onChanged: (v) => setState(() => part = v ?? part),
+                  ),
+                  const SizedBox(height: 12),
+                  Autocomplete<ChoirSong>(
+                    initialValue: TextEditingValue(text: title.text),
+                    displayStringForOption: (s) => s.title,
+                    optionsBuilder: (value) {
+                      final q = value.text.trim().toLowerCase();
+                      // Songs for this part first, then the rest.
+                      final matches =
+                          [
+                            for (final s in _songs)
+                              if (q.isEmpty ||
+                                  s.title.toLowerCase().contains(q))
+                                s,
+                          ]..sort((a, b) {
+                            final ap = a.category == part ? 0 : 1;
+                            final bp = b.category == part ? 0 : 1;
+                            return ap != bp
+                                ? ap - bp
+                                : a.title.compareTo(b.title);
+                          });
+                      return matches.take(8);
+                    },
+                    onSelected: (s) {
+                      title.text = s.title;
+                      songId = s.id;
+                    },
+                    fieldViewBuilder: (context, controller, focus, submit) {
+                      return TextField(
+                        controller: controller,
+                        focusNode: focus,
+                        onChanged: (v) {
+                          // Typing by hand: it is no longer a list song.
+                          title.text = v;
+                          songId = null;
+                        },
+                        decoration: InputDecoration(
+                          labelText: context.tr('pgSong'),
+                          helperText: context.tr('pgSongHelp'),
+                          prefixIcon: const Icon(Icons.music_note_outlined),
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: leader,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: InputDecoration(
+                      labelText: context.tr('pgLeader'),
+                      prefixIcon: const Icon(Icons.person_outline),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: notes,
+                    decoration: InputDecoration(
+                      labelText: context.tr('cmNote'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(context.tr('cancel')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(context.tr('evSave')),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    final result = ProgrammeItem(
+      id: existing?.id ?? 'new-${_newIds++}',
+      programmeId: widget.programme?.id ?? '',
+      position: existing?.position ?? _items.length,
+      part: part,
+      songId: songId,
+      songTitle: title.text.trim(),
+      leader: leader.text.trim(),
+      notes: notes.text.trim(),
+    );
+    title.dispose();
+    leader.dispose();
+    notes.dispose();
+    if (ok != true) return;
+    setState(() {
+      if (existing == null) {
+        _items = [..._items, result];
+      } else {
+        _items = [for (final i in _items) i.id == existing.id ? result : i];
+      }
+    });
+  }
+
+  // -------------------------------------------------------------- export
+  String get _fileBase =>
+      '${fileSafe(_title.text.isEmpty ? 'programme' : _title.text)}-${DateFormat('yyyy-MM-dd').format(_date)}';
+
+  List<String> get _details => [
+    DateFormat('EEEE d MMMM yyyy').format(_date),
+    _time == null ? '' : _time!.format(context),
+    _venue.text.trim(),
+  ];
+
+  Future<void> _export(String format) async {
+    final headers = [
+      context.tr('pgNumber'),
+      context.tr('olPart'),
+      context.tr('pgSong'),
+      context.tr('pgLeader'),
+      context.tr('cmNote'),
+    ];
+    final table = programmeToRows(
+      _items,
+      partLabel: (k) => massPartLabel(context, k),
+      headers: headers,
+    );
+    final export = ExportService();
+    String? saved;
+    if (format == 'pdf') {
+      saved = await export.saveBytes(
+        await buildProgrammePdf(
+          choirName: widget.choirName,
+          title: _title.text.trim().isEmpty
+              ? context.tr('pgProgramme')
+              : _title.text.trim(),
+          details: _details,
+          notes: _notes.text,
+          rows: table,
+        ),
+        '$_fileBase.pdf',
+      );
+    } else {
+      // The service details go above the table.
+      final rows = [
+        [_title.text.trim()],
+        [..._details.where((d) => d.isNotEmpty)],
+        const <String>[],
+        ...table,
+      ];
+      saved = format == 'xlsx'
+          ? await export.saveBytes(
+              encodeXlsx(context.tr('pgProgramme'), rows),
+              '$_fileBase.xlsx',
+            )
+          : await export.saveBytes(
+              Uint8List.fromList(utf8.encode(buildCsv(rows))),
+              '$_fileBase.csv',
+            );
+    }
+    if (!mounted) return;
+    if (saved == null) Helpers.showErrorSnackbar(context.tr('fileSaveFailed'));
+  }
+
+  // ---------------------------------------------------------------- build
+  @override
+  Widget build(BuildContext context) {
+    final canManage = _canManage;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          _editing ? context.tr('pgProgramme') : context.tr('pgNewProgramme'),
+        ),
+        actions: [
+          PopupMenuButton<String>(
+            tooltip: context.tr('olExport'),
+            icon: const Icon(Icons.download),
+            onSelected: _export,
+            itemBuilder: (context) => [
+              PopupMenuItem(
+                value: 'pdf',
+                child: Text(context.tr('olExportPdf')),
+              ),
+              PopupMenuItem(
+                value: 'xlsx',
+                child: Text(context.tr('olExportExcel')),
+              ),
+              PopupMenuItem(
+                value: 'csv',
+                child: Text(context.tr('olExportCsv')),
+              ),
+            ],
+          ),
+          if (_editing && canManage)
+            IconButton(
+              tooltip: context.tr('pjDelete'),
+              icon: const Icon(Icons.delete_outline),
+              onPressed: _delete,
+            ),
+        ],
+      ),
+      body: Container(
+        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
+        child: PageColumn(
+          child: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : Form(
+                  key: _formKey,
+                  child: ListView(
+                    padding: const EdgeInsets.all(16),
+                    children: [
+                      HeroHeader(
+                        icon: Icons.church_rounded,
+                        title: _title.text.trim().isEmpty
+                            ? context.tr('pgNewProgramme')
+                            : _title.text.trim(),
+                        subtitle: _details
+                            .where((d) => d.isNotEmpty)
+                            .join('  ·  '),
+                        stats: [
+                          HeroStat('${_items.length}', context.tr('pgParts')),
+                          HeroStat(
+                            '${_items.where((i) => i.songTitle.isNotEmpty).length}',
+                            context.tr('olSongs'),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      FormSection(
+                        title: context.tr('pgSecService'),
+                        icon: Icons.event_note_outlined,
+                        children: [
+                          TextFormField(
+                            controller: _title,
+                            enabled: canManage,
+                            onChanged: (_) => setState(() {}),
+                            textCapitalization: TextCapitalization.words,
+                            decoration: InputDecoration(
+                              labelText: context.tr('pgServiceName'),
+                              hintText: context.tr('pgServiceHint'),
+                            ),
+                            validator: (v) => (v ?? '').trim().isEmpty
+                                ? context.tr('evTitleRequired')
+                                : null,
+                          ),
+                          const SizedBox(height: 14),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: PickerField(
+                                  label: context.tr('pgDate'),
+                                  value: DateFormat(
+                                    'EEE d MMM yyyy',
+                                  ).format(_date),
+                                  onTap: !canManage
+                                      ? () {}
+                                      : () async {
+                                          final d = await showDatePicker(
+                                            context: context,
+                                            initialDate: _date,
+                                            firstDate: DateTime(2020),
+                                            lastDate: DateTime(2100),
+                                          );
+                                          if (d != null)
+                                            setState(() => _date = d);
+                                        },
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: PickerField(
+                                  label: context.tr('pgTime'),
+                                  icon: Icons.schedule,
+                                  value: _time == null
+                                      ? '—'
+                                      : _time!.format(context),
+                                  onClear: _time == null || !canManage
+                                      ? null
+                                      : () => setState(() => _time = null),
+                                  onTap: !canManage
+                                      ? () {}
+                                      : () async {
+                                          final t = await showTimePicker(
+                                            context: context,
+                                            initialTime:
+                                                _time ??
+                                                const TimeOfDay(
+                                                  hour: 9,
+                                                  minute: 0,
+                                                ),
+                                          );
+                                          if (t != null)
+                                            setState(() => _time = t);
+                                        },
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 14),
+                          TextFormField(
+                            controller: _venue,
+                            enabled: canManage,
+                            onChanged: (_) => setState(() {}),
+                            decoration: InputDecoration(
+                              labelText: context.tr('evVenue'),
+                              prefixIcon: const Icon(Icons.place_outlined),
+                            ),
+                          ),
+                        ],
+                      ),
+                      FormSection(
+                        title: context.tr('pgSecOrder'),
+                        icon: Icons.format_list_numbered,
+                        children: [
+                          if (_items.isEmpty)
+                            EmptyState(
+                              icon: Icons.queue_music_outlined,
+                              text: context.tr('pgNoParts'),
+                            ),
+                          ReorderableListView(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            buildDefaultDragHandles: false,
+                            onReorder: !canManage
+                                ? (_, _) {}
+                                : (from, to) => setState(() {
+                                    final list = [..._items];
+                                    final moved = list.removeAt(from);
+                                    list.insert(to > from ? to - 1 : to, moved);
+                                    _items = renumbered(list);
+                                  }),
+                            children: [
+                              for (var i = 0; i < _items.length; i++)
+                                _ItemRow(
+                                  key: ValueKey(_items[i].id),
+                                  index: i,
+                                  item: _items[i],
+                                  canManage: canManage,
+                                  onEdit: () => _editItem(_items[i]),
+                                  onDelete: () => setState(
+                                    () => _items = renumbered([
+                                      for (final o in _items)
+                                        if (o.id != _items[i].id) o,
+                                    ]),
+                                  ),
+                                ),
+                            ],
+                          ),
+                          if (canManage)
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: TextButton.icon(
+                                onPressed: () => _editItem(),
+                                icon: const Icon(Icons.add),
+                                label: Text(context.tr('pgAddPart')),
+                              ),
+                            ),
+                        ],
+                      ),
+                      FormSection(
+                        title: context.tr('cmNote'),
+                        icon: Icons.notes_outlined,
+                        children: [
+                          TextFormField(
+                            controller: _notes,
+                            enabled: canManage,
+                            maxLines: 3,
+                            textCapitalization: TextCapitalization.sentences,
+                            decoration: InputDecoration(
+                              hintText: context.tr('pgNotesHint'),
+                              alignLabelWithHint: true,
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (canManage) ...[
+                        const SizedBox(height: 4),
+                        SizedBox(
+                          height: 50,
+                          child: FilledButton.icon(
+                            onPressed: _saving ? null : _save,
+                            icon: _saving
+                                ? const SizedBox(
+                                    height: 18,
+                                    width: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : const Icon(Icons.check),
+                            label: Text(context.tr('evSave')),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 24),
+                    ],
+                  ),
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ItemRow extends StatelessWidget {
+  const _ItemRow({
+    super.key,
+    required this.index,
+    required this.item,
+    required this.canManage,
+    required this.onEdit,
+    required this.onDelete,
+  });
+
+  final int index;
+  final ProgrammeItem item;
+  final bool canManage;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(8, 8, 4, 8),
+      decoration: BoxDecoration(
+        color: AppColors.primary.withValues(alpha: 0.05),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          if (canManage)
+            ReorderableDragStartListener(
+              index: index,
+              child: const Padding(
+                padding: EdgeInsets.all(6),
+                child: Icon(Icons.drag_indicator, color: AppColors.gray400),
+              ),
+            ),
+          CircleAvatar(
+            radius: 13,
+            backgroundColor: AppColors.primary.withValues(alpha: 0.15),
+            child: Text(
+              '${index + 1}',
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: AppColors.primary,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  massPartLabel(context, item.part),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primary,
+                  ),
+                ),
+                Text(
+                  item.songTitle.isEmpty ? '—' : item.songTitle,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                if (item.leader.isNotEmpty || item.notes.isNotEmpty)
+                  Text(
+                    [
+                      if (item.leader.isNotEmpty) item.leader,
+                      if (item.notes.isNotEmpty) item.notes,
+                    ].join('  ·  '),
+                    style: const TextStyle(
+                      color: AppColors.gray500,
+                      fontSize: 12,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (canManage) ...[
+            IconButton(
+              icon: const Icon(Icons.edit_outlined, size: 18),
+              onPressed: onEdit,
+            ),
+            IconButton(
+              icon: const Icon(Icons.close, size: 18),
+              onPressed: onDelete,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
