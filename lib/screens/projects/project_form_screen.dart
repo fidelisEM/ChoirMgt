@@ -10,6 +10,8 @@ import '../../theme/app_colors.dart';
 import '../../utils/app_translations.dart';
 import '../../utils/helpers.dart';
 import '../../widgets/page_column.dart';
+import '../../widgets/ui_kit.dart';
+import 'projects_screen.dart';
 
 /// Create or edit a project: its objective, who is responsible, the budget,
 /// the timeline and what it should achieve.
@@ -139,8 +141,70 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
   String _fmt(DateTime? d) =>
       d == null ? '—' : DateFormat('EEE d MMM yyyy').format(d);
 
+  IconData _areaIcon(String area) {
+    switch (area) {
+      case 'spiritual':
+        return Icons.church_outlined;
+      case 'musical':
+        return Icons.music_note_outlined;
+      case 'welfare':
+        return Icons.volunteer_activism_outlined;
+      case 'financial':
+        return Icons.savings_outlined;
+      case 'mission':
+        return Icons.public_outlined;
+      case 'digital':
+        return Icons.devices_outlined;
+      case 'social':
+        return Icons.celebration_outlined;
+      default:
+        return Icons.category_outlined;
+    }
+  }
+
+  Widget _section(String title, IconData icon, List<Widget> children) {
+    return SoftCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 20, color: AppColors.primary),
+              const SizedBox(width: 8),
+              Text(
+                title,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 15,
+                  color: AppColors.gray800,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          ...children,
+        ],
+      ),
+    );
+  }
+
+  Widget _dateField(String label, DateTime? value, VoidCallback onTap) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: onTap,
+      child: InputDecorator(
+        decoration: InputDecoration(
+          labelText: label,
+          suffixIcon: const Icon(Icons.event_outlined, size: 20),
+        ),
+        child: Text(_fmt(value)),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final statusColor = projectStatusColor(_status);
     return Scaffold(
       appBar: AppBar(
         title: Text(_editing ? context.tr('pjEdit') : context.tr('pjNew')),
@@ -153,164 +217,236 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                TextFormField(
-                  controller: _title,
-                  decoration: InputDecoration(labelText: context.tr('pjTitle')),
-                  validator: (v) => (v ?? '').trim().isEmpty
-                      ? context.tr('evTitleRequired')
-                      : null,
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: _area,
-                  decoration: InputDecoration(labelText: context.tr('pjArea')),
-                  items: [
-                    for (final a in projectAreas)
-                      DropdownMenuItem(
-                        value: a,
-                        child: Text(context.tr('pjArea_$a')),
-                      ),
-                  ],
-                  onChanged: (v) => setState(() => _area = v ?? _area),
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _objective,
-                  maxLines: 3,
-                  decoration: InputDecoration(
-                    labelText: context.tr('pjObjective'),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _expected,
-                  maxLines: 3,
-                  decoration: InputDecoration(
-                    labelText: context.tr('pjExpected'),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String?>(
-                  initialValue: _people.containsKey(_responsible)
-                      ? _responsible
-                      : null,
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: context.tr('pjResponsible'),
-                  ),
-                  items: [
-                    DropdownMenuItem<String?>(
-                      value: null,
-                      child: Text(context.tr('pjNobody')),
+                HeroHeader(
+                  icon: Icons.assignment_rounded,
+                  title: _title.text.trim().isEmpty
+                      ? (_editing ? context.tr('pjEdit') : context.tr('pjNew'))
+                      : _title.text.trim(),
+                  subtitle: context.tr('pjFormSubtitle'),
+                  colors: [statusColor, statusColor.withValues(alpha: 0.7)],
+                  stats: [
+                    HeroStat(
+                      context.tr('pjStatus_${_status.value}'),
+                      context.tr('pjStatus'),
                     ),
-                    for (final e in _people.entries)
-                      DropdownMenuItem<String?>(
-                        value: e.key,
-                        child: Text(e.value, overflow: TextOverflow.ellipsis),
-                      ),
+                    HeroStat(context.tr('pjArea_$_area'), context.tr('pjArea')),
                   ],
-                  onChanged: (v) => setState(() => _responsible = v),
                 ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _budget,
-                  keyboardType: TextInputType.number,
-                  decoration: InputDecoration(
-                    labelText: context.tr('pjBudget'),
-                    prefixText: 'TZS ',
+                const SizedBox(height: 16),
+                _section(context.tr('pjSectionBasics'), Icons.edit_outlined, [
+                  TextFormField(
+                    controller: _title,
+                    onChanged: (_) => setState(() {}),
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: InputDecoration(
+                      labelText: context.tr('pjTitle'),
+                    ),
+                    validator: (v) => (v ?? '').trim().isEmpty
+                        ? context.tr('evTitleRequired')
+                        : null,
                   ),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: InkWell(
-                        onTap: () async {
-                          final d = await _pickDate(_starts);
-                          if (d != null) setState(() => _starts = d);
-                        },
-                        child: InputDecorator(
-                          decoration: InputDecoration(
-                            labelText: context.tr('pjStarts'),
-                          ),
-                          child: Text(_fmt(_starts)),
+                  const SizedBox(height: 14),
+                  Text(
+                    context.tr('pjArea'),
+                    style: const TextStyle(color: AppColors.gray500),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final a in projectAreas)
+                        ChoiceChip(
+                          avatar: Icon(_areaIcon(a), size: 18),
+                          label: Text(context.tr('pjArea_$a')),
+                          selected: _area == a,
+                          onSelected: (_) => setState(() => _area = a),
                         ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: InkWell(
-                        onTap: () async {
-                          final d = await _pickDate(_ends ?? _starts);
-                          if (d != null) setState(() => _ends = d);
-                        },
-                        child: InputDecorator(
-                          decoration: InputDecoration(
-                            labelText: context.tr('pjEnds'),
-                          ),
-                          child: Text(_fmt(_ends)),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<ProjectStatus>(
-                  initialValue: _status,
-                  decoration: InputDecoration(
-                    labelText: context.tr('pjStatus'),
+                    ],
                   ),
-                  items: [
-                    for (final s in ProjectStatus.values)
-                      DropdownMenuItem(
-                        value: s,
-                        child: Text(context.tr('pjStatus_${s.value}')),
+                ]),
+                _section(context.tr('pjSectionGoal'), Icons.flag_outlined, [
+                  TextFormField(
+                    controller: _objective,
+                    maxLines: 3,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: InputDecoration(
+                      labelText: context.tr('pjObjective'),
+                      alignLabelWithHint: true,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    controller: _expected,
+                    maxLines: 3,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: InputDecoration(
+                      labelText: context.tr('pjExpected'),
+                      alignLabelWithHint: true,
+                    ),
+                  ),
+                ]),
+                _section(
+                  context.tr('pjSectionPeople'),
+                  Icons.groups_2_outlined,
+                  [
+                    DropdownButtonFormField<String?>(
+                      initialValue: _people.containsKey(_responsible)
+                          ? _responsible
+                          : null,
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                        labelText: context.tr('pjResponsible'),
                       ),
+                      items: [
+                        DropdownMenuItem<String?>(
+                          value: null,
+                          child: Text(context.tr('pjNobody')),
+                        ),
+                        for (final e in _people.entries)
+                          DropdownMenuItem<String?>(
+                            value: e.key,
+                            child: Text(
+                              e.value,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                      ],
+                      onChanged: (v) => setState(() => _responsible = v),
+                    ),
+                    const SizedBox(height: 14),
+                    TextFormField(
+                      controller: _budget,
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(
+                        labelText: context.tr('pjBudget'),
+                        prefixText: 'TZS ',
+                        prefixIcon: const Icon(Icons.payments_outlined),
+                      ),
+                    ),
                   ],
-                  onChanged: (v) => setState(() => _status = v ?? _status),
                 ),
-                const SizedBox(height: 12),
-                Text(
-                  '${context.tr('pjProgress')} (${context.tr('pjProgressNote')}): $_manual%',
-                  style: const TextStyle(color: AppColors.gray500),
+                _section(
+                  context.tr('pjSectionTimeline'),
+                  Icons.date_range_outlined,
+                  [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _dateField(
+                            context.tr('pjStarts'),
+                            _starts,
+                            () async {
+                              final d = await _pickDate(_starts);
+                              if (d != null) setState(() => _starts = d);
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _dateField(
+                            context.tr('pjEnds'),
+                            _ends,
+                            () async {
+                              final d = await _pickDate(_ends ?? _starts);
+                              if (d != null) setState(() => _ends = d);
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      context.tr('pjStatus'),
+                      style: const TextStyle(color: AppColors.gray500),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final st in ProjectStatus.values)
+                          ChoiceChip(
+                            label: Text(context.tr('pjStatus_${st.value}')),
+                            selected: _status == st,
+                            selectedColor: projectStatusColor(
+                              st,
+                            ).withValues(alpha: 0.2),
+                            onSelected: (_) => setState(() => _status = st),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '${context.tr('pjProgress')} ($_manual%)',
+                            style: const TextStyle(color: AppColors.gray500),
+                          ),
+                        ),
+                      ],
+                    ),
+                    Slider(
+                      value: _manual.toDouble(),
+                      max: 100,
+                      divisions: 20,
+                      label: '$_manual%',
+                      onChanged: (v) => setState(() => _manual = v.round()),
+                    ),
+                    Text(
+                      context.tr('pjProgressNote'),
+                      style: const TextStyle(
+                        color: AppColors.gray400,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
                 ),
-                Slider(
-                  value: _manual.toDouble(),
-                  max: 100,
-                  divisions: 20,
-                  label: '$_manual%',
-                  onChanged: (v) => setState(() => _manual = v.round()),
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(context.tr('pjPublic')),
-                  subtitle: Text(context.tr('pjPublicNote')),
-                  value: _public,
-                  onChanged: (v) => setState(() => _public = v),
+                _section(
+                  context.tr('pjSectionVisibility'),
+                  Icons.visibility_outlined,
+                  [
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(context.tr('pjPublic')),
+                      subtitle: Text(context.tr('pjPublicNote')),
+                      value: _public,
+                      onChanged: (v) => setState(() => _public = v),
+                    ),
+                  ],
                 ),
                 if (_status == ProjectStatus.completed ||
-                    _report.text.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _report,
-                    maxLines: 5,
-                    decoration: InputDecoration(
-                      labelText: context.tr('pjReport'),
-                      hintText: context.tr('pjReportHint'),
+                    _report.text.isNotEmpty)
+                  _section(context.tr('pjReport'), Icons.description_outlined, [
+                    TextFormField(
+                      controller: _report,
+                      maxLines: 5,
+                      decoration: InputDecoration(
+                        hintText: context.tr('pjReportHint'),
+                        alignLabelWithHint: true,
+                      ),
                     ),
+                  ]),
+                const SizedBox(height: 4),
+                SizedBox(
+                  height: 50,
+                  child: FilledButton.icon(
+                    onPressed: _saving ? null : _save,
+                    icon: _saving
+                        ? const SizedBox(
+                            height: 18,
+                            width: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(Icons.check),
+                    label: Text(context.tr('evSave')),
                   ),
-                ],
-                const SizedBox(height: 20),
-                FilledButton(
-                  onPressed: _saving ? null : _save,
-                  child: _saving
-                      ? const SizedBox(
-                          height: 18,
-                          width: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text(context.tr('evSave')),
                 ),
+                const SizedBox(height: 24),
               ],
             ),
           ),
