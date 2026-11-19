@@ -19,6 +19,9 @@ import '../../utils/project_helpers.dart';
 import '../../widgets/page_column.dart';
 import 'meeting_form_screen.dart';
 import '../../widgets/ui_kit.dart';
+import 'objective_form_screen.dart';
+import 'resolution_form_screen.dart';
+import 'risk_form_screen.dart';
 
 /// The board's workspace: an overview, meetings with minutes, resolutions
 /// with votes, annual objectives and the risk register.
@@ -113,11 +116,6 @@ class _GovernanceScreenState extends State<GovernanceScreen> {
     });
   }
 
-  Future<void> _done(bool ok) async {
-    if (!ok && mounted) Helpers.showErrorSnackbar(context.tr('evSaveFailed'));
-    await _load();
-  }
-
   // ------------------------------------------------------------ meetings
   Future<void> _openMeeting([BoardMeeting? meeting]) async {
     final choirId = _choirId;
@@ -134,181 +132,17 @@ class _GovernanceScreenState extends State<GovernanceScreen> {
   Future<void> _editResolution([BoardResolution? existing]) async {
     final choirId = _choirId;
     if (choirId == null) return;
-    final title = TextEditingController(text: existing?.title ?? '');
-    final description = TextEditingController(
-      text: existing?.description ?? '',
-    );
-    final notes = TextEditingController(
-      text: existing?.implementationNotes ?? '',
-    );
-    var status = existing?.status ?? ResolutionStatus.proposed;
-    String? responsible = existing?.responsibleId;
-    DateTime? deadline = existing?.deadline;
-    String? meetingId = existing?.meetingId;
-
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setState) => AlertDialog(
-          title: Text(
-            existing == null
-                ? context.tr('gvNewResolution')
-                : context.tr('gvEditResolution'),
-          ),
-          content: SingleChildScrollView(
-            child: SizedBox(
-              width: 420,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextField(
-                    controller: title,
-                    decoration: InputDecoration(
-                      labelText: context.tr('evTitle'),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: description,
-                    maxLines: 3,
-                    decoration: InputDecoration(
-                      labelText: context.tr('evDescription'),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  DropdownButtonFormField<ResolutionStatus>(
-                    initialValue: status,
-                    decoration: InputDecoration(
-                      labelText: context.tr('pjStatus'),
-                    ),
-                    items: [
-                      for (final s in ResolutionStatus.values)
-                        DropdownMenuItem(
-                          value: s,
-                          child: Text(context.tr('gvRes_${s.name}')),
-                        ),
-                    ],
-                    onChanged: (v) => setState(() => status = v ?? status),
-                  ),
-                  const SizedBox(height: 8),
-                  DropdownButtonFormField<String?>(
-                    initialValue: _people.containsKey(responsible)
-                        ? responsible
-                        : null,
-                    isExpanded: true,
-                    decoration: InputDecoration(
-                      labelText: context.tr('pjResponsible'),
-                    ),
-                    items: [
-                      DropdownMenuItem<String?>(
-                        value: null,
-                        child: Text(context.tr('pjNobody')),
-                      ),
-                      for (final e in _people.entries)
-                        DropdownMenuItem<String?>(
-                          value: e.key,
-                          child: Text(e.value, overflow: TextOverflow.ellipsis),
-                        ),
-                    ],
-                    onChanged: (v) => setState(() => responsible = v),
-                  ),
-                  const SizedBox(height: 8),
-                  DropdownButtonFormField<String?>(
-                    initialValue: _meetings.any((m) => m.id == meetingId)
-                        ? meetingId
-                        : null,
-                    isExpanded: true,
-                    decoration: InputDecoration(
-                      labelText: context.tr('gvFromMeeting'),
-                    ),
-                    items: [
-                      DropdownMenuItem<String?>(
-                        value: null,
-                        child: Text(context.tr('pjNobody')),
-                      ),
-                      for (final m in _meetings)
-                        DropdownMenuItem<String?>(
-                          value: m.id,
-                          child: Text(m.title, overflow: TextOverflow.ellipsis),
-                        ),
-                    ],
-                    onChanged: (v) => setState(() => meetingId = v),
-                  ),
-                  const SizedBox(height: 8),
-                  InkWell(
-                    onTap: () async {
-                      final d = await showDatePicker(
-                        context: context,
-                        initialDate: deadline ?? DateTime.now(),
-                        firstDate: DateTime(2020),
-                        lastDate: DateTime(2100),
-                      );
-                      if (d != null) setState(() => deadline = d);
-                    },
-                    child: InputDecorator(
-                      decoration: InputDecoration(
-                        labelText: context.tr('gvDeadline'),
-                      ),
-                      child: Text(
-                        deadline == null
-                            ? '—'
-                            : DateFormat('d MMM yyyy').format(deadline!),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: notes,
-                    maxLines: 3,
-                    decoration: InputDecoration(
-                      labelText: context.tr('gvImplementation'),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          actions: [
-            if (existing != null)
-              TextButton(
-                onPressed: () async {
-                  Navigator.pop(dialogContext, false);
-                  await _done(await _service.deleteResolution(existing.id));
-                },
-                child: Text(
-                  context.tr('pjDelete'),
-                  style: const TextStyle(color: AppColors.error),
-                ),
-              ),
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: Text(context.tr('cancel')),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: Text(context.tr('evSave')),
-            ),
-          ],
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => ResolutionFormScreen(
+          choirId: choirId,
+          people: _people,
+          meetings: _meetings,
+          resolution: existing,
         ),
       ),
     );
-    final model = BoardResolution(
-      id: existing?.id ?? '',
-      choirId: choirId,
-      meetingId: meetingId,
-      title: title.text,
-      description: description.text,
-      status: status,
-      responsibleId: responsible,
-      deadline: deadline,
-      implementationNotes: notes.text,
-      decidedAt: existing?.decidedAt,
-    );
-    title.dispose();
-    description.dispose();
-    notes.dispose();
-    if (ok != true || model.title.trim().isEmpty) return;
-    await _done(await _service.saveResolution(model, createdBy: _me));
+    if (saved == true) await _load();
   }
 
   Future<void> _vote(BoardResolution r, String vote) async {
@@ -321,325 +155,29 @@ class _GovernanceScreenState extends State<GovernanceScreen> {
   Future<void> _editObjective([BoardObjective? existing]) async {
     final choirId = _choirId;
     if (choirId == null) return;
-    final title = TextEditingController(text: existing?.title ?? '');
-    final description = TextEditingController(
-      text: existing?.description ?? '',
-    );
-    var progress = existing?.progress ?? 0;
-    var status = existing?.status ?? 'planned';
-    var year = existing?.year ?? DateTime.now().year;
-    String? owner = existing?.ownerId;
-
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setState) => AlertDialog(
-          title: Text(
-            existing == null
-                ? context.tr('gvNewObjective')
-                : context.tr('gvEditObjective'),
-          ),
-          content: SingleChildScrollView(
-            child: SizedBox(
-              width: 420,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextField(
-                    controller: title,
-                    decoration: InputDecoration(
-                      labelText: context.tr('evTitle'),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: description,
-                    maxLines: 3,
-                    decoration: InputDecoration(
-                      labelText: context.tr('evDescription'),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  DropdownButtonFormField<int>(
-                    initialValue: year,
-                    decoration: InputDecoration(
-                      labelText: context.tr('gvYear'),
-                    ),
-                    items: [
-                      for (final y in [
-                        DateTime.now().year - 1,
-                        DateTime.now().year,
-                        DateTime.now().year + 1,
-                      ])
-                        DropdownMenuItem(value: y, child: Text('$y')),
-                    ],
-                    onChanged: (v) => setState(() => year = v ?? year),
-                  ),
-                  const SizedBox(height: 8),
-                  DropdownButtonFormField<String>(
-                    initialValue: status,
-                    decoration: InputDecoration(
-                      labelText: context.tr('pjStatus'),
-                    ),
-                    items: [
-                      for (final s in const [
-                        'planned',
-                        'in_progress',
-                        'achieved',
-                        'dropped',
-                      ])
-                        DropdownMenuItem(
-                          value: s,
-                          child: Text(context.tr('gvObj_$s')),
-                        ),
-                    ],
-                    onChanged: (v) => setState(() => status = v ?? status),
-                  ),
-                  const SizedBox(height: 8),
-                  DropdownButtonFormField<String?>(
-                    initialValue: _people.containsKey(owner) ? owner : null,
-                    isExpanded: true,
-                    decoration: InputDecoration(
-                      labelText: context.tr('pjResponsible'),
-                    ),
-                    items: [
-                      DropdownMenuItem<String?>(
-                        value: null,
-                        child: Text(context.tr('pjNobody')),
-                      ),
-                      for (final e in _people.entries)
-                        DropdownMenuItem<String?>(
-                          value: e.key,
-                          child: Text(e.value, overflow: TextOverflow.ellipsis),
-                        ),
-                    ],
-                    onChanged: (v) => setState(() => owner = v),
-                  ),
-                  const SizedBox(height: 8),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text('${context.tr('pjProgress')}: $progress%'),
-                  ),
-                  Slider(
-                    value: progress.toDouble(),
-                    max: 100,
-                    divisions: 20,
-                    onChanged: (v) => setState(() => progress = v.round()),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          actions: [
-            if (existing != null)
-              TextButton(
-                onPressed: () async {
-                  Navigator.pop(dialogContext, false);
-                  await _done(await _service.deleteObjective(existing.id));
-                },
-                child: Text(
-                  context.tr('pjDelete'),
-                  style: const TextStyle(color: AppColors.error),
-                ),
-              ),
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: Text(context.tr('cancel')),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: Text(context.tr('evSave')),
-            ),
-          ],
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => ObjectiveFormScreen(
+          choirId: choirId,
+          people: _people,
+          objective: existing,
         ),
       ),
     );
-    final model = BoardObjective(
-      id: existing?.id ?? '',
-      choirId: choirId,
-      year: year,
-      title: title.text,
-      description: description.text,
-      progress: progress,
-      status: status,
-      ownerId: owner,
-    );
-    title.dispose();
-    description.dispose();
-    if (ok != true || model.title.trim().isEmpty) return;
-    await _done(await _service.saveObjective(model));
+    if (saved == true) await _load();
   }
 
   // --------------------------------------------------------------- risks
   Future<void> _editRisk([BoardRisk? existing]) async {
     final choirId = _choirId;
     if (choirId == null) return;
-    final title = TextEditingController(text: existing?.title ?? '');
-    final description = TextEditingController(
-      text: existing?.description ?? '',
-    );
-    final mitigation = TextEditingController(text: existing?.mitigation ?? '');
-    var likelihood = existing?.likelihood ?? 2;
-    var impact = existing?.impact ?? 2;
-    var status = existing?.status ?? 'open';
-    String? owner = existing?.ownerId;
-
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setState) => AlertDialog(
-          title: Text(
-            existing == null
-                ? context.tr('gvNewRisk')
-                : context.tr('gvEditRisk'),
-          ),
-          content: SingleChildScrollView(
-            child: SizedBox(
-              width: 420,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextField(
-                    controller: title,
-                    decoration: InputDecoration(
-                      labelText: context.tr('evTitle'),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: description,
-                    maxLines: 2,
-                    decoration: InputDecoration(
-                      labelText: context.tr('evDescription'),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: DropdownButtonFormField<int>(
-                          initialValue: likelihood,
-                          decoration: InputDecoration(
-                            labelText: context.tr('gvLikelihood'),
-                          ),
-                          items: [
-                            for (final n in [1, 2, 3])
-                              DropdownMenuItem(
-                                value: n,
-                                child: Text(context.tr('gvLevel_$n')),
-                              ),
-                          ],
-                          onChanged: (v) =>
-                              setState(() => likelihood = v ?? likelihood),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: DropdownButtonFormField<int>(
-                          initialValue: impact,
-                          decoration: InputDecoration(
-                            labelText: context.tr('gvImpact'),
-                          ),
-                          items: [
-                            for (final n in [1, 2, 3])
-                              DropdownMenuItem(
-                                value: n,
-                                child: Text(context.tr('gvLevel_$n')),
-                              ),
-                          ],
-                          onChanged: (v) =>
-                              setState(() => impact = v ?? impact),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  DropdownButtonFormField<String>(
-                    initialValue: status,
-                    decoration: InputDecoration(
-                      labelText: context.tr('pjStatus'),
-                    ),
-                    items: [
-                      for (final s in const ['open', 'mitigating', 'closed'])
-                        DropdownMenuItem(
-                          value: s,
-                          child: Text(context.tr('gvRisk_$s')),
-                        ),
-                    ],
-                    onChanged: (v) => setState(() => status = v ?? status),
-                  ),
-                  const SizedBox(height: 8),
-                  DropdownButtonFormField<String?>(
-                    initialValue: _people.containsKey(owner) ? owner : null,
-                    isExpanded: true,
-                    decoration: InputDecoration(
-                      labelText: context.tr('pjResponsible'),
-                    ),
-                    items: [
-                      DropdownMenuItem<String?>(
-                        value: null,
-                        child: Text(context.tr('pjNobody')),
-                      ),
-                      for (final e in _people.entries)
-                        DropdownMenuItem<String?>(
-                          value: e.key,
-                          child: Text(e.value, overflow: TextOverflow.ellipsis),
-                        ),
-                    ],
-                    onChanged: (v) => setState(() => owner = v),
-                  ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: mitigation,
-                    maxLines: 3,
-                    decoration: InputDecoration(
-                      labelText: context.tr('gvMitigation'),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          actions: [
-            if (existing != null)
-              TextButton(
-                onPressed: () async {
-                  Navigator.pop(dialogContext, false);
-                  await _done(await _service.deleteRisk(existing.id));
-                },
-                child: Text(
-                  context.tr('pjDelete'),
-                  style: const TextStyle(color: AppColors.error),
-                ),
-              ),
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: Text(context.tr('cancel')),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: Text(context.tr('evSave')),
-            ),
-          ],
-        ),
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) =>
+            RiskFormScreen(choirId: choirId, people: _people, risk: existing),
       ),
     );
-    final model = BoardRisk(
-      id: existing?.id ?? '',
-      choirId: choirId,
-      title: title.text,
-      description: description.text,
-      likelihood: likelihood,
-      impact: impact,
-      status: status,
-      ownerId: owner,
-      mitigation: mitigation.text,
-    );
-    title.dispose();
-    description.dispose();
-    mitigation.dispose();
-    if (ok != true || model.title.trim().isEmpty) return;
-    await _done(await _service.saveRisk(model));
+    if (saved == true) await _load();
   }
 
   // --------------------------------------------------------------- build

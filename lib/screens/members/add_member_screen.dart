@@ -12,7 +12,6 @@ import '../../utils/app_translations.dart';
 import '../../utils/logger.dart';
 import '../../widgets/form_widgets.dart';
 import '../../widgets/page_column.dart';
-import '../../controllers/auth_controller.dart';
 import '../../controllers/choir_controller.dart';
 import '../../controllers/my_choir_permissions.dart';
 import '../../utils/choir_permissions.dart';

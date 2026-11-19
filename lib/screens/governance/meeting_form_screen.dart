@@ -9,6 +9,7 @@ import '../../theme/app_colors.dart';
 import '../../utils/app_translations.dart';
 import '../../utils/helpers.dart';
 import '../../widgets/page_column.dart';
+import '../../widgets/ui_kit.dart';
 
 /// Create or edit a meeting with its agenda and minutes. Minutes stay a draft
 /// until they are marked approved.
@@ -100,8 +101,20 @@ class _MeetingFormScreenState extends State<MeetingFormScreen> {
     }
   }
 
+  Color get _kindColor {
+    switch (_kind) {
+      case 'committee':
+        return AppColors.warning;
+      case 'general':
+        return AppColors.success;
+      default:
+        return AppColors.primary;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final color = _kindColor;
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -118,78 +131,122 @@ class _MeetingFormScreenState extends State<MeetingFormScreen> {
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                TextFormField(
-                  controller: _title,
-                  decoration: InputDecoration(labelText: context.tr('evTitle')),
-                  validator: (v) => (v ?? '').trim().isEmpty
-                      ? context.tr('evTitleRequired')
-                      : null,
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: _kind,
-                  decoration: InputDecoration(labelText: context.tr('reqKind')),
-                  items: [
-                    for (final k in const ['board', 'committee', 'general'])
-                      DropdownMenuItem(
-                        value: k,
-                        child: Text(context.tr('gvKind_$k')),
-                      ),
+                HeroHeader(
+                  icon: Icons.groups_2_rounded,
+                  title: _title.text.trim().isEmpty
+                      ? context.tr('gvNewMeeting')
+                      : _title.text.trim(),
+                  subtitle: DateFormat(
+                    'EEEE d MMMM yyyy, HH:mm',
+                  ).format(_heldAt),
+                  colors: [color, color.withValues(alpha: 0.7)],
+                  stats: [
+                    HeroStat(
+                      context.tr('gvKind_$_kind'),
+                      context.tr('reqKind'),
+                    ),
+                    HeroStat(
+                      _approved
+                          ? context.tr('gvApproved')
+                          : context.tr('evDraft'),
+                      context.tr('gvMinutes'),
+                    ),
                   ],
-                  onChanged: (v) => setState(() => _kind = v ?? _kind),
-                ),
-                const SizedBox(height: 12),
-                InkWell(
-                  onTap: _pick,
-                  child: InputDecorator(
-                    decoration: InputDecoration(
-                      labelText: context.tr('gvHeldOn'),
-                      suffixIcon: const Icon(Icons.event),
-                    ),
-                    child: Text(
-                      DateFormat('EEE d MMM yyyy, HH:mm').format(_heldAt),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _venue,
-                  decoration: InputDecoration(labelText: context.tr('evVenue')),
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _agenda,
-                  maxLines: 4,
-                  decoration: InputDecoration(
-                    labelText: context.tr('gvAgenda'),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _minutes,
-                  maxLines: 10,
-                  decoration: InputDecoration(
-                    labelText: context.tr('gvMinutes'),
-                    alignLabelWithHint: true,
-                  ),
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(context.tr('gvMinutesApproved')),
-                  value: _approved,
-                  onChanged: (v) => setState(() => _approved = v),
                 ),
                 const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: _saving ? null : _save,
-                  child: _saving
-                      ? const SizedBox(
-                          height: 18,
-                          width: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text(context.tr('evSave')),
+                FormSection(
+                  title: context.tr('gvSecMeeting'),
+                  icon: Icons.event_note_outlined,
+                  children: [
+                    TextFormField(
+                      controller: _title,
+                      onChanged: (_) => setState(() {}),
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: InputDecoration(
+                        labelText: context.tr('evTitle'),
+                      ),
+                      validator: (v) => (v ?? '').trim().isEmpty
+                          ? context.tr('evTitleRequired')
+                          : null,
+                    ),
+                    const SizedBox(height: 14),
+                    ChipChoice<String>(
+                      label: context.tr('reqKind'),
+                      selected: _kind,
+                      options: [
+                        for (final k in const ['board', 'committee', 'general'])
+                          (k, context.tr('gvKind_$k')),
+                      ],
+                      onSelected: (v) => setState(() => _kind = v),
+                    ),
+                    const SizedBox(height: 14),
+                    PickerField(
+                      label: context.tr('gvHeldOn'),
+                      value: DateFormat(
+                        'EEE d MMM yyyy, HH:mm',
+                      ).format(_heldAt),
+                      onTap: _pick,
+                    ),
+                    const SizedBox(height: 14),
+                    TextFormField(
+                      controller: _venue,
+                      decoration: InputDecoration(
+                        labelText: context.tr('evVenue'),
+                        prefixIcon: const Icon(Icons.place_outlined),
+                      ),
+                    ),
+                  ],
                 ),
+                FormSection(
+                  title: context.tr('gvSecAgenda'),
+                  icon: Icons.list_alt_outlined,
+                  children: [
+                    TextFormField(
+                      controller: _agenda,
+                      maxLines: 4,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: InputDecoration(
+                        labelText: context.tr('gvAgenda'),
+                        alignLabelWithHint: true,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    TextFormField(
+                      controller: _minutes,
+                      maxLines: 10,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: InputDecoration(
+                        labelText: context.tr('gvMinutes'),
+                        alignLabelWithHint: true,
+                      ),
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(context.tr('gvMinutesApproved')),
+                      value: _approved,
+                      onChanged: (v) => setState(() => _approved = v),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                SizedBox(
+                  height: 50,
+                  child: FilledButton.icon(
+                    onPressed: _saving ? null : _save,
+                    icon: _saving
+                        ? const SizedBox(
+                            height: 18,
+                            width: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(Icons.check),
+                    label: Text(context.tr('evSave')),
+                  ),
+                ),
+                const SizedBox(height: 24),
               ],
             ),
           ),

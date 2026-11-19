@@ -3,14 +3,12 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../controllers/auth_controller.dart';
-import '../../controllers/choir_controller.dart';
 import '../../models/models.dart';
 import '../../services/member_request_service.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/app_translations.dart';
 import '../../utils/request_updates.dart';
 import '../../widgets/page_column.dart';
-import '../../widgets/request_dialog.dart';
 import 'member_requests_screen.dart';
 import 'request_thread_screen.dart';
 import 'new_request_screen.dart';

@@ -12,7 +12,6 @@ import 'choir_detail_screen.dart';
 import 'create_choir_screen.dart';
 import 'edit_choir_screen.dart';
 import 'join_requests_screen.dart';
-import 'join_requests_screen.dart';
 import '../../widgets/page_column.dart';
 import '../../controllers/my_choir_permissions.dart';
 import '../../utils/choir_permissions.dart';
@@ -504,11 +503,6 @@ class _ChoirListScreenState extends State<ChoirListScreen> {
     String action,
   ) {
     switch (action) {
-      case 'requests':
-        Get.to(
-          () => JoinRequestsScreen(choirId: choir.id, choirName: choir.name),
-        );
-        break;
       case 'requests':
         Get.to(
           () => JoinRequestsScreen(choirId: choir.id, choirName: choir.name),

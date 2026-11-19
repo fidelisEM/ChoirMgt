@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 
 import '../controllers/choir_controller.dart';
 import '../controllers/my_choir_permissions.dart';
-import '../models/models.dart';
 import '../screens/projects/projects_screen.dart';
 import '../services/project_service.dart';
 import '../theme/app_colors.dart';

@@ -67,7 +67,7 @@ class CommunityService {
           .createSignedUrls(paths, 3600);
       return {
         for (final s in signed)
-          if (s.signedUrl.isNotEmpty) s.path ?? '': s.signedUrl,
+          if (s.signedUrl.isNotEmpty) s.path: s.signedUrl,
       };
     } catch (e) {
       debugPrint('Could not sign the photo links: $e');
