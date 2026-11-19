@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -113,13 +113,16 @@ class _GalleryTabState extends State<GalleryTab> {
   }
 
   Future<void> _addPhoto() async {
-    final picked = await ImagePicker().pickImage(
-      source: ImageSource.gallery,
-      maxWidth: 1600,
-      imageQuality: 85,
+    // A file chooser only: no camera. Listing the extensions, rather than
+    // asking for "any image", keeps phones from offering the camera.
+    final picked = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const ['jpg', 'jpeg', 'png', 'webp'],
+      withData: true,
     );
-    if (picked == null || !mounted) return;
-    final bytes = await picked.readAsBytes();
+    final file = picked?.files.firstOrNull;
+    final bytes = file?.bytes;
+    if (file == null || bytes == null || !mounted) return;
     if (bytes.length > 8 * 1024 * 1024) {
       if (mounted) Helpers.showErrorSnackbar(context.tr('cmTooBig'));
       return;
@@ -130,7 +133,7 @@ class _GalleryTabState extends State<GalleryTab> {
     final ok = await _service.addPhoto(
       choirId: widget.choirId,
       bytes: Uint8List.fromList(bytes),
-      fileName: picked.name,
+      fileName: file.name,
       album: details.album,
       caption: details.caption,
       uploadedBy: _me,
