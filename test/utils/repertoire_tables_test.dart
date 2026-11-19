@@ -198,6 +198,34 @@ void main() {
     });
   });
 
+  group('a real schedule file', () {
+    test('reads SECTION / RHYTHM / SONG TITLE (ORIGINAL) / COMPOSER', () {
+      final result = parseSongRows([
+        ['SECTION', 'RHYTHM', 'SONG TITLE (ORIGINAL)', 'COMPOSER'],
+        ['MASS', '', 'Mass XI', 'Felician Nyundo'],
+        ['ENTRANCE PROCESSION', '2/4', 'TAZAMA ANAKUJA KUHANI', ''],
+        ['PRESENTATION OF GIFTS', '2/4', 'EE MUNGU BABA', ''],
+        ['THANKSGIVING AFTER COMMUNION', '2/4', 'BWANA NAKUSHUKURU', ''],
+        ['TITHES', '3/8', 'NDAMA WANONO', ''],
+        ['THANKSGIVING', '3/8', 'WIMBO WANGU', 'Ray Ufunguo'],
+        ['OFFERTORY', '2/4', '', 'MWIJAHUKI'],
+      ], choirId: 'c');
+      expect(result.songs.map((s) => s.category), [
+        'mass_setting',
+        'entrance',
+        'presentation',
+        'post_communion',
+        'tithes',
+        'thanksgiving',
+      ]);
+      expect(result.songs[1].rhythm, '2/4');
+      expect(result.songs[4].rhythm, '3/8');
+      expect(result.songs.first.composer, 'Felician Nyundo');
+      expect(result.withoutTitle, 1);
+      expect(result.unknownParts, isEmpty);
+    });
+  });
+
   group('exporting', () {
     test('songsToRows writes a header and one row per song', () {
       final rows = songsToRows([
@@ -209,11 +237,12 @@ void main() {
           category: 'hymn',
           language: 'Latin',
           musicalKey: 'G',
+          rhythm: '2/4',
         ),
       ], partLabel: (k) => k.toUpperCase());
       expect(rows, [
-        ['Title', 'Composer', 'Category', 'Language', 'Key'],
-        ['Ave', 'Bach', 'HYMN', 'Latin', 'G'],
+        ['Title', 'Composer', 'Category', 'Language', 'Key', 'Rhythm'],
+        ['Ave', 'Bach', 'HYMN', 'Latin', 'G', '2/4'],
       ]);
     });
 

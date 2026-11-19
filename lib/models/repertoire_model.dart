@@ -1,6 +1,7 @@
 /// The parts of a Mass or service a song can be for, in the order they usually
 /// come. The key is what is stored; the name shown comes from the translations.
 const massParts = [
+  'mass_setting',
   'entrance',
   'kyrie',
   'gloria',
@@ -8,11 +9,14 @@ const massParts = [
   'acclamation',
   'creed',
   'offertory',
+  'presentation',
   'sanctus',
   'memorial',
   'our_father',
   'agnus_dei',
   'communion',
+  'post_communion',
+  'tithes',
   'thanksgiving',
   'recessional',
   'hymn',
@@ -28,6 +32,7 @@ class ChoirSong {
     this.category = 'other',
     this.language = '',
     this.musicalKey = '',
+    this.rhythm = '',
   });
 
   factory ChoirSong.fromJson(Map<String, dynamic> json) => ChoirSong(
@@ -38,6 +43,7 @@ class ChoirSong {
     category: (json['category'] ?? 'other') as String,
     language: (json['language'] ?? '') as String,
     musicalKey: (json['musical_key'] ?? '') as String,
+    rhythm: (json['rhythm'] ?? '') as String,
   );
 
   final String id;
@@ -47,6 +53,9 @@ class ChoirSong {
   final String category;
   final String language;
   final String musicalKey;
+
+  /// The time signature, e.g. 2/4 or 3/8.
+  final String rhythm;
 
   /// Two songs are the same when title and composer match, ignoring case.
   String get identity =>

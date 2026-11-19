@@ -106,9 +106,11 @@ String _letters(String text) =>
     text.toLowerCase().replaceAll(RegExp(r'[^a-z]'), '');
 
 const _partWords = {
+  'mass_setting': ['mass', 'massordinary', 'masssetting', 'ordinary', 'misa'],
   'entrance': [
     'entrance',
     'entranceantiphon',
+    'entranceprocession',
     'processional',
     'opening',
     'mwanzo',
@@ -136,7 +138,20 @@ const _partWords = {
   'our_father': ['ourfather', 'lordsprayer', 'babayetu'],
   'agnus_dei': ['agnusdei', 'lambofgod', 'mwanakondoo', 'mwanakondoowamungu'],
   'communion': ['communion', 'komunyo'],
-  'thanksgiving': ['thanksgiving', 'postcommunion', 'shukrani'],
+  'presentation': [
+    'presentationofgifts',
+    'presentation',
+    'gifts',
+    'offeringofgifts',
+    'vipaji',
+  ],
+  'tithes': ['tithes', 'tithe', 'zaka'],
+  'post_communion': [
+    'thanksgivingaftercommunion',
+    'postcommunion',
+    'shukranibaadayakomunyo',
+  ],
+  'thanksgiving': ['thanksgiving', 'shukrani'],
   'recessional': [
     'recessional',
     'closing',
@@ -152,11 +167,10 @@ const _partWords = {
 String massPartKey(String text) {
   final t = _letters(text);
   if (t.isEmpty) return 'other';
+  final stored = text.trim().toLowerCase().replaceAll(' ', '_');
+  if (massParts.contains(stored)) return stored;
   for (final e in _partWords.entries) {
     if (e.value.contains(t)) return e.key;
-  }
-  if (massParts.contains(text.trim().toLowerCase().replaceAll(' ', '_'))) {
-    return text.trim().toLowerCase().replaceAll(' ', '_');
   }
   return 'other';
 }
@@ -198,6 +212,7 @@ const _titleNames = {
   'title',
   'song',
   'songtitle',
+  'songtitleoriginal',
   'name',
   'wimbo',
   'jina',
@@ -214,7 +229,7 @@ const _composerNames = {
 const _categoryNames = {
   'category',
   'part',
-  'massport',
+  'section',
   'masspart',
   'sehemu',
   'kategoria',
@@ -222,6 +237,7 @@ const _categoryNames = {
 };
 const _languageNames = {'language', 'lugha'};
 const _keyNames = {'key', 'musicalkey', 'funguo'};
+const _rhythmNames = {'rhythm', 'timesignature', 'time', 'mdundo'};
 
 /// Turns a table (with or without a header row) into songs. With a header the
 /// columns are found by name: Title, Composer, Category (or Mass part),
@@ -236,7 +252,8 @@ SongImport parseSongRows(
       composerCol = 1,
       categoryCol = 2,
       languageCol = 3,
-      keyCol = 4;
+      keyCol = 4,
+      rhythmCol = 5;
   var start = 0;
 
   if (rows.isNotEmpty) {
@@ -252,6 +269,7 @@ SongImport parseSongRows(
       categoryCol = find(_categoryNames, -1);
       languageCol = find(_languageNames, -1);
       keyCol = find(_keyNames, -1);
+      rhythmCol = find(_rhythmNames, -1);
       start = 1;
     }
   }
@@ -282,6 +300,7 @@ SongImport parseSongRows(
       category: massPartKey(partText),
       language: at(row, languageCol),
       musicalKey: at(row, keyCol),
+      rhythm: at(row, rhythmCol),
     );
     if (!seen.add(song.identity)) {
       duplicates++;
@@ -311,11 +330,19 @@ List<List<String>> songsToRows(
     'Category',
     'Language',
     'Key',
+    'Rhythm',
   ],
 }) => [
   headers,
   for (final s in songs)
-    [s.title, s.composer, partLabel(s.category), s.language, s.musicalKey],
+    [
+      s.title,
+      s.composer,
+      partLabel(s.category),
+      s.language,
+      s.musicalKey,
+      s.rhythm,
+    ],
 ];
 
 /// A blank example for people to fill in and import.
@@ -326,11 +353,12 @@ List<List<String>> songsTemplateRows({
     'Category',
     'Language',
     'Key',
+    'Rhythm',
   ],
 }) => [
   headers,
-  ['Bwana Utuhurumie', 'Fr. A. Composer', 'Kyrie', 'Swahili', 'G'],
-  ['Holy, Holy, Holy', '', 'Sanctus', 'English', 'C'],
+  ['Bwana Utuhurumie', 'Fr. A. Composer', 'Kyrie', 'Swahili', 'G', '2/4'],
+  ['Holy, Holy, Holy', '', 'Sanctus', 'English', 'C', '3/8'],
 ];
 
 /// A service programme as a table: the order of the service, the song and who

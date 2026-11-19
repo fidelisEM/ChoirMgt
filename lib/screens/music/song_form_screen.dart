@@ -32,6 +32,7 @@ class _SongFormScreenState extends State<SongFormScreen> {
     text: widget.song?.language ?? '',
   );
   late final _key = TextEditingController(text: widget.song?.musicalKey ?? '');
+  late final _rhythm = TextEditingController(text: widget.song?.rhythm ?? '');
   late String _category = widget.song?.category ?? 'other';
   bool _saving = false;
 
@@ -39,7 +40,7 @@ class _SongFormScreenState extends State<SongFormScreen> {
 
   @override
   void dispose() {
-    for (final c in [_title, _composer, _language, _key]) {
+    for (final c in [_title, _composer, _language, _key, _rhythm]) {
       c.dispose();
     }
     super.dispose();
@@ -58,6 +59,7 @@ class _SongFormScreenState extends State<SongFormScreen> {
         category: _category,
         language: _language.text,
         musicalKey: _key.text,
+        rhythm: _rhythm.text,
       ),
       createdBy: me,
     );
@@ -222,6 +224,26 @@ class _SongFormScreenState extends State<SongFormScreen> {
                         labelText: context.tr('olKey'),
                         prefixIcon: const Icon(Icons.piano_outlined),
                       ),
+                    ),
+                    const SizedBox(height: 14),
+                    TextFormField(
+                      controller: _rhythm,
+                      decoration: InputDecoration(
+                        labelText: context.tr('olRhythm'),
+                        hintText: '2/4, 3/8, 4/4',
+                        prefixIcon: const Icon(Icons.graphic_eq),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        for (final r in const ['2/4', '3/8', '4/4', '6/8'])
+                          ActionChip(
+                            label: Text(r),
+                            onPressed: () => setState(() => _rhythm.text = r),
+                          ),
+                      ],
                     ),
                   ],
                 ),

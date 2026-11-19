@@ -30,6 +30,7 @@ class RepertoireService {
     'category': s.category,
     'language': s.language.trim(),
     'musical_key': s.musicalKey.trim(),
+    'rhythm': s.rhythm.trim(),
   };
 
   /// Adds a song, or changes it when it already has an id. Returns an error

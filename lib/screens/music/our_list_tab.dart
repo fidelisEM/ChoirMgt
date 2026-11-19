@@ -194,6 +194,7 @@ class _OurListTabState extends State<OurListTab> {
     context.tr('olPart'),
     context.tr('olLanguage'),
     context.tr('olKey'),
+    context.tr('olRhythm'),
   ];
 
   Future<void> _export(String format, {bool template = false}) async {
@@ -375,10 +376,12 @@ class _OurListTabState extends State<OurListTab> {
                         ),
                         if (s.composer.isNotEmpty ||
                             s.language.isNotEmpty ||
-                            s.musicalKey.isNotEmpty)
+                            s.musicalKey.isNotEmpty ||
+                            s.rhythm.isNotEmpty)
                           Text(
                             [
                               if (s.composer.isNotEmpty) s.composer,
+                              if (s.rhythm.isNotEmpty) s.rhythm,
                               if (s.language.isNotEmpty) s.language,
                               if (s.musicalKey.isNotEmpty)
                                 '${context.tr('olKey')} ${s.musicalKey}',
