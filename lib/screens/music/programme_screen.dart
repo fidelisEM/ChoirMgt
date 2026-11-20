@@ -2,8 +2,10 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../controllers/auth_controller.dart';
 import '../../controllers/my_choir_permissions.dart';
@@ -17,6 +19,7 @@ import '../../utils/app_translations.dart';
 import '../../utils/choir_permissions.dart';
 import '../../utils/helpers.dart';
 import '../../utils/music_labels.dart';
+import '../../utils/programme_message.dart';
 import '../../utils/repertoire_tables.dart';
 import '../../utils/spreadsheet_io.dart';
 import '../../widgets/page_column.dart';
@@ -738,6 +741,37 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
     notesHeader: context.tr('cmNote'),
   );
 
+  /// Sends the programme as a message: to WhatsApp or email, or copied as
+  /// text to paste anywhere.
+  Future<void> _share(String how) async {
+    final text = programmeMessage(
+      choirName: widget.choirName,
+      title: _title.text.trim().isEmpty
+          ? context.tr('pgProgramme')
+          : _title.text.trim(),
+      details: _details,
+      items: _items,
+      partLabel: (k) => massPartLabel(context, k),
+      notes: _notes.text,
+      leaderLabel: context.tr('pgLeader'),
+    );
+    if (how == 'copy') {
+      await Clipboard.setData(ClipboardData(text: text));
+      if (mounted) Helpers.showSuccessSnackbar(context.tr('pgTextCopied'));
+      return;
+    }
+    final encoded = Uri.encodeComponent(text);
+    final uri = how == 'whatsapp'
+        ? Uri.parse('https://wa.me/?text=$encoded')
+        : Uri.parse(
+            'mailto:?subject=${Uri.encodeComponent(_title.text.trim())}&body=$encoded',
+          );
+    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!opened && mounted) {
+      Helpers.showErrorSnackbar(context.tr('pgShareFailed'));
+    }
+  }
+
   /// The programme as it will print, with the export buttons underneath.
   Future<void> _preview() async {
     final table = _table();
@@ -896,6 +930,37 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
           _editing ? context.tr('pgProgramme') : context.tr('pgNewProgramme'),
         ),
         actions: [
+          PopupMenuButton<String>(
+            tooltip: context.tr('pgShare'),
+            icon: const Icon(Icons.share_outlined),
+            onSelected: _share,
+            itemBuilder: (context) => [
+              PopupMenuItem(
+                value: 'whatsapp',
+                child: ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.chat_outlined),
+                  title: const Text('WhatsApp'),
+                ),
+              ),
+              PopupMenuItem(
+                value: 'email',
+                child: ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.mail_outline),
+                  title: Text(context.tr('pgShareEmail')),
+                ),
+              ),
+              PopupMenuItem(
+                value: 'copy',
+                child: ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.copy_all_outlined),
+                  title: Text(context.tr('pgShareCopy')),
+                ),
+              ),
+            ],
+          ),
           IconButton(
             tooltip: context.tr('pgPreview'),
             icon: const Icon(Icons.visibility_outlined),
