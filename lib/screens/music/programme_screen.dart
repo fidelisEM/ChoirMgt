@@ -834,13 +834,18 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
       // The service details go above the table.
       final rows = [
         [_title.text.trim()],
-        [..._details.where((d) => d.isNotEmpty)],
+        [_details.where((d) => d.isNotEmpty).join('   |   ')],
         const <String>[],
         ...table,
       ];
       saved = format == 'xlsx'
           ? await export.saveBytes(
-              encodeXlsx(context.tr('pgProgramme'), rows),
+              encodeXlsx(
+                context.tr('pgProgramme'),
+                rows,
+                headerRow: 3,
+                groupFirstColumn: true,
+              ),
               '$_fileBase.xlsx',
             )
           : await export.saveBytes(

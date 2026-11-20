@@ -82,6 +82,62 @@ pw.Widget _header(
   );
 }
 
+/// The programme table: a part with several songs is one block, with its name
+/// on the first row only and one stripe and one gold line for the whole block.
+pw.Widget _groupedTable(
+  List<List<String>> rows,
+  Map<int, pw.TableColumnWidth> widths,
+) {
+  pw.Widget cell(String text, {bool header = false, bool bold = false}) =>
+      pw.Padding(
+        padding: const pw.EdgeInsets.symmetric(horizontal: 7, vertical: 6),
+        child: pw.Text(
+          text,
+          style: pw.TextStyle(
+            font: header || bold
+                ? pw.Font.helveticaBold()
+                : pw.Font.helvetica(),
+            fontSize: 10,
+            color: header ? PdfColors.white : _navy,
+          ),
+        ),
+      );
+
+  var group = -1;
+  final body = <pw.TableRow>[];
+  for (var r = 1; r < rows.length; r++) {
+    if (rows[r].isNotEmpty && rows[r][0].isNotEmpty) group++;
+    final endsGroup =
+        r == rows.length - 1 ||
+        (rows[r + 1].isNotEmpty && rows[r + 1][0].isNotEmpty);
+    body.add(
+      pw.TableRow(
+        decoration: pw.BoxDecoration(
+          color: group.isOdd ? _stripe : null,
+          border: endsGroup
+              ? pw.Border(bottom: pw.BorderSide(color: _gold, width: 0.6))
+              : null,
+        ),
+        children: [
+          for (var c = 0; c < rows.first.length; c++)
+            cell(c < rows[r].length ? rows[r][c] : '', bold: c == 0),
+        ],
+      ),
+    );
+  }
+
+  return pw.Table(
+    columnWidths: widths,
+    children: [
+      pw.TableRow(
+        decoration: pw.BoxDecoration(color: _navy),
+        children: [for (final h in rows.first) cell(h, header: true)],
+      ),
+      ...body,
+    ],
+  );
+}
+
 pw.Widget _table(
   List<List<String>> rows,
   Map<int, pw.TableColumnWidth> widths,
@@ -140,7 +196,7 @@ Future<Uint8List> buildProgrammePdf({
       header: (_) => _header(choirName, title, details, logo),
       footer: (context) => _footer(context, choirName),
       build: (_) => [
-        _table(rows, {
+        _groupedTable(rows, {
           0: const pw.FlexColumnWidth(2.4),
           1: const pw.FlexColumnWidth(3.2),
           2: const pw.FlexColumnWidth(2.4),

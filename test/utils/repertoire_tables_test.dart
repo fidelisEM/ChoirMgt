@@ -447,6 +447,31 @@ void main() {
       expect(back[3][0], 'Accents: é ñ ü');
     });
 
+    test(
+      'a styled programme sheet keeps every value and merges a part\'s songs',
+      () {
+        final rows = [
+          ['Sunday Mass'],
+          ['22 November 2026'],
+          <String>[],
+          ['Category', 'Song', 'Composer', 'Key'],
+          ['Offertory', 'Sadaka Safi', 'Fubusa', 'F'],
+          ['', 'Twende Wote', 'Mkasa', 'G'],
+          ['Communion', 'Kama Ayala', '', 'C'],
+        ];
+        final bytes = encodeXlsx(
+          'Programme',
+          rows,
+          headerRow: 3,
+          groupFirstColumn: true,
+        );
+        final back = decodeXlsx(bytes);
+        expect(back.first.first, 'Sunday Mass');
+        expect(back.any((r) => r.contains('Twende Wote')), isTrue);
+        expect(back.last, ['Communion', 'Kama Ayala', '', 'C']);
+      },
+    );
+
     test('an exported list imports from the workbook', () {
       final bytes = encodeXlsx('Our List', songsTemplateRows());
       final result = parseSongRows(decodeXlsx(bytes), choirId: 'c');
