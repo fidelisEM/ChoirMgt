@@ -50,6 +50,8 @@ class _OurListTabState extends State<OurListTab> {
   bool _selecting = false;
   bool _showArchived = false;
   String _sort = 'title';
+  int _page = 0;
+  int _pageSize = 25;
   final Set<String> _picked = {};
 
   bool get _canManage {
@@ -334,6 +336,10 @@ class _OurListTabState extends State<OurListTab> {
   Widget build(BuildContext context) {
     if (_loading) return const Center(child: CircularProgressIndicator());
     final shown = _shown;
+    final pages = shown.isEmpty ? 1 : (shown.length / _pageSize).ceil();
+    final page = _page.clamp(0, pages - 1);
+    final first = page * _pageSize;
+    final onPage = shown.skip(first).take(_pageSize).toList();
     final usedParts = [
       for (final part in massParts)
         if (_songs.any((s) => s.category == part)) part,
@@ -473,7 +479,10 @@ class _OurListTabState extends State<OurListTab> {
             children: [
               Expanded(
                 child: TextField(
-                  onChanged: (v) => setState(() => _query = v),
+                  onChanged: (v) => setState(() {
+                    _query = v;
+                    _page = 0;
+                  }),
                   decoration: InputDecoration(
                     hintText: context.tr('olSearch'),
                     prefixIcon: const Icon(Icons.search),
@@ -484,7 +493,10 @@ class _OurListTabState extends State<OurListTab> {
               PopupMenuButton<String>(
                 tooltip: context.tr('olSortBy'),
                 initialValue: _sort,
-                onSelected: (v) => setState(() => _sort = v),
+                onSelected: (v) => setState(() {
+                  _sort = v;
+                  _page = 0;
+                }),
                 itemBuilder: (context) => [
                   for (final (value, label) in [
                     ('title', context.tr('olTitle')),
@@ -515,7 +527,10 @@ class _OurListTabState extends State<OurListTab> {
               child: FilterChip(
                 label: Text(context.tr('olShowArchived')),
                 selected: _showArchived,
-                onSelected: (v) => setState(() => _showArchived = v),
+                onSelected: (v) => setState(() {
+                  _showArchived = v;
+                  _page = 0;
+                }),
               ),
             ),
           if (usedParts.isNotEmpty)
@@ -526,13 +541,19 @@ class _OurListTabState extends State<OurListTab> {
                 ChoiceChip(
                   label: Text(context.tr('reqFilter_all')),
                   selected: _part == null,
-                  onSelected: (_) => setState(() => _part = null),
+                  onSelected: (_) => setState(() {
+                    _part = null;
+                    _page = 0;
+                  }),
                 ),
                 for (final part in usedParts)
                   ChoiceChip(
                     label: Text(massPartLabel(context, part)),
                     selected: _part == part,
-                    onSelected: (_) => setState(() => _part = part),
+                    onSelected: (_) => setState(() {
+                      _part = part;
+                      _page = 0;
+                    }),
                   ),
               ],
             ),
@@ -544,7 +565,7 @@ class _OurListTabState extends State<OurListTab> {
                   ? context.tr('olEmpty')
                   : context.tr('olNoMatch'),
             ),
-          for (final s in shown)
+          for (final s in onPage)
             SoftCard(
               onTap: _selecting && _canManage
                   ? () => setState(
@@ -606,6 +627,57 @@ class _OurListTabState extends State<OurListTab> {
                   StatusPill(
                     massPartLabel(context, s.category),
                     AppColors.primary,
+                  ),
+                ],
+              ),
+            ),
+          if (shown.length > 10)
+            Padding(
+              padding: const EdgeInsets.only(top: 4, bottom: 8),
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 12,
+                runSpacing: 4,
+                children: [
+                  Text(
+                    '${first + 1}–${first + onPage.length} ${context.tr('olOf')} ${shown.length} ${context.tr('olSongs').toLowerCase()}',
+                    style: const TextStyle(color: AppColors.gray500),
+                  ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      DropdownButton<int>(
+                        value: _pageSize,
+                        underline: const SizedBox.shrink(),
+                        items: [
+                          for (final n in const [10, 25, 50, 100])
+                            DropdownMenuItem(
+                              value: n,
+                              child: Text('$n ${context.tr('olPerPage')}'),
+                            ),
+                        ],
+                        onChanged: (n) => setState(() {
+                          _pageSize = n ?? _pageSize;
+                          _page = 0;
+                        }),
+                      ),
+                      IconButton(
+                        tooltip: context.tr('olPrevious'),
+                        icon: const Icon(Icons.chevron_left),
+                        onPressed: page == 0
+                            ? null
+                            : () => setState(() => _page = page - 1),
+                      ),
+                      Text('${page + 1} / $pages'),
+                      IconButton(
+                        tooltip: context.tr('olNext'),
+                        icon: const Icon(Icons.chevron_right),
+                        onPressed: page >= pages - 1
+                            ? null
+                            : () => setState(() => _page = page + 1),
+                      ),
+                    ],
                   ),
                 ],
               ),
