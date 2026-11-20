@@ -311,3 +311,37 @@ class ProgrammeItem {
     notes: notes ?? this.notes,
   );
 }
+
+/// A song attached to an event, such as a song to practise at a rehearsal.
+class EventSong {
+  const EventSong({
+    required this.id,
+    required this.eventId,
+    required this.position,
+    this.songId,
+    required this.title,
+    this.composer = '',
+    this.musicalKey = '',
+    this.rhythm = '',
+  });
+
+  factory EventSong.fromJson(Map<String, dynamic> json) => EventSong(
+    id: (json['id'] ?? '') as String,
+    eventId: (json['event_id'] ?? '') as String,
+    position: (json['position'] ?? 0) as int,
+    songId: json['song_id'] as String?,
+    title: (json['title'] ?? '') as String,
+    composer: (json['composer'] ?? '') as String,
+    musicalKey: (json['musical_key'] ?? '') as String,
+    rhythm: (json['rhythm'] ?? '') as String,
+  );
+
+  final String id;
+  final String eventId;
+  final int position;
+  final String? songId;
+  final String title;
+  final String composer;
+  final String musicalKey;
+  final String rhythm;
+}

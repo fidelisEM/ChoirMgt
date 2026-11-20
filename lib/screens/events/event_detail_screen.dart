@@ -19,6 +19,7 @@ import '../attendance/session_detail_screen.dart';
 import 'event_form_screen.dart';
 import 'event_report_screen.dart';
 import '../../widgets/ui_kit.dart';
+import 'event_songs_card.dart';
 
 /// One event: the details, the member's response, and for organizers the
 /// responses, editing, cancelling and the attendance session.
@@ -367,6 +368,11 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                               ),
                           ],
                         ),
+                      ),
+                      EventSongsCard(
+                        eventId: _event.id,
+                        choirId: _event.choirId,
+                        canManage: _canOrganize,
                       ),
                       if (_event.registrationRequired &&
                           !_event.isCancelled) ...[

@@ -234,4 +234,60 @@ class RepertoireService {
       return false;
     }
   }
+
+  // ---------------------------------------------------------- event songs
+  Future<List<EventSong>> eventSongs(String eventId) async {
+    try {
+      final rows = await _supabase
+          .from('event_songs')
+          .select()
+          .eq('event_id', eventId)
+          .order('position');
+      return rows.map<EventSong>(EventSong.fromJson).toList();
+    } catch (e) {
+      debugPrint('Could not load the event songs: $e');
+      return [];
+    }
+  }
+
+  /// Attaches songs from Our List to an event, after those already there.
+  Future<bool> addEventSongs(
+    String eventId,
+    List<ChoirSong> songs, {
+    required int startAt,
+  }) async {
+    if (songs.isEmpty) return true;
+    try {
+      await _supabase.from('event_songs').insert([
+        for (var i = 0; i < songs.length; i++)
+          {
+            'event_id': eventId,
+            'position': startAt + i,
+            'song_id': songs[i].id,
+            'title': songs[i].title,
+            'composer': songs[i].composer,
+            'musical_key': songs[i].musicalKey,
+            'rhythm': songs[i].rhythm,
+          },
+      ]);
+      return true;
+    } catch (e) {
+      debugPrint('Could not add the event songs: $e');
+      return false;
+    }
+  }
+
+  Future<bool> removeEventSong(String id) async {
+    try {
+      final rows = await _supabase
+          .from('event_songs')
+          .delete()
+          .eq('id', id)
+          .select('id');
+      return rows.isNotEmpty;
+    } catch (e) {
+      debugPrint('Could not remove the event song: $e');
+      return false;
+    }
+  }
 }

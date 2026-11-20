@@ -256,6 +256,23 @@ void main() {
     });
   });
 
+  test('an event song reads from the database row', () {
+    final s = EventSong.fromJson({
+      'id': 'e1',
+      'event_id': 'ev',
+      'position': 2,
+      'song_id': null,
+      'title': 'Sadaka Safi',
+      'composer': 'Fubusa',
+      'musical_key': 'F Major',
+      'rhythm': '2/4',
+    });
+    expect(s.title, 'Sadaka Safi');
+    expect(s.songId, isNull);
+    expect(s.position, 2);
+    expect(s.rhythm, '2/4');
+  });
+
   group('exporting', () {
     test('songsToRows writes a header and one row per song', () {
       final rows = songsToRows([
