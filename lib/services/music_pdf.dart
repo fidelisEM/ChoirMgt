@@ -8,8 +8,13 @@ final _gold = PdfColor.fromInt(0xFFC6A04A);
 final _muted = PdfColor.fromInt(0xFF5B6B7F);
 final _stripe = PdfColor.fromInt(0xFFFBF7EC);
 
-pw.Widget _header(String choirName, String title, List<String> details) {
-  return pw.Column(
+pw.Widget _header(
+  String choirName,
+  String title,
+  List<String> details,
+  Uint8List? logo,
+) {
+  final text = pw.Column(
     crossAxisAlignment: pw.CrossAxisAlignment.start,
     children: [
       pw.Text(
@@ -41,6 +46,35 @@ pw.Widget _header(String choirName, String title, List<String> details) {
           ),
         ),
       ],
+    ],
+  );
+
+  pw.ImageProvider? image;
+  if (logo != null) {
+    try {
+      image = pw.MemoryImage(logo);
+    } catch (_) {
+      image = null;
+    }
+  }
+
+  return pw.Column(
+    crossAxisAlignment: pw.CrossAxisAlignment.start,
+    children: [
+      pw.Row(
+        crossAxisAlignment: pw.CrossAxisAlignment.center,
+        children: [
+          pw.Expanded(child: text),
+          if (image != null) ...[
+            pw.SizedBox(width: 12),
+            pw.SizedBox(
+              width: 56,
+              height: 56,
+              child: pw.Image(image, fit: pw.BoxFit.contain),
+            ),
+          ],
+        ],
+      ),
       pw.SizedBox(height: 8),
       pw.Container(height: 1.5, color: _gold),
       pw.SizedBox(height: 12),
@@ -96,13 +130,14 @@ Future<Uint8List> buildProgrammePdf({
   required List<String> details,
   required String notes,
   required List<List<String>> rows,
+  Uint8List? logo,
 }) async {
   final pdf = pw.Document(title: title, author: choirName);
   pdf.addPage(
     pw.MultiPage(
       pageFormat: PdfPageFormat.a4,
       margin: const pw.EdgeInsets.fromLTRB(40, 40, 40, 36),
-      header: (_) => _header(choirName, title, details),
+      header: (_) => _header(choirName, title, details, logo),
       footer: (context) => _footer(context, choirName),
       build: (_) => [
         _table(rows, {
@@ -135,13 +170,14 @@ Future<Uint8List> buildSongListPdf({
   required String choirName,
   required String title,
   required List<List<String>> rows,
+  Uint8List? logo,
 }) async {
   final pdf = pw.Document(title: title, author: choirName);
   pdf.addPage(
     pw.MultiPage(
       pageFormat: PdfPageFormat.a4,
       margin: const pw.EdgeInsets.fromLTRB(40, 40, 40, 36),
-      header: (_) => _header(choirName, title, ['${rows.length - 1}']),
+      header: (_) => _header(choirName, title, ['${rows.length - 1}'], logo),
       footer: (context) => _footer(context, choirName),
       build: (_) => [
         _table(rows, {

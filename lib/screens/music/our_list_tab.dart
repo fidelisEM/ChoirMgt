@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/my_choir_permissions.dart';
 import '../../models/models.dart';
+import '../../services/choir_logo.dart';
 import '../../services/export_service.dart';
 import '../../services/music_pdf.dart';
 import '../../services/repertoire_service.dart';
@@ -25,10 +26,16 @@ import 'song_form_screen.dart';
 /// The choir's own song list: add songs by hand or import a CSV or Excel
 /// file, and export the list as Excel, CSV or PDF.
 class OurListTab extends StatefulWidget {
-  const OurListTab({super.key, required this.choirId, required this.choirName});
+  const OurListTab({
+    super.key,
+    required this.choirId,
+    required this.choirName,
+    this.logoUrl,
+  });
 
   final String choirId;
   final String choirName;
+  final String? logoUrl;
 
   @override
   State<OurListTab> createState() => _OurListTabState();
@@ -314,6 +321,7 @@ class _OurListTabState extends State<OurListTab> {
             choirName: widget.choirName,
             title: context.tr('olListSheet'),
             rows: rows,
+            logo: await fetchLogoBytes(widget.logoUrl),
           ),
           '$name.pdf',
         );

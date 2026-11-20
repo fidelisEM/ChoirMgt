@@ -18,10 +18,12 @@ class ProgrammeTab extends StatefulWidget {
     super.key,
     required this.choirId,
     required this.choirName,
+    this.logoUrl,
   });
 
   final String choirId;
   final String choirName;
+  final String? logoUrl;
 
   @override
   State<ProgrammeTab> createState() => _ProgrammeTabState();
@@ -58,6 +60,7 @@ class _ProgrammeTabState extends State<ProgrammeTab> {
         builder: (_) => ProgrammeScreen(
           choirId: widget.choirId,
           choirName: widget.choirName,
+          logoUrl: widget.logoUrl,
           programme: programme,
         ),
       ),

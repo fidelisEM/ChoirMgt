@@ -110,6 +110,36 @@ class MusicService {
     }
   }
 
+  /// A song already in the library with the same title and composer (ignoring
+  /// case), other than [excludeId]; null when there is none.
+  Future<MusicModel?> findDuplicate(
+    String title,
+    String composer, {
+    String? excludeId,
+  }) async {
+    try {
+      final escaped = title
+          .trim()
+          .replaceAll(r'\', r'\\')
+          .replaceAll('%', r'\%')
+          .replaceAll('_', r'\_');
+      final rows = await _supabase
+          .from('music')
+          .select()
+          .ilike('title', escaped);
+      final wanted = composer.trim().toLowerCase();
+      for (final row in rows) {
+        final m = MusicModel.fromJson(row);
+        if (m.id != excludeId && m.composer.trim().toLowerCase() == wanted) {
+          return m;
+        }
+      }
+    } catch (e) {
+      Logger.error('Error checking for a duplicate song: $e');
+    }
+    return null;
+  }
+
   // Add new music
   Future<bool> addMusic(MusicModel music) async {
     try {
@@ -286,6 +316,13 @@ class MusicService {
   /// "invalid input syntax for type uuid" sync failures.
   Future<MusicModel?> saveWebMusicResult(WebMusicSearchResult result) async {
     try {
+      // Already saved: use that one instead of adding a second copy.
+      final existing = await findDuplicate(
+        result.title,
+        result.composer ?? 'Unknown',
+      );
+      if (existing != null) return existing;
+
       String? pdfUrl;
       if (result.hasPdf) {
         final pdfBytes = await downloadFileBytes(result.pdfUrl!);

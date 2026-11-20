@@ -57,7 +57,11 @@ class MusicHubScreen extends StatelessWidget {
                 const MusicListScreen(),
                 if (choir != null) ...[
                   PageColumn(
-                    child: OurListTab(choirId: choir.id, choirName: choir.name),
+                    child: OurListTab(
+                      choirId: choir.id,
+                      choirName: choir.name,
+                      logoUrl: choir.imageUrl,
+                    ),
                   ),
                   PageColumn(
                     child: ProgrammeTab(

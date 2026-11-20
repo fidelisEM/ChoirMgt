@@ -875,6 +875,9 @@ class AppTranslations {
       'st_christmas': "Christmas",
       'st_easter': "Easter",
       'st_other': "Other",
+      'pgSongTaken': "This song is already in this programme",
+      'musicDuplicate':
+          "This song is already in the library (same title and composer)",
       'reqSend': 'Send',
       'reqSent': 'Request sent to the choir leaders',
       'reqNotSent': 'The request could not be sent',
@@ -2917,6 +2920,9 @@ class AppTranslations {
       'st_christmas': "Krismasi",
       'st_easter': "Pasaka",
       'st_other': "Nyingine",
+      'pgSongTaken': "Wimbo huu tayari uko kwenye ratiba hii",
+      'musicDuplicate':
+          "Wimbo huu tayari uko kwenye maktaba (jina na mtunzi vilevile)",
       'reqSend': 'Tuma',
       'reqSent': 'Ombi limetumwa kwa viongozi wa kwaya',
       'reqNotSent': 'Ombi halikuweza kutumwa',

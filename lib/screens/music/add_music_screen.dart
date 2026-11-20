@@ -9,6 +9,7 @@ import '../../models/music_model.dart';
 import '../../services/music_service.dart';
 import '../../theme/music_library_theme.dart';
 import '../../utils/app_translations.dart';
+import '../../utils/helpers.dart';
 import '../../utils/responsive_utils.dart';
 import '../../widgets/page_column.dart';
 
@@ -640,6 +641,20 @@ class _AddMusicScreenState extends State<AddMusicScreen> {
     });
 
     try {
+      final duplicate = await MusicService().findDuplicate(
+        _titleController.text,
+        _composerController.text.trim().isEmpty
+            ? _artistController.text
+            : _composerController.text,
+        excludeId: widget.music?.id,
+      );
+      if (duplicate != null) {
+        if (!mounted) return;
+        setState(() => _isLoading = false);
+        Helpers.showErrorSnackbar(context.tr('musicDuplicate'));
+        return;
+      }
+
       var sheetMusicUrl = _sheetMusicUrlController.text.trim().isEmpty
           ? null
           : _sheetMusicUrlController.text.trim();

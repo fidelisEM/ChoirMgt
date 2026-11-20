@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/my_choir_permissions.dart';
 import '../../models/models.dart';
+import '../../services/choir_logo.dart';
 import '../../services/export_service.dart';
 import '../../services/music_pdf.dart';
 import '../../services/repertoire_service.dart';
@@ -29,11 +30,13 @@ class ProgrammeScreen extends StatefulWidget {
     super.key,
     required this.choirId,
     required this.choirName,
+    this.logoUrl,
     this.programme,
   });
 
   final String choirId;
   final String choirName;
+  final String? logoUrl;
   final ServiceProgramme? programme;
 
   @override
@@ -174,7 +177,30 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
 
   // ------------------------------------------------------------ the parts
   Future<void> _editItem([ProgrammeItem? existing]) async {
-    var part = existing?.part ?? 'entrance';
+    // Each part and each song appears once in a programme ("other" can repeat).
+    final others = [
+      for (final i in _items)
+        if (i.id != existing?.id) i,
+    ];
+    final usedParts = {
+      for (final i in others)
+        if (i.part != 'other') i.part,
+    };
+    final usedSongIds = {
+      for (final i in others)
+        if (i.songId != null) i.songId,
+    };
+    final usedTitles = {
+      for (final i in others)
+        if (i.songTitle.trim().isNotEmpty) i.songTitle.trim().toLowerCase(),
+    };
+    String? error;
+    var part =
+        existing?.part ??
+        [
+          ...standardMassOrder,
+          ...massParts,
+        ].firstWhere((p) => !usedParts.contains(p), orElse: () => 'other');
     final title = TextEditingController(text: existing?.songTitle ?? '');
     final leader = TextEditingController(text: existing?.leader ?? '');
     final notes = TextEditingController(text: existing?.notes ?? '');
@@ -205,10 +231,11 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
                     ),
                     items: [
                       for (final p in massParts)
-                        DropdownMenuItem(
-                          value: p,
-                          child: Text(massPartLabel(context, p)),
-                        ),
+                        if (!usedParts.contains(p) || p == existing?.part)
+                          DropdownMenuItem(
+                            value: p,
+                            child: Text(massPartLabel(context, p)),
+                          ),
                     ],
                     onChanged: (v) => setState(() => part = v ?? part),
                   ),
@@ -222,8 +249,10 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
                       final matches =
                           [
                             for (final s in _songs)
-                              if (q.isEmpty ||
-                                  s.title.toLowerCase().contains(q))
+                              if (!usedSongIds.contains(s.id) &&
+                                  !usedTitles.contains(s.title.toLowerCase()) &&
+                                  (q.isEmpty ||
+                                      s.title.toLowerCase().contains(q)))
                                 s,
                           ]..sort((a, b) {
                             final ap = a.category == part ? 0 : 1;
@@ -299,6 +328,14 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
                       labelText: context.tr('cmNote'),
                     ),
                   ),
+                  if (error != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Text(
+                        error!,
+                        style: const TextStyle(color: AppColors.error),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -309,7 +346,16 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
               child: Text(context.tr('cancel')),
             ),
             FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
+              onPressed: () {
+                final t = title.text.trim().toLowerCase();
+                if (t.isNotEmpty &&
+                    (usedTitles.contains(t) ||
+                        (songId != null && usedSongIds.contains(songId)))) {
+                  setState(() => error = context.tr('pgSongTaken'));
+                  return;
+                }
+                Navigator.pop(dialogContext, true);
+              },
               child: Text(context.tr('evSave')),
             ),
           ],
@@ -383,9 +429,26 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  _details.where((d) => d.isNotEmpty).join('   |   '),
-                  style: const TextStyle(color: AppColors.gray500),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        _details.where((d) => d.isNotEmpty).join('   |   '),
+                        style: const TextStyle(color: AppColors.gray500),
+                      ),
+                    ),
+                    if (widget.logoUrl != null && widget.logoUrl!.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 12),
+                        child: Image.network(
+                          widget.logoUrl!,
+                          height: 48,
+                          width: 48,
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                        ),
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 12),
                 Table(
@@ -467,6 +530,7 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
           details: _details,
           notes: _notes.text,
           rows: table,
+          logo: await fetchLogoBytes(widget.logoUrl),
         ),
         '$_fileBase.pdf',
       );
