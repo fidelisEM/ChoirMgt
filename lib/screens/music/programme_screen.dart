@@ -208,157 +208,336 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
     final songKey = TextEditingController(text: existing?.musicalKey ?? '');
     String? songId = existing?.songId;
 
+    var removed = false;
+
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setState) => AlertDialog(
-          title: Text(
-            existing == null
-                ? context.tr('pgAddPart')
-                : context.tr('pgEditPart'),
+        builder: (context, setState) => Dialog(
+          insetPadding: const EdgeInsets.all(16),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
           ),
-          content: SingleChildScrollView(
-            child: SizedBox(
-              width: 420,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  DropdownButtonFormField<String>(
-                    initialValue: part,
-                    isExpanded: true,
-                    decoration: InputDecoration(
-                      labelText: context.tr('olPart'),
+          clipBehavior: Clip.antiAlias,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 460),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Header: which part this is.
+                Container(
+                  padding: const EdgeInsets.fromLTRB(20, 18, 8, 16),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        AppColors.primary,
+                        AppColors.primary.withValues(alpha: 0.75),
+                      ],
                     ),
-                    items: [
-                      for (final p in massParts)
-                        if (!usedParts.contains(p) || p == existing?.part)
-                          DropdownMenuItem(
-                            value: p,
-                            child: Text(massPartLabel(context, p)),
-                          ),
-                    ],
-                    onChanged: (v) => setState(() => part = v ?? part),
                   ),
-                  const SizedBox(height: 12),
-                  Autocomplete<ChoirSong>(
-                    initialValue: TextEditingValue(text: title.text),
-                    displayStringForOption: (s) => s.title,
-                    optionsBuilder: (value) {
-                      final q = value.text.trim().toLowerCase();
-                      // Songs for this part first, then the rest.
-                      final matches =
-                          [
-                            for (final s in _songs)
-                              if (!usedSongIds.contains(s.id) &&
-                                  !usedTitles.contains(s.title.toLowerCase()) &&
-                                  (q.isEmpty ||
-                                      s.title.toLowerCase().contains(q)))
-                                s,
-                          ]..sort((a, b) {
-                            final ap = a.category == part ? 0 : 1;
-                            final bp = b.category == part ? 0 : 1;
-                            return ap != bp
-                                ? ap - bp
-                                : a.title.compareTo(b.title);
-                          });
-                      return matches.take(8);
-                    },
-                    onSelected: (s) {
-                      title.text = s.title;
-                      songId = s.id;
-                      composer.text = s.composer;
-                      songKey.text = s.musicalKey;
-                      setState(() {});
-                    },
-                    fieldViewBuilder: (context, controller, focus, submit) {
-                      return TextField(
-                        controller: controller,
-                        focusNode: focus,
-                        onChanged: (v) {
-                          // Typing by hand: it is no longer a list song.
-                          title.text = v;
-                          songId = null;
-                        },
-                        decoration: InputDecoration(
-                          labelText: context.tr('pgSong'),
-                          helperText: context.tr('pgSongHelp'),
-                          prefixIcon: const Icon(Icons.music_note_outlined),
-                        ),
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
+                  child: Row(
                     children: [
+                      Container(
+                        padding: const EdgeInsets.all(9),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.2),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          Icons.music_note_rounded,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
                       Expanded(
-                        flex: 3,
-                        child: TextField(
-                          controller: composer,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              existing == null
+                                  ? context.tr('pgAddPart')
+                                  : context.tr('pgEditPart'),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            Text(
+                              massPartLabel(context, part),
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.85),
+                                fontSize: 13,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close, color: Colors.white),
+                        onPressed: () => Navigator.pop(dialogContext, false),
+                      ),
+                    ],
+                  ),
+                ),
+                Flexible(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        DropdownButtonFormField<String>(
+                          initialValue: part,
+                          isExpanded: true,
+                          decoration: InputDecoration(
+                            labelText: context.tr('olPart'),
+                            prefixIcon: const Icon(Icons.church_outlined),
+                          ),
+                          items: [
+                            for (final p in massParts)
+                              if (!usedParts.contains(p) || p == existing?.part)
+                                DropdownMenuItem(
+                                  value: p,
+                                  child: Text(massPartLabel(context, p)),
+                                ),
+                          ],
+                          onChanged: (v) => setState(() => part = v ?? part),
+                        ),
+                        const SizedBox(height: 16),
+                        Autocomplete<ChoirSong>(
+                          initialValue: TextEditingValue(text: title.text),
+                          displayStringForOption: (s) => s.title,
+                          optionsBuilder: (value) {
+                            final q = value.text.trim().toLowerCase();
+                            // Songs for this part first, then the rest.
+                            final matches =
+                                [
+                                  for (final s in _songs)
+                                    if (!usedSongIds.contains(s.id) &&
+                                        !usedTitles.contains(
+                                          s.title.toLowerCase(),
+                                        ) &&
+                                        (q.isEmpty ||
+                                            s.title.toLowerCase().contains(q)))
+                                      s,
+                                ]..sort((a, b) {
+                                  final ap = a.category == part ? 0 : 1;
+                                  final bp = b.category == part ? 0 : 1;
+                                  return ap != bp
+                                      ? ap - bp
+                                      : a.title.compareTo(b.title);
+                                });
+                            return matches.take(8);
+                          },
+                          optionsViewBuilder: (context, onSelected, options) =>
+                              Align(
+                                alignment: Alignment.topLeft,
+                                child: Material(
+                                  elevation: 4,
+                                  borderRadius: BorderRadius.circular(12),
+                                  child: ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      maxHeight: 240,
+                                      maxWidth: 420,
+                                    ),
+                                    child: ListView(
+                                      padding: EdgeInsets.zero,
+                                      shrinkWrap: true,
+                                      children: [
+                                        for (final o in options)
+                                          ListTile(
+                                            dense: true,
+                                            title: Text(o.title),
+                                            subtitle: Text(
+                                              [
+                                                massPartLabel(
+                                                  context,
+                                                  o.category,
+                                                ),
+                                                if (o.composer.isNotEmpty)
+                                                  o.composer,
+                                              ].join('  ·  '),
+                                            ),
+                                            onTap: () => onSelected(o),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          onSelected: (s) {
+                            title.text = s.title;
+                            songId = s.id;
+                            composer.text = s.composer;
+                            songKey.text = s.musicalKey;
+                            error = null;
+                            setState(() {});
+                          },
+                          fieldViewBuilder: (context, controller, focus, submit) {
+                            return TextField(
+                              controller: controller,
+                              focusNode: focus,
+                              onChanged: (v) {
+                                // Typing by hand: it is no longer a list song.
+                                title.text = v;
+                                final wasLinked = songId != null;
+                                songId = null;
+                                error = null;
+                                if (wasLinked) setState(() {});
+                              },
+                              decoration: InputDecoration(
+                                labelText: context.tr('pgSong'),
+                                helperText: songId != null
+                                    ? context.tr('pgFromList')
+                                    : context.tr('pgSongHelp'),
+                                prefixIcon: Icon(
+                                  songId != null
+                                      ? Icons.check_circle
+                                      : Icons.music_note_outlined,
+                                  color: songId != null
+                                      ? AppColors.success
+                                      : null,
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 16),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              flex: 3,
+                              child: TextField(
+                                controller: composer,
+                                textCapitalization: TextCapitalization.words,
+                                decoration: InputDecoration(
+                                  labelText: context.tr('olComposer'),
+                                  prefixIcon: const Icon(Icons.person_outline),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              flex: 2,
+                              child: DropdownButtonFormField<String>(
+                                key: ValueKey('key-${songKey.text}'),
+                                initialValue: songKey.text.trim(),
+                                isExpanded: true,
+                                decoration: InputDecoration(
+                                  labelText: context.tr('olKey'),
+                                ),
+                                items: [
+                                  DropdownMenuItem(
+                                    value: '',
+                                    child: Text(context.tr('olKeyNone')),
+                                  ),
+                                  for (final k in {
+                                    ...musicalKeys,
+                                    if (songKey.text.trim().isNotEmpty)
+                                      songKey.text.trim(),
+                                  })
+                                    DropdownMenuItem(value: k, child: Text(k)),
+                                ],
+                                onChanged: (v) => songKey.text = v ?? '',
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        TextField(
+                          controller: leader,
                           textCapitalization: TextCapitalization.words,
                           decoration: InputDecoration(
-                            labelText: context.tr('olComposer'),
+                            labelText: context.tr('pgLeader'),
+                            prefixIcon: const Icon(Icons.mic_none),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        flex: 2,
-                        child: TextField(
-                          controller: songKey,
+                        const SizedBox(height: 16),
+                        TextField(
+                          controller: notes,
                           decoration: InputDecoration(
-                            labelText: context.tr('olKey'),
+                            labelText: context.tr('cmNote'),
+                            prefixIcon: const Icon(Icons.notes_outlined),
                           ),
                         ),
+                        if (error != null)
+                          Container(
+                            width: double.infinity,
+                            margin: const EdgeInsets.only(top: 14),
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: AppColors.error.withValues(alpha: 0.08),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.error_outline,
+                                  size: 18,
+                                  color: AppColors.error,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    error!,
+                                    style: const TextStyle(
+                                      color: AppColors.error,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 16, 14),
+                  child: Row(
+                    children: [
+                      if (existing != null)
+                        TextButton.icon(
+                          style: TextButton.styleFrom(
+                            foregroundColor: AppColors.error,
+                          ),
+                          onPressed: () {
+                            removed = true;
+                            Navigator.pop(dialogContext, false);
+                          },
+                          icon: const Icon(Icons.delete_outline, size: 18),
+                          label: Text(context.tr('olDelete')),
+                        ),
+                      const Spacer(),
+                      TextButton(
+                        onPressed: () => Navigator.pop(dialogContext, false),
+                        child: Text(context.tr('cancel')),
+                      ),
+                      const SizedBox(width: 8),
+                      FilledButton.icon(
+                        onPressed: () {
+                          final t = title.text.trim().toLowerCase();
+                          if (t.isNotEmpty &&
+                              (usedTitles.contains(t) ||
+                                  (songId != null &&
+                                      usedSongIds.contains(songId)))) {
+                            setState(() => error = context.tr('pgSongTaken'));
+                            return;
+                          }
+                          Navigator.pop(dialogContext, true);
+                        },
+                        icon: const Icon(Icons.check, size: 18),
+                        label: Text(context.tr('evSave')),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: leader,
-                    textCapitalization: TextCapitalization.words,
-                    decoration: InputDecoration(
-                      labelText: context.tr('pgLeader'),
-                      prefixIcon: const Icon(Icons.person_outline),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: notes,
-                    decoration: InputDecoration(
-                      labelText: context.tr('cmNote'),
-                    ),
-                  ),
-                  if (error != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: Text(
-                        error!,
-                        style: const TextStyle(color: AppColors.error),
-                      ),
-                    ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: Text(context.tr('cancel')),
-            ),
-            FilledButton(
-              onPressed: () {
-                final t = title.text.trim().toLowerCase();
-                if (t.isNotEmpty &&
-                    (usedTitles.contains(t) ||
-                        (songId != null && usedSongIds.contains(songId)))) {
-                  setState(() => error = context.tr('pgSongTaken'));
-                  return;
-                }
-                Navigator.pop(dialogContext, true);
-              },
-              child: Text(context.tr('evSave')),
-            ),
-          ],
         ),
       ),
     );
@@ -380,6 +559,15 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
     notes.dispose();
     composer.dispose();
     songKey.dispose();
+    if (removed && existing != null) {
+      setState(
+        () => _items = renumbered([
+          for (final i in _items)
+            if (i.id != existing.id) i,
+        ]),
+      );
+      return;
+    }
     if (ok != true) return;
     setState(() {
       if (existing == null) {
