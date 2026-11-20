@@ -130,7 +130,7 @@ void main() {
       expect(s.composer, 'Fr. A');
       expect(s.category, 'kyrie');
       expect(s.language, 'Swahili');
-      expect(s.musicalKey, 'G');
+      expect(s.musicalKey, 'G Major');
     });
 
     test('reads Swahili headings', () {
@@ -140,7 +140,7 @@ void main() {
       ], choirId: 'c');
       expect(result.songs.single.title, 'Utukufu');
       expect(result.songs.single.category, 'gloria');
-      expect(result.songs.single.musicalKey, 'D');
+      expect(result.songs.single.musicalKey, 'D Major');
     });
 
     test('reads columns in the usual order when there is no header', () {
@@ -226,6 +226,36 @@ void main() {
     });
   });
 
+  group('keys and song codes', () {
+    test('short keys become full names, other text is kept', () {
+      expect(normaliseKey('G'), 'G Major');
+      expect(normaliseKey('bb'), 'Bb Major');
+      expect(normaliseKey('F# major'), 'F# Major');
+      expect(normaliseKey('Am'), 'A Minor');
+      expect(normaliseKey('c#min'), 'C# Minor');
+      expect(normaliseKey('Dorian'), 'Dorian');
+      expect(normaliseKey(''), '');
+    });
+
+    test('the key options are all valid names', () {
+      expect(musicalKeys.length, 26);
+      expect(musicalKeys.first, 'C Major');
+      expect(musicalKeys.map(normaliseKey), musicalKeys);
+    });
+
+    test('a song code is the prefix and a padded number', () {
+      expect(
+        const ChoirSong(id: '', choirId: 'c', title: 't', songNo: 7).code,
+        'KTB-007',
+      );
+      expect(
+        const ChoirSong(id: '', choirId: 'c', title: 't', songNo: 123).code,
+        'KTB-123',
+      );
+      expect(const ChoirSong(id: '', choirId: 'c', title: 't').code, '');
+    });
+  });
+
   group('exporting', () {
     test('songsToRows writes a header and one row per song', () {
       final rows = songsToRows([
@@ -267,7 +297,7 @@ void main() {
       final back = parseSongRows(parseCsv(csv), choirId: 'c').songs.single;
       expect(back.title, 'Ave, Maria');
       expect(back.category, 'communion');
-      expect(back.musicalKey, 'Bb');
+      expect(back.musicalKey, 'Bb Major');
     });
 
     test('the template imports as two songs', () {

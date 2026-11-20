@@ -59,6 +59,20 @@ class RepertoireService {
     }
   }
 
+  Future<bool> setArchived(String id, bool archived) async {
+    try {
+      final rows = await _supabase
+          .from('choir_songs')
+          .update({'archived': archived})
+          .eq('id', id)
+          .select('id');
+      return rows.isNotEmpty;
+    } catch (e) {
+      debugPrint('Could not archive the song: $e');
+      return false;
+    }
+  }
+
   Future<bool> deleteSong(String id) async {
     try {
       final rows = await _supabase

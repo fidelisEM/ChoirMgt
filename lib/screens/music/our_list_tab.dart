@@ -19,6 +19,7 @@ import '../../utils/music_labels.dart';
 import '../../utils/repertoire_tables.dart';
 import '../../utils/spreadsheet_io.dart';
 import '../../widgets/ui_kit.dart';
+import 'song_detail_screen.dart';
 import 'song_form_screen.dart';
 
 /// The choir's own song list: add songs by hand or import a CSV or Excel
@@ -40,6 +41,7 @@ class _OurListTabState extends State<OurListTab> {
   String? _part;
   bool _loading = true;
   bool _selecting = false;
+  bool _showArchived = false;
   final Set<String> _picked = {};
 
   bool get _canManage {
@@ -67,7 +69,8 @@ class _OurListTabState extends State<OurListTab> {
     final q = _query.trim().toLowerCase();
     return [
       for (final s in _songs)
-        if ((_part == null || s.category == _part) &&
+        if ((_showArchived || !s.archived) &&
+            (_part == null || s.category == _part) &&
             (q.isEmpty ||
                 s.title.toLowerCase().contains(q) ||
                 s.composer.toLowerCase().contains(q)))
@@ -108,6 +111,15 @@ class _OurListTabState extends State<OurListTab> {
       _picked.clear();
     });
     await _load();
+  }
+
+  Future<void> _open(ChoirSong song) async {
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => SongDetailScreen(song: song, canManage: _canManage),
+      ),
+    );
+    if (changed == true) await _load();
   }
 
   Future<void> _edit([ChoirSong? song]) async {
@@ -417,6 +429,15 @@ class _OurListTabState extends State<OurListTab> {
             ),
           ),
           const SizedBox(height: 10),
+          if (_songs.any((s) => s.archived))
+            Align(
+              alignment: Alignment.centerLeft,
+              child: FilterChip(
+                label: Text(context.tr('olShowArchived')),
+                selected: _showArchived,
+                onSelected: (v) => setState(() => _showArchived = v),
+              ),
+            ),
           if (usedParts.isNotEmpty)
             Wrap(
               spacing: 8,
@@ -445,15 +466,13 @@ class _OurListTabState extends State<OurListTab> {
             ),
           for (final s in shown)
             SoftCard(
-              onTap: !_canManage
-                  ? null
-                  : _selecting
+              onTap: _selecting && _canManage
                   ? () => setState(
                       () => _picked.contains(s.id)
                           ? _picked.remove(s.id)
                           : _picked.add(s.id),
                     )
-                  : () => _edit(s),
+                  : () => _open(s),
               padding: const EdgeInsets.all(14),
               margin: const EdgeInsets.only(bottom: 10),
               child: Row(
@@ -484,9 +503,11 @@ class _OurListTabState extends State<OurListTab> {
                         if (s.composer.isNotEmpty ||
                             s.language.isNotEmpty ||
                             s.musicalKey.isNotEmpty ||
-                            s.rhythm.isNotEmpty)
+                            s.rhythm.isNotEmpty ||
+                            s.code.isNotEmpty)
                           Text(
                             [
+                              if (s.code.isNotEmpty) s.code,
                               if (s.composer.isNotEmpty) s.composer,
                               if (s.rhythm.isNotEmpty) s.rhythm,
                               if (s.language.isNotEmpty) s.language,

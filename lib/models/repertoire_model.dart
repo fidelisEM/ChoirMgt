@@ -23,6 +23,49 @@ const massParts = [
   'other',
 ];
 
+/// The letters in front of a song's number, as in KTB-001.
+const songCodePrefix = 'KTB';
+
+/// The keys a song can be in.
+final musicalKeys = [
+  for (final mode in ['Major', 'Minor'])
+    for (final note in [
+      'C',
+      'C#',
+      'Db',
+      'D',
+      'Eb',
+      'E',
+      'F',
+      'F#',
+      'G',
+      'Ab',
+      'A',
+      'Bb',
+      'B',
+    ])
+      '$note $mode',
+];
+
+/// "G" becomes "G Major", "Am" becomes "A Minor"; anything else is kept.
+String normaliseKey(String text) {
+  final t = text.trim();
+  final major = RegExp(r'^([A-Ga-g][#b]?)(\s*maj(or)?)?$').firstMatch(t);
+  if (major != null) {
+    final n = major.group(1)!;
+    return '${n[0].toUpperCase()}${n.substring(1)} Major';
+  }
+  final minor = RegExp(
+    r'^([A-Ga-g][#b]?)\s*(m|min|minor)$',
+    caseSensitive: false,
+  ).firstMatch(t);
+  if (minor != null) {
+    final n = minor.group(1)!;
+    return '${n[0].toUpperCase()}${n.substring(1)} Minor';
+  }
+  return t;
+}
+
 class ChoirSong {
   const ChoirSong({
     required this.id,
@@ -33,6 +76,8 @@ class ChoirSong {
     this.language = '',
     this.musicalKey = '',
     this.rhythm = '',
+    this.songNo,
+    this.archived = false,
   });
 
   factory ChoirSong.fromJson(Map<String, dynamic> json) => ChoirSong(
@@ -44,6 +89,8 @@ class ChoirSong {
     language: (json['language'] ?? '') as String,
     musicalKey: (json['musical_key'] ?? '') as String,
     rhythm: (json['rhythm'] ?? '') as String,
+    songNo: json['song_no'] as int?,
+    archived: (json['archived'] ?? false) as bool,
   );
 
   final String id;
@@ -56,6 +103,15 @@ class ChoirSong {
 
   /// The time signature, e.g. 2/4 or 3/8.
   final String rhythm;
+
+  /// The number given when the song was added, per choir.
+  final int? songNo;
+  final bool archived;
+
+  /// KTB-001, or empty before the song is saved.
+  String get code => songNo == null
+      ? ''
+      : '$songCodePrefix-${songNo.toString().padLeft(3, '0')}';
 
   /// Two songs are the same when title and composer match, ignoring case.
   String get identity =>

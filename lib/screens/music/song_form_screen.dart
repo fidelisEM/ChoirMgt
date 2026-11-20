@@ -217,17 +217,34 @@ class _SongFormScreenState extends State<SongFormScreen> {
                       ],
                     ),
                     const SizedBox(height: 14),
-                    TextFormField(
-                      controller: _key,
-                      onChanged: (_) => setState(() {}),
+                    DropdownButtonFormField<String>(
+                      initialValue: _key.text.trim().isEmpty
+                          ? ''
+                          : _key.text.trim(),
+                      isExpanded: true,
                       decoration: InputDecoration(
                         labelText: context.tr('olKey'),
                         prefixIcon: const Icon(Icons.piano_outlined),
                       ),
+                      items: [
+                        DropdownMenuItem(
+                          value: '',
+                          child: Text(context.tr('olKeyNone')),
+                        ),
+                        for (final k in {
+                          ...musicalKeys,
+                          if (_key.text.trim().isNotEmpty) _key.text.trim(),
+                        })
+                          DropdownMenuItem(value: k, child: Text(k)),
+                      ],
+                      onChanged: (v) => setState(() => _key.text = v ?? ''),
                     ),
                     const SizedBox(height: 14),
                     TextFormField(
                       controller: _rhythm,
+                      validator: (v) => (v ?? '').trim().isEmpty
+                          ? context.tr('olRhythmRequired')
+                          : null,
                       decoration: InputDecoration(
                         labelText: context.tr('olRhythm'),
                         hintText: '2/4, 3/8, 4/4',

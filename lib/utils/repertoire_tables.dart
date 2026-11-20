@@ -299,7 +299,7 @@ SongImport parseSongRows(
       composer: at(row, composerCol),
       category: massPartKey(partText),
       language: at(row, languageCol),
-      musicalKey: at(row, keyCol),
+      musicalKey: normaliseKey(at(row, keyCol)),
       rhythm: at(row, rhythmCol),
     );
     if (!seen.add(song.identity)) {

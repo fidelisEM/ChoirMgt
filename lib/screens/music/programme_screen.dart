@@ -101,7 +101,10 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
         : <ProgrammeItem>[];
     if (!mounted) return;
     setState(() {
-      _songs = songs;
+      _songs = [
+        for (final s in songs)
+          if (!s.archived) s,
+      ];
       _items = items;
       _loading = false;
     });
