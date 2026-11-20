@@ -1162,7 +1162,94 @@ class _DashboardScreenState extends State<DashboardScreen>
     }
   }
 
+  /// The phone bar shows at most five places. With more than that, the last
+  /// slot is "More", which opens the rest in a sheet.
+  static const int _bottomSlots = 5;
+
+  void _showMoreSheet(UserModel user, int firstHidden) {
+    final tabs = _visibleTabs(user);
+    final items = _navItemsFor(user);
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              for (var i = firstHidden; i < tabs.length; i++)
+                InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    setState(() => _selectedIndex = tabs[i]);
+                  },
+                  child: Container(
+                    width: 96,
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 12,
+                      horizontal: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: tabs[i] == _selectedIndex
+                          ? AppColors.primary.withValues(alpha: 0.12)
+                          : AppColors.gray100,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Column(
+                      children: [
+                        Icon(
+                          items[i].icon,
+                          color: tabs[i] == _selectedIndex
+                              ? AppColors.primary
+                              : AppColors.gray600,
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          items[i].label,
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildBottomNav(UserModel user) {
+    final tabs = _visibleTabs(user);
+    final items = _navItemsFor(user);
+    final overflow = tabs.length > _bottomSlots;
+    final shownCount = overflow ? _bottomSlots - 1 : tabs.length;
+    final position = tabs.indexOf(_selectedIndex);
+    final inMore = overflow && position >= shownCount;
+    final current = inMore ? shownCount : (position < 0 ? 0 : position);
+
+    BottomNavigationBarItem entry(IconData icon, String label, bool selected) {
+      return BottomNavigationBarItem(
+        icon: Container(
+          padding: const EdgeInsets.all(8),
+          decoration: selected
+              ? BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(12),
+                )
+              : null,
+          child: Icon(icon),
+        ),
+        label: label,
+      );
+    }
+
     return Container(
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.9),
@@ -1180,38 +1267,25 @@ class _DashboardScreenState extends State<DashboardScreen>
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         child: BottomNavigationBar(
           type: BottomNavigationBarType.fixed,
-          currentIndex: _visibleTabs(user).contains(_selectedIndex)
-              ? _visibleTabs(user).indexOf(_selectedIndex)
-              : 0,
+          currentIndex: current,
           onTap: (index) {
-            setState(() {
-              _selectedIndex = _visibleTabs(user)[index];
-            });
+            if (overflow && index == shownCount) {
+              _showMoreSheet(user, shownCount);
+            } else {
+              setState(() => _selectedIndex = tabs[index]);
+            }
           },
           backgroundColor: Colors.transparent,
           elevation: 0,
           selectedItemColor: AppColors.primary,
           unselectedItemColor: AppColors.gray400,
           selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600),
-          items: _navItemsFor(user).asMap().entries.map((entry) {
-            final index = entry.key;
-            final item = entry.value;
-            final selected = _visibleTabs(user)[index] == _selectedIndex;
-
-            return BottomNavigationBarItem(
-              icon: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: selected
-                    ? BoxDecoration(
-                        color: AppColors.primary.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(12),
-                      )
-                    : null,
-                child: Icon(item.icon),
-              ),
-              label: item.label,
-            );
-          }).toList(),
+          items: [
+            for (var i = 0; i < shownCount; i++)
+              entry(items[i].icon, items[i].label, tabs[i] == _selectedIndex),
+            if (overflow)
+              entry(Icons.apps_rounded, context.tr('navMore'), inMore),
+          ],
         ),
       ),
     );
