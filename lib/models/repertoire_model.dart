@@ -284,6 +284,17 @@ class ProgrammeItem {
   final String leader;
   final String notes;
 
+  /// The same part under a new id, for a copy that has not been saved yet.
+  ProgrammeItem withNewId(String newId) => ProgrammeItem(
+    id: newId,
+    programmeId: '',
+    position: position,
+    part: part,
+    songs: songs,
+    leader: leader,
+    notes: notes,
+  );
+
   ProgrammeItem copyWith({
     int? position,
     String? part,

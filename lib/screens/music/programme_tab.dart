@@ -54,7 +54,10 @@ class _ProgrammeTabState extends State<ProgrammeTab> {
     });
   }
 
-  Future<void> _open([ServiceProgramme? programme]) async {
+  Future<void> _open([
+    ServiceProgramme? programme,
+    ServiceProgramme? copyFrom,
+  ]) async {
     final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => ProgrammeScreen(
@@ -62,6 +65,7 @@ class _ProgrammeTabState extends State<ProgrammeTab> {
           choirName: widget.choirName,
           logoUrl: widget.logoUrl,
           programme: programme,
+          copyFrom: copyFrom,
         ),
       ),
     );
@@ -148,6 +152,13 @@ class _ProgrammeTabState extends State<ProgrammeTab> {
               ],
             ),
           ),
+          if (_canManage)
+            IconButton(
+              tooltip: context.tr('pgCopy'),
+              icon: const Icon(Icons.copy_outlined, size: 20),
+              color: AppColors.gray500,
+              onPressed: () => _open(null, p),
+            ),
           const Icon(Icons.chevron_right, color: AppColors.gray400),
         ],
       ),

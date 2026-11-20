@@ -397,6 +397,26 @@ void main() {
       },
     );
 
+    test('a copied part keeps its songs, leader and place under a new id', () {
+      const original = ProgrammeItem(
+        id: 'real-uuid',
+        programmeId: 'old-programme',
+        position: 3,
+        part: 'offertory',
+        leader: 'Neema',
+        notes: 'Slow',
+        songs: [ProgrammeSong(title: 'Sadaka Safi', songId: 's1')],
+      );
+      final copy = original.withNewId('copy-3');
+      expect(copy.id, 'copy-3');
+      expect(copy.programmeId, '');
+      expect(copy.part, 'offertory');
+      expect(copy.position, 3);
+      expect(copy.leader, 'Neema');
+      expect(copy.songs.single.songId, 's1');
+      expect(original.id, 'real-uuid');
+    });
+
     test('Led by and Notes columns appear only when used', () {
       final rows = programmeToRows([
         const ProgrammeItem(

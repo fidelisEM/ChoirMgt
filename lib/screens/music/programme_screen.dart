@@ -32,12 +32,17 @@ class ProgrammeScreen extends StatefulWidget {
     required this.choirName,
     this.logoUrl,
     this.programme,
+    this.copyFrom,
   });
 
   final String choirId;
   final String choirName;
   final String? logoUrl;
   final ServiceProgramme? programme;
+
+  /// Start a new programme from this one: same service, parts and songs, a
+  /// week later. Nothing is saved until the user saves.
+  final ServiceProgramme? copyFrom;
 
   @override
   State<ProgrammeScreen> createState() => _ProgrammeScreenState();
@@ -46,24 +51,18 @@ class ProgrammeScreen extends StatefulWidget {
 class _ProgrammeScreenState extends State<ProgrammeScreen> {
   final _service = RepertoireService();
   final _formKey = GlobalKey<FormState>();
-  late final _title = TextEditingController(
-    text: widget.programme?.title ?? '',
-  );
-  late final _venue = TextEditingController(
-    text: widget.programme?.venue ?? '',
-  );
-  late final _notes = TextEditingController(
-    text: widget.programme?.notes ?? '',
-  );
-  late DateTime _date = widget.programme?.serviceDate ?? _nextSunday();
-  late TimeOfDay? _time = widget.programme?.serviceTime == null
+  late final _title = TextEditingController(text: _source?.title ?? '');
+  late final _venue = TextEditingController(text: _source?.venue ?? '');
+  late final _notes = TextEditingController(text: _source?.notes ?? '');
+  late DateTime _date = widget.programme?.serviceDate ?? _copiedDate();
+  late TimeOfDay? _time = _source?.serviceTime == null
       ? const TimeOfDay(hour: 9, minute: 0)
       : TimeOfDay(
-          hour: widget.programme!.serviceTime!.hour,
-          minute: widget.programme!.serviceTime!.minute,
+          hour: _source!.serviceTime!.hour,
+          minute: _source!.serviceTime!.minute,
         );
 
-  late String _type = widget.programme?.serviceType ?? 'sunday_mass';
+  late String _type = _source?.serviceType ?? 'sunday_mass';
   List<ProgrammeItem> _items = [];
   List<ChoirSong> _songs = [];
   bool _loading = true;
@@ -71,6 +70,24 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
   int _newIds = 0;
 
   bool get _editing => widget.programme != null;
+
+  /// The programme the fields start from: the one being edited, or the one
+  /// being copied.
+  ServiceProgramme? get _source => widget.programme ?? widget.copyFrom;
+
+  /// A copy falls on the same weekday, a week after the original or the next
+  /// one still ahead.
+  DateTime _copiedDate() {
+    final from = widget.copyFrom?.serviceDate;
+    if (from == null) return _nextSunday();
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    var d = DateTime(from.year, from.month, from.day + 7);
+    while (d.isBefore(today)) {
+      d = DateTime(d.year, d.month, d.day + 7);
+    }
+    return d;
+  }
 
   bool get _canManage {
     final perms = context.read<MyChoirPermissions>();
@@ -100,21 +117,33 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
 
   Future<void> _load() async {
     final songs = await _service.songs(widget.choirId);
-    final items = _editing
-        ? await _service.items(widget.programme!.id)
-        : <ProgrammeItem>[];
+    final source = _source;
+    final items = source == null
+        ? <ProgrammeItem>[]
+        : await _service.items(source.id);
     if (!mounted) return;
     setState(() {
       _songs = [
         for (final s in songs)
           if (!s.archived) s,
       ];
-      _items = _editing ? items : standardProgrammeItems();
+      _items = _editing
+          ? items
+          : widget.copyFrom != null
+          ? [
+              // New parts of the new programme, with the same songs.
+              for (var i = 0; i < items.length; i++)
+                items[i].copyWith(position: i).withNewId('copy-$i'),
+            ]
+          : standardProgrammeItems();
       if (!_editing && _title.text.isEmpty) {
         _title.text = context.tr('st_$_type');
       }
       _loading = false;
     });
+    if (widget.copyFrom != null) {
+      Helpers.showSuccessSnackbar(context.tr('pgCopied'));
+    }
   }
 
   ServiceProgramme get _current => ServiceProgramme(
@@ -891,6 +920,26 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
               ),
             ],
           ),
+          if (_editing && canManage)
+            IconButton(
+              tooltip: context.tr('pgCopy'),
+              icon: const Icon(Icons.copy_outlined),
+              onPressed: () async {
+                final saved = await Navigator.of(context).push<bool>(
+                  MaterialPageRoute(
+                    builder: (_) => ProgrammeScreen(
+                      choirId: widget.choirId,
+                      choirName: widget.choirName,
+                      logoUrl: widget.logoUrl,
+                      copyFrom: widget.programme,
+                    ),
+                  ),
+                );
+                if (saved == true && context.mounted) {
+                  Navigator.of(context).pop(true);
+                }
+              },
+            ),
           if (_editing && canManage)
             IconButton(
               tooltip: context.tr('olDelete'),
