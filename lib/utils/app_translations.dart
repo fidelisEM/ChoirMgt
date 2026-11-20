@@ -879,6 +879,7 @@ class AppTranslations {
       'musicDuplicate':
           "This song is already in the library (same title and composer)",
       'pgFromList': "From Our List",
+      'pgAddSongBtn': "Add this song",
       'reqSend': 'Send',
       'reqSent': 'Request sent to the choir leaders',
       'reqNotSent': 'The request could not be sent',
@@ -2925,6 +2926,7 @@ class AppTranslations {
       'musicDuplicate':
           "Wimbo huu tayari uko kwenye maktaba (jina na mtunzi vilevile)",
       'pgFromList': "Kutoka Orodha Yetu",
+      'pgAddSongBtn': "Ongeza wimbo huu",
       'reqSend': 'Tuma',
       'reqSent': 'Ombi limetumwa kwa viongozi wa kwaya',
       'reqNotSent': 'Ombi halikuweza kutumwa',

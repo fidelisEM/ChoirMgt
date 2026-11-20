@@ -374,17 +374,25 @@ List<List<String>> programmeToRows(
   final ordered = [...items]..sort((a, b) => a.position.compareTo(b.position));
   final withLeader = ordered.any((i) => i.leader.trim().isNotEmpty);
   final withNotes = ordered.any((i) => i.notes.trim().isNotEmpty);
+  // A part with several songs takes one row each; its name, leader and note
+  // are written on the first row only.
+  final rows = <List<String>>[];
+  for (final i in ordered) {
+    final songs = i.songs.isEmpty ? [null] : i.songs;
+    for (var k = 0; k < songs.length; k++) {
+      rows.add([
+        k == 0 ? partLabel(i.part) : '',
+        songs[k]?.title ?? '',
+        songs[k]?.composer ?? '',
+        songs[k]?.musicalKey ?? '',
+        if (withLeader) k == 0 ? i.leader : '',
+        if (withNotes) k == 0 ? i.notes : '',
+      ]);
+    }
+  }
   return [
     [...headers, if (withLeader) leaderHeader, if (withNotes) notesHeader],
-    for (final i in ordered)
-      [
-        partLabel(i.part),
-        i.songTitle,
-        i.composer,
-        i.musicalKey,
-        if (withLeader) i.leader,
-        if (withNotes) i.notes,
-      ],
+    ...rows,
   ];
 }
 

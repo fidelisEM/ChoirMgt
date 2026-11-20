@@ -313,24 +313,89 @@ void main() {
           programmeId: 'p',
           position: 1,
           part: 'gloria',
-          songTitle: 'Utukufu',
-          composer: 'Mzee',
-          musicalKey: 'Ab',
+          songs: [
+            ProgrammeSong(title: 'Utukufu', composer: 'Mzee', musicalKey: 'Ab'),
+          ],
         ),
         const ProgrammeItem(
           id: 'a',
           programmeId: 'p',
           position: 0,
           part: 'entrance',
-          songTitle: 'Tuingie',
-          composer: 'Bwana',
-          musicalKey: 'C#',
+          songs: [
+            ProgrammeSong(
+              title: 'Tuingie',
+              composer: 'Bwana',
+              musicalKey: 'C#',
+            ),
+          ],
         ),
       ], partLabel: (k) => k);
       expect(rows[0], ['Category', 'Song', 'Composer', 'Key']);
       expect(rows[1], ['entrance', 'Tuingie', 'Bwana', 'C#']);
       expect(rows[2], ['gloria', 'Utukufu', 'Mzee', 'Ab']);
     });
+
+    test('a part with several songs takes a row for each', () {
+      final rows = programmeToRows([
+        const ProgrammeItem(
+          id: 'a',
+          programmeId: 'p',
+          position: 0,
+          part: 'offertory',
+          leader: 'Neema',
+          songs: [
+            ProgrammeSong(
+              title: 'Sadaka Safi',
+              composer: 'Fubusa',
+              musicalKey: 'F',
+            ),
+            ProgrammeSong(title: 'Twende Wote'),
+          ],
+        ),
+        const ProgrammeItem(
+          id: 'b',
+          programmeId: 'p',
+          position: 1,
+          part: 'communion',
+        ),
+      ], partLabel: (k) => k);
+      expect(rows.length, 4);
+      expect(rows[1], ['offertory', 'Sadaka Safi', 'Fubusa', 'F', 'Neema']);
+      expect(rows[2], ['', 'Twende Wote', '', '', '']);
+      expect(rows[3], ['communion', '', '', '', '']);
+    });
+
+    test(
+      'parts saved with one song still read, and several songs round-trip',
+      () {
+        final old = ProgrammeItem.fromJson({
+          'id': '1',
+          'programme_id': 'p',
+          'position': 0,
+          'part': 'gloria',
+          'song_title': 'Utukufu',
+          'composer': 'Mzee',
+          'musical_key': 'D',
+        });
+        expect(old.songs.single.title, 'Utukufu');
+        expect(old.songs.single.composer, 'Mzee');
+
+        final many = ProgrammeItem.fromJson({
+          'id': '2',
+          'programme_id': 'p',
+          'position': 1,
+          'part': 'offertory',
+          'songs': [
+            const ProgrammeSong(title: 'A', songId: 's1').toJson(),
+            const ProgrammeSong(title: 'B').toJson(),
+            const ProgrammeSong(title: '  ').toJson(),
+          ],
+        });
+        expect(many.songs.map((s) => s.title), ['A', 'B']);
+        expect(many.songs.first.songId, 's1');
+      },
+    );
 
     test('Led by and Notes columns appear only when used', () {
       final rows = programmeToRows([

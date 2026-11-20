@@ -188,11 +188,12 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
     };
     final usedSongIds = {
       for (final i in others)
-        if (i.songId != null) i.songId,
+        for (final song in i.songs)
+          if (song.songId != null) song.songId,
     };
     final usedTitles = {
       for (final i in others)
-        if (i.songTitle.trim().isNotEmpty) i.songTitle.trim().toLowerCase(),
+        for (final song in i.songs) song.title.trim().toLowerCase(),
     };
     String? error;
     var part =
@@ -201,12 +202,44 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
           ...standardMassOrder,
           ...massParts,
         ].firstWhere((p) => !usedParts.contains(p), orElse: () => 'other');
-    final title = TextEditingController(text: existing?.songTitle ?? '');
+    // A part can have several songs; the entry fields below add one at a time.
+    final songsList = [...?existing?.songs];
+    final entry = TextEditingController();
+    final entryFocus = FocusNode();
     final leader = TextEditingController(text: existing?.leader ?? '');
     final notes = TextEditingController(text: existing?.notes ?? '');
-    final composer = TextEditingController(text: existing?.composer ?? '');
-    final songKey = TextEditingController(text: existing?.musicalKey ?? '');
-    String? songId = existing?.songId;
+    final composer = TextEditingController();
+    final songKey = TextEditingController();
+    String? pickedId;
+
+    // Adds what is in the entry fields as a song; sets [error] and adds
+    // nothing when the song is already used here or in another part.
+    void addEntry() {
+      final t = entry.text.trim();
+      if (t.isEmpty) return;
+      final lower = t.toLowerCase();
+      if (usedTitles.contains(lower) ||
+          songsList.any((x) => x.title.trim().toLowerCase() == lower) ||
+          (pickedId != null &&
+              (usedSongIds.contains(pickedId) ||
+                  songsList.any((x) => x.songId == pickedId)))) {
+        error = context.tr('pgSongTaken');
+        return;
+      }
+      songsList.add(
+        ProgrammeSong(
+          songId: pickedId,
+          title: t,
+          composer: composer.text.trim(),
+          musicalKey: songKey.text.trim(),
+        ),
+      );
+      entry.clear();
+      composer.clear();
+      songKey.clear();
+      pickedId = null;
+      error = null;
+    }
 
     var removed = false;
 
@@ -305,8 +338,78 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
                           onChanged: (v) => setState(() => part = v ?? part),
                         ),
                         const SizedBox(height: 16),
+                        if (songsList.isNotEmpty) ...[
+                          for (var n = 0; n < songsList.length; n++)
+                            Container(
+                              margin: const EdgeInsets.only(bottom: 8),
+                              padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
+                              decoration: BoxDecoration(
+                                color: AppColors.primary.withValues(
+                                  alpha: 0.06,
+                                ),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Row(
+                                children: [
+                                  CircleAvatar(
+                                    radius: 11,
+                                    backgroundColor: AppColors.primary
+                                        .withValues(alpha: 0.15),
+                                    child: Text(
+                                      '${n + 1}',
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.bold,
+                                        color: AppColors.primary,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          songsList[n].title,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                        if (songsList[n].composer.isNotEmpty ||
+                                            songsList[n].musicalKey.isNotEmpty)
+                                          Text(
+                                            [
+                                              if (songsList[n]
+                                                  .composer
+                                                  .isNotEmpty)
+                                                songsList[n].composer,
+                                              if (songsList[n]
+                                                  .musicalKey
+                                                  .isNotEmpty)
+                                                songsList[n].musicalKey,
+                                            ].join('  ·  '),
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                              color: AppColors.gray500,
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                  IconButton(
+                                    icon: const Icon(Icons.close, size: 18),
+                                    onPressed: () =>
+                                        setState(() => songsList.removeAt(n)),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          const SizedBox(height: 8),
+                        ],
                         Autocomplete<ChoirSong>(
-                          initialValue: TextEditingValue(text: title.text),
+                          textEditingController: entry,
+                          focusNode: entryFocus,
                           displayStringForOption: (s) => s.title,
                           optionsBuilder: (value) {
                             final q = value.text.trim().toLowerCase();
@@ -317,6 +420,12 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
                                     if (!usedSongIds.contains(s.id) &&
                                         !usedTitles.contains(
                                           s.title.toLowerCase(),
+                                        ) &&
+                                        !songsList.any(
+                                          (x) =>
+                                              x.songId == s.id ||
+                                              x.title.toLowerCase() ==
+                                                  s.title.toLowerCase(),
                                         ) &&
                                         (q.isEmpty ||
                                             s.title.toLowerCase().contains(q)))
@@ -366,12 +475,13 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
                                   ),
                                 ),
                               ),
+                          // Picking a song from Our List adds it straight away.
                           onSelected: (s) {
-                            title.text = s.title;
-                            songId = s.id;
+                            entry.text = s.title;
+                            pickedId = s.id;
                             composer.text = s.composer;
                             songKey.text = s.musicalKey;
-                            error = null;
+                            addEntry();
                             setState(() {});
                           },
                           fieldViewBuilder: (context, controller, focus, submit) {
@@ -380,24 +490,15 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
                               focusNode: focus,
                               onChanged: (v) {
                                 // Typing by hand: it is no longer a list song.
-                                title.text = v;
-                                final wasLinked = songId != null;
-                                songId = null;
-                                error = null;
-                                if (wasLinked) setState(() {});
+                                pickedId = null;
+                                if (error != null) setState(() => error = null);
                               },
+                              onSubmitted: (_) => setState(addEntry),
                               decoration: InputDecoration(
-                                labelText: context.tr('pgSong'),
-                                helperText: songId != null
-                                    ? context.tr('pgFromList')
-                                    : context.tr('pgSongHelp'),
-                                prefixIcon: Icon(
-                                  songId != null
-                                      ? Icons.check_circle
-                                      : Icons.music_note_outlined,
-                                  color: songId != null
-                                      ? AppColors.success
-                                      : null,
+                                labelText: context.tr('olAddSong'),
+                                helperText: context.tr('pgSongHelp'),
+                                prefixIcon: const Icon(
+                                  Icons.music_note_outlined,
                                 ),
                               ),
                             );
@@ -444,6 +545,15 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
                               ),
                             ),
                           ],
+                        ),
+                        const SizedBox(height: 10),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: FilledButton.tonalIcon(
+                            onPressed: () => setState(addEntry),
+                            icon: const Icon(Icons.add, size: 18),
+                            label: Text(context.tr('pgAddSongBtn')),
+                          ),
                         ),
                         const SizedBox(height: 16),
                         TextField(
@@ -519,13 +629,13 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
                       const SizedBox(width: 8),
                       FilledButton.icon(
                         onPressed: () {
-                          final t = title.text.trim().toLowerCase();
-                          if (t.isNotEmpty &&
-                              (usedTitles.contains(t) ||
-                                  (songId != null &&
-                                      usedSongIds.contains(songId)))) {
-                            setState(() => error = context.tr('pgSongTaken'));
-                            return;
+                          // A song typed but not yet added is added now.
+                          if (entry.text.trim().isNotEmpty) {
+                            addEntry();
+                            if (error != null) {
+                              setState(() {});
+                              return;
+                            }
                           }
                           Navigator.pop(dialogContext, true);
                         },
@@ -547,14 +657,12 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
       programmeId: widget.programme?.id ?? '',
       position: existing?.position ?? _items.length,
       part: part,
-      songId: songId,
-      songTitle: title.text.trim(),
-      composer: composer.text.trim(),
-      musicalKey: songKey.text.trim(),
+      songs: songsList,
       leader: leader.text.trim(),
       notes: notes.text.trim(),
     );
-    title.dispose();
+    entry.dispose();
+    entryFocus.dispose();
     leader.dispose();
     notes.dispose();
     composer.dispose();
@@ -807,7 +915,7 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
                         stats: [
                           HeroStat('${_items.length}', context.tr('pgParts')),
                           HeroStat(
-                            '${_items.where((i) => i.songTitle.isNotEmpty).length}',
+                            '${_items.fold<int>(0, (n, i) => n + i.songs.length)}',
                             context.tr('olSongs'),
                           ),
                         ],
@@ -1077,10 +1185,20 @@ class _ItemRow extends StatelessWidget {
                     color: AppColors.primary,
                   ),
                 ),
-                Text(
-                  item.songTitle.isEmpty ? '—' : item.songTitle,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
+                if (item.songs.isEmpty)
+                  const Text(
+                    '—',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                for (final song in item.songs)
+                  Text(
+                    [
+                      song.title,
+                      if (song.composer.isNotEmpty) song.composer,
+                      if (song.musicalKey.isNotEmpty) song.musicalKey,
+                    ].join('  ·  '),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
                 if (item.leader.isNotEmpty || item.notes.isNotEmpty)
                   Text(
                     [

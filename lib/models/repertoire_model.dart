@@ -201,63 +201,101 @@ class ServiceProgramme {
       : '${serviceTime!.hour.toString().padLeft(2, '0')}:${serviceTime!.minute.toString().padLeft(2, '0')}';
 }
 
+/// One song chosen for a part of a programme. [songId] is set when it came
+/// from Our List and empty when the title was typed by hand.
+class ProgrammeSong {
+  const ProgrammeSong({
+    this.songId,
+    required this.title,
+    this.composer = '',
+    this.musicalKey = '',
+  });
+
+  factory ProgrammeSong.fromJson(Map<String, dynamic> json) => ProgrammeSong(
+    songId: json['song_id'] as String?,
+    title: (json['title'] ?? '') as String,
+    composer: (json['composer'] ?? '') as String,
+    musicalKey: (json['musical_key'] ?? '') as String,
+  );
+
+  final String? songId;
+  final String title;
+  final String composer;
+  final String musicalKey;
+
+  Map<String, dynamic> toJson() => {
+    'song_id': songId,
+    'title': title.trim(),
+    'composer': composer.trim(),
+    'musical_key': musicalKey.trim(),
+  };
+}
+
+/// One part of a service (Entrance, Gloria...) with the songs for it, who
+/// leads, and a note.
 class ProgrammeItem {
   const ProgrammeItem({
     required this.id,
     required this.programmeId,
     required this.position,
     this.part = 'other',
-    this.songId,
-    this.songTitle = '',
-    this.composer = '',
-    this.musicalKey = '',
+    this.songs = const [],
     this.leader = '',
     this.notes = '',
   });
 
-  factory ProgrammeItem.fromJson(Map<String, dynamic> json) => ProgrammeItem(
-    id: (json['id'] ?? '') as String,
-    programmeId: (json['programme_id'] ?? '') as String,
-    position: (json['position'] ?? 0) as int,
-    part: (json['part'] ?? 'other') as String,
-    songId: json['song_id'] as String?,
-    songTitle: (json['song_title'] ?? '') as String,
-    composer: (json['composer'] ?? '') as String,
-    musicalKey: (json['musical_key'] ?? '') as String,
-    leader: (json['leader'] ?? '') as String,
-    notes: (json['notes'] ?? '') as String,
-  );
+  factory ProgrammeItem.fromJson(Map<String, dynamic> json) {
+    var songs = <ProgrammeSong>[];
+    final raw = json['songs'];
+    if (raw is List) {
+      songs = [
+        for (final s in raw)
+          if (s is Map<String, dynamic>) ProgrammeSong.fromJson(s),
+      ].where((s) => s.title.trim().isNotEmpty).toList();
+    }
+    // Parts saved before a part could have several songs.
+    final legacyTitle = (json['song_title'] ?? '') as String;
+    if (songs.isEmpty && legacyTitle.trim().isNotEmpty) {
+      songs = [
+        ProgrammeSong(
+          songId: json['song_id'] as String?,
+          title: legacyTitle,
+          composer: (json['composer'] ?? '') as String,
+          musicalKey: (json['musical_key'] ?? '') as String,
+        ),
+      ];
+    }
+    return ProgrammeItem(
+      id: (json['id'] ?? '') as String,
+      programmeId: (json['programme_id'] ?? '') as String,
+      position: (json['position'] ?? 0) as int,
+      part: (json['part'] ?? 'other') as String,
+      songs: songs,
+      leader: (json['leader'] ?? '') as String,
+      notes: (json['notes'] ?? '') as String,
+    );
+  }
 
   final String id;
   final String programmeId;
   final int position;
   final String part;
-  final String? songId;
-  final String songTitle;
-  final String composer;
-  final String musicalKey;
+  final List<ProgrammeSong> songs;
   final String leader;
   final String notes;
 
   ProgrammeItem copyWith({
     int? position,
     String? part,
-    String? songId,
-    String? songTitle,
-    String? composer,
-    String? musicalKey,
+    List<ProgrammeSong>? songs,
     String? leader,
     String? notes,
-    bool clearSong = false,
   }) => ProgrammeItem(
     id: id,
     programmeId: programmeId,
     position: position ?? this.position,
     part: part ?? this.part,
-    songId: clearSong ? null : (songId ?? this.songId),
-    songTitle: songTitle ?? this.songTitle,
-    composer: composer ?? this.composer,
-    musicalKey: musicalKey ?? this.musicalKey,
+    songs: songs ?? this.songs,
     leader: leader ?? this.leader,
     notes: notes ?? this.notes,
   );
