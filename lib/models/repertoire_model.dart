@@ -12,6 +12,7 @@ const massParts = [
   'presentation',
   'sanctus',
   'memorial',
+  'great_amen',
   'our_father',
   'agnus_dei',
   'communion',
@@ -20,6 +21,37 @@ const massParts = [
   'thanksgiving',
   'recessional',
   'hymn',
+  'other',
+];
+
+/// The parts of an ordinary Sunday Mass, in order. A new programme starts
+/// with these, ready for songs to be chosen.
+const standardMassOrder = [
+  'entrance',
+  'kyrie',
+  'gloria',
+  'psalm',
+  'acclamation',
+  'offertory',
+  'sanctus',
+  'memorial',
+  'great_amen',
+  'our_father',
+  'agnus_dei',
+  'communion',
+  'post_communion',
+  'recessional',
+];
+
+/// The kinds of service a programme can be for.
+const serviceTypes = [
+  'sunday_mass',
+  'weekday_mass',
+  'solemnity',
+  'wedding',
+  'funeral',
+  'christmas',
+  'easter',
   'other',
 ];
 
@@ -127,6 +159,7 @@ class ServiceProgramme {
     this.serviceTime,
     this.venue = '',
     this.notes = '',
+    this.serviceType = 'sunday_mass',
   });
 
   factory ServiceProgramme.fromJson(Map<String, dynamic> json) =>
@@ -140,6 +173,7 @@ class ServiceProgramme {
         serviceTime: _time(json['service_time']),
         venue: (json['venue'] ?? '') as String,
         notes: (json['notes'] ?? '') as String,
+        serviceType: (json['service_type'] ?? 'sunday_mass') as String,
       );
 
   /// "09:30:00" to hours and minutes.
@@ -159,6 +193,7 @@ class ServiceProgramme {
   final ({int hour, int minute})? serviceTime;
   final String venue;
   final String notes;
+  final String serviceType;
 
   /// "09:30", or empty when no time was set.
   String get timeText => serviceTime == null
@@ -174,6 +209,8 @@ class ProgrammeItem {
     this.part = 'other',
     this.songId,
     this.songTitle = '',
+    this.composer = '',
+    this.musicalKey = '',
     this.leader = '',
     this.notes = '',
   });
@@ -185,6 +222,8 @@ class ProgrammeItem {
     part: (json['part'] ?? 'other') as String,
     songId: json['song_id'] as String?,
     songTitle: (json['song_title'] ?? '') as String,
+    composer: (json['composer'] ?? '') as String,
+    musicalKey: (json['musical_key'] ?? '') as String,
     leader: (json['leader'] ?? '') as String,
     notes: (json['notes'] ?? '') as String,
   );
@@ -195,6 +234,8 @@ class ProgrammeItem {
   final String part;
   final String? songId;
   final String songTitle;
+  final String composer;
+  final String musicalKey;
   final String leader;
   final String notes;
 
@@ -203,6 +244,8 @@ class ProgrammeItem {
     String? part,
     String? songId,
     String? songTitle,
+    String? composer,
+    String? musicalKey,
     String? leader,
     String? notes,
     bool clearSong = false,
@@ -213,6 +256,8 @@ class ProgrammeItem {
     part: part ?? this.part,
     songId: clearSong ? null : (songId ?? this.songId),
     songTitle: songTitle ?? this.songTitle,
+    composer: composer ?? this.composer,
+    musicalKey: musicalKey ?? this.musicalKey,
     leader: leader ?? this.leader,
     notes: notes ?? this.notes,
   );

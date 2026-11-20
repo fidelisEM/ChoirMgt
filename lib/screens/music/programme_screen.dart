@@ -60,6 +60,7 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
           minute: widget.programme!.serviceTime!.minute,
         );
 
+  late String _type = widget.programme?.serviceType ?? 'sunday_mass';
   List<ProgrammeItem> _items = [];
   List<ChoirSong> _songs = [];
   bool _loading = true;
@@ -105,7 +106,10 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
         for (final s in songs)
           if (!s.archived) s,
       ];
-      _items = items;
+      _items = _editing ? items : standardProgrammeItems();
+      if (!_editing && _title.text.isEmpty) {
+        _title.text = context.tr('st_$_type');
+      }
       _loading = false;
     });
   }
@@ -120,6 +124,7 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
         : (hour: _time!.hour, minute: _time!.minute),
     venue: _venue.text,
     notes: _notes.text,
+    serviceType: _type,
   );
 
   Future<void> _save() async {
@@ -173,6 +178,8 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
     final title = TextEditingController(text: existing?.songTitle ?? '');
     final leader = TextEditingController(text: existing?.leader ?? '');
     final notes = TextEditingController(text: existing?.notes ?? '');
+    final composer = TextEditingController(text: existing?.composer ?? '');
+    final songKey = TextEditingController(text: existing?.musicalKey ?? '');
     String? songId = existing?.songId;
 
     final ok = await showDialog<bool>(
@@ -230,6 +237,9 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
                     onSelected: (s) {
                       title.text = s.title;
                       songId = s.id;
+                      composer.text = s.composer;
+                      songKey.text = s.musicalKey;
+                      setState(() {});
                     },
                     fieldViewBuilder: (context, controller, focus, submit) {
                       return TextField(
@@ -247,6 +257,31 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
                         ),
                       );
                     },
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        flex: 3,
+                        child: TextField(
+                          controller: composer,
+                          textCapitalization: TextCapitalization.words,
+                          decoration: InputDecoration(
+                            labelText: context.tr('olComposer'),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        flex: 2,
+                        child: TextField(
+                          controller: songKey,
+                          decoration: InputDecoration(
+                            labelText: context.tr('olKey'),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 12),
                   TextField(
@@ -289,12 +324,16 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
       part: part,
       songId: songId,
       songTitle: title.text.trim(),
+      composer: composer.text.trim(),
+      musicalKey: songKey.text.trim(),
       leader: leader.text.trim(),
       notes: notes.text.trim(),
     );
     title.dispose();
     leader.dispose();
     notes.dispose();
+    composer.dispose();
+    songKey.dispose();
     if (ok != true) return;
     setState(() {
       if (existing == null) {
@@ -315,19 +354,107 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
     _venue.text.trim(),
   ];
 
-  Future<void> _export(String format) async {
-    final headers = [
-      context.tr('pgNumber'),
-      context.tr('olPart'),
+  List<List<String>> _table() => programmeToRows(
+    _items,
+    partLabel: (k) => massPartLabel(context, k),
+    headers: [
+      context.tr('pgCategory'),
       context.tr('pgSong'),
-      context.tr('pgLeader'),
-      context.tr('cmNote'),
-    ];
-    final table = programmeToRows(
-      _items,
-      partLabel: (k) => massPartLabel(context, k),
-      headers: headers,
+      context.tr('olComposer'),
+      context.tr('olKey'),
+    ],
+    leaderHeader: context.tr('pgLeader'),
+    notesHeader: context.tr('cmNote'),
+  );
+
+  /// The programme as it will print, with the export buttons underneath.
+  Future<void> _preview() async {
+    final table = _table();
+    final heading =
+        '${_title.text.trim().isEmpty ? context.tr('pgProgramme') : _title.text.trim()} – ${context.tr('pgPreview')}';
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(heading),
+        content: SizedBox(
+          width: 640,
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  _details.where((d) => d.isNotEmpty).join('   |   '),
+                  style: const TextStyle(color: AppColors.gray500),
+                ),
+                const SizedBox(height: 12),
+                Table(
+                  columnWidths: const {0: FlexColumnWidth(2.2)},
+                  border: TableBorder(
+                    horizontalInside: BorderSide(color: AppColors.gray200),
+                  ),
+                  children: [
+                    for (var r = 0; r < table.length; r++)
+                      TableRow(
+                        decoration: r == 0
+                            ? BoxDecoration(
+                                color: AppColors.primary.withValues(
+                                  alpha: 0.08,
+                                ),
+                              )
+                            : null,
+                        children: [
+                          for (final cell in table[r])
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 8,
+                                horizontal: 6,
+                              ),
+                              child: Text(
+                                cell.isEmpty && r > 0 ? '—' : cell,
+                                style: TextStyle(
+                                  fontWeight: r == 0
+                                      ? FontWeight.w700
+                                      : FontWeight.w400,
+                                  fontSize: 13,
+                                  color: cell.isEmpty && r > 0
+                                      ? AppColors.gray400
+                                      : AppColors.gray800,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(context.tr('cancel')),
+          ),
+          OutlinedButton(
+            onPressed: () => _export('xlsx'),
+            child: const Text('Excel'),
+          ),
+          OutlinedButton(
+            onPressed: () => _export('csv'),
+            child: const Text('CSV'),
+          ),
+          FilledButton(
+            onPressed: () => _export('pdf'),
+            child: const Text('PDF'),
+          ),
+        ],
+      ),
     );
+  }
+
+  Future<void> _export(String format) async {
+    final table = _table();
     final export = ExportService();
     String? saved;
     if (format == 'pdf') {
@@ -375,6 +502,11 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
           _editing ? context.tr('pgProgramme') : context.tr('pgNewProgramme'),
         ),
         actions: [
+          IconButton(
+            tooltip: context.tr('pgPreview'),
+            icon: const Icon(Icons.visibility_outlined),
+            onPressed: _preview,
+          ),
           PopupMenuButton<String>(
             tooltip: context.tr('olExport'),
             icon: const Icon(Icons.download),
@@ -433,6 +565,33 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
                         title: context.tr('pgSecService'),
                         icon: Icons.event_note_outlined,
                         children: [
+                          DropdownButtonFormField<String>(
+                            initialValue: _type,
+                            isExpanded: true,
+                            decoration: InputDecoration(
+                              labelText: context.tr('pgServiceType'),
+                              prefixIcon: const Icon(Icons.church_outlined),
+                            ),
+                            items: [
+                              for (final t in serviceTypes)
+                                DropdownMenuItem(
+                                  value: t,
+                                  child: Text(context.tr('st_$t')),
+                                ),
+                            ],
+                            onChanged: !canManage
+                                ? null
+                                : (v) => setState(() {
+                                    final old = context.tr('st_$_type');
+                                    _type = v ?? _type;
+                                    // Keep a name the user typed; replace the automatic one.
+                                    if (_title.text.trim().isEmpty ||
+                                        _title.text.trim() == old) {
+                                      _title.text = context.tr('st_$_type');
+                                    }
+                                  }),
+                          ),
+                          const SizedBox(height: 14),
                           TextFormField(
                             controller: _title,
                             enabled: canManage,

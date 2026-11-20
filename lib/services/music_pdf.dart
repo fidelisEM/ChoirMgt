@@ -70,6 +70,7 @@ pw.Widget _table(
     ),
     cellPadding: const pw.EdgeInsets.symmetric(horizontal: 7, vertical: 6),
     cellAlignment: pw.Alignment.centerLeft,
+    headerAlignment: pw.Alignment.centerLeft,
     oddRowDecoration: pw.BoxDecoration(color: _stripe),
     border: pw.TableBorder(
       bottom: pw.BorderSide(color: _gold, width: 0.6),
@@ -105,11 +106,12 @@ Future<Uint8List> buildProgrammePdf({
       footer: (context) => _footer(context, choirName),
       build: (_) => [
         _table(rows, {
-          0: const pw.FixedColumnWidth(30),
-          1: const pw.FlexColumnWidth(2.2),
-          2: const pw.FlexColumnWidth(3),
-          3: const pw.FlexColumnWidth(2),
-          4: const pw.FlexColumnWidth(2.4),
+          0: const pw.FlexColumnWidth(2.4),
+          1: const pw.FlexColumnWidth(3.2),
+          2: const pw.FlexColumnWidth(2.4),
+          3: const pw.FixedColumnWidth(48),
+          4: const pw.FlexColumnWidth(2),
+          5: const pw.FlexColumnWidth(2.4),
         }),
         if (notes.trim().isNotEmpty) ...[
           pw.SizedBox(height: 14),

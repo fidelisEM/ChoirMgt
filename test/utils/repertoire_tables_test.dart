@@ -306,7 +306,7 @@ void main() {
       expect(result.unknownParts, isEmpty);
     });
 
-    test('programmeToRows orders the parts and numbers them', () {
+    test('programmeToRows orders the parts: category, song, composer, key', () {
       final rows = programmeToRows([
         const ProgrammeItem(
           id: 'b',
@@ -314,7 +314,8 @@ void main() {
           position: 1,
           part: 'gloria',
           songTitle: 'Utukufu',
-          leader: 'Neema',
+          composer: 'Mzee',
+          musicalKey: 'Ab',
         ),
         const ProgrammeItem(
           id: 'a',
@@ -322,10 +323,36 @@ void main() {
           position: 0,
           part: 'entrance',
           songTitle: 'Tuingie',
+          composer: 'Bwana',
+          musicalKey: 'C#',
         ),
       ], partLabel: (k) => k);
-      expect(rows[1], ['1', 'entrance', 'Tuingie', '', '']);
-      expect(rows[2], ['2', 'gloria', 'Utukufu', 'Neema', '']);
+      expect(rows[0], ['Category', 'Song', 'Composer', 'Key']);
+      expect(rows[1], ['entrance', 'Tuingie', 'Bwana', 'C#']);
+      expect(rows[2], ['gloria', 'Utukufu', 'Mzee', 'Ab']);
+    });
+
+    test('Led by and Notes columns appear only when used', () {
+      final rows = programmeToRows([
+        const ProgrammeItem(
+          id: 'a',
+          programmeId: 'p',
+          position: 0,
+          part: 'kyrie',
+          leader: 'Neema',
+        ),
+      ], partLabel: (k) => k);
+      expect(rows[0], ['Category', 'Song', 'Composer', 'Key', 'Led by']);
+      expect(rows[1].last, 'Neema');
+    });
+
+    test('a new programme starts with the usual Mass order', () {
+      final items = standardProgrammeItems();
+      expect(items.length, 14);
+      expect(items.first.part, 'entrance');
+      expect(items.last.part, 'recessional');
+      expect(items.every((i) => massParts.contains(i.part)), isTrue);
+      expect(items.map((i) => i.id).toSet().length, 14);
     });
 
     test('renumbered gives 0, 1, 2 in the current order', () {

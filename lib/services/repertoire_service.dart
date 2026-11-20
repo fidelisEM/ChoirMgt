@@ -147,6 +147,7 @@ class RepertoireService {
     'service_time': p.serviceTime == null ? null : '${p.timeText}:00',
     'venue': p.venue.trim(),
     'notes': p.notes.trim(),
+    'service_type': p.serviceType,
   };
 
   /// Saves the programme and returns its id, or null when it failed.
@@ -219,6 +220,8 @@ class RepertoireService {
             'part': items[i].part,
             'song_id': items[i].songId,
             'song_title': items[i].songTitle.trim(),
+            'composer': items[i].composer.trim(),
+            'musical_key': items[i].musicalKey.trim(),
             'leader': items[i].leader.trim(),
             'notes': items[i].notes.trim(),
           },

@@ -361,26 +361,43 @@ List<List<String>> songsTemplateRows({
   ['Holy, Holy, Holy', '', 'Sanctus', 'English', 'C', '3/8'],
 ];
 
-/// A service programme as a table: the order of the service, the song and who
-/// leads each part.
+/// A service programme as a table: category, song, composer and key for each
+/// part, in order. A "Led by" or "Notes" column is added only when at least
+/// one part has something in it.
 List<List<String>> programmeToRows(
   List<ProgrammeItem> items, {
   required String Function(String key) partLabel,
-  List<String> headers = const ['No.', 'Part', 'Song', 'Led by', 'Notes'],
+  List<String> headers = const ['Category', 'Song', 'Composer', 'Key'],
+  String leaderHeader = 'Led by',
+  String notesHeader = 'Notes',
 }) {
   final ordered = [...items]..sort((a, b) => a.position.compareTo(b.position));
+  final withLeader = ordered.any((i) => i.leader.trim().isNotEmpty);
+  final withNotes = ordered.any((i) => i.notes.trim().isNotEmpty);
   return [
-    headers,
-    for (var i = 0; i < ordered.length; i++)
+    [...headers, if (withLeader) leaderHeader, if (withNotes) notesHeader],
+    for (final i in ordered)
       [
-        '${i + 1}',
-        partLabel(ordered[i].part),
-        ordered[i].songTitle,
-        ordered[i].leader,
-        ordered[i].notes,
+        partLabel(i.part),
+        i.songTitle,
+        i.composer,
+        i.musicalKey,
+        if (withLeader) i.leader,
+        if (withNotes) i.notes,
       ],
   ];
 }
+
+/// The parts every new programme starts with.
+List<ProgrammeItem> standardProgrammeItems() => [
+  for (var i = 0; i < standardMassOrder.length; i++)
+    ProgrammeItem(
+      id: 'std-$i',
+      programmeId: '',
+      position: i,
+      part: standardMassOrder[i],
+    ),
+];
 
 /// Items renumbered 0, 1, 2... in their current order, after a drag or a
 /// removal.
