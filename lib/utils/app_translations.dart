@@ -861,6 +861,8 @@ class AppTranslations {
       'olEdit': "Edit",
       'olRecordNote':
           "This page holds the song record only. Music files are in the Library tab.",
+      'olSortBy': "Sort by",
+      'olCode': "Song ID",
       'reqSend': 'Send',
       'reqSent': 'Request sent to the choir leaders',
       'reqNotSent': 'The request could not be sent',
@@ -2889,6 +2891,8 @@ class AppTranslations {
       'olEdit': "Hariri",
       'olRecordNote':
           "Ukurasa huu una rekodi ya wimbo tu. Mafaili ya muziki yako kwenye kichupo cha Maktaba.",
+      'olSortBy': "Panga kwa",
+      'olCode': "Nambari ya wimbo",
       'reqSend': 'Tuma',
       'reqSent': 'Ombi limetumwa kwa viongozi wa kwaya',
       'reqNotSent': 'Ombi halikuweza kutumwa',

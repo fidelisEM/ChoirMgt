@@ -42,6 +42,7 @@ class _OurListTabState extends State<OurListTab> {
   bool _loading = true;
   bool _selecting = false;
   bool _showArchived = false;
+  String _sort = 'title';
   final Set<String> _picked = {};
 
   bool get _canManage {
@@ -67,7 +68,7 @@ class _OurListTabState extends State<OurListTab> {
 
   List<ChoirSong> get _shown {
     final q = _query.trim().toLowerCase();
-    return [
+    final list = [
       for (final s in _songs)
         if ((_showArchived || !s.archived) &&
             (_part == null || s.category == _part) &&
@@ -76,6 +77,45 @@ class _OurListTabState extends State<OurListTab> {
                 s.composer.toLowerCase().contains(q)))
           s,
     ];
+    String lower(String v) => v.toLowerCase();
+    // Songs with nothing in the sorted field go last.
+    int blankLast(String a, String b, int Function() compare) =>
+        a.isEmpty != b.isEmpty ? (a.isEmpty ? 1 : -1) : compare();
+    list.sort((a, b) {
+      switch (_sort) {
+        case 'code':
+          return (a.songNo ?? 1 << 30).compareTo(b.songNo ?? 1 << 30);
+        case 'section':
+          final i =
+              massParts.indexOf(a.category) - massParts.indexOf(b.category);
+          return i != 0 ? i : lower(a.title).compareTo(lower(b.title));
+        case 'composer':
+          return blankLast(
+            a.composer,
+            b.composer,
+            () => lower(a.composer).compareTo(lower(b.composer)),
+          );
+        case 'rhythm':
+          return blankLast(
+            a.rhythm,
+            b.rhythm,
+            () => a.rhythm.compareTo(b.rhythm) != 0
+                ? a.rhythm.compareTo(b.rhythm)
+                : lower(a.title).compareTo(lower(b.title)),
+          );
+        case 'key':
+          return blankLast(a.musicalKey, b.musicalKey, () {
+            final i = musicalKeys.indexOf(a.musicalKey);
+            final j = musicalKeys.indexOf(b.musicalKey);
+            return i != j
+                ? (i < 0 ? 999 : i).compareTo(j < 0 ? 999 : j)
+                : lower(a.title).compareTo(lower(b.title));
+          });
+        default:
+          return lower(a.title).compareTo(lower(b.title));
+      }
+    });
+    return list;
   }
 
   Future<void> _deletePicked() async {
@@ -421,12 +461,44 @@ class _OurListTabState extends State<OurListTab> {
             ),
           ],
           const SizedBox(height: 12),
-          TextField(
-            onChanged: (v) => setState(() => _query = v),
-            decoration: InputDecoration(
-              hintText: context.tr('olSearch'),
-              prefixIcon: const Icon(Icons.search),
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  onChanged: (v) => setState(() => _query = v),
+                  decoration: InputDecoration(
+                    hintText: context.tr('olSearch'),
+                    prefixIcon: const Icon(Icons.search),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              PopupMenuButton<String>(
+                tooltip: context.tr('olSortBy'),
+                initialValue: _sort,
+                onSelected: (v) => setState(() => _sort = v),
+                itemBuilder: (context) => [
+                  for (final (value, label) in [
+                    ('title', context.tr('olTitle')),
+                    ('code', context.tr('olCode')),
+                    ('section', context.tr('olPart')),
+                    ('composer', context.tr('olComposer')),
+                    ('rhythm', context.tr('olRhythm')),
+                    ('key', context.tr('olKey')),
+                  ])
+                    CheckedPopupMenuItem(
+                      value: value,
+                      checked: _sort == value,
+                      child: Text(label),
+                    ),
+                ],
+                child: OutlinedButton.icon(
+                  onPressed: null,
+                  icon: const Icon(Icons.sort, size: 18),
+                  label: Text(context.tr('olSortBy')),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 10),
           if (_songs.any((s) => s.archived))
