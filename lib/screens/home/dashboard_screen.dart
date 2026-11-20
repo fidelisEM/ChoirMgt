@@ -47,6 +47,8 @@ import '../../widgets/projects_summary_card.dart';
 import '../governance/governance_screen.dart';
 import '../community/community_screen.dart';
 import '../music/music_hub_screen.dart';
+import '../notifications/notifications_screen.dart';
+import '../../controllers/notification_controller.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -58,6 +60,7 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen>
     with TickerProviderStateMixin {
   int _selectedIndex = 0;
+  late final NotificationController _notifications;
   late AnimationController _dashboardController;
   late Animation<double> _fadeIn;
   late Animation<Offset> _slideIn;
@@ -122,11 +125,13 @@ class _DashboardScreenState extends State<DashboardScreen>
   @override
   void initState() {
     super.initState();
+    _notifications = context.read<NotificationController>();
     _setupAnimations();
 
     // Defer loading until after build is complete
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadDashboardData();
+      if (mounted) _notifications.start();
     });
   }
 
@@ -363,6 +368,7 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   @override
   void dispose() {
+    _notifications.stop();
     _dashboardController.dispose();
     super.dispose();
   }
@@ -421,6 +427,10 @@ class _DashboardScreenState extends State<DashboardScreen>
                   user: user,
                   searchHint: context.tr('dashSearchHint'),
                   onProfileTap: () => _showUserMenu(user),
+                  onNotificationsTap: () => _openNotifications(user),
+                  notificationCount: context
+                      .watch<NotificationController>()
+                      .unread,
                 ),
                 Expanded(
                   child: Container(
@@ -452,6 +462,20 @@ class _DashboardScreenState extends State<DashboardScreen>
         ),
       ),
       actions: [
+        Consumer<NotificationController>(
+          builder: (context, notifications, _) => IconButton(
+            tooltip: context.tr('notifications'),
+            onPressed: () => _openNotifications(user),
+            icon: Badge(
+              isLabelVisible: notifications.unread > 0,
+              label: Text('${notifications.unread}'),
+              child: const Icon(
+                Icons.notifications_none_rounded,
+                color: AppColors.gray800,
+              ),
+            ),
+          ),
+        ),
         const LanguageSelectorButton(),
         const SizedBox(width: 8),
         Container(
@@ -1380,7 +1404,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           gradient: const LinearGradient(
             colors: [Color(0xFF8B5CF6), Color(0xFFA855F7)],
           ),
-          onTap: () => _showSettings(),
+          onTap: () => _openNotifications(user),
         ),
       ]);
     }
@@ -1602,6 +1626,17 @@ class _DashboardScreenState extends State<DashboardScreen>
     final authController = Provider.of<AuthController>(context, listen: false);
     if (authController.currentUser != null) {
       Get.to(() => EditProfileScreen(user: authController.currentUser));
+    }
+  }
+
+  /// Opens the notifications; tapping one can send the person to the tab it
+  /// is about.
+  Future<void> _openNotifications(UserModel user) async {
+    final tab = await Navigator.of(
+      context,
+    ).push<int>(MaterialPageRoute(builder: (_) => const NotificationsScreen()));
+    if (tab != null && mounted && _visibleTabs(user).contains(tab)) {
+      setState(() => _selectedIndex = tab);
     }
   }
 

@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'config/app_config.dart';
 import 'config/env_config.dart';
+import 'controllers/notification_controller.dart';
 import 'controllers/attendance_controller.dart';
 import 'controllers/auth_controller.dart';
 import 'controllers/choir_controller.dart';
@@ -119,6 +120,7 @@ class ChoirManagementApp extends StatelessWidget {
       child: MultiProvider(
         providers: [
           ChangeNotifierProvider(create: (_) => AuthController()),
+          ChangeNotifierProvider(create: (_) => NotificationController()),
           ChangeNotifierProvider(create: (_) => ChoirController()),
           ChangeNotifierProvider(create: (_) => MyChoirPermissions()),
           ChangeNotifierProvider(create: (_) => MemberController()),
