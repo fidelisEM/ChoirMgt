@@ -93,12 +93,17 @@ class UserService {
     }
   }
 
+  /// Changes a person's account role. Only a Super Admin may; the database
+  /// refuses anyone else (and a Super Admin changing their own role).
   Future<bool> updateUserRole(String userId, UserRole newRole) async {
     try {
-      await _supabase
-          .from('users')
-          .update({'role': newRole.toString().split('.').last})
-          .eq('id', userId);
+      await _supabase.rpc(
+        'set_user_role',
+        params: {
+          'p_user': userId,
+          'p_role': newRole.toString().split('.').last,
+        },
+      );
       return true;
     } catch (e) {
       Logger.error('Error updating user role', e);

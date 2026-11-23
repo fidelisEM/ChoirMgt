@@ -8,6 +8,7 @@ import '../../utils/app_translations.dart';
 import '../../utils/notification_info.dart';
 import '../../widgets/page_column.dart';
 import '../../widgets/ui_kit.dart';
+import '../../utils/account_roles.dart';
 
 /// The person's notifications, newest first. Tapping one marks it read and
 /// pops with the dashboard tab it belongs to (or null). Swipe to delete.
@@ -15,7 +16,13 @@ class NotificationsScreen extends StatelessWidget {
   const NotificationsScreen({super.key});
 
   String _body(BuildContext context, AppNotification n) {
-    // Names and subjects come as written; the heading is translated.
+    // Names and subjects come as written; the heading is translated. A role
+    // change carries the role's stored name, shown here in the person's
+    // language.
+    if (n.kind == 'role_changed') {
+      final role = roleFromName(n.body);
+      if (role != null) return context.tr(accountRoleLabelKey(role));
+    }
     return n.body;
   }
 

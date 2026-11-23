@@ -47,6 +47,7 @@ import '../community/community_screen.dart';
 import '../music/music_hub_screen.dart';
 import '../notifications/notifications_screen.dart';
 import '../../controllers/notification_controller.dart';
+import '../admin/account_roles_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -1463,6 +1464,18 @@ class _DashboardScreenState extends State<DashboardScreen>
                 _showProfile();
               },
             ),
+            if (user.role == UserRole.superAdmin)
+              ListTile(
+                leading: const Icon(
+                  Icons.manage_accounts_rounded,
+                  color: AppColors.primary,
+                ),
+                title: Text(context.tr('arTitle')),
+                onTap: () {
+                  Navigator.pop(context);
+                  Get.to(() => const AccountRolesScreen());
+                },
+              ),
             ListTile(
               leading: const Icon(
                 Icons.settings_rounded,

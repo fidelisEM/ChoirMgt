@@ -13,6 +13,7 @@ const notificationKinds = [
   'event',
   'event_cancelled',
   'programme',
+  'role_changed',
 ];
 
 /// The translation key for a notification's heading.
@@ -36,6 +37,8 @@ IconData notificationIcon(String kind) {
       return Icons.event_busy_outlined;
     case 'programme':
       return Icons.queue_music_outlined;
+    case 'role_changed':
+      return Icons.manage_accounts_outlined;
     default:
       return Icons.notifications_none;
   }
@@ -50,6 +53,7 @@ int? notificationTab(String kind) {
     case 'request_in_review':
     case 'request_resolved':
     case 'request_rejected':
+    case 'role_changed':
       return 0;
     case 'join_approved':
     case 'join_rejected':

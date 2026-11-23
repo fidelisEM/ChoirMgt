@@ -952,6 +952,26 @@ class AppTranslations {
       'memberIdAuto':
           "The member ID is generated automatically when you add the member.",
       'memberIdIs': "Member ID",
+      'arTitle': "Account roles",
+      'arSubtitle': "Who can register choirs and manage everything",
+      'arAdmins': "Admins",
+      'arLeaders': "Leaders",
+      'arMembers': "Members",
+      'arSearch': "Search by name, email or phone",
+      'arNone': "No one matches",
+      'arYou': "You",
+      'arChange': "Change role",
+      'arFailed':
+          "The role could not be changed. Only a Super Admin can do this.",
+      'arConfirmTitle': "Change this role?",
+      'arConfirmAction': "Yes, change it",
+      'arDesc_superAdmin':
+          "Everything an Admin can do, and can change account roles. Give this to very few people.",
+      'arDesc_admin': "Can register new choirs and manage every choir.",
+      'arDesc_choirLeader': "Leads a choir, with the rights its roles give.",
+      'arDesc_choirMember':
+          "An ordinary member. Rights come from the roles a choir gives them.",
+      'nt_role_changed': "Your account role changed",
       'reqSend': 'Send',
       'reqSent': 'Request sent to the choir leaders',
       'reqNotSent': 'The request could not be sent',
@@ -3071,6 +3091,27 @@ class AppTranslations {
       'memberIdAuto':
           "Kitambulisho cha mwanachama kinatengenezwa kiotomatiki unapomwongeza mwanachama.",
       'memberIdIs': "Kitambulisho",
+      'arTitle': "Majukumu ya akaunti",
+      'arSubtitle': "Nani anaweza kusajili kwaya na kusimamia kila kitu",
+      'arAdmins': "Wasimamizi",
+      'arLeaders': "Viongozi",
+      'arMembers': "Wanachama",
+      'arSearch': "Tafuta kwa jina, barua pepe au simu",
+      'arNone': "Hakuna anayelingana",
+      'arYou': "Wewe",
+      'arChange': "Badilisha jukumu",
+      'arFailed':
+          "Jukumu halikuweza kubadilishwa. Msimamizi Mkuu pekee ndiye anayeweza.",
+      'arConfirmTitle': "Kubadilisha jukumu hili?",
+      'arConfirmAction': "Ndiyo, badilisha",
+      'arDesc_superAdmin':
+          "Anaweza kila kitu anachoweza Msimamizi, na kubadilisha majukumu ya akaunti. Mpe watu wachache sana.",
+      'arDesc_admin': "Anaweza kusajili kwaya mpya na kusimamia kila kwaya.",
+      'arDesc_choirLeader':
+          "Anaongoza kwaya, kwa haki ambazo majukumu yake yanampa.",
+      'arDesc_choirMember':
+          "Mwanachama wa kawaida. Haki zinatoka kwa majukumu ambayo kwaya inampa.",
+      'nt_role_changed': "Jukumu la akaunti yako limebadilika",
       'reqSend': 'Tuma',
       'reqSent': 'Ombi limetumwa kwa viongozi wa kwaya',
       'reqNotSent': 'Ombi halikuweza kutumwa',
