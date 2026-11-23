@@ -2,16 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:provider/provider.dart';
 
-import '../../controllers/attendance_controller.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/choir_controller.dart';
-import '../../controllers/member_controller.dart';
-import '../../controllers/payment_controller.dart';
 import '../../models/models.dart';
 import '../../widgets/join_status_card.dart';
 import '../../widgets/pending_requests_card.dart';
-import '../../services/activity_service.dart';
-import '../../services/event_service.dart';
+import '../../services/dashboard_service.dart';
 import '../../utils/member_summaries.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/app_translations.dart';
@@ -173,33 +169,10 @@ class _DashboardScreenState extends State<DashboardScreen>
         return;
       }
 
-      // Load data from different controllers with error handling
-      ChoirController? choirController;
-      MemberController? memberController;
-      AttendanceController? attendanceController;
-      PaymentController? paymentController;
-
-      try {
-        choirController = Provider.of<ChoirController>(context, listen: false);
-        memberController = Provider.of<MemberController>(
-          context,
-          listen: false,
-        );
-        attendanceController = Provider.of<AttendanceController>(
-          context,
-          listen: false,
-        );
-        paymentController = Provider.of<PaymentController>(
-          context,
-          listen: false,
-        );
-      } catch (e) {
-        Logger.error('Error accessing controllers', e);
-        setState(() {
-          _isDashboardLoading = false;
-        });
-        return;
-      }
+      final choirController = Provider.of<ChoirController>(
+        context,
+        listen: false,
+      );
 
       // Load choirs safely
       try {
@@ -222,110 +195,29 @@ class _DashboardScreenState extends State<DashboardScreen>
         Logger.error('Error loading choirs', e);
       }
 
-      // Staff see the figures for every choir they look after. Anything that
-      // cannot be read is left out rather than guessed.
+      // Staff see the figures for every choir they look after, all loaded at
+      // once straight from the database. Anything that cannot be read is
+      // left out rather than guessed.
       if (_hasStaffAccess(user)) {
         final choirs = choirController.choirs;
-        final now = DateTime.now();
-        final monthStart = DateTime(now.year, now.month, 1);
-        final eventService = EventService();
-        var members = 0;
-        var attendanceSum = 0.0;
-        var attendanceChoirs = 0;
-        var upcoming = 0;
-        var incomplete = 0;
-        final received = <String, double>{};
-
-        for (final choir in choirs) {
-          var failed = false;
-
-          try {
-            await memberController.loadChoirMembers(choir.id);
-            members += memberController.membersWithUserInfo.length;
-          } catch (e) {
-            failed = true;
-            Logger.error('Dashboard: members of ${choir.id}', e);
-          }
-
-          try {
-            await attendanceController.loadChoirAttendance(choir.id);
-            final stats = attendanceController.attendanceStats;
-            // A choir with no sessions has no rate; leave it out of the mean.
-            if ((stats['total_sessions'] ?? 0) > 0) {
-              attendanceSum += stats['recent_percentage'] ?? 0;
-              attendanceChoirs++;
-            }
-          } catch (e) {
-            failed = true;
-            Logger.error('Dashboard: attendance of ${choir.id}', e);
-          }
-
-          try {
-            await paymentController.loadChoirPayments(
-              choirId: choir.id,
-              fromDate: monthStart,
-              toDate: now,
-            );
-            final money =
-                (paymentController.paymentStats['completed_amount'] as num?)
-                    ?.toDouble() ??
-                0;
-            if (money > 0) {
-              final currency = paymentController.payments
-                  .map((p) => (p['currency'] ?? '') as String)
-                  .firstWhere((c) => c.isNotEmpty, orElse: () => 'TZS');
-              received[currency] = (received[currency] ?? 0) + money;
-            }
-          } catch (e) {
-            failed = true;
-            Logger.error('Dashboard: payments of ${choir.id}', e);
-          }
-
-          try {
-            final events = await eventService.events(choir.id);
-            upcoming += events
-                .where((e) => !e.isDraft && !e.isCancelled && !e.isPast(now))
-                .length;
-          } catch (e) {
-            failed = true;
-            Logger.error('Dashboard: events of ${choir.id}', e);
-          }
-
-          if (failed) incomplete++;
-        }
-
+        final figures = await DashboardService().load([
+          for (final c in choirs) c.id,
+        ]);
         if (!mounted) return;
         setState(() {
-          _totalMembers = members;
+          _totalMembers = figures.members;
           _activeChoirs = choirs.length;
-          _attendancePercent = attendanceChoirs == 0
-              ? null
-              : attendanceSum / attendanceChoirs;
+          _attendancePercent = figures.attendancePercent;
           // This month's completed payments, in the currency they were paid in.
-          _collections = received.isEmpty
+          _collections = figures.received.isEmpty
               ? formatMoney(0, 'TZS')
-              : received.entries
+              : figures.received.entries
                     .map((e) => formatMoney(e.value, e.key))
                     .join(' + ');
-          _upcomingEvents = upcoming;
-          _incompleteChoirs = incomplete;
+          _upcomingEvents = figures.upcomingEvents;
+          _incompleteChoirs = figures.incompleteChoirs;
+          _recentActivities = figures.activities;
         });
-
-        // Recent activity across all the choirs, newest first.
-        try {
-          final activityService = ActivityService();
-          final all = <ActivityModel>[];
-          for (final choir in choirs) {
-            all.addAll(
-              await activityService.getChoirActivities(choir.id, limit: 10),
-            );
-          }
-          all.sort((a, b) => b.timestamp.compareTo(a.timestamp));
-          _recentActivities = all.take(10).toList();
-        } catch (e) {
-          Logger.error('Error loading recent activities', e);
-          _recentActivities = [];
-        }
       }
 
       if (!mounted) return;
@@ -1130,7 +1022,9 @@ class _DashboardScreenState extends State<DashboardScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  activity.title,
+                  activity.title.startsWith('dashAct_')
+                      ? context.tr(activity.title)
+                      : activity.title,
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
