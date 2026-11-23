@@ -11,7 +11,7 @@ class InAppNotificationService {
   Future<List<AppNotification>> recent({int limit = 60}) async {
     try {
       final rows = await _supabase
-          .from('notifications')
+          .from('app_notifications')
           .select()
           .order('created_at', ascending: false)
           .limit(limit);
@@ -25,7 +25,7 @@ class InAppNotificationService {
   Future<bool> markRead(String id) async {
     try {
       await _supabase
-          .from('notifications')
+          .from('app_notifications')
           .update({'read_at': DateTime.now().toUtc().toIso8601String()})
           .eq('id', id);
       return true;
@@ -38,7 +38,7 @@ class InAppNotificationService {
   Future<bool> markAllRead() async {
     try {
       await _supabase
-          .from('notifications')
+          .from('app_notifications')
           .update({'read_at': DateTime.now().toUtc().toIso8601String()})
           .isFilter('read_at', null);
       return true;
@@ -50,7 +50,7 @@ class InAppNotificationService {
 
   Future<bool> delete(String id) async {
     try {
-      await _supabase.from('notifications').delete().eq('id', id);
+      await _supabase.from('app_notifications').delete().eq('id', id);
       return true;
     } catch (e) {
       debugPrint('Could not delete the notification: $e');

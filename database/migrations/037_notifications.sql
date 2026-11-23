@@ -106,7 +106,7 @@ revoke all on function public.choir_can(uuid, text) from public;
 grant execute on function public.choir_can(uuid, text) to authenticated;
 
 -- -------------------------------------------------------------- the table
-create table if not exists public.notifications (
+create table if not exists public.app_notifications (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.users(id) on delete cascade,
   choir_id uuid references public.choirs(id) on delete cascade,
@@ -119,27 +119,27 @@ create table if not exists public.notifications (
   read_at timestamptz
 );
 
-create index if not exists notifications_user_idx
-  on public.notifications (user_id, created_at desc);
+create index if not exists app_notifications_user_idx
+  on public.app_notifications (user_id, created_at desc);
 
-alter table public.notifications enable row level security;
+alter table public.app_notifications enable row level security;
 
-drop policy if exists "See own notifications" on public.notifications;
-create policy "See own notifications" on public.notifications
+drop policy if exists "See own notifications" on public.app_notifications;
+create policy "See own notifications" on public.app_notifications
   for select to authenticated using (user_id = auth.uid());
 
-drop policy if exists "Mark own notifications read" on public.notifications;
-create policy "Mark own notifications read" on public.notifications
+drop policy if exists "Mark own notifications read" on public.app_notifications;
+create policy "Mark own notifications read" on public.app_notifications
   for update to authenticated
   using (user_id = auth.uid()) with check (user_id = auth.uid());
 
-drop policy if exists "Clear own notifications" on public.notifications;
-create policy "Clear own notifications" on public.notifications
+drop policy if exists "Clear own notifications" on public.app_notifications;
+create policy "Clear own notifications" on public.app_notifications
   for delete to authenticated using (user_id = auth.uid());
 
 -- People can only mark a notification read, never edit what it says.
-revoke update on public.notifications from authenticated;
-grant update (read_at) on public.notifications to authenticated;
+revoke update on public.app_notifications from authenticated;
+grant update (read_at) on public.app_notifications to authenticated;
 
 -- --------------------------------------------------------------- helpers
 -- Everyone attached to a choir: members, its admin and its leader.
@@ -167,7 +167,7 @@ language sql
 security definer
 set search_path = public
 as $$
-  insert into public.notifications (user_id, choir_id, kind, title, body, ref_id)
+  insert into public.app_notifications (user_id, choir_id, kind, title, body, ref_id)
   select distinct u, p_choir, p_kind, p_title, p_body, p_ref
   from unnest(p_users) as u
   where u is not null;
