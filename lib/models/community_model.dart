@@ -85,6 +85,7 @@ class CertificateModel {
     this.note = '',
     this.holderName = '',
     this.choirName = '',
+    this.memberCode = '',
   });
 
   factory CertificateModel.fromJson(Map<String, dynamic> json) {
@@ -104,6 +105,7 @@ class CertificateModel {
       verifyCode: (json['verify_code'] ?? '') as String,
       holderName: (user['full_name'] ?? '') as String,
       choirName: (choir['name'] ?? '') as String,
+      memberCode: (json['member_code'] ?? '') as String,
     );
   }
 
@@ -122,6 +124,9 @@ class CertificateModel {
   final String verifyCode;
   final String holderName;
   final String choirName;
+
+  /// The holder's member ID when the certificate was issued.
+  final String memberCode;
 }
 
 const certificateKinds = [

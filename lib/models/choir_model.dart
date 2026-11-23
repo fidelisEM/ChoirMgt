@@ -1,3 +1,5 @@
+import '../utils/choir_codes.dart';
+
 class ChoirModel {
   ChoirModel({
     required this.id,
@@ -16,6 +18,8 @@ class ChoirModel {
     this.country,
     this.diocese,
     this.parish,
+    this.acronym,
+    this.choirNumber,
   });
 
   factory ChoirModel.fromJson(Map<String, dynamic> json) {
@@ -42,6 +46,8 @@ class ChoirModel {
       country: json['country'],
       diocese: json['diocese'],
       parish: json['parish'],
+      acronym: json['acronym'],
+      choirNumber: json['choir_number'],
     );
   }
   final String id;
@@ -60,6 +66,17 @@ class ChoirModel {
   final String? country;
   final String? diocese;
   final String? parish;
+
+  /// The choir's acronym (KTB). Null for a choir that has not been given one.
+  final String? acronym;
+
+  /// The choir's number within its acronym, issued by the database.
+  final int? choirNumber;
+
+  /// KTB-001, or null until the choir has an acronym.
+  String? get code => acronym == null || choirNumber == null
+      ? null
+      : choirCode(acronym!, choirNumber!);
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{
@@ -81,6 +98,8 @@ class ChoirModel {
     if (country != null) json['country'] = country;
     if (diocese != null) json['diocese'] = diocese;
     if (parish != null) json['parish'] = parish;
+    // The number is issued by the database; only the acronym is sent.
+    if (acronym != null && acronym!.isNotEmpty) json['acronym'] = acronym;
 
     // Only include id if it's not empty (for updates, not creation)
     if (id.isNotEmpty) {
@@ -107,6 +126,8 @@ class ChoirModel {
     String? country,
     String? diocese,
     String? parish,
+    String? acronym,
+    int? choirNumber,
   }) {
     return ChoirModel(
       id: id ?? this.id,
@@ -125,6 +146,8 @@ class ChoirModel {
       country: country ?? this.country,
       diocese: diocese ?? this.diocese,
       parish: parish ?? this.parish,
+      acronym: acronym ?? this.acronym,
+      choirNumber: choirNumber ?? this.choirNumber,
     );
   }
 }

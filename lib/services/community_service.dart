@@ -209,14 +209,37 @@ class CommunityService {
     required String issuedBy,
   }) async {
     try {
-      await _supabase.from('certificates').insert({
+      // The member's ID is written on the certificate as it stands today.
+      String memberCode = '';
+      try {
+        final row = await _supabase
+            .from('choir_members')
+            .select('registration_number')
+            .eq('choir_id', choirId)
+            .eq('user_id', userId)
+            .maybeSingle();
+        memberCode = (row?['registration_number'] ?? '') as String;
+      } catch (_) {
+        // A certificate without the ID is still a certificate.
+      }
+      final row = {
         'choir_id': choirId,
         'user_id': userId,
         'kind': kind,
         'title': title.trim(),
         'note': note.trim(),
         'issued_by': issuedBy,
-      });
+      };
+      try {
+        await _supabase.from('certificates').insert({
+          ...row,
+          'member_code': memberCode,
+        });
+      } on PostgrestException {
+        // The column comes with migration 039; until it is run, issue the
+        // certificate without the ID rather than not at all.
+        await _supabase.from('certificates').insert(row);
+      }
       return true;
     } catch (e) {
       debugPrint('Could not issue the certificate: $e');

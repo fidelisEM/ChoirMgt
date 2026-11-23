@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/models.dart';
 import '../services/choir_service.dart';
 import '../utils/logger.dart';
+import '../utils/choir_codes.dart';
 
 class ChoirController extends ChangeNotifier {
   final ChoirService _choirService = ChoirService();
@@ -83,6 +84,7 @@ class ChoirController extends ChangeNotifier {
     String? country,
     String? diocese,
     String? parish,
+    required String acronym,
   }) async {
     try {
       _setLoading(true);
@@ -99,6 +101,7 @@ class ChoirController extends ChangeNotifier {
         country: country,
         diocese: diocese,
         parish: parish,
+        acronym: normaliseAcronym(acronym),
       );
 
       await _choirService.createChoir(choir);

@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_form_builder/flutter_form_builder.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
@@ -11,6 +12,7 @@ import '../../models/choir_model.dart';
 import '../../services/choir_service.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/app_translations.dart';
+import '../../utils/choir_codes.dart';
 import '../../utils/helpers.dart';
 import '../../utils/logger.dart';
 import '../../widgets/page_column.dart';
@@ -55,6 +57,9 @@ class _EditChoirScreenState extends State<EditChoirScreen> {
 
   // Add controllers for core fields
   final TextEditingController _nameController = TextEditingController();
+  final TextEditingController _acronymController = TextEditingController();
+  late ChoirModel _choir = widget.choir;
+  bool _settingAcronym = false;
   final TextEditingController _descriptionController = TextEditingController();
 
   // Countries list with flags
@@ -671,6 +676,8 @@ class _EditChoirScreenState extends State<EditChoirScreen> {
                     const SizedBox(height: 20),
                     _buildNameField(),
                     const SizedBox(height: 16),
+                    _buildChoirCode(),
+                    const SizedBox(height: 16),
                     _buildDescriptionField(),
                     const SizedBox(height: 16),
                     _buildLocationFields(),
@@ -683,6 +690,114 @@ class _EditChoirScreenState extends State<EditChoirScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  /// The choir's code (KTB-001), fixed once issued. A choir that has no
+  /// acronym yet can be given one here, once.
+  Widget _buildChoirCode() {
+    final code = _choir.code;
+    if (code != null) {
+      return InputDecorator(
+        decoration: InputDecoration(
+          labelText: context.tr('choirCodeLabel'),
+          prefixIcon: const Icon(Icons.badge_outlined),
+          helperText: context.tr('choirAcronymHelp'),
+          helperMaxLines: 3,
+        ),
+        child: Text(
+          code,
+          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+        ),
+      );
+    }
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.warning.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.warning.withValues(alpha: 0.4)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            context.tr('choirSetAcronymTitle'),
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            context.tr('choirSetAcronymBody'),
+            style: const TextStyle(fontSize: 13, color: AppColors.gray600),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _acronymController,
+                  textCapitalization: TextCapitalization.characters,
+                  inputFormatters: [
+                    TextInputFormatter.withFunction(
+                      (old, value) => value.copyWith(
+                        text: normaliseAcronym(value.text),
+                        selection: TextSelection.collapsed(
+                          offset: normaliseAcronym(value.text).length,
+                        ),
+                      ),
+                    ),
+                  ],
+                  decoration: InputDecoration(
+                    labelText: context.tr('choirAcronymLabel'),
+                    hintText: 'KTB',
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              FilledButton(
+                onPressed: _settingAcronym ? null : _claimAcronym,
+                child: _settingAcronym
+                    ? const SizedBox(
+                        height: 18,
+                        width: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text(context.tr('choirSetAcronymAction')),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _claimAcronym() async {
+    final acronym = normaliseAcronym(_acronymController.text);
+    if (!isValidAcronym(acronym)) {
+      Helpers.showErrorSnackbar(context.tr('choirAcronymInvalid'));
+      return;
+    }
+    final user = context.read<AuthController>().currentUser;
+    final choirs = context.read<ChoirController>();
+    setState(() => _settingAcronym = true);
+    final updated = await ChoirService().setAcronym(_choir.id, acronym);
+    if (!mounted) return;
+    setState(() => _settingAcronym = false);
+    if (updated == null || updated.code == null) {
+      Helpers.showErrorSnackbar(context.tr('choirAcronymFailed'));
+      return;
+    }
+    setState(() {
+      _choir = _choir.copyWith(
+        acronym: updated.acronym,
+        choirNumber: updated.choirNumber,
+      );
+    });
+    if (user != null) {
+      choirs.loadChoirs(userId: user.id, adminView: user.isAdmin);
+    }
+    Helpers.showSuccessSnackbar(
+      '${context.tr('choirAcronymSet')} ${updated.code}',
     );
   }
 
@@ -1781,7 +1896,7 @@ class _EditChoirScreenState extends State<EditChoirScreen> {
       Logger.debug('New name from controller: ${_nameController.text}');
       Logger.debug('Description controller: ${_descriptionController.text}');
 
-      final updatedChoir = widget.choir.copyWith(
+      final updatedChoir = _choir.copyWith(
         name: _nameController.text.trim(),
         description: _descriptionController.text.trim(),
         updatedAt: DateTime.now(), // Set current time for update timestamp
@@ -1881,6 +1996,7 @@ class _EditChoirScreenState extends State<EditChoirScreen> {
   @override
   void dispose() {
     _nameController.dispose();
+    _acronymController.dispose();
     _descriptionController.dispose();
     _countrySearchController.dispose();
     _dioceseSearchController.dispose();

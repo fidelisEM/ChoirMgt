@@ -81,7 +81,7 @@ class _MyMembershipCardState extends State<MyMembershipCard> {
           else ...[
             _Row(context.tr('reqChoir'), choirName),
             _Row(
-              context.tr('reqRegistrationNumber'),
+              context.tr('memberIdLabel'),
               (row?['registration_number'] ?? '') as String,
             ),
             _Row(

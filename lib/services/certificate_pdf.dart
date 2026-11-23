@@ -47,6 +47,8 @@ Future<Uint8List> buildCertificatePdf({
   String issuedLabel = 'Date of issue',
   String numberLabel = 'Certificate No.',
   String verifyCaption = 'Scan to verify',
+  String memberId = '',
+  String memberIdLabel = 'Member ID',
 }) async {
   final gold = PdfColor.fromInt(0xFFC6A04A);
   final navy = PdfColor.fromInt(0xFF142B49);
@@ -439,6 +441,18 @@ Future<Uint8List> buildCertificatePdf({
                       ),
                       pw.SizedBox(height: 4),
                       ornamentLine(side: 60),
+                      if (memberId.isNotEmpty) ...[
+                        pw.SizedBox(height: 6),
+                        pw.Text(
+                          '$memberIdLabel: $memberId',
+                          style: pw.TextStyle(
+                            font: serifBold,
+                            fontSize: 12,
+                            color: gold,
+                            letterSpacing: 1.5,
+                          ),
+                        ),
+                      ],
                       if (note.isNotEmpty) ...[
                         pw.SizedBox(height: 10),
                         pw.Container(

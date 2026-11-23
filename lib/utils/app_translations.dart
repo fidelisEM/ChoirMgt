@@ -936,6 +936,22 @@ class AppTranslations {
       'attType_other': "Other",
       'attDeleteSessionWarning':
           "attendance records will be deleted with it. This cannot be undone.",
+      'choirAcronymLabel': "Choir acronym",
+      'choirAcronymHelp':
+          "2 to 8 letters or digits. It starts every member ID, e.g. KTB-001-0001. It cannot be changed later.",
+      'choirAcronymRequired': "Enter the choir acronym",
+      'choirAcronymInvalid': "Use 2 to 8 letters or digits only",
+      'choirCodeLabel': "Choir code",
+      'choirSetAcronymTitle': "Give this choir an acronym",
+      'choirSetAcronymBody':
+          "New members will get IDs like ACRONYM-001-0001. Members who already have a number keep it. The acronym and the choir number cannot be changed afterwards.",
+      'choirSetAcronymAction': "Set acronym",
+      'choirAcronymSet': "The choir code is",
+      'choirAcronymFailed': "Could not set the acronym. Try again.",
+      'memberIdLabel': "Member ID",
+      'memberIdAuto':
+          "The member ID is generated automatically when you add the member.",
+      'memberIdIs': "Member ID",
       'reqSend': 'Send',
       'reqSent': 'Request sent to the choir leaders',
       'reqNotSent': 'The request could not be sent',
@@ -3039,6 +3055,22 @@ class AppTranslations {
       'attType_other': "Nyingine",
       'attDeleteSessionWarning':
           "rekodi za mahudhurio zitafutwa pamoja nayo. Hii haiwezi kurudishwa.",
+      'choirAcronymLabel': "Kifupi cha kwaya",
+      'choirAcronymHelp':
+          "Herufi au tarakimu 2 hadi 8. Kinaanza kila kitambulisho cha mwanachama, mf. KTB-001-0001. Hakiwezi kubadilishwa baadaye.",
+      'choirAcronymRequired': "Weka kifupi cha kwaya",
+      'choirAcronymInvalid': "Tumia herufi au tarakimu 2 hadi 8 tu",
+      'choirCodeLabel': "Msimbo wa kwaya",
+      'choirSetAcronymTitle': "Ipe kwaya hii kifupi",
+      'choirSetAcronymBody':
+          "Wanachama wapya watapata vitambulisho kama KIFUPI-001-0001. Wanachama wenye namba tayari wanabaki nayo. Kifupi na namba ya kwaya haviwezi kubadilishwa baadaye.",
+      'choirSetAcronymAction': "Weka kifupi",
+      'choirAcronymSet': "Msimbo wa kwaya ni",
+      'choirAcronymFailed': "Kifupi hakikuweza kuwekwa. Jaribu tena.",
+      'memberIdLabel': "Kitambulisho cha mwanachama",
+      'memberIdAuto':
+          "Kitambulisho cha mwanachama kinatengenezwa kiotomatiki unapomwongeza mwanachama.",
+      'memberIdIs': "Kitambulisho",
       'reqSend': 'Tuma',
       'reqSent': 'Ombi limetumwa kwa viongozi wa kwaya',
       'reqNotSent': 'Ombi halikuweza kutumwa',

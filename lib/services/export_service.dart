@@ -1954,6 +1954,8 @@ class ExportService {
     String issuedLabel = 'Date of issue',
     String numberLabel = 'Certificate No.',
     String verifyCaption = 'Scan to verify',
+    String memberId = '',
+    String memberIdLabel = 'Member ID',
   }) async {
     try {
       final bytes = await buildCertificatePdf(
@@ -1970,6 +1972,8 @@ class ExportService {
         issuedLabel: issuedLabel,
         numberLabel: numberLabel,
         verifyCaption: verifyCaption,
+        memberId: memberId,
+        memberIdLabel: memberIdLabel,
       );
       final fileName = 'certificate_$certificateNo.pdf';
       if (kIsWeb) {

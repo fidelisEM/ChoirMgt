@@ -28,6 +28,24 @@ class ChoirService {
     }
   }
 
+  /// Gives a choir that has no acronym its acronym. The database issues the
+  /// choir number at that moment, and neither can be changed afterwards.
+  /// Returns the choir with its new code, or null when it failed.
+  Future<ChoirModel?> setAcronym(String choirId, String acronym) async {
+    try {
+      final rows = await _supabase
+          .from('choirs')
+          .update({'acronym': acronym})
+          .eq('id', choirId)
+          .select();
+      if (rows.isEmpty) return null;
+      return ChoirModel.fromJson(rows.first);
+    } catch (e) {
+      Logger.error('Error setting the choir acronym: $e');
+      return null;
+    }
+  }
+
   Future<ChoirModel?> getChoirById(String choirId) async {
     try {
       final response = await _supabase

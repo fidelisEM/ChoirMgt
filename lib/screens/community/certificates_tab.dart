@@ -112,6 +112,8 @@ class _CertificatesTabState extends State<CertificatesTab> {
       issuedLabel: context.tr('cmDateOfIssue'),
       numberLabel: context.tr('cmCertificateNo'),
       verifyCaption: context.tr('cmScanToVerify'),
+      memberId: c.memberCode,
+      memberIdLabel: context.tr('memberIdLabel'),
     );
     if (saved == null && mounted) {
       Helpers.showErrorSnackbar(context.tr('reqStatementFailed'));

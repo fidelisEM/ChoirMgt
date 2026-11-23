@@ -54,6 +54,26 @@ class MemberService {
     }
   }
 
+  /// A member's ID (their registration number) in a choir, or null.
+  Future<String?> registrationNumberOf({
+    required String userId,
+    required String choirId,
+  }) async {
+    try {
+      final row = await _supabase
+          .from('choir_members')
+          .select('registration_number')
+          .eq('choir_id', choirId)
+          .eq('user_id', userId)
+          .maybeSingle();
+      final number = (row?['registration_number'] ?? '') as String;
+      return number.isEmpty ? null : number;
+    } catch (e) {
+      debugPrint('Error reading the member ID: $e');
+      return null;
+    }
+  }
+
   // Add member to choir with validation
   Future<ChoirMemberModel?> addMemberToChoir({
     required String userId,

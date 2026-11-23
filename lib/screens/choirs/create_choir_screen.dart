@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_form_builder/flutter_form_builder.dart';
 import 'package:form_builder_validators/form_builder_validators.dart';
 import 'package:get/get.dart';
@@ -11,6 +12,7 @@ import '../../controllers/choir_controller.dart';
 import '../../services/choir_service.dart';
 import '../../utils/app_translations.dart';
 import '../../widgets/page_column.dart';
+import '../../utils/choir_codes.dart';
 
 class CreateChoirScreen extends StatefulWidget {
   const CreateChoirScreen({super.key});
@@ -2487,6 +2489,7 @@ class _CreateChoirScreenState extends State<CreateChoirScreen> {
         name: formData['name'] ?? '',
         description: formData['description'] ?? '',
         adminId: authController.currentUser!.id,
+        acronym: formData['acronym'] as String? ?? '',
         leaderId: formData['leaderId'], // Optional: could be same as admin
         imageUrl: imageUrl,
         country: formData['country'] ?? '',
@@ -2621,6 +2624,7 @@ class _CreateChoirScreenState extends State<CreateChoirScreen> {
                       key: _formKey,
                       initialValue: const {
                         'name': '',
+                        'acronym': '',
                         'description': '',
                         'country': '',
                         'diocese': '',
@@ -2640,6 +2644,40 @@ class _CreateChoirScreenState extends State<CreateChoirScreen> {
                               FormBuilderValidators.minLength(3),
                               FormBuilderValidators.maxLength(50),
                             ]),
+                          ),
+
+                          const SizedBox(height: 20),
+
+                          // Becomes the first part of every member's ID.
+                          FormBuilderTextField(
+                            name: 'acronym',
+                            textCapitalization: TextCapitalization.characters,
+                            inputFormatters: [
+                              TextInputFormatter.withFunction(
+                                (old, value) => value.copyWith(
+                                  text: normaliseAcronym(value.text),
+                                  selection: TextSelection.collapsed(
+                                    offset: normaliseAcronym(value.text).length,
+                                  ),
+                                ),
+                              ),
+                            ],
+                            decoration: InputDecoration(
+                              labelText: context.tr('choirAcronymLabel'),
+                              hintText: 'KTB',
+                              helperText: context.tr('choirAcronymHelp'),
+                              prefixIcon: const Icon(Icons.badge_outlined),
+                            ),
+                            validator: (value) {
+                              final v = value ?? '';
+                              if (v.trim().isEmpty) {
+                                return context.tr('choirAcronymRequired');
+                              }
+                              if (!isValidAcronym(v)) {
+                                return context.tr('choirAcronymInvalid');
+                              }
+                              return null;
+                            },
                           ),
 
                           const SizedBox(height: 20),

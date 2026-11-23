@@ -100,7 +100,7 @@ class MemberDetailScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              'Reg: $regNumber',
+                              '${context.tr('memberIdLabel')}: $regNumber',
                               style: TextStyle(
                                 color: Colors.grey[600],
                                 fontSize: 14,

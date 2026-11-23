@@ -15,6 +15,8 @@ import '../../widgets/page_column.dart';
 import '../../controllers/choir_controller.dart';
 import '../../controllers/my_choir_permissions.dart';
 import '../../utils/choir_permissions.dart';
+import '../../services/member_service.dart';
+import '../../theme/app_colors.dart';
 
 class AddMemberScreen extends StatefulWidget {
   const AddMemberScreen({
@@ -41,10 +43,17 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _generateRegistrationNumber();
+      // A choir with an acronym gets the ID from the database; only an older
+      // choir without one still suggests a number here.
+      if (!_idIsAutomatic) _generateRegistrationNumber();
       _searchUsers('');
     });
   }
+
+  /// Whether this choir has an acronym, so the database issues member IDs.
+  bool get _idIsAutomatic => context.read<ChoirController>().choirs.any(
+    (c) => c.id == widget.choirId && c.code != null,
+  );
 
   void _generateRegistrationNumber() async {
     final memberController = Provider.of<MemberController>(
@@ -158,8 +167,21 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
             '${_selectedUser!.fullName} ${context.tr('memberAddedSuccessSuffix')}',
       );
 
-      // Success - navigate back
+      // Success - tell them the ID the new member was given, then go back.
       if (!mounted) return;
+      final issued = await MemberService().registrationNumberOf(
+        userId: _selectedUser!.id,
+        choirId: widget.choirId,
+      );
+      if (issued != null && mounted) {
+        Get.snackbar(
+          context.tr('memberIdIs'),
+          '${_selectedUser!.fullName}: $issued',
+          backgroundColor: AppColors.success,
+          colorText: Colors.white,
+          duration: const Duration(seconds: 6),
+        );
+      }
       Get.back(result: true);
     } on AppError catch (e) {
       if (!mounted) return;
@@ -743,20 +765,46 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
                               padding: const EdgeInsets.all(16),
                               child: Column(
                                 children: [
-                                  FormBuilderField<String>(
-                                    name: 'registrationNumber',
-                                    builder: (FormFieldState<String?> field) {
-                                      return RegistrationNumberFormField(
-                                        label: context.tr(
-                                          'memberRegistrationNumberLabel',
+                                  if (_idIsAutomatic)
+                                    Container(
+                                      width: double.infinity,
+                                      padding: const EdgeInsets.all(12),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.primary.withValues(
+                                          alpha: 0.08,
                                         ),
-                                        initialValue: field.value,
-                                        onChanged: (value) =>
-                                            field.didChange(value),
-                                        required: true,
-                                      );
-                                    },
-                                  ),
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          const Icon(
+                                            Icons.badge_outlined,
+                                            color: AppColors.primary,
+                                          ),
+                                          const SizedBox(width: 10),
+                                          Expanded(
+                                            child: Text(
+                                              context.tr('memberIdAuto'),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    )
+                                  else
+                                    FormBuilderField<String>(
+                                      name: 'registrationNumber',
+                                      builder: (FormFieldState<String?> field) {
+                                        return RegistrationNumberFormField(
+                                          label: context.tr(
+                                            'memberRegistrationNumberLabel',
+                                          ),
+                                          initialValue: field.value,
+                                          onChanged: (value) =>
+                                              field.didChange(value),
+                                          required: true,
+                                        );
+                                      },
+                                    ),
 
                                   const SizedBox(height: 20),
 
