@@ -72,11 +72,16 @@ begin
     'update public.users set role = %L where id = %L', p_role, p_user
   );
 
-  -- Tell the person (the notification function comes from migration 037).
-  perform public.notify_users(
-    array[p_user], null, 'role_changed', 'Your account role changed',
-    p_role, null
-  );
+  -- Tell the person. The notification function comes from migration 037; if
+  -- that has not been run yet, the role change still goes through.
+  begin
+    perform public.notify_users(
+      array[p_user], null::uuid, 'role_changed'::text,
+      'Your account role changed'::text, p_role, null::uuid
+    );
+  exception when undefined_function then
+    null;
+  end;
 end;
 $$;
 
