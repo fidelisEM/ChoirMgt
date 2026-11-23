@@ -326,9 +326,15 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
                 : (value) {
                     setState(() {
                       _selectedRole = value!;
-                      // Clear position/committee when role changes
-                      _selectedPosition = null;
-                      _selectedCommittee = null;
+                      // Clear position/committee when the role changes, unless
+                      // an extra role still needs them.
+                      if (!_extraRoles.contains(MemberRole.leader) &&
+                          !_extraRoles.contains(MemberRole.trainer)) {
+                        _selectedPosition = null;
+                      }
+                      if (!_extraRoles.contains(MemberRole.committee)) {
+                        _selectedCommittee = null;
+                      }
                     });
                   },
           ),
@@ -416,7 +422,7 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
           const SizedBox(height: 16),
 
           // Additional fields based on role
-          if (_selectedRole == MemberRole.leader)
+          if (_holds(MemberRole.leader))
             Column(
               children: [
                 DropdownButtonFormField<String>(
@@ -463,7 +469,7 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
               ],
             ),
 
-          if (_selectedRole == MemberRole.committee)
+          if (_holds(MemberRole.committee))
             Column(
               children: [
                 DropdownButtonFormField<String>(
@@ -505,7 +511,8 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
               ],
             ),
 
-          if (_selectedRole == MemberRole.trainer)
+          // A leader's position and a trainer's share one entry; a leader wins.
+          if (_holds(MemberRole.trainer) && !_holds(MemberRole.leader))
             Column(
               children: [
                 DropdownButtonFormField<String>(
@@ -637,6 +644,10 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
   }
 
   /// Only an admin (global or the choir's own) may assign roles and positions.
+  /// Whether the member holds [role], as the main role or an extra one.
+  bool _holds(MemberRole role) =>
+      _selectedRole == role || _extraRoles.contains(role);
+
   bool get _canAssignRoles => context.read<MyChoirPermissions>().can(
     ChoirPermission.assignRoles,
     widget.member['choir_id'],
@@ -881,19 +892,16 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
       );
 
       // Prepare metadata based on role
-      Map<String, dynamic>? metadata;
-      if (_selectedRole == MemberRole.leader && _selectedPosition != null) {
-        metadata = {'position': _selectedPosition};
-      } else if (_selectedRole == MemberRole.committee &&
-          _selectedCommittee != null) {
-        metadata = {'committee': _selectedCommittee};
-      } else if (_selectedRole == MemberRole.trainer &&
-          _selectedPosition != null) {
-        metadata = {'position': _selectedPosition};
-      }
+      final roleDetails = roleDetailsMetadata(
+        mainRole: _selectedRole,
+        extraRoles: _extraRoles,
+        position: _selectedPosition,
+        committee: _selectedCommittee,
+      );
 
       // Extra roles live next to the position/committee in the metadata.
-      final merged = <String, dynamic>{...?metadata};
+      Map<String, dynamic>? metadata;
+      final merged = <String, dynamic>{...roleDetails};
       if (_extraRoles.isNotEmpty) {
         merged['extra_roles'] = [for (final role in _extraRoles) role.name];
       }

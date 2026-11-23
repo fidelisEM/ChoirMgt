@@ -17,6 +17,34 @@ List<MemberRole> extraRolesFromMetadata(Object? metadata) {
   ];
 }
 
+/// The position and committee a member's roles need, kept in their metadata.
+///
+/// They count whether the role is the main one or an extra one, so a member
+/// whose main role is Admin and who is also a Leader (say the Secretary) keeps
+/// that position and gets the rights that come with it. Leaders and trainers
+/// share the single `position` entry; when someone is both, it is the
+/// leader's.
+Map<String, dynamic> roleDetailsMetadata({
+  required MemberRole mainRole,
+  List<MemberRole> extraRoles = const [],
+  String? position,
+  String? committee,
+}) {
+  bool holds(MemberRole r) => mainRole == r || extraRoles.contains(r);
+  final details = <String, dynamic>{};
+  if (position != null &&
+      position.isNotEmpty &&
+      (holds(MemberRole.leader) || holds(MemberRole.trainer))) {
+    details['position'] = position;
+  }
+  if (committee != null &&
+      committee.isNotEmpty &&
+      holds(MemberRole.committee)) {
+    details['committee'] = committee;
+  }
+  return details;
+}
+
 String memberRoleLabel(BuildContext context, MemberRole role) {
   switch (role) {
     case MemberRole.admin:
