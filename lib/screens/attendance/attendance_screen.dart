@@ -915,7 +915,9 @@ class _AttendanceScreenState extends State<AttendanceScreen>
           style: mlText(size: 17, weight: FontWeight.w700),
         ),
         content: Text(
-          '${context.tr('attDeleteSessionConfirmPrefix')} ${session.title}?',
+          '${context.tr('attDeleteSessionConfirmPrefix')} ${session.title}?\n\n'
+          '${Provider.of<AttendanceController>(context, listen: false).attendanceRecords.where((r) => r.sessionId == session.id).length} '
+          '${context.tr('attDeleteSessionWarning')}',
           style: mlText(size: 14),
         ),
         actions: [

@@ -260,18 +260,45 @@ class AttendanceService {
     }
   }
 
+  /// Deletes the session and all its records from the database, then from the
+  /// local copy. Returns false, and leaves everything as it was, when the
+  /// database refuses (for example the person may not take attendance here).
   Future<bool> deleteAttendanceSession(String sessionId, String choirId) async {
-    final attendance = await getChoirAttendance(choirId);
-    final updatedAttendance = attendance
-        .where((a) => a.sessionId != sessionId)
-        .toList();
+    try {
+      await _supabase.rpc(
+        'delete_attendance_session',
+        params: {'p_session': sessionId},
+      );
+    } catch (e) {
+      Logger.error('AttendanceService - Error deleting session $sessionId', e);
+      return false;
+    }
 
-    final prefs = await SharedPreferences.getInstance();
-    final attendanceJson = jsonEncode(
-      updatedAttendance.map((a) => a.toJson()).toList(),
-    );
-    await prefs.setString('${_attendanceKey}_$choirId', attendanceJson);
+    // The server no longer has it; drop the cached copies as well.
+    try {
+      final prefs = await SharedPreferences.getInstance();
 
+      final attendance = await getChoirAttendance(choirId);
+      await prefs.setString(
+        '${_attendanceKey}_$choirId',
+        jsonEncode(
+          attendance
+              .where((a) => a.sessionId != sessionId)
+              .map((a) => a.toJson())
+              .toList(),
+        ),
+      );
+
+      final cachedSessions = prefs.getString('${_sessionsKey}_$choirId');
+      if (cachedSessions != null) {
+        final kept = (jsonDecode(cachedSessions) as List<dynamic>)
+            .where((s) => (s as Map<String, dynamic>)['id'] != sessionId)
+            .toList();
+        await prefs.setString('${_sessionsKey}_$choirId', jsonEncode(kept));
+      }
+    } catch (e) {
+      Logger.error('AttendanceService - Error clearing the local copy', e);
+    }
     return true;
   }
 

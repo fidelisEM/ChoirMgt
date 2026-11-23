@@ -934,6 +934,8 @@ class AppTranslations {
       'attType_service': "Service",
       'attType_meeting': "Meeting",
       'attType_other': "Other",
+      'attDeleteSessionWarning':
+          "attendance records will be deleted with it. This cannot be undone.",
       'reqSend': 'Send',
       'reqSent': 'Request sent to the choir leaders',
       'reqNotSent': 'The request could not be sent',
@@ -3035,6 +3037,8 @@ class AppTranslations {
       'attType_service': "Ibada",
       'attType_meeting': "Mkutano",
       'attType_other': "Nyingine",
+      'attDeleteSessionWarning':
+          "rekodi za mahudhurio zitafutwa pamoja nayo. Hii haiwezi kurudishwa.",
       'reqSend': 'Tuma',
       'reqSent': 'Ombi limetumwa kwa viongozi wa kwaya',
       'reqNotSent': 'Ombi halikuweza kutumwa',

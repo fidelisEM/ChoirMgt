@@ -93,10 +93,11 @@ class AttendanceController extends ChangeNotifier {
       );
 
       if (success) {
-        // Remove records with this session ID from local list
+        // Remove the session and its records from the lists on screen
         _attendanceRecords.removeWhere(
           (record) => record.sessionId == sessionId,
         );
+        _sessions.removeWhere((session) => session.id == sessionId);
 
         // Refresh stats
         _attendanceStats = await _attendanceService.getAttendanceStats(choirId);
