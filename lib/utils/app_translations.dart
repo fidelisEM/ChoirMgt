@@ -961,8 +961,7 @@ class AppTranslations {
       'arNone': "No one matches",
       'arYou': "You",
       'arChange': "Change role",
-      'arFailed':
-          "The role could not be changed. Only a Super Admin can do this.",
+      'arFailed': "The role could not be changed. Please try again.",
       'arConfirmTitle': "Change this role?",
       'arConfirmAction': "Yes, change it",
       'arDesc_superAdmin':
@@ -972,6 +971,10 @@ class AppTranslations {
       'arDesc_choirMember':
           "An ordinary member. Rights come from the roles a choir gives them.",
       'nt_role_changed': "Your account role changed",
+      'arErrNotAllowed':
+          "Only a Super Admin can change account roles, and not your own.",
+      'arErrMissing':
+          "The database is not set up for this yet. Run migrations 037 and 040 in Supabase, then try again.",
       'reqSend': 'Send',
       'reqSent': 'Request sent to the choir leaders',
       'reqNotSent': 'The request could not be sent',
@@ -3100,8 +3103,7 @@ class AppTranslations {
       'arNone': "Hakuna anayelingana",
       'arYou': "Wewe",
       'arChange': "Badilisha jukumu",
-      'arFailed':
-          "Jukumu halikuweza kubadilishwa. Msimamizi Mkuu pekee ndiye anayeweza.",
+      'arFailed': "Jukumu halikuweza kubadilishwa. Tafadhali jaribu tena.",
       'arConfirmTitle': "Kubadilisha jukumu hili?",
       'arConfirmAction': "Ndiyo, badilisha",
       'arDesc_superAdmin':
@@ -3112,6 +3114,10 @@ class AppTranslations {
       'arDesc_choirMember':
           "Mwanachama wa kawaida. Haki zinatoka kwa majukumu ambayo kwaya inampa.",
       'nt_role_changed': "Jukumu la akaunti yako limebadilika",
+      'arErrNotAllowed':
+          "Msimamizi Mkuu pekee ndiye anayeweza kubadilisha majukumu ya akaunti, na si lako mwenyewe.",
+      'arErrMissing':
+          "Hifadhidata bado haijaandaliwa kwa hili. Endesha migration 037 na 040 kwenye Supabase kisha jaribu tena.",
       'reqSend': 'Tuma',
       'reqSent': 'Ombi limetumwa kwa viongozi wa kwaya',
       'reqNotSent': 'Ombi halikuweza kutumwa',

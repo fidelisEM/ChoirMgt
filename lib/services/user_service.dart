@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/models.dart';
 import '../utils/logger.dart';
+import '../utils/account_roles.dart';
 
 class UserService {
   factory UserService() => _instance;
@@ -95,7 +96,10 @@ class UserService {
 
   /// Changes a person's account role. Only a Super Admin may; the database
   /// refuses anyone else (and a Super Admin changing their own role).
-  Future<bool> updateUserRole(String userId, UserRole newRole) async {
+  ///
+  /// Returns null when it worked, otherwise the translation key of the reason:
+  /// not allowed, the database function is missing, or something else.
+  Future<String?> updateUserRole(String userId, UserRole newRole) async {
     try {
       await _supabase.rpc(
         'set_user_role',
@@ -104,10 +108,13 @@ class UserService {
           'p_role': newRole.toString().split('.').last,
         },
       );
-      return true;
+      return null;
+    } on PostgrestException catch (e) {
+      Logger.error('Error updating user role', e);
+      return roleChangeFailureKey(e.code);
     } catch (e) {
       Logger.error('Error updating user role', e);
-      return false;
+      return 'arFailed';
     }
   }
 

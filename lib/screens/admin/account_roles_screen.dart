@@ -129,16 +129,16 @@ class _AccountRolesScreenState extends State<AccountRolesScreen> {
     }
 
     setState(() => _savingId = person.id);
-    final ok = await _service.updateUserRole(person.id, picked);
+    final failure = await _service.updateUserRole(person.id, picked);
     if (!mounted) return;
     setState(() => _savingId = null);
-    if (ok) {
+    if (failure == null) {
       Helpers.showSuccessSnackbar(
         '${person.fullName}: ${context.tr(accountRoleLabelKey(picked))}',
       );
       await _load();
     } else {
-      Helpers.showErrorSnackbar(context.tr('arFailed'));
+      Helpers.showErrorSnackbar(context.tr(failure));
     }
   }
 

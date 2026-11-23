@@ -66,3 +66,18 @@ Map<UserRole, int> countByRole(Iterable<UserModel> users) {
   }
   return counts;
 }
+
+/// Which message explains a failed role change, from the database error code:
+/// 42501 means the person may not do it; PGRST202 and 42883 mean a function
+/// it needs has not been installed (migrations 037 and 040).
+String roleChangeFailureKey(String? code) {
+  switch (code) {
+    case '42501':
+      return 'arErrNotAllowed';
+    case 'PGRST202':
+    case '42883':
+      return 'arErrMissing';
+    default:
+      return 'arFailed';
+  }
+}

@@ -72,6 +72,14 @@ void main() {
     expect(countByRole(const [])[UserRole.admin], 0);
   });
 
+  test('a failed role change names its real cause', () {
+    expect(roleChangeFailureKey('42501'), 'arErrNotAllowed');
+    expect(roleChangeFailureKey('PGRST202'), 'arErrMissing');
+    expect(roleChangeFailureKey('42883'), 'arErrMissing');
+    expect(roleChangeFailureKey('23505'), 'arFailed');
+    expect(roleChangeFailureKey(null), 'arFailed');
+  });
+
   test('every role has a label and a description key', () {
     for (final r in accountRoles) {
       expect(accountRoleLabelKey(r), isNotEmpty);
