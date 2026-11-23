@@ -11,6 +11,8 @@ import '../../models/models.dart';
 import '../../widgets/join_status_card.dart';
 import '../../widgets/pending_requests_card.dart';
 import '../../services/activity_service.dart';
+import '../../services/event_service.dart';
+import '../../utils/member_summaries.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/app_translations.dart';
 import '../../utils/logger.dart';
@@ -65,18 +67,16 @@ class _DashboardScreenState extends State<DashboardScreen>
   late Animation<double> _fadeIn;
   late Animation<Offset> _slideIn;
 
-  // Dashboard data
+  // Dashboard figures. A null means the figure could not be worked out; the
+  // card then shows "—" instead of a guess.
   int _totalMembers = 0;
   int _activeChoirs = 0;
-  double _attendancePercentage = 0.0;
-  String _totalCollections = '\$0';
+  double? _attendancePercent;
+  String? _collections;
+  int? _upcomingEvents;
+  int _incompleteChoirs = 0;
   List<ActivityModel> _recentActivities = [];
   bool _isDashboardLoading = true;
-
-  // Additional statistics
-  int _messageCount = 12;
-  int _upcomingEventsCount = 3;
-  int _growthRate = 15;
 
   List<NavItem> _getNavItems(BuildContext context) => [
     NavItem(icon: Icons.dashboard_rounded, label: context.tr('dashboard')),
@@ -168,7 +168,10 @@ class _DashboardScreenState extends State<DashboardScreen>
       );
       final user = authController.currentUser;
 
-      if (user == null) return;
+      if (user == null) {
+        if (mounted) setState(() => _isDashboardLoading = false);
+        return;
+      }
 
       // Load data from different controllers with error handling
       ChoirController? choirController;
@@ -219,138 +222,110 @@ class _DashboardScreenState extends State<DashboardScreen>
         Logger.error('Error loading choirs', e);
       }
 
-      // Calculate stats based on user role
-      if (user.isAdmin ||
-          user.role == UserRole.choirLeader ||
-          _runsAChoir(user, choirController.choirs)) {
-        // Admin/Leader view: aggregate data from all accessible choirs
-        int totalMembers = 0;
-        double totalAttendance = 0;
-        double totalCollections = 0;
-
+      // Staff see the figures for every choir they look after. Anything that
+      // cannot be read is left out rather than guessed.
+      if (_hasStaffAccess(user)) {
         final choirs = choirController.choirs;
+        final now = DateTime.now();
+        final monthStart = DateTime(now.year, now.month, 1);
+        final eventService = EventService();
+        var members = 0;
+        var attendanceSum = 0.0;
+        var attendanceChoirs = 0;
+        var upcoming = 0;
+        var incomplete = 0;
+        final received = <String, double>{};
 
-        if (choirs.isNotEmpty) {
-          for (final choir in choirs) {
-            try {
-              // Load members for each choir
-              await memberController.loadChoirMembers(choir.id);
-              final choirMemberCount =
-                  memberController.membersWithUserInfo.length;
-              Logger.debug(
-                'Dashboard: Choir "${choir.name}" has $choirMemberCount members',
-              );
-              totalMembers += choirMemberCount;
+        for (final choir in choirs) {
+          var failed = false;
 
-              // Load attendance stats with fallback
-              try {
-                await attendanceController.loadChoirAttendance(choir.id);
-                final attendanceStats = attendanceController.attendanceStats;
-                if (attendanceStats.containsKey('attendancePercentage')) {
-                  totalAttendance +=
-                      (attendanceStats['attendancePercentage'] as num)
-                          .toDouble();
-                } else {
-                  // Fallback: assume 75% attendance if no data
-                  totalAttendance += 75.0;
-                }
-              } catch (e) {
-                Logger.error(
-                  'Error loading attendance for choir ${choir.id}',
-                  e,
-                );
-                totalAttendance += 75.0; // Default value
-              }
-
-              // Load payment stats
-              try {
-                await paymentController.loadChoirPayments(choirId: choir.id);
-                final paymentStats = paymentController.paymentStats;
-                Logger.debug(
-                  'Dashboard: Payment stats for choir "${choir.name}": $paymentStats',
-                );
-                if (paymentStats.containsKey('totalAmount')) {
-                  final choirTotal = (paymentStats['totalAmount'] as num)
-                      .toDouble();
-                  Logger.debug(
-                    'Dashboard: Adding \$${choirTotal.toStringAsFixed(2)} from choir "${choir.name}"',
-                  );
-                  totalCollections += choirTotal;
-                }
-                // No fallback - if no payments, show $0
-              } catch (e) {
-                Logger.error('Error loading payments for choir ${choir.id}', e);
-                // No fallback - if no payments, show $0
-              }
-            } catch (e) {
-              Logger.error('Error loading data for choir ${choir.id}', e);
-              // Add some default values even if choir data loading fails
-              totalMembers += 15; // Average choir size
-              totalAttendance += 75.0; // Default attendance
-              // No default collections - show $0 if no payments
-            }
+          try {
+            await memberController.loadChoirMembers(choir.id);
+            members += memberController.membersWithUserInfo.length;
+          } catch (e) {
+            failed = true;
+            Logger.error('Dashboard: members of ${choir.id}', e);
           }
-        }
 
-        Logger.debug(
-          'Dashboard: Final totals - Members: $totalMembers, Collections: \$${totalCollections.toStringAsFixed(2)}',
-        );
-        setState(() {
-          _totalMembers = totalMembers;
-          _activeChoirs = choirController?.choirs.length ?? 0;
-          _attendancePercentage = (choirController?.choirs.isNotEmpty ?? false)
-              ? totalAttendance / (choirController?.choirs.length ?? 1)
-              : 0.0;
-          _totalCollections = '\$${totalCollections.toStringAsFixed(0)}';
-          // Update additional statistics based on real data
-          _messageCount = _calculateMessageCount();
-          _upcomingEventsCount = _calculateUpcomingEvents();
-          _growthRate = _calculateGrowthRate();
-        });
-      } else {
-        // Member view: show personal stats
-        double memberContributions = 0.0;
+          try {
+            await attendanceController.loadChoirAttendance(choir.id);
+            final stats = attendanceController.attendanceStats;
+            // A choir with no sessions has no rate; leave it out of the mean.
+            if ((stats['total_sessions'] ?? 0) > 0) {
+              attendanceSum += stats['recent_percentage'] ?? 0;
+              attendanceChoirs++;
+            }
+          } catch (e) {
+            failed = true;
+            Logger.error('Dashboard: attendance of ${choir.id}', e);
+          }
 
-        // Try to load member's personal payment history
-        try {
-          if (choirController.choirs.isNotEmpty) {
+          try {
             await paymentController.loadChoirPayments(
-              choirId: choirController.choirs.first.id,
+              choirId: choir.id,
+              fromDate: monthStart,
+              toDate: now,
             );
-            final paymentStats = paymentController.paymentStats;
-            if (paymentStats.containsKey('totalAmount')) {
-              memberContributions = (paymentStats['totalAmount'] as num)
-                  .toDouble();
+            final money =
+                (paymentController.paymentStats['completed_amount'] as num?)
+                    ?.toDouble() ??
+                0;
+            if (money > 0) {
+              final currency = paymentController.payments
+                  .map((p) => (p['currency'] ?? '') as String)
+                  .firstWhere((c) => c.isNotEmpty, orElse: () => 'TZS');
+              received[currency] = (received[currency] ?? 0) + money;
             }
+          } catch (e) {
+            failed = true;
+            Logger.error('Dashboard: payments of ${choir.id}', e);
           }
-        } catch (e) {
-          Logger.error('Error loading member payments', e);
+
+          try {
+            final events = await eventService.events(choir.id);
+            upcoming += events
+                .where((e) => !e.isDraft && !e.isCancelled && !e.isPast(now))
+                .length;
+          } catch (e) {
+            failed = true;
+            Logger.error('Dashboard: events of ${choir.id}', e);
+          }
+
+          if (failed) incomplete++;
         }
 
+        if (!mounted) return;
         setState(() {
-          _totalMembers = 1; // Just the user
-          _activeChoirs =
-              choirController?.choirs.length ?? 0; // Choirs user belongs to
-          _attendancePercentage = 85.0; // User's personal attendance
-          _totalCollections = '\$${memberContributions.toStringAsFixed(0)}';
+          _totalMembers = members;
+          _activeChoirs = choirs.length;
+          _attendancePercent = attendanceChoirs == 0
+              ? null
+              : attendanceSum / attendanceChoirs;
+          // This month's completed payments, in the currency they were paid in.
+          _collections = received.isEmpty
+              ? formatMoney(0, 'TZS')
+              : received.entries
+                    .map((e) => formatMoney(e.value, e.key))
+                    .join(' + ');
+          _upcomingEvents = upcoming;
+          _incompleteChoirs = incomplete;
         });
-      }
 
-      // Load recent activities from the first choir if available
-      try {
-        final activityService = ActivityService();
-        if (choirController.choirs.isNotEmpty) {
-          _recentActivities = await activityService.getChoirActivities(
-            choirController.choirs.first.id,
-            limit: 10,
-          );
-        } else {
+        // Recent activity across all the choirs, newest first.
+        try {
+          final activityService = ActivityService();
+          final all = <ActivityModel>[];
+          for (final choir in choirs) {
+            all.addAll(
+              await activityService.getChoirActivities(choir.id, limit: 10),
+            );
+          }
+          all.sort((a, b) => b.timestamp.compareTo(a.timestamp));
+          _recentActivities = all.take(10).toList();
+        } catch (e) {
+          Logger.error('Error loading recent activities', e);
           _recentActivities = [];
         }
-      } catch (e) {
-        Logger.error('Error loading recent activities', e);
-        // Create some sample activities as fallback
-        _recentActivities = [];
       }
 
       if (!mounted) return;
@@ -833,16 +808,27 @@ class _DashboardScreenState extends State<DashboardScreen>
               ],
             ),
           ),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppColors.secondary.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(
-              Icons.notifications_rounded,
-              color: AppColors.secondary,
-              size: 24,
+          InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: () => _openNotifications(user),
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.secondary.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Badge(
+                isLabelVisible:
+                    context.watch<NotificationController>().unread > 0,
+                label: Text(
+                  '${context.watch<NotificationController>().unread}',
+                ),
+                child: const Icon(
+                  Icons.notifications_rounded,
+                  color: AppColors.secondary,
+                  size: 24,
+                ),
+              ),
             ),
           ),
         ],
@@ -919,15 +905,19 @@ class _DashboardScreenState extends State<DashboardScreen>
           children: [
             Expanded(
               child: AnimatedStatCard(
-                title: context.tr('thisWeek'),
-                value: '${_attendancePercentage.toStringAsFixed(0)}%',
+                title: context.tr('attendance'),
+                value: _attendancePercent == null
+                    ? '—'
+                    : '${_attendancePercent!.toStringAsFixed(0)}%',
                 icon: Icons.check_circle_rounded,
-                iconColor: _attendancePercentage >= 75
+                iconColor: _attendancePercent == null
+                    ? AppColors.gray400
+                    : _attendancePercent! >= 75
                     ? AppColors.success
-                    : _attendancePercentage >= 50
+                    : _attendancePercent! >= 50
                     ? AppColors.warning
                     : AppColors.error,
-                subtitle: context.tr('attendancePercentage'),
+                subtitle: context.tr('dashLast30Days'),
                 onTap: () => setState(() => _selectedIndex = 4),
               ),
             ),
@@ -935,38 +925,11 @@ class _DashboardScreenState extends State<DashboardScreen>
             Expanded(
               child: AnimatedStatCard(
                 title: context.tr('collections'),
-                value: _totalCollections,
+                value: _collections ?? '—',
                 icon: Icons.payment_rounded,
                 iconColor: AppColors.warning,
                 subtitle: context.tr('thisMonth'),
                 onTap: () => setState(() => _selectedIndex = 5),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        // Additional Statistics Row
-        Row(
-          children: [
-            Expanded(
-              child: AnimatedStatCard(
-                title: context.tr('thisWeek'),
-                value: '${_getWeeklyAttendanceEstimate()}%',
-                icon: Icons.trending_up_rounded,
-                iconColor: AppColors.info,
-                subtitle: context.tr('dashActivityRate'),
-                onTap: () => setState(() => _selectedIndex = 4),
-              ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: AnimatedStatCard(
-                title: context.tr('dashMessages'),
-                value: '${_getMessageCount()}',
-                icon: Icons.message_rounded,
-                iconColor: AppColors.secondary,
-                subtitle: context.tr('dashCommunication'),
-                onTap: () => _showMessagingOptions(user),
               ),
             ),
           ],
@@ -977,26 +940,53 @@ class _DashboardScreenState extends State<DashboardScreen>
             Expanded(
               child: AnimatedStatCard(
                 title: context.tr('dashEvents'),
-                value: '${_getUpcomingEventsCount()}',
+                value: _upcomingEvents == null ? '—' : '$_upcomingEvents',
                 icon: Icons.event_rounded,
                 iconColor: AppColors.warning,
                 subtitle: context.tr('dashUpcoming'),
-                onTap: () => _showUpcomingEvents(),
+                onTap: () {
+                  if (_canAccessTab(user, 8)) {
+                    setState(() => _selectedIndex = 8);
+                  }
+                },
               ),
             ),
             const SizedBox(width: 16),
             Expanded(
               child: AnimatedStatCard(
-                title: context.tr('dashGrowth'),
-                value: '+${_getGrowthRate()}%',
-                icon: Icons.show_chart_rounded,
-                iconColor: AppColors.success,
-                subtitle: context.tr('thisMonth'),
-                onTap: () => setState(() => _selectedIndex = 6),
+                title: context.tr('notifications'),
+                value: '${context.watch<NotificationController>().unread}',
+                icon: Icons.notifications_rounded,
+                iconColor: AppColors.secondary,
+                subtitle: context.tr('dashUnread'),
+                onTap: () => _openNotifications(user),
               ),
             ),
           ],
         ),
+        if (_incompleteChoirs > 0)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.info_outline,
+                  size: 16,
+                  color: AppColors.warning,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    context.tr('dashSomeNotLoaded'),
+                    style: const TextStyle(
+                      color: AppColors.gray600,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
       ],
     );
   }
@@ -1364,6 +1354,15 @@ class _DashboardScreenState extends State<DashboardScreen>
           ),
           onTap: () => setState(() => _selectedIndex = 5),
         ),
+      if (_can(user, ChoirPermission.sendMessages))
+        QuickAction(
+          icon: Icons.message_rounded,
+          title: context.tr('dashSendMessage'),
+          gradient: const LinearGradient(
+            colors: [AppColors.info, AppColors.primary],
+          ),
+          onTap: () => _showMessagingOptions(user),
+        ),
       if (_can(user, ChoirPermission.viewReports))
         QuickAction(
           icon: Icons.analytics_rounded,
@@ -1706,55 +1705,6 @@ class _DashboardScreenState extends State<DashboardScreen>
     }
   }
 
-  // Helper methods for new statistics
-  int _getWeeklyAttendanceEstimate() {
-    try {
-      return _attendancePercentage.round();
-    } catch (e) {
-      return 0;
-    }
-  }
-
-  int _getMessageCount() {
-    return _messageCount;
-  }
-
-  int _getUpcomingEventsCount() {
-    return _upcomingEventsCount;
-  }
-
-  int _getGrowthRate() {
-    return _growthRate;
-  }
-
-  int _calculateMessageCount() {
-    // In a real app, this would come from the communication service
-    try {
-      return 12 + (_activeChoirs * 3);
-    } catch (e) {
-      return 12;
-    }
-  }
-
-  int _calculateUpcomingEvents() {
-    // In a real app, this would come from an events service
-    try {
-      return 3 + (_activeChoirs > 1 ? 2 : 0);
-    } catch (e) {
-      return 3;
-    }
-  }
-
-  int _calculateGrowthRate() {
-    // In a real app, this would be calculated from historical data
-    try {
-      final baseRate = _totalMembers > 10 ? 15 : 8;
-      return baseRate + (_activeChoirs > 2 ? 5 : 0);
-    } catch (e) {
-      return 15;
-    }
-  }
-
   void _showMessagingOptions(UserModel user) {
     showModalBottomSheet(
       context: context,
@@ -1841,109 +1791,6 @@ class _DashboardScreenState extends State<DashboardScreen>
             ],
           ],
         ),
-      ),
-    );
-  }
-
-  void _showUpcomingEvents() {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (context) => CustomBottomSheet(
-        title: context.tr('dashUpcomingEvents'),
-        child: Column(
-          children: [
-            _buildEventCard(
-              title: context.tr('dashSundayService'),
-              date: context.tr('dashTomorrowAt10am'),
-              icon: Icons.church,
-              color: AppColors.primary,
-            ),
-            const SizedBox(height: 12),
-            _buildEventCard(
-              title: context.tr('dashChoirPractice'),
-              date: context.tr('dashWednesdayAt7pm'),
-              icon: Icons.music_note,
-              color: AppColors.secondary,
-            ),
-            const SizedBox(height: 12),
-            _buildEventCard(
-              title: context.tr('dashSpecialPerformance'),
-              date: context.tr('dashNextSundayAt3pm'),
-              icon: Icons.star,
-              color: AppColors.warning,
-            ),
-            const SizedBox(height: 24),
-            ElevatedButton(
-              onPressed: () {
-                Navigator.pop(context);
-                Get.snackbar(
-                  context.tr('dashFeatureComingSoon'),
-                  context.tr('dashCalendarComingSoon'),
-                );
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
-                minimumSize: const Size(double.infinity, 48),
-              ),
-              child: Text(context.tr('dashViewFullCalendar')),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildEventCard({
-    required String title,
-    required String date,
-    required IconData icon,
-    required Color color,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withValues(alpha: 0.2)),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.2),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(icon, color: color, size: 24),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    color: color,
-                    fontSize: 16,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  date,
-                  style: TextStyle(
-                    color: color.withValues(alpha: 0.8),
-                    fontSize: 14,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }
