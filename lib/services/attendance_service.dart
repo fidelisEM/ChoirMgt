@@ -150,45 +150,36 @@ class AttendanceService {
 
     var failedRecords = 0;
     try {
-      // Save to Supabase database
-      for (final attendance in attendanceList) {
-        final attendanceRecord = {
-          'id': attendance.id.isNotEmpty ? attendance.id : _uuid.v4(),
-          'session_id': sessionId,
-          'member_id': attendance.memberId,
-          'user_id': _uuidOrNull(attendance.userId),
-          'status': attendance.status.toString().split('.').last,
-          'check_in_time':
-              attendance.status == AttendanceStatus.present ||
-                  attendance.status == AttendanceStatus.late
-              ? attendance.recordedAt.toIso8601String()
-              : null,
-          'notes': attendance.notes,
-          'recorded_at': attendance.recordedAt.toIso8601String(),
-          'recorded_by': _uuidOrNull(attendance.recordedBy),
-        };
-
-        // Insert or update attendance record
-        try {
-          await _supabase
-              .from('attendance_records')
-              .upsert(attendanceRecord, onConflict: 'session_id,member_id');
-        } catch (e) {
-          // Keep going: one bad row must not drop the rest of the session.
-          failedRecords++;
-          Logger.error(
-            'AttendanceService - Error saving record for member ${attendance.memberId}',
-            e,
-          );
-        }
-      }
-
+      // One request for the whole session: a member who already has a record
+      // for it is updated, the others are added.
+      final rows = [
+        for (final attendance in attendanceList)
+          {
+            'id': attendance.id.isNotEmpty ? attendance.id : _uuid.v4(),
+            'session_id': sessionId,
+            'member_id': attendance.memberId,
+            'user_id': _uuidOrNull(attendance.userId),
+            'status': attendance.status.toString().split('.').last,
+            'check_in_time':
+                attendance.status == AttendanceStatus.present ||
+                    attendance.status == AttendanceStatus.late
+                ? attendance.recordedAt.toIso8601String()
+                : null,
+            'notes': attendance.notes,
+            'recorded_at': attendance.recordedAt.toIso8601String(),
+            'recorded_by': _uuidOrNull(attendance.recordedBy),
+          },
+      ];
+      await _supabase
+          .from('attendance_records')
+          .upsert(rows, onConflict: 'session_id,member_id');
       Logger.info(
-        'AttendanceService - Successfully saved ${attendanceList.length} records to database',
+        'AttendanceService - Saved ${rows.length} records to the database',
       );
     } catch (e) {
+      // The whole request failed, so none of them reached the server.
+      failedRecords = attendanceList.length;
       Logger.error('AttendanceService - Error saving to database', e);
-      // Continue with SharedPreferences fallback
     }
 
     // Also save to SharedPreferences for backward compatibility
