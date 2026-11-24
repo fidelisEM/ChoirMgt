@@ -25,6 +25,25 @@ class UserService {
     }
   }
 
+  /// Several people at once, in as few requests as possible. Anyone who
+  /// cannot be read is left out of the result.
+  Future<List<UserModel>> getUsersByIds(List<String> ids) async {
+    final wanted = ids.where((id) => id.isNotEmpty).toSet().toList();
+    final found = <UserModel>[];
+    for (var i = 0; i < wanted.length; i += 100) {
+      try {
+        final rows = await _supabase
+            .from('users')
+            .select()
+            .inFilter('id', wanted.skip(i).take(100).toList());
+        found.addAll(rows.map<UserModel>((d) => UserModel.fromJson(d)));
+      } catch (e) {
+        Logger.error('Error getting several users', e);
+      }
+    }
+    return found;
+  }
+
   Future<List<UserModel>> getAllUsers() async {
     try {
       final response = await _supabase

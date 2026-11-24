@@ -269,7 +269,9 @@ extension _ChoirDetailMembers on _ChoirDetailScreenState {
       }
 
       // Then by name
-      return _getMemberDisplayName(a).compareTo(_getMemberDisplayName(b));
+      return _getMemberDisplayName(
+        a,
+      ).toLowerCase().compareTo(_getMemberDisplayName(b).toLowerCase());
     });
 
     return filtered;
@@ -427,43 +429,46 @@ extension _ChoirDetailMembers on _ChoirDetailScreenState {
                             ],
                           ),
                         ),
-                        PopupMenuItem(
-                          value: 'message',
-                          child: Row(
-                            children: [
-                              const Icon(Icons.message, size: 16),
-                              const SizedBox(width: 8),
-                              Text(context.tr('choirSendMessageAction')),
-                            ],
+                        if (_allowed(ChoirPermission.sendMessages))
+                          PopupMenuItem(
+                            value: 'message',
+                            child: Row(
+                              children: [
+                                const Icon(Icons.message, size: 16),
+                                const SizedBox(width: 8),
+                                Text(context.tr('choirSendMessageAction')),
+                              ],
+                            ),
                           ),
-                        ),
-                        PopupMenuItem(
-                          value: 'edit',
-                          child: Row(
-                            children: [
-                              const Icon(Icons.edit, size: 16),
-                              const SizedBox(width: 8),
-                              Text(context.tr('edit')),
-                            ],
+                        if (_canManageMembers)
+                          PopupMenuItem(
+                            value: 'edit',
+                            child: Row(
+                              children: [
+                                const Icon(Icons.edit, size: 16),
+                                const SizedBox(width: 8),
+                                Text(context.tr('edit')),
+                              ],
+                            ),
                           ),
-                        ),
-                        PopupMenuItem(
-                          value: 'remove',
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.remove_circle,
-                                size: 16,
-                                color: Colors.red,
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                context.tr('remove'),
-                                style: const TextStyle(color: Colors.red),
-                              ),
-                            ],
+                        if (_canManageMembers)
+                          PopupMenuItem(
+                            value: 'remove',
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.remove_circle,
+                                  size: 16,
+                                  color: Colors.red,
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  context.tr('remove'),
+                                  style: const TextStyle(color: Colors.red),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
                       ],
                     ),
                   ],
@@ -489,7 +494,7 @@ extension _ChoirDetailMembers on _ChoirDetailScreenState {
                       _buildInfoItem(
                         icon: Icons.warning,
                         label: context.tr('choirFeesLabel'),
-                        value: '\$${member.outstandingFees.toStringAsFixed(2)}',
+                        value: formatMoney(member.outstandingFees, 'TZS'),
                         color: MusicLibraryColors.warning,
                       ),
                     ],
@@ -517,7 +522,11 @@ extension _ChoirDetailMembers on _ChoirDetailScreenState {
 
   Widget _buildStatusChip(MemberStatus status) {
     final color = _getStatusColor(status);
-    final statusText = status.toString().split('.').last;
+    final statusText = switch (status) {
+      MemberStatus.active => context.tr('active'),
+      MemberStatus.inactive => context.tr('inactive'),
+      MemberStatus.suspended => context.tr('choirSuspendedLabel'),
+    };
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -535,7 +544,7 @@ extension _ChoirDetailMembers on _ChoirDetailScreenState {
 
   Widget _buildRoleChip(MemberRole role) {
     final color = _getRoleColor(role);
-    final roleText = role.toString().split('.').last;
+    final roleText = memberRoleLabel(context, role);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -619,6 +628,19 @@ extension _ChoirDetailMembers on _ChoirDetailScreenState {
     }
   }
 
+  /// The person's profile as the member screens expect it. Their real role,
+  /// level and details are passed on, so editing a member cannot quietly reset
+  /// them.
+  Map<String, dynamic> _memberProfile(ChoirMemberModel member) {
+    final user = _userCache[member.userId];
+    return {
+      'id': member.userId,
+      'full_name': _getMemberDisplayName(member),
+      'email': user?.email ?? '',
+      'phone_number': user?.phoneNumber ?? '',
+    };
+  }
+
   void _handleMemberAction(ChoirMemberModel member, String action) {
     switch (action) {
       case 'message':
@@ -633,16 +655,13 @@ extension _ChoirDetailMembers on _ChoirDetailScreenState {
           'registration_number': member.registrationNumber,
           'join_date': member.joinDate.toIso8601String(),
           'status': member.status.toString().split('.').last,
-          'role': 'member', // Default role
+          'role': member.role.name,
+          'level': member.level.name,
           'outstanding_fees': member.outstandingFees,
           'total_paid': member.totalPaid,
           'qr_code': member.qrCode,
           'metadata': member.metadata,
-          'users': {
-            'id': member.userId,
-            'full_name': _getMemberDisplayName(member),
-            'email': _userCache[member.userId]?.email ?? '',
-          },
+          'users': _memberProfile(member),
         };
         Get.to(() => MemberDetailScreen(member: memberData));
         break;
@@ -655,11 +674,13 @@ extension _ChoirDetailMembers on _ChoirDetailScreenState {
           'registration_number': member.registrationNumber,
           'join_date': member.joinDate.toIso8601String(),
           'status': member.status.toString().split('.').last,
-          'role': 'member', // Default role
+          'role': member.role.name,
+          'level': member.level.name,
           'outstanding_fees': member.outstandingFees,
           'total_paid': member.totalPaid,
           'qr_code': member.qrCode,
           'metadata': member.metadata,
+          'users': _memberProfile(member),
         };
         Get.to(() => EditMemberScreen(member: memberData));
         break;
@@ -669,119 +690,18 @@ extension _ChoirDetailMembers on _ChoirDetailScreenState {
     }
   }
 
-  void _showAddMemberDialog() {
-    final TextEditingController userIdController = TextEditingController();
-    final TextEditingController regNumberController = TextEditingController();
-
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: MusicLibraryColors.card,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        title: Text(
-          context.tr('choirAddMemberTitle'),
-          style: mlText(size: 17, weight: FontWeight.w700),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: userIdController,
-              style: mlText(size: 14),
-              decoration: InputDecoration(
-                labelText: context.tr('choirMemberNameIdLabel'),
-                hintText: context.tr('choirEnterMemberNameIdHint'),
-                prefixIcon: const Icon(
-                  Icons.person,
-                  color: MusicLibraryColors.textSecondary,
-                ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: regNumberController,
-              style: mlText(size: 14),
-              decoration: InputDecoration(
-                labelText: context.tr('choirRegistrationNumberLabel'),
-                hintText: context.tr('choirRegistrationNumberHint'),
-                prefixIcon: const Icon(
-                  Icons.numbers,
-                  color: MusicLibraryColors.textSecondary,
-                ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            style: TextButton.styleFrom(
-              foregroundColor: MusicLibraryColors.textSecondary,
-            ),
-            onPressed: () {
-              userIdController.dispose();
-              regNumberController.dispose();
-              Navigator.of(context).pop();
-            },
-            child: Text(context.tr('cancel')),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: MusicLibraryColors.primary,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
-            onPressed: () {
-              if (userIdController.text.isNotEmpty &&
-                  regNumberController.text.isNotEmpty) {
-                Navigator.of(context).pop();
-                _addMember(userIdController.text, regNumberController.text);
-              }
-              userIdController.dispose();
-              regNumberController.dispose();
-            },
-            child: Text(context.tr('add')),
-          ),
-        ],
+  /// Opens the Add member screen, which lists the people who can be added and
+  /// gives each new member their ID, then refreshes the list.
+  Future<void> _showAddMemberDialog() async {
+    await Get.to(
+      () => AddMemberScreen(
+        choirId: widget.choir.id,
+        choirName: widget.choir.name,
       ),
     );
-  }
-
-  void _addMember(String userId, String registrationNumber) async {
-    final choirController = Provider.of<ChoirController>(
-      context,
-      listen: false,
-    );
-
-    final success = await choirController.addMemberToChoir(
-      userId: userId,
-      choirId: widget.choir.id,
-      registrationNumber: registrationNumber,
-    );
-
-    if (success) {
-      Get.snackbar(
-        context.tr('choirSuccessTitle'),
-        context.tr('choirMemberAddedMessage'),
-        backgroundColor: Colors.green,
-        colorText: Colors.white,
-      );
-    } else {
-      Get.snackbar(
-        context.tr('error'),
-        choirController.errorMessage ??
-            context.tr('choirAddMemberFailedMessage'),
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-      );
-    }
+    if (!mounted) return;
+    await context.read<ChoirController>().selectChoir(widget.choir);
+    if (mounted) await _loadMemberUserData();
   }
 
   void _removeMember(ChoirMemberModel member) async {
@@ -818,7 +738,9 @@ extension _ChoirDetailMembers on _ChoirDetailScreenState {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(context.tr('choirRemoveMemberTitle')),
-        content: Text(context.tr('choirRemoveMemberConfirm')),
+        content: Text(
+          '${_getMemberDisplayName(member)}\n\n${context.tr('choirRemoveMemberConfirm')}',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),

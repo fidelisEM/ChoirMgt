@@ -27,6 +27,9 @@ import '../../controllers/my_choir_permissions.dart';
 import '../../utils/choir_permissions.dart';
 import '../../services/event_service.dart';
 import 'attendance_dialog.dart';
+import '../members/add_member_screen.dart';
+import '../../utils/member_role_labels.dart';
+import '../../utils/member_summaries.dart';
 
 part 'choir_detail_members_tab.dart';
 part 'choir_detail_attendance_tab.dart';
@@ -60,66 +63,47 @@ class _ChoirDetailScreenState extends State<ChoirDetailScreen>
     super.initState();
     _tabController = TabController(length: 4, vsync: this);
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       final choirController = Provider.of<ChoirController>(
         context,
         listen: false,
       );
-      choirController.selectChoir(widget.choir);
-      _loadMemberUserData();
+      // These do not need the member list, so they start straight away.
       _loadStatistics();
       _loadRecentActivities();
+      // The member list has to arrive before the profiles can be fetched.
+      await choirController.selectChoir(widget.choir);
+      if (mounted) await _loadMemberUserData();
     });
   }
 
+  /// Fetches the profiles of everyone in the member list that is not cached
+  /// yet, all together. Anyone who cannot be found shows as their member
+  /// number instead.
   Future<void> _loadMemberUserData() async {
-    try {
-      final choirController = Provider.of<ChoirController>(
-        context,
-        listen: false,
-      );
-      final members = choirController.choirMembers;
+    final members = Provider.of<ChoirController>(
+      context,
+      listen: false,
+    ).choirMembers;
+    final missing = [
+      for (final m in members)
+        if (m.userId.isNotEmpty && !_userCache.containsKey(m.userId)) m.userId,
+    ];
+    if (missing.isEmpty) return;
 
-      for (var member in members) {
-        if (member.userId.isNotEmpty &&
-            !_userCache.containsKey(member.userId)) {
-          // Try to get user from service
-          final user = await _userService.getUserById(member.userId);
-          if (user != null) {
-            _userCache[member.userId] = user;
-          } else {
-            // Create sample user data if service fails (for local demo)
-            _userCache[member.userId] = _createSampleUser(
-              member.userId,
-              member.registrationNumber,
-            );
-          }
-        }
-      }
-
-      if (mounted) {
-        setState(() {});
-      }
-    } catch (e) {
-      // Silently handle errors to avoid flooding console
-      if (!mounted) return;
-      final choirController = Provider.of<ChoirController>(
-        context,
-        listen: false,
-      );
-      final members = choirController.choirMembers;
-
-      // Fallback: create sample users for all members
-      for (var member in members) {
-        if (member.userId.isNotEmpty &&
-            !_userCache.containsKey(member.userId)) {
-          _userCache[member.userId] = _createSampleUser(
-            member.userId,
-            member.registrationNumber,
-          );
-        }
+    final users = await _userService.getUsersByIds(missing);
+    for (final user in users) {
+      _userCache[user.id] = user;
+    }
+    for (final m in members) {
+      if (m.userId.isNotEmpty && !_userCache.containsKey(m.userId)) {
+        _userCache[m.userId] = _createSampleUser(
+          m.userId,
+          m.registrationNumber,
+        );
       }
     }
+    if (mounted) setState(() {});
   }
 
   UserModel _createSampleUser(String userId, String registrationNumber) {

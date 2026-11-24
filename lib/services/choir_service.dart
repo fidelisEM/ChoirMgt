@@ -428,13 +428,14 @@ class ChoirService {
 
   Future<bool> removeMemberFromChoir(String memberId, String choirId) async {
     try {
-      await _supabase
+      final rows = await _supabase
           .from('choir_members')
           .delete()
           .eq('id', memberId)
-          .eq('choir_id', choirId);
+          .eq('choir_id', choirId)
+          .select('id');
 
-      return true;
+      return rows.isNotEmpty;
     } catch (e) {
       Logger.error('Error removing member from choir: $e');
       return false;
