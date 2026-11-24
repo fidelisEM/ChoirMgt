@@ -3,6 +3,8 @@ import 'dart:typed_data';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import 'pdf_fonts.dart';
+
 import '../utils/certificate_signatories.dart';
 
 /// The offices that sign, in the order they appear: patron, chairperson,
@@ -60,8 +62,9 @@ Future<Uint8List> buildCertificatePdf({
   final serif = pw.Font.times();
   final serifBold = pw.Font.timesBold();
   final serifItalic = pw.Font.timesItalic();
-  final sans = pw.Font.helvetica();
-  final sansBold = pw.Font.helveticaBold();
+  final fonts = await PdfFonts.load();
+  final sans = fonts.regular;
+  final sansBold = fonts.bold;
 
   final date = issuedOn.toString().split(' ').first;
   final choir = splitChoirName(choirName);
@@ -293,7 +296,7 @@ Future<Uint8List> buildCertificatePdf({
   ];
 
   // ----------------------------------------------------------------- page
-  final pdf = pw.Document(title: title, author: choirName);
+  final pdf = pw.Document(title: title, author: choirName, theme: fonts.theme);
   pdf.addPage(
     pw.Page(
       pageFormat: const PdfPageFormat(_pageWidth, _pageHeight),

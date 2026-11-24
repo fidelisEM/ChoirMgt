@@ -338,6 +338,9 @@ class AppTranslations {
       'choirViewAllAction': 'View All',
       'choirViewDetailsAction': 'View Details',
       'choirViewHistoryAction': 'View History',
+      'choirLastSessionLabel': 'Last session',
+      'choirNeverAttendedLabel': 'Members with no attendance',
+      'choirTrendLabel': 'Attendance vs previous 30 days',
       'choirNextEventLabel': 'Next event',
       'choirNoUpcomingEvent': 'No upcoming event',
       'choirActivitiesLoadFailed':
@@ -2611,6 +2614,9 @@ class AppTranslations {
       'choirViewAllAction': 'Ona Zote',
       'choirViewDetailsAction': 'Ona Maelezo',
       'choirViewHistoryAction': 'Ona Historia',
+      'choirLastSessionLabel': 'Kikao cha mwisho',
+      'choirNeverAttendedLabel': 'Wanachama wasio na mahudhurio',
+      'choirTrendLabel': 'Mahudhurio ikilinganishwa na siku 30 zilizopita',
       'choirNextEventLabel': 'Tukio lijalo',
       'choirNoUpcomingEvent': 'Hakuna tukio lijalo',
       'choirActivitiesLoadFailed':

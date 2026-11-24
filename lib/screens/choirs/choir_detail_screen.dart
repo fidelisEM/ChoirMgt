@@ -51,6 +51,16 @@ class _ChoirDetailScreenState extends State<ChoirDetailScreen>
   final Map<String, UserModel> _userCache = {};
   List<ActivityModel> _recentActivities = [];
   double _attendanceRate = 0.0;
+
+  /// Date of the most recent attendance session, if there is one.
+  DateTime? _lastSession;
+
+  /// Active members with no attended session on record; null with no data.
+  int? _neverAttended;
+
+  /// Change in attendance, in percentage points, between the last 30 days and
+  /// the 30 before; null when either period has no records.
+  double? _attendanceTrend;
   int _eventCount = 0;
 
   // Members tab state
@@ -140,6 +150,7 @@ class _ChoirDetailScreenState extends State<ChoirDetailScreen>
 
     // Then calculate rates with loaded data
     final attendanceRate = await _calculateAttendanceRate();
+    _computeAttendanceInsights();
     final eventList = await events;
 
     if (mounted) {
@@ -169,6 +180,56 @@ class _ChoirDetailScreenState extends State<ChoirDetailScreen>
         _recentActivities = activities;
       });
     }
+  }
+
+  /// Fills [_lastSession], [_neverAttended] and [_attendanceTrend] from the
+  /// attendance that is already loaded.
+  void _computeAttendanceInsights() {
+    final attendance = Provider.of<AttendanceController>(
+      context,
+      listen: false,
+    );
+    final members = Provider.of<ChoirController>(
+      context,
+      listen: false,
+    ).choirMembers;
+    final records = attendance.attendanceRecords
+        .where((r) => r.choirId == widget.choir.id)
+        .toList();
+    final sessions = attendance.sessions;
+
+    _lastSession = sessions.isEmpty
+        ? null
+        : sessions.map((s) => s.date).reduce((a, b) => a.isAfter(b) ? a : b);
+
+    bool attended(AttendanceModel r) => r.status != AttendanceStatus.absent;
+    if (records.isEmpty) {
+      _neverAttended = null;
+      _attendanceTrend = null;
+      return;
+    }
+    final seen = {for (final r in records.where(attended)) r.memberId};
+    _neverAttended = members
+        .where((m) => m.isActive && !seen.contains(m.id))
+        .length;
+
+    double? rate(DateTime from, DateTime to) {
+      final part = records
+          .where((r) => r.eventDate.isAfter(from) && !r.eventDate.isAfter(to))
+          .toList();
+      if (part.isEmpty) return null;
+      return part.where(attended).length / part.length * 100;
+    }
+
+    final now = DateTime.now();
+    final recent = rate(now.subtract(const Duration(days: 30)), now);
+    final before = rate(
+      now.subtract(const Duration(days: 60)),
+      now.subtract(const Duration(days: 30)),
+    );
+    _attendanceTrend = recent == null || before == null
+        ? null
+        : recent - before;
   }
 
   // Calculate real attendance rate

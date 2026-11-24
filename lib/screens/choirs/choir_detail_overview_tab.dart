@@ -327,6 +327,32 @@ extension _ChoirDetailOverview on _ChoirDetailScreenState {
               ),
             ],
           ),
+          if (_lastSession != null) ...[
+            const Divider(height: 28, color: MusicLibraryColors.border),
+            _buildInfoRow(
+              context.tr('choirLastSessionLabel'),
+              _formatDate(_lastSession!),
+            ),
+            if (_neverAttended != null) ...[
+              const SizedBox(height: 8),
+              _buildInfoRow(
+                context.tr('choirNeverAttendedLabel'),
+                '$_neverAttended',
+              ),
+            ],
+            if (_attendanceTrend != null) ...[
+              const SizedBox(height: 8),
+              _buildInfoRow(
+                context.tr('choirTrendLabel'),
+                '${_attendanceTrend! > 0.5
+                    ? '▲'
+                    : _attendanceTrend! < -0.5
+                    ? '▼'
+                    : '•'} '
+                '${_attendanceTrend!.abs().round()}%',
+              ),
+            ],
+          ],
         ],
       ),
     );

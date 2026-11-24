@@ -3,6 +3,11 @@ import 'dart:typed_data';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import 'pdf_fonts.dart';
+
+/// Set at the start of building each PDF; see [PdfFonts].
+PdfFonts _fonts = PdfFonts.fallback;
+
 final _navy = PdfColor.fromInt(0xFF142B49);
 final _gold = PdfColor.fromInt(0xFFC6A04A);
 final _muted = PdfColor.fromInt(0xFF5B6B7F);
@@ -20,7 +25,7 @@ pw.Widget _header(
       pw.Text(
         choirName.toUpperCase(),
         style: pw.TextStyle(
-          font: pw.Font.helveticaBold(),
+          font: _fonts.bold,
           fontSize: 9,
           color: _gold,
           letterSpacing: 1.5,
@@ -29,18 +34,14 @@ pw.Widget _header(
       pw.SizedBox(height: 4),
       pw.Text(
         title,
-        style: pw.TextStyle(
-          font: pw.Font.timesBold(),
-          fontSize: 24,
-          color: _navy,
-        ),
+        style: pw.TextStyle(font: _fonts.bold, fontSize: 24, color: _navy),
       ),
       if (details.any((d) => d.isNotEmpty)) ...[
         pw.SizedBox(height: 4),
         pw.Text(
           details.where((d) => d.isNotEmpty).join('   |   '),
           style: pw.TextStyle(
-            font: pw.Font.helvetica(),
+            font: _fonts.regular,
             fontSize: 10.5,
             color: _muted,
           ),
@@ -94,9 +95,7 @@ pw.Widget _groupedTable(
         child: pw.Text(
           text,
           style: pw.TextStyle(
-            font: header || bold
-                ? pw.Font.helveticaBold()
-                : pw.Font.helvetica(),
+            font: header || bold ? _fonts.bold : _fonts.regular,
             fontSize: 10,
             color: header ? PdfColors.white : _navy,
           ),
@@ -148,16 +147,12 @@ pw.Widget _table(
     data: rows.skip(1).toList(),
     columnWidths: widths,
     headerStyle: pw.TextStyle(
-      font: pw.Font.helveticaBold(),
+      font: _fonts.bold,
       fontSize: 10,
       color: PdfColors.white,
     ),
     headerDecoration: pw.BoxDecoration(color: _navy),
-    cellStyle: pw.TextStyle(
-      font: pw.Font.helvetica(),
-      fontSize: 10,
-      color: _navy,
-    ),
+    cellStyle: pw.TextStyle(font: _fonts.regular, fontSize: 10, color: _navy),
     cellPadding: const pw.EdgeInsets.symmetric(horizontal: 7, vertical: 6),
     cellAlignment: pw.Alignment.centerLeft,
     headerAlignment: pw.Alignment.centerLeft,
@@ -174,7 +169,7 @@ pw.Widget _footer(pw.Context context, String text) => pw.Container(
   margin: const pw.EdgeInsets.only(top: 8),
   child: pw.Text(
     '$text   -   ${context.pageNumber}/${context.pagesCount}',
-    style: pw.TextStyle(font: pw.Font.helvetica(), fontSize: 8, color: _muted),
+    style: pw.TextStyle(font: _fonts.regular, fontSize: 8, color: _muted),
   ),
 );
 
@@ -188,7 +183,8 @@ Future<Uint8List> buildProgrammePdf({
   required List<List<String>> rows,
   Uint8List? logo,
 }) async {
-  final pdf = pw.Document(title: title, author: choirName);
+  _fonts = await PdfFonts.load();
+  final pdf = pw.Document(title: title, author: choirName, theme: _fonts.theme);
   pdf.addPage(
     pw.MultiPage(
       pageFormat: PdfPageFormat.a4,
@@ -209,7 +205,7 @@ Future<Uint8List> buildProgrammePdf({
           pw.Text(
             notes.trim(),
             style: pw.TextStyle(
-              font: pw.Font.timesItalic(),
+              font: _fonts.regular,
               fontSize: 11,
               color: _navy,
             ),
@@ -228,7 +224,8 @@ Future<Uint8List> buildSongListPdf({
   required List<List<String>> rows,
   Uint8List? logo,
 }) async {
-  final pdf = pw.Document(title: title, author: choirName);
+  _fonts = await PdfFonts.load();
+  final pdf = pw.Document(title: title, author: choirName, theme: _fonts.theme);
   pdf.addPage(
     pw.MultiPage(
       pageFormat: PdfPageFormat.a4,
