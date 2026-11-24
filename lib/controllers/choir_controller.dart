@@ -187,6 +187,22 @@ class ChoirController extends ChangeNotifier {
   }
 
   // Delete choir
+  /// Makes a choir active or inactive, keeping everything else as it is.
+  Future<bool> setChoirActive(String choirId, bool active) async {
+    final ok = await _choirService.setActive(choirId, active);
+    if (ok) {
+      final index = _choirs.indexWhere((c) => c.id == choirId);
+      if (index != -1) {
+        _choirs[index] = _choirs[index].copyWith(isActive: active);
+      }
+      if (_selectedChoir?.id == choirId) {
+        _selectedChoir = _selectedChoir!.copyWith(isActive: active);
+      }
+      notifyListeners();
+    }
+    return ok;
+  }
+
   Future<bool> deleteChoir(String choirId) async {
     try {
       _setLoading(true);

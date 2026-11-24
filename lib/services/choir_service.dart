@@ -330,15 +330,65 @@ class ChoirService {
     }
   }
 
+  /// Deletes a choir for good. Returns false when nothing was deleted, which
+  /// includes the database refusing (the person may not delete choirs).
   Future<bool> deleteChoir(String choirId) async {
     try {
-      await _supabase.from('choirs').delete().eq('id', choirId);
-
-      return true;
+      final rows = await _supabase
+          .from('choirs')
+          .delete()
+          .eq('id', choirId)
+          .select('id');
+      return rows.isNotEmpty;
     } catch (e) {
       Logger.error('Error deleting choir: $e');
       return false;
     }
+  }
+
+  /// Switches a choir between active and inactive without touching anything
+  /// else. Returns false when nothing was changed.
+  Future<bool> setActive(String choirId, bool active) async {
+    try {
+      final rows = await _supabase
+          .from('choirs')
+          .update({'is_active': active})
+          .eq('id', choirId)
+          .select('id');
+      return rows.isNotEmpty;
+    } catch (e) {
+      Logger.error('Error changing whether the choir is active: $e');
+      return false;
+    }
+  }
+
+  /// What deleting a choir would take with it: a count for each kind of
+  /// record, in the order they should be listed. Kinds that cannot be counted
+  /// (for example a table that is not installed) are left out.
+  Future<Map<String, int>> deletionImpact(String choirId) async {
+    const tables = {
+      'members': 'choir_members',
+      'attendance': 'attendance_sessions',
+      'payments': 'payments',
+      'events': 'events',
+      'programmes': 'service_programmes',
+      'songs': 'choir_songs',
+      'certificates': 'certificates',
+      'requests': 'member_requests',
+    };
+    final counts = <String, int>{};
+    for (final entry in tables.entries) {
+      try {
+        final rows = await _supabase
+            .from(entry.value)
+            .select('id')
+            .eq('choir_id', choirId);
+        if (rows.isNotEmpty) counts[entry.key] = rows.length;
+      } catch (_) {
+        // Not countable here; leave it out rather than guess.
+      }
+    }
+    return counts;
   }
 
   Future<List<ChoirMemberModel>> getChoirMembers(String choirId) async {
