@@ -61,6 +61,9 @@ class _ChoirDetailScreenState extends State<ChoirDetailScreen>
   /// How far back the reports on the Reports tab look, in days.
   int _reportDays = 180;
 
+  /// The next event that is not a draft or cancelled, if there is one.
+  EventModel? _nextEvent;
+
   @override
   void initState() {
     super.initState();
@@ -132,10 +135,8 @@ class _ChoirDetailScreenState extends State<ChoirDetailScreen>
     );
     // These do not depend on each other, so they load together.
     final events = EventService().events(widget.choir.id);
-    await Future.wait([
-      attendanceController.loadAttendanceSessions(choirId: widget.choir.id),
-      attendanceController.loadChoirAttendance(widget.choir.id),
-    ]);
+    // Loading the sessions also loads the attendance records.
+    await attendanceController.loadAttendanceSessions(choirId: widget.choir.id);
 
     // Then calculate rates with loaded data
     final attendanceRate = await _calculateAttendanceRate();
@@ -145,9 +146,14 @@ class _ChoirDetailScreenState extends State<ChoirDetailScreen>
       setState(() {
         _attendanceRate = attendanceRate;
         // Events people can still see: not drafts, not cancelled.
-        _eventCount = eventList
+        final visible = eventList
             .where((e) => !e.isDraft && !e.isCancelled)
-            .length;
+            .toList();
+        _eventCount = visible.length;
+        final now = DateTime.now();
+        final coming = visible.where((e) => !e.isPast(now)).toList()
+          ..sort((a, b) => a.startsAt.compareTo(b.startsAt));
+        _nextEvent = coming.isEmpty ? null : coming.first;
       });
     }
   }

@@ -338,6 +338,10 @@ class AppTranslations {
       'choirViewAllAction': 'View All',
       'choirViewDetailsAction': 'View Details',
       'choirViewHistoryAction': 'View History',
+      'choirNextEventLabel': 'Next event',
+      'choirNoUpcomingEvent': 'No upcoming event',
+      'choirActivitiesLoadFailed':
+          'The activity could not be loaded. Please try again.',
       'choirReportPeriodLabel': 'Period:',
       'choirReportDays': 'Last {n} days',
       'choirReportFailedMessage':
@@ -2607,6 +2611,10 @@ class AppTranslations {
       'choirViewAllAction': 'Ona Zote',
       'choirViewDetailsAction': 'Ona Maelezo',
       'choirViewHistoryAction': 'Ona Historia',
+      'choirNextEventLabel': 'Tukio lijalo',
+      'choirNoUpcomingEvent': 'Hakuna tukio lijalo',
+      'choirActivitiesLoadFailed':
+          'Shughuli hazikuweza kupakiwa. Tafadhali jaribu tena.',
       'choirReportPeriodLabel': 'Kipindi:',
       'choirReportDays': 'Siku {n} zilizopita',
       'choirReportFailedMessage':

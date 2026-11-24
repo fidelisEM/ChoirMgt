@@ -9,11 +9,99 @@ extension _ChoirDetailOverview on _ChoirDetailScreenState {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          _buildQuickActions(),
+          _buildNextEventCard(),
           _buildChoirInfoCard(),
           const SizedBox(height: 16),
           _buildStatisticsCard(),
           const SizedBox(height: 16),
           _buildRecentActivityCard(),
+        ],
+      ),
+    );
+  }
+
+  /// The two things a leader does most, without changing tab.
+  Widget _buildQuickActions() {
+    final canTake = _allowed(ChoirPermission.takeAttendance);
+    if (!canTake && !_canManageMembers) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          if (canTake)
+            ElevatedButton.icon(
+              onPressed: () => _takeAttendance(),
+              icon: const Icon(Icons.check_circle, size: 16),
+              label: Text(context.tr('takeAttendance')),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: MusicLibraryColors.primary,
+                foregroundColor: Colors.white,
+              ),
+            ),
+          if (_canManageMembers)
+            OutlinedButton.icon(
+              onPressed: _showAddMemberDialog,
+              icon: const Icon(Icons.person_add, size: 16),
+              label: Text(context.tr('choirAddMemberTitle')),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNextEventCard() {
+    final event = _nextEvent;
+    final at = event?.startsAt;
+    final time = at == null
+        ? ''
+        : ' · ${at.hour.toString().padLeft(2, '0')}:${at.minute.toString().padLeft(2, '0')}';
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: MusicLibraryColors.midiAccent.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: MusicLibraryColors.midiAccent.withValues(alpha: 0.25),
+        ),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.event, color: MusicLibraryColors.midiAccent),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  context.tr('choirNextEventLabel'),
+                  style: mlText(
+                    size: 11,
+                    color: MusicLibraryColors.textSecondary,
+                  ),
+                ),
+                Text(
+                  event == null
+                      ? context.tr('choirNoUpcomingEvent')
+                      : event.title,
+                  style: mlText(size: 15, weight: FontWeight.w700),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (at != null)
+                  Text(
+                    '${_formatDate(at)}$time',
+                    style: mlText(
+                      size: 12,
+                      color: MusicLibraryColors.textSecondary,
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -495,7 +583,7 @@ extension _ChoirDetailOverview on _ChoirDetailScreenState {
                       if (snapshot.hasError) {
                         return Center(
                           child: Text(
-                            '${context.tr('choirErrorLoadingActivitiesPrefix')} ${snapshot.error}',
+                            context.tr('choirActivitiesLoadFailed'),
                             style: mlText(
                               size: 13,
                               color: MusicLibraryColors.textSecondary,

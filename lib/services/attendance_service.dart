@@ -345,8 +345,9 @@ class AttendanceService {
     final recentAttendance = attendance
         .where((a) => a.eventDate.isAfter(recentDate))
         .toList();
+    // Someone who arrived late was there, so they count as attending.
     final recentPresent = recentAttendance
-        .where((a) => a.status == AttendanceStatus.present)
+        .where((a) => a.status != AttendanceStatus.absent)
         .length;
 
     // Get unique session count
@@ -354,7 +355,7 @@ class AttendanceService {
 
     return {
       'overall_percentage': totalRecords > 0
-          ? (presentRecords / totalRecords) * 100
+          ? ((presentRecords + lateRecords) / totalRecords) * 100
           : 0.0,
       'recent_percentage': recentAttendance.isNotEmpty
           ? (recentPresent / recentAttendance.length) * 100
