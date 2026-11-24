@@ -8,6 +8,7 @@ import '../screens/choirs/find_choir_screen.dart';
 import '../theme/app_colors.dart';
 import '../utils/app_translations.dart';
 import 'custom_widgets.dart';
+import '../screens/choirs/request_choir_screen.dart';
 
 /// Dashboard card: the person's own join requests (waiting, approved, declined)
 /// and a way to find a choir. Shows nothing for people who need neither.
@@ -129,6 +130,18 @@ class _JoinStatusCardState extends State<JoinStatusCard> {
                   ),
                 ),
               ),
+              if (!widget.hasChoir)
+                Align(
+                  alignment: Alignment.center,
+                  child: TextButton(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const RequestChoirScreen(),
+                      ),
+                    ),
+                    child: Text(context.tr('crNotListed')),
+                  ),
+                ),
             ],
           ),
         );

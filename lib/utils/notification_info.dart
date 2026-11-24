@@ -14,6 +14,9 @@ const notificationKinds = [
   'event_cancelled',
   'programme',
   'role_changed',
+  'choir_request',
+  'choir_request_approved',
+  'choir_request_rejected',
 ];
 
 /// The translation key for a notification's heading.
@@ -39,6 +42,10 @@ IconData notificationIcon(String kind) {
       return Icons.queue_music_outlined;
     case 'role_changed':
       return Icons.manage_accounts_outlined;
+    case 'choir_request':
+    case 'choir_request_approved':
+    case 'choir_request_rejected':
+      return Icons.church_outlined;
     default:
       return Icons.notifications_none;
   }
@@ -54,9 +61,12 @@ int? notificationTab(String kind) {
     case 'request_resolved':
     case 'request_rejected':
     case 'role_changed':
+    case 'choir_request':
+    case 'choir_request_rejected':
       return 0;
     case 'join_approved':
     case 'join_rejected':
+    case 'choir_request_approved':
       return 1;
     case 'event':
     case 'event_cancelled':

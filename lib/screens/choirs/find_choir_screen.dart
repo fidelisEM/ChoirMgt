@@ -8,6 +8,7 @@ import '../../services/choir_service.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/app_translations.dart';
 import '../../widgets/page_column.dart';
+import 'request_choir_screen.dart';
 
 /// Lets a signed-in person look for a choir and ask to join it.
 class FindChoirScreen extends StatelessWidget {
@@ -41,6 +42,16 @@ class _FindChoirViewState extends State<_FindChoirView> {
   void initState() {
     super.initState();
     _load();
+  }
+
+  /// Opens the request form, with the search text as the choir's name.
+  void _requestRegistration() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            RequestChoirScreen(nameHint: _searchController.text.trim()),
+      ),
+    );
   }
 
   @override
@@ -166,20 +177,38 @@ class _FindChoirViewState extends State<_FindChoirView> {
                             ),
                             const SizedBox(height: 8),
                             Text(context.tr('joinNoChoirsFound')),
+                            const SizedBox(height: 12),
+                            FilledButton.icon(
+                              onPressed: _requestRegistration,
+                              icon: const Icon(Icons.add_business_outlined),
+                              label: Text(context.tr('crRequestMine')),
+                            ),
                           ],
                         ),
                       )
                     : ListView.builder(
                         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                        itemCount: shown.length,
-                        itemBuilder: (context, index) => _ChoirTile(
-                          choir: shown[index],
-                          isMember: controller.myChoirIds.contains(
-                            shown[index].id,
-                          ),
-                          isPending: controller.hasPendingFor(shown[index].id),
-                          onRequest: () => _request(shown[index]),
-                        ),
+                        itemCount: shown.length + 1,
+                        itemBuilder: (context, index) => index == shown.length
+                            ? Padding(
+                                padding: const EdgeInsets.only(top: 8),
+                                child: Center(
+                                  child: TextButton(
+                                    onPressed: _requestRegistration,
+                                    child: Text(context.tr('crNotListed')),
+                                  ),
+                                ),
+                              )
+                            : _ChoirTile(
+                                choir: shown[index],
+                                isMember: controller.myChoirIds.contains(
+                                  shown[index].id,
+                                ),
+                                isPending: controller.hasPendingFor(
+                                  shown[index].id,
+                                ),
+                                onRequest: () => _request(shown[index]),
+                              ),
                       ),
               ),
             ],

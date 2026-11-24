@@ -48,6 +48,8 @@ import '../music/music_hub_screen.dart';
 import '../notifications/notifications_screen.dart';
 import '../../controllers/notification_controller.dart';
 import '../admin/account_roles_screen.dart';
+import '../../widgets/pending_choir_requests_card.dart';
+import '../choirs/choir_requests_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -549,6 +551,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                         onSeeAll: () => setState(() => _selectedIndex = 8),
                       ),
                     ],
+                    if (user.isAdmin) const PendingChoirRequestsCard(),
                     if (_can(user, ChoirPermission.approveJoinRequests))
                       PendingRequestsCard(
                         choirs: [
@@ -1464,6 +1467,18 @@ class _DashboardScreenState extends State<DashboardScreen>
                 _showProfile();
               },
             ),
+            if (user.isAdmin)
+              ListTile(
+                leading: const Icon(
+                  Icons.church_rounded,
+                  color: AppColors.warning,
+                ),
+                title: Text(context.tr('crQueueTitle')),
+                onTap: () {
+                  Navigator.pop(context);
+                  Get.to(() => const ChoirRequestsScreen());
+                },
+              ),
             if (user.role == UserRole.superAdmin)
               ListTile(
                 leading: const Icon(
