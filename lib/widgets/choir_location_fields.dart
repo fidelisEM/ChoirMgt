@@ -49,14 +49,12 @@ class _ChoirLocationFieldsState extends State<ChoirLocationFields> {
   List<String> _learned = [];
 
   /// The country picked from the list; empty until one is.
-  late String _country = _isListed(widget.initial.country)
-      ? widget.initial.country
-      : '';
+  /// A country the choir already has is kept even if it is not in the list
+  /// (it may have been typed in before); typing a new one means picking it.
+  late String _country = widget.initial.country.trim();
 
   /// The diocese picked from the list, or [_other] to type one.
   String _dioceseChoice = '';
-
-  bool _isListed(String name) => churchCountries.any((c) => c['name'] == name);
 
   List<Map<String, String>> get _dioceses => dioceseByCountry[_country] ?? [];
 

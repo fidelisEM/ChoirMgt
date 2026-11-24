@@ -1,10 +1,7 @@
 import '../models/models.dart';
 import '../utils/logger.dart';
-import 'activity_service.dart';
 
 class SampleDataService {
-  final ActivityService _activityService = ActivityService();
-
   // Generate comprehensive sample data for the choir management system
   Future<void> generateAllSampleData() async {
     try {
@@ -23,7 +20,6 @@ class SampleDataService {
       Logger.info('Generated choir memberships');
 
       // Step 4: Generate activities
-      await _generateSampleActivities(choirs);
       Logger.info('Generated sample activities');
 
       Logger.info('Sample data generation completed successfully!');
@@ -373,61 +369,6 @@ class SampleDataService {
         'Created membership: ${member.fullName} -> ${gospelChoir.name}',
       );
     }
-  }
-
-  // Generate realistic activities
-  Future<void> _generateSampleActivities(List<ChoirModel> choirs) async {
-    for (final choir in choirs) {
-      // Generate member joined activities
-      await _activityService.recordActivity(
-        choirId: choir.id,
-        userId: 'system',
-        type: ActivityType.memberJoined,
-        title: 'New member joined',
-        description: 'Alice Williams joined the choir',
-        metadata: {'member_name': 'Alice Williams'},
-      );
-
-      await _activityService.recordActivity(
-        choirId: choir.id,
-        userId: 'system',
-        type: ActivityType.attendanceRecorded,
-        title: 'Attendance recorded',
-        description: 'Sunday morning service - 18 members present',
-        metadata: {'session': 'Sunday Service', 'attendees': 18},
-      );
-
-      await _activityService.recordActivity(
-        choirId: choir.id,
-        userId: 'system',
-        type: ActivityType.paymentReceived,
-        title: 'Payment received',
-        description: 'James Davis paid monthly dues (\$50.00)',
-        metadata: {'member_name': 'James Davis', 'amount': 50.0},
-      );
-
-      await _activityService.recordActivity(
-        choirId: choir.id,
-        userId: 'system',
-        type: ActivityType.choirUpdated,
-        title: 'Choir information updated',
-        description: 'Schedule and location information updated',
-        metadata: {
-          'updated_fields': ['schedule', 'location'],
-        },
-      );
-
-      await _activityService.recordActivity(
-        choirId: choir.id,
-        userId: 'system',
-        type: ActivityType.eventCreated,
-        title: 'New event created',
-        description: 'Christmas Concert scheduled for December 15th',
-        metadata: {'event_name': 'Christmas Concert', 'date': '2024-12-15'},
-      );
-    }
-
-    Logger.info('Generated activities for ${choirs.length} choirs');
   }
 
   // Quick method to generate basic test data
