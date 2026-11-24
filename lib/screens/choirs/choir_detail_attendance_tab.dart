@@ -121,34 +121,36 @@ extension _ChoirDetailAttendance on _ChoirDetailScreenState {
                 children: [
                   Row(
                     children: [
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          onPressed: () => _takeAttendance(),
-                          icon: const Icon(
-                            Icons.check_circle,
-                            color: Colors.white,
-                            size: 16,
-                          ),
-                          label: Text(
-                            context.tr('takeAttendance'),
-                            overflow: TextOverflow.ellipsis,
-                            maxLines: 1,
-                            style: const TextStyle(fontSize: 12),
-                          ),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: MusicLibraryColors.primary,
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
+                      if (_allowed(ChoirPermission.takeAttendance)) ...[
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            onPressed: () => _takeAttendance(),
+                            icon: const Icon(
+                              Icons.check_circle,
+                              color: Colors.white,
+                              size: 16,
                             ),
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 12,
-                              horizontal: 8,
+                            label: Text(
+                              context.tr('takeAttendance'),
+                              overflow: TextOverflow.ellipsis,
+                              maxLines: 1,
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: MusicLibraryColors.primary,
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 12,
+                                horizontal: 8,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
+                        const SizedBox(width: 8),
+                      ],
                       Expanded(
                         child: OutlinedButton.icon(
                           onPressed: () => _viewAttendanceHistory(),
@@ -179,59 +181,62 @@ extension _ChoirDetailAttendance on _ChoirDetailScreenState {
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          onPressed: () => _messageAllMembers(),
-                          icon: const Icon(
-                            Icons.message,
-                            color: Colors.white,
-                            size: 16,
-                          ),
-                          label: Text(
-                            context.tr('choirMessageAllAction'),
-                            overflow: TextOverflow.ellipsis,
-                            maxLines: 1,
-                            style: const TextStyle(fontSize: 12),
-                          ),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: MusicLibraryColors.midiAccent,
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
+                      if (_allowed(ChoirPermission.sendMessages)) ...[
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            onPressed: () => _messageAllMembers(),
+                            icon: const Icon(
+                              Icons.message,
+                              color: Colors.white,
+                              size: 16,
                             ),
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 12,
-                              horizontal: 8,
+                            label: Text(
+                              context.tr('choirMessageAllAction'),
+                              overflow: TextOverflow.ellipsis,
+                              maxLines: 1,
+                              style: const TextStyle(fontSize: 12),
                             ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () => _viewReports(),
-                          icon: const Icon(Icons.analytics, size: 16),
-                          label: Text(
-                            context.tr('viewReports'),
-                            overflow: TextOverflow.ellipsis,
-                            maxLines: 1,
-                            style: const TextStyle(fontSize: 12),
-                          ),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: MusicLibraryColors.textPrimary,
-                            side: const BorderSide(
-                              color: MusicLibraryColors.border,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 12,
-                              horizontal: 8,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: MusicLibraryColors.midiAccent,
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 12,
+                                horizontal: 8,
+                              ),
                             ),
                           ),
                         ),
-                      ),
+                        const SizedBox(width: 8),
+                      ],
+                      if (_canSeeReports)
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () => _viewReports(),
+                            icon: const Icon(Icons.analytics, size: 16),
+                            label: Text(
+                              context.tr('viewReports'),
+                              overflow: TextOverflow.ellipsis,
+                              maxLines: 1,
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: MusicLibraryColors.textPrimary,
+                              side: const BorderSide(
+                                color: MusicLibraryColors.border,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 12,
+                                horizontal: 8,
+                              ),
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                 ],
@@ -328,18 +333,6 @@ extension _ChoirDetailAttendance on _ChoirDetailScreenState {
         .where((r) => r.sessionId == sessionId)
         .toList();
 
-    Logger.debug('Getting attendance for session $sessionId');
-    Logger.debug('Found ${sessionRecords.length} records for this session');
-    Logger.debug(
-      'Total attendance records: ${attendanceController.attendanceRecords.length}',
-    );
-
-    // Debug: Show all unique session IDs in attendance records
-    final allSessionIds = attendanceController.attendanceRecords
-        .map((r) => r.sessionId)
-        .toSet();
-    Logger.debug('All session IDs in attendance records: $allSessionIds');
-
     final presentCount = sessionRecords
         .where((r) => r.status == AttendanceStatus.present)
         .length;
@@ -361,9 +354,6 @@ extension _ChoirDetailAttendance on _ChoirDetailScreenState {
   }
 
   Widget _buildSessionCard(AttendanceSessionModel session) {
-    Logger.debug(
-      'Building session card for session ${session.id} - ${session.title}',
-    );
     final attendanceData = _getSessionAttendanceDataSync(session.id);
     final attendanceRate = attendanceData['rate'] as int;
     final presentCount = attendanceData['present'] as int;
@@ -471,8 +461,6 @@ extension _ChoirDetailAttendance on _ChoirDetailScreenState {
       context,
       listen: false,
     );
-    attendanceController.selectSession(session);
-
     // Get attendance data for this session
     final attendanceData = _getSessionAttendanceDataSync(session.id);
     final attendanceRecords = attendanceController.attendanceRecords
@@ -667,19 +655,41 @@ extension _ChoirDetailAttendance on _ChoirDetailScreenState {
                       ),
               ),
               const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: MusicLibraryColors.primary,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
+              Row(
+                children: [
+                  if (_allowed(ChoirPermission.takeAttendance)) ...[
+                    IconButton(
+                      tooltip: context.tr('delete'),
+                      onPressed: () {
+                        Navigator.pop(context);
+                        _confirmDeleteSession(session);
+                      },
+                      icon: const Icon(Icons.delete_outline, color: Colors.red),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        Navigator.pop(context);
+                        _takeAttendance(session);
+                      },
+                      icon: const Icon(Icons.edit, size: 16),
+                      label: Text(context.tr('edit')),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  Expanded(
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: MusicLibraryColors.primary,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      onPressed: () => Navigator.pop(context),
+                      child: Text(context.tr('close')),
                     ),
                   ),
-                  onPressed: () => Navigator.pop(context),
-                  child: Text(context.tr('close')),
-                ),
+                ],
               ),
             ],
           ),
@@ -703,44 +713,55 @@ extension _ChoirDetailAttendance on _ChoirDetailScreenState {
     );
   }
 
-  void _takeAttendance() async {
-    // Ensure user data is loaded before showing the dialog
-    await _loadMemberUserData();
-
+  /// Opens the same screen as everywhere else; the choir is the one that is
+  /// currently selected. Afterwards the sessions and figures are refreshed.
+  Future<void> _takeAttendance([AttendanceSessionModel? existing]) async {
+    await Get.to(() => TakeAttendanceScreen(existingSession: existing));
     if (!mounted) return;
+    final attendance = context.read<AttendanceController>();
+    await attendance.loadChoirAttendance(widget.choir.id);
+    await attendance.loadAttendanceSessions(choirId: widget.choir.id);
+    await _loadStatistics();
+  }
 
-    showDialog(
+  Future<void> _confirmDeleteSession(AttendanceSessionModel session) async {
+    final ok = await showDialog<bool>(
       context: context,
-      builder: (context) => AttendanceDialog(
-        choir: widget.choir,
-        userCache: _userCache,
-        onAttendanceSaved: () async {
-          // Refresh statistics when attendance is saved
-          Logger.debug('Attendance saved callback triggered');
-
-          // Force reload attendance data from storage
-          final attendanceController = Provider.of<AttendanceController>(
-            context,
-            listen: false,
-          );
-
-          // Wait a bit to ensure data is saved to SharedPreferences
-          await Future.delayed(const Duration(milliseconds: 100));
-
-          await attendanceController.loadChoirAttendance(widget.choir.id);
-          await attendanceController.loadAttendanceSessions(
-            choirId: widget.choir.id,
-          );
-
-          // Then recalculate statistics
-          await _loadStatistics();
-
-          Logger.debug('Statistics refreshed after attendance save');
-          Logger.debug(
-            'Loaded ${attendanceController.sessions.length} sessions',
-          );
-        },
+      builder: (context) => AlertDialog(
+        title: Text(context.tr('attDeleteSessionTitle')),
+        content: Text(
+          '${context.tr('attDeleteSessionConfirmPrefix')} ${session.title}?\n\n'
+          '${context.tr('attDeleteSessionWarning')}',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(context.tr('cancel')),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            child: Text(
+              context.tr('delete'),
+              style: const TextStyle(color: Colors.white),
+            ),
+          ),
+        ],
       ),
+    );
+    if (ok != true || !mounted) return;
+    final deleted = await context
+        .read<AttendanceController>()
+        .deleteAttendanceSession(session.id, widget.choir.id);
+    if (!mounted) return;
+    if (deleted) await _loadStatistics();
+    Get.snackbar(
+      context.tr(deleted ? 'attSessionDeletedTitle' : 'error'),
+      deleted
+          ? context.tr('attSessionDeletedMsg')
+          : context.tr('attDeleteSessionTitle'),
+      backgroundColor: deleted ? MusicLibraryColors.success : Colors.red,
+      colorText: Colors.white,
     );
   }
 
@@ -776,7 +797,7 @@ extension _ChoirDetailAttendance on _ChoirDetailScreenState {
               ),
               const SizedBox(height: 16),
               Text(
-                '${widget.choir.name} Attendance History',
+                '${widget.choir.name} · ${context.tr('choirViewHistoryAction')}',
                 style: const TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,

@@ -26,7 +26,7 @@ import '../../widgets/page_column.dart';
 import '../../controllers/my_choir_permissions.dart';
 import '../../utils/choir_permissions.dart';
 import '../../services/event_service.dart';
-import 'attendance_dialog.dart';
+import '../attendance/take_attendance_screen.dart';
 import '../members/add_member_screen.dart';
 import '../../utils/member_role_labels.dart';
 import '../../utils/member_summaries.dart';
