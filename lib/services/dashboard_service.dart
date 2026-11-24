@@ -187,6 +187,23 @@ class DashboardService {
     }).length;
   }
 
+  /// The latest real happenings in one choir, newest first. See
+  /// [_activities] for what counts. The heading of each is a translation key
+  /// (dashAct_...).
+  Future<List<ActivityModel>> recentActivities(
+    String choirId, {
+    int limit = 10,
+  }) async {
+    try {
+      final all = await _activities(choirId);
+      all.sort((a, b) => b.timestamp.compareTo(a.timestamp));
+      return all.take(limit).toList();
+    } catch (e) {
+      debugPrint('Could not load the recent activity of $choirId: $e');
+      return [];
+    }
+  }
+
   /// The latest real happenings: people who joined, payments received,
   /// attendance sessions, events and programmes made. The title holds a
   /// translation key (dashAct_...), the description the detail.

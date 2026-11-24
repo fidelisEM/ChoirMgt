@@ -8,7 +8,7 @@ import '../../controllers/auth_controller.dart';
 import '../../controllers/choir_controller.dart';
 import '../../controllers/report_controller.dart';
 import '../../models/models.dart';
-import '../../services/activity_service.dart';
+import '../../services/dashboard_service.dart';
 import '../../services/export_service.dart';
 import '../../services/user_service.dart';
 import '../../theme/app_colors.dart';
@@ -24,6 +24,9 @@ import '../reports/reports_screen.dart';
 import '../settings/choir_settings_screen.dart';
 import 'edit_choir_screen.dart';
 import '../../widgets/page_column.dart';
+import '../../controllers/my_choir_permissions.dart';
+import '../../utils/choir_permissions.dart';
+import '../../services/event_service.dart';
 
 class ChoirDetailScreen extends StatefulWidget {
   const ChoirDetailScreen({super.key, required this.choir});
@@ -37,11 +40,10 @@ class _ChoirDetailScreenState extends State<ChoirDetailScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final UserService _userService = UserService();
-  final ActivityService _activityService = ActivityService();
   final Map<String, UserModel> _userCache = {};
   List<ActivityModel> _recentActivities = [];
   double _attendanceRate = 0.0;
-  int _totalSessions = 0;
+  int _eventCount = 0;
 
   // Members tab state
   final TextEditingController _searchController = TextEditingController();
@@ -136,23 +138,30 @@ class _ChoirDetailScreenState extends State<ChoirDetailScreen>
       context,
       listen: false,
     );
-    await attendanceController.loadAttendanceSessions(choirId: widget.choir.id);
-    await attendanceController.loadChoirAttendance(widget.choir.id);
+    // These do not depend on each other, so they load together.
+    final events = EventService().events(widget.choir.id);
+    await Future.wait([
+      attendanceController.loadAttendanceSessions(choirId: widget.choir.id),
+      attendanceController.loadChoirAttendance(widget.choir.id),
+    ]);
 
     // Then calculate rates with loaded data
     final attendanceRate = await _calculateAttendanceRate();
-    final totalSessions = await _calculateTotalSessions();
+    final eventList = await events;
 
     if (mounted) {
       setState(() {
         _attendanceRate = attendanceRate;
-        _totalSessions = totalSessions;
+        // Events people can still see: not drafts, not cancelled.
+        _eventCount = eventList
+            .where((e) => !e.isDraft && !e.isCancelled)
+            .length;
       });
     }
   }
 
   Future<void> _loadRecentActivities() async {
-    final activities = await _activityService.getChoirActivities(
+    final activities = await DashboardService().recentActivities(
       widget.choir.id,
       limit: 5,
     );
@@ -214,25 +223,6 @@ class _ChoirDetailScreenState extends State<ChoirDetailScreen>
     }
   }
 
-  // Calculate total sessions/events count
-  Future<int> _calculateTotalSessions() async {
-    try {
-      final attendanceController = Provider.of<AttendanceController>(
-        context,
-        listen: false,
-      );
-
-      // Get actual sessions for this choir
-      final sessions = attendanceController.sessions
-          .where((session) => session.choirId == widget.choir.id)
-          .toList();
-
-      return sessions.length;
-    } catch (e) {
-      return 0; // Return 0 if no data
-    }
-  }
-
   @override
   void dispose() {
     _tabController.dispose();
@@ -240,8 +230,58 @@ class _ChoirDetailScreenState extends State<ChoirDetailScreen>
     super.dispose();
   }
 
+  /// The account Admin and the choir's own admin and leader may do anything
+  /// here; everyone else only what their roles in this choir allow.
+  bool get _isOwner {
+    final auth = context.read<AuthController>();
+    return auth.isAdmin ||
+        widget.choir.leaderId == auth.currentUser?.id ||
+        widget.choir.adminId == auth.currentUser?.id;
+  }
+
+  bool _allowed(ChoirPermission permission) =>
+      _isOwner ||
+      context.read<MyChoirPermissions>().can(permission, widget.choir.id);
+
+  bool get _canManageMembers => _allowed(ChoirPermission.manageMembers);
+  bool get _canSeeMembers =>
+      _canManageMembers || _allowed(ChoirPermission.approveJoinRequests);
+  bool get _canSeeAttendance =>
+      _allowed(ChoirPermission.takeAttendance) ||
+      _allowed(ChoirPermission.viewReports);
+  bool get _canSeeReports => _allowed(ChoirPermission.viewReports);
+
+  Widget _noAccess() => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.lock_outline,
+            size: 56,
+            color: MusicLibraryColors.textSecondary,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            context.tr('accessRestricted'),
+            style: mlText(size: 16, weight: FontWeight.w700),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            context.tr('noPermission'),
+            textAlign: TextAlign.center,
+            style: mlText(size: 13, color: MusicLibraryColors.textSecondary),
+          ),
+        ],
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
+    // Rebuild when the person's roles finish loading.
+    context.watch<MyChoirPermissions>();
     return Scaffold(
       backgroundColor: MusicLibraryColors.background,
       appBar: AppBar(
@@ -256,10 +296,7 @@ class _ChoirDetailScreenState extends State<ChoirDetailScreen>
         actions: [
           Consumer<AuthController>(
             builder: (context, authController, child) {
-              final canEdit =
-                  authController.isAdmin ||
-                  widget.choir.leaderId == authController.currentUser?.id ||
-                  widget.choir.adminId == authController.currentUser?.id;
+              final canEdit = _canManageMembers;
 
               if (!canEdit) return const SizedBox.shrink();
 
@@ -315,19 +352,16 @@ class _ChoirDetailScreenState extends State<ChoirDetailScreen>
             controller: _tabController,
             children: [
               _buildOverviewTab(),
-              _buildMembersTab(),
-              _buildAttendanceTab(),
-              _buildReportsTab(),
+              _canSeeMembers ? _buildMembersTab() : _noAccess(),
+              _canSeeAttendance ? _buildAttendanceTab() : _noAccess(),
+              _canSeeReports ? _buildReportsTab() : _noAccess(),
             ],
           ),
         ),
       ),
       floatingActionButton: Consumer<AuthController>(
         builder: (context, authController, child) {
-          final canManage =
-              authController.isAdmin ||
-              widget.choir.leaderId == authController.currentUser?.id ||
-              widget.choir.adminId == authController.currentUser?.id;
+          final canManage = _canManageMembers;
 
           if (!canManage) return const SizedBox.shrink();
 
@@ -441,9 +475,11 @@ class _ChoirDetailScreenState extends State<ChoirDetailScreen>
           ),
           const SizedBox(height: 8),
           _buildInfoRow(
-            context.tr('members'),
-            widget.choir.memberCount.toString(),
+            context.tr('choirCodeLabel'),
+            _getCurrentChoir().code ?? context.tr('chNoCodeYet'),
           ),
+          const SizedBox(height: 8),
+          _buildInfoRow(context.tr('members'), _memberTotal().toString()),
           if (widget.choir.location != null) ...[
             const SizedBox(height: 8),
             _buildInfoRow(
@@ -506,6 +542,13 @@ class _ChoirDetailScreenState extends State<ChoirDetailScreen>
     );
   }
 
+  /// The number of members: from the loaded list when there is one, so it
+  /// agrees with the "active" figure beside it.
+  int _memberTotal() {
+    final loaded = Provider.of<ChoirController>(context).choirMembers.length;
+    return loaded > 0 ? loaded : _getCurrentChoir().memberCount;
+  }
+
   Widget _buildStatisticsCard() {
     final activeMembers = Provider.of<ChoirController>(
       context,
@@ -531,7 +574,7 @@ class _ChoirDetailScreenState extends State<ChoirDetailScreen>
               Expanded(
                 child: _buildStatisticItem(
                   title: context.tr('choirTotalMembersLabel'),
-                  value: widget.choir.memberCount.toString(),
+                  value: _memberTotal().toString(),
                   icon: Icons.people,
                   color: MusicLibraryColors.primary,
                 ),
@@ -562,7 +605,7 @@ class _ChoirDetailScreenState extends State<ChoirDetailScreen>
               Expanded(
                 child: _buildStatisticItem(
                   title: context.tr('choirEventsLabel'),
-                  value: '$_totalSessions',
+                  value: '$_eventCount',
                   icon: Icons.event,
                   color: MusicLibraryColors.midiAccent,
                 ),
@@ -648,7 +691,7 @@ class _ChoirDetailScreenState extends State<ChoirDetailScreen>
             ..._recentActivities.map(
               (activity) => _buildActivityItem(
                 icon: activity.icon,
-                title: activity.title,
+                title: _activityTitle(activity),
                 subtitle: activity.description,
                 time: activity.timeAgo,
               ),
@@ -657,6 +700,10 @@ class _ChoirDetailScreenState extends State<ChoirDetailScreen>
       ),
     );
   }
+
+  /// The real feed carries a translation key as the heading.
+  String _activityTitle(ActivityModel a) =>
+      a.title.startsWith('dashAct_') ? context.tr(a.title) : a.title;
 
   Widget _buildActivityItem({
     required IconData icon,
@@ -3159,8 +3206,9 @@ class _ChoirDetailScreenState extends State<ChoirDetailScreen>
                 const SizedBox(height: 16),
                 Expanded(
                   child: FutureBuilder<List<ActivityModel>>(
-                    future: _activityService.getChoirActivities(
+                    future: DashboardService().recentActivities(
                       widget.choir.id,
+                      limit: 40,
                     ),
                     builder: (context, snapshot) {
                       if (snapshot.connectionState == ConnectionState.waiting) {
@@ -3242,7 +3290,7 @@ class _ChoirDetailScreenState extends State<ChoirDetailScreen>
                                   ),
                                 ),
                                 title: Text(
-                                  activity.title,
+                                  _activityTitle(activity),
                                   style: mlText(
                                     size: 14,
                                     weight: FontWeight.w600,
