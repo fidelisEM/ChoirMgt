@@ -58,6 +58,9 @@ class _ChoirDetailScreenState extends State<ChoirDetailScreen>
   String _selectedStatusFilter = 'all';
   bool _isSearchActive = false;
 
+  /// How far back the reports on the Reports tab look, in days.
+  int _reportDays = 180;
+
   @override
   void initState() {
     super.initState();

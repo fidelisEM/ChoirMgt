@@ -338,6 +338,10 @@ class AppTranslations {
       'choirViewAllAction': 'View All',
       'choirViewDetailsAction': 'View Details',
       'choirViewHistoryAction': 'View History',
+      'choirReportPeriodLabel': 'Period:',
+      'choirReportDays': 'Last {n} days',
+      'choirReportFailedMessage':
+          'The report could not be created. Please try again.',
 
       // Members batch
       'memberLoadChoirsFailed': 'Failed to load choirs',
@@ -2603,6 +2607,10 @@ class AppTranslations {
       'choirViewAllAction': 'Ona Zote',
       'choirViewDetailsAction': 'Ona Maelezo',
       'choirViewHistoryAction': 'Ona Historia',
+      'choirReportPeriodLabel': 'Kipindi:',
+      'choirReportDays': 'Siku {n} zilizopita',
+      'choirReportFailedMessage':
+          'Ripoti haikuweza kutengenezwa. Tafadhali jaribu tena.',
 
       // Members batch
       'memberLoadChoirsFailed': 'Imeshindwa kupakia kwaya',

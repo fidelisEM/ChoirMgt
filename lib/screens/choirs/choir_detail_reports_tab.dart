@@ -9,11 +9,36 @@ extension _ChoirDetailReports on _ChoirDetailScreenState {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          _buildRangePicker(),
+          const SizedBox(height: 16),
           _buildQuickReportsSection(),
           const SizedBox(height: 16),
           _buildDetailedReportsSection(),
         ],
       ),
+    );
+  }
+
+  Widget _buildRangePicker() {
+    const choices = [30, 90, 180, 365];
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text(
+          context.tr('choirReportPeriodLabel'),
+          style: mlText(size: 13, color: MusicLibraryColors.textSecondary),
+        ),
+        for (final days in choices)
+          ChoiceChip(
+            label: Text(
+              context.tr('choirReportDays').replaceAll('{n}', '$days'),
+            ),
+            selected: _reportDays == days,
+            onSelected: (_) => setState(() => _reportDays = days),
+          ),
+      ],
     );
   }
 
@@ -215,7 +240,7 @@ extension _ChoirDetailReports on _ChoirDetailScreenState {
         case 'membership':
           await reportController.generateMembershipReport(
             choirId: widget.choir.id,
-            fromDate: DateTime.now().subtract(const Duration(days: 180)),
+            fromDate: DateTime.now().subtract(Duration(days: _reportDays)),
             toDate: DateTime.now(),
             membershipFilter: 'all',
           );
@@ -223,14 +248,14 @@ extension _ChoirDetailReports on _ChoirDetailScreenState {
         case 'attendance':
           await reportController.generateAttendanceReport(
             choirId: widget.choir.id,
-            fromDate: DateTime.now().subtract(const Duration(days: 180)),
+            fromDate: DateTime.now().subtract(Duration(days: _reportDays)),
             toDate: DateTime.now(),
           );
           break;
         case 'financial':
           await reportController.generateFinancialReport(
             choirId: widget.choir.id,
-            fromDate: DateTime.now().subtract(const Duration(days: 180)),
+            fromDate: DateTime.now().subtract(Duration(days: _reportDays)),
             toDate: DateTime.now(),
           );
           break;
@@ -238,7 +263,7 @@ extension _ChoirDetailReports on _ChoirDetailScreenState {
         case 'comprehensive':
           await reportController.generateChoirOverviewReport(
             choirId: widget.choir.id,
-            fromDate: DateTime.now().subtract(const Duration(days: 180)),
+            fromDate: DateTime.now().subtract(Duration(days: _reportDays)),
             toDate: DateTime.now(),
           );
           break;
@@ -250,13 +275,6 @@ extension _ChoirDetailReports on _ChoirDetailScreenState {
             membershipFilter: 'all',
           );
           break;
-        case 'export':
-          await reportController.generateChoirOverviewReport(
-            choirId: widget.choir.id,
-            fromDate: DateTime.now().subtract(const Duration(days: 180)),
-            toDate: DateTime.now(),
-          );
-          break;
         default:
           throw Exception('Unknown report type: $reportType');
       }
@@ -265,18 +283,12 @@ extension _ChoirDetailReports on _ChoirDetailScreenState {
       Get.back();
 
       if (reportController.hasReportData) {
-        if (reportType == 'export') {
-          // For export, show export options instead of navigating to detail screen
-          _showExportOptions(reportController);
-        } else {
-          // Navigate directly to report details screen - only one navigation level
-          Get.to(
-            () => ReportDetailScreen(
-              reportType: actualReportType,
-              reportData: reportController.currentReport,
-            ),
-          );
-        }
+        Get.to(
+          () => ReportDetailScreen(
+            reportType: actualReportType,
+            reportData: reportController.currentReport,
+          ),
+        );
       } else {
         Get.snackbar(
           context.tr('choirNoDataTitle'),
@@ -291,7 +303,7 @@ extension _ChoirDetailReports on _ChoirDetailScreenState {
       }
       Get.snackbar(
         context.tr('error'),
-        '${context.tr('choirFailedToGenerateReportPrefix')} $e',
+        context.tr('choirReportFailedMessage'),
         backgroundColor: AppColors.error,
         colorText: Colors.white,
       );
@@ -372,52 +384,6 @@ extension _ChoirDetailReports on _ChoirDetailScreenState {
     );
   }
 
-  void _showExportOptions(ReportController reportController) {
-    showModalBottomSheet(
-      context: context,
-      builder: (context) => Container(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              '${context.tr('choirExportPrefix')} ${widget.choir.name} ${context.tr('choirExportDataSuffix')}',
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 20),
-            ListTile(
-              leading: const Icon(Icons.picture_as_pdf, color: Colors.red),
-              title: Text(context.tr('choirExportAsPdfLabel')),
-              subtitle: Text(context.tr('choirGeneratePdfReportLabel')),
-              onTap: () {
-                Navigator.pop(context);
-                _exportReport('pdf', reportController);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.table_chart, color: Colors.green),
-              title: Text(context.tr('choirExportAsExcelLabel')),
-              subtitle: Text(context.tr('choirGenerateExcelSpreadsheetLabel')),
-              onTap: () {
-                Navigator.pop(context);
-                _exportReport('excel', reportController);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.text_snippet, color: Colors.blue),
-              title: Text(context.tr('choirExportAsCsvLabel')),
-              subtitle: Text(context.tr('choirGenerateCsvFileLabel')),
-              onTap: () {
-                Navigator.pop(context);
-                _exportReport('csv', reportController);
-              },
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   void _directExport(String format) async {
     final reportController = Provider.of<ReportController>(
       context,
@@ -434,7 +400,7 @@ extension _ChoirDetailReports on _ChoirDetailScreenState {
       // Generate overview report for export
       await reportController.generateChoirOverviewReport(
         choirId: widget.choir.id,
-        fromDate: DateTime.now().subtract(const Duration(days: 180)),
+        fromDate: DateTime.now().subtract(Duration(days: _reportDays)),
         toDate: DateTime.now(),
       );
 
@@ -458,7 +424,7 @@ extension _ChoirDetailReports on _ChoirDetailScreenState {
       }
       Get.snackbar(
         context.tr('choirExportErrorTitle'),
-        '${context.tr('choirFailedToPrepareExportPrefix')} $e',
+        context.tr('choirReportFailedMessage'),
         backgroundColor: AppColors.error,
         colorText: Colors.white,
       );

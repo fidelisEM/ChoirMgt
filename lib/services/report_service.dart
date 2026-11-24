@@ -104,12 +104,6 @@ class ReportService {
       // Get attendance sessions
       Logger.debug('About to query attendance_sessions for choir_id: $choirId');
 
-      // First try to get ANY attendance sessions to test connection
-      final allSessions = await _supabase.from('attendance_sessions').select();
-      Logger.debug(
-        'Total attendance sessions in database: ${allSessions.length}',
-      );
-
       final sessionsQuery = _supabase
           .from('attendance_sessions')
           .select()
