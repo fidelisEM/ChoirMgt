@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../data/church_locations.dart';
+import '../services/church_parish_service.dart';
 import '../theme/app_colors.dart';
 import '../utils/app_translations.dart';
 
@@ -40,7 +43,10 @@ class _ChoirLocationFieldsState extends State<ChoirLocationFields> {
   late final _countryFocus = FocusNode();
   late final _dioceseText = TextEditingController();
   late final _parishText = TextEditingController(text: widget.initial.parish);
-  late final _parishFocus = FocusNode();
+  Timer? _debounce;
+
+  /// Parishes the app has learned for the chosen diocese.
+  List<String> _learned = [];
 
   /// The country picked from the list; empty until one is.
   late String _country = _isListed(widget.initial.country)
@@ -73,6 +79,24 @@ class _ChoirLocationFieldsState extends State<ChoirLocationFields> {
         _dioceseText.text = d;
       }
     }
+    _loadLearned();
+  }
+
+  /// Fetches the parishes learned for the chosen diocese, a moment after the
+  /// last change so typing a diocese does not ask for every letter.
+  void _loadLearned() {
+    _debounce?.cancel();
+    final country = _country;
+    final diocese = _diocese;
+    if (country.isEmpty || diocese.length < 3) {
+      if (_learned.isNotEmpty) setState(() => _learned = []);
+      return;
+    }
+    _debounce = Timer(const Duration(milliseconds: 350), () async {
+      final names = await ChurchParishService().forDiocese(country, diocese);
+      if (!mounted || country != _country || diocese != _diocese) return;
+      setState(() => _learned = names);
+    });
   }
 
   @override
@@ -81,7 +105,7 @@ class _ChoirLocationFieldsState extends State<ChoirLocationFields> {
     _countryFocus.dispose();
     _dioceseText.dispose();
     _parishText.dispose();
-    _parishFocus.dispose();
+    _debounce?.cancel();
     super.dispose();
   }
 
@@ -100,15 +124,19 @@ class _ChoirLocationFieldsState extends State<ChoirLocationFields> {
       _dioceseChoice = '';
       _dioceseText.clear();
       _parishText.clear();
+      _learned = [];
     });
     _notify();
   }
 
+  /// Everything we can offer for the chosen diocese: built in, and learned.
+  List<String> get _allParishes =>
+      mergeParishLists(knownParishesFor(_country, _diocese), _learned);
+
   List<String> get _parishOptions {
     final q = _parishText.text.trim().toLowerCase();
-    final known = knownParishesFor(_country, _diocese);
     return [
-      for (final p in known)
+      for (final p in _allParishes)
         if (q.isEmpty || p.toLowerCase().contains(q)) p,
     ];
   }
@@ -228,8 +256,10 @@ class _ChoirLocationFieldsState extends State<ChoirLocationFields> {
                 setState(() {
                   _dioceseChoice = v ?? '';
                   _parishText.clear();
+                  _learned = [];
                 });
                 _notify();
+                _loadLearned();
               },
               validator: (v) => (v == null || v.isEmpty)
                   ? context.tr('locDioceseRequired')
@@ -243,6 +273,7 @@ class _ChoirLocationFieldsState extends State<ChoirLocationFields> {
               onChanged: (_) {
                 setState(() {});
                 _notify();
+                _loadLearned();
               },
               decoration: InputDecoration(
                 labelText: _dioceses.isEmpty
@@ -258,58 +289,75 @@ class _ChoirLocationFieldsState extends State<ChoirLocationFields> {
         ],
         const SizedBox(height: 14),
 
-        // Parish: choose one we know of, or type yours.
-        RawAutocomplete<String>(
-          textEditingController: _parishText,
-          focusNode: _parishFocus,
-          optionsBuilder: (value) => _parishOptions,
-          onSelected: (p) {
-            _parishText.text = p;
+        // Parish: a list to choose from, filtered as you type, or type yours.
+        TextFormField(
+          controller: _parishText,
+          textCapitalization: TextCapitalization.words,
+          enabled: _country.isNotEmpty && _diocese.isNotEmpty,
+          onChanged: (_) {
+            setState(() {});
             _notify();
           },
-          fieldViewBuilder: (context, controller, focus, submit) => TextFormField(
-            controller: controller,
-            focusNode: focus,
-            textCapitalization: TextCapitalization.words,
-            enabled: _country.isNotEmpty && _diocese.isNotEmpty,
-            onChanged: (_) {
-              setState(() {});
-              _notify();
-            },
-            decoration: InputDecoration(
-              labelText:
-                  '${context.tr('choirParishLabel')} (${context.tr('optional')})',
-              helperText: context.tr('locParishHelp'),
-              prefixIcon: const Icon(Icons.church_outlined),
-            ),
+          decoration: InputDecoration(
+            labelText:
+                '${context.tr('choirParishLabel')} (${context.tr('optional')})',
+            helperText: context.tr('locParishHelp'),
+            prefixIcon: const Icon(Icons.church_outlined),
+            suffixIcon: _parishText.text.isEmpty
+                ? null
+                : IconButton(
+                    icon: const Icon(Icons.clear),
+                    onPressed: () {
+                      setState(_parishText.clear);
+                      _notify();
+                    },
+                  ),
           ),
-          optionsViewBuilder: (context, onSelected, options) => Align(
-            alignment: Alignment.topLeft,
-            child: Material(
-              elevation: 4,
-              borderRadius: BorderRadius.circular(12),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxHeight: 240,
-                  maxWidth: 420,
-                ),
+        ),
+        if (_country.isNotEmpty && _diocese.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          if (_parishOptions.isNotEmpty)
+            Container(
+              constraints: const BoxConstraints(maxHeight: 220),
+              decoration: BoxDecoration(
+                border: Border.all(color: AppColors.gray200),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
                 child: ListView(
-                  padding: EdgeInsets.zero,
                   shrinkWrap: true,
+                  padding: EdgeInsets.zero,
                   children: [
-                    for (final p in options)
+                    for (final p in _parishOptions)
                       ListTile(
                         dense: true,
                         leading: const Icon(Icons.church_outlined, size: 18),
                         title: Text(p),
-                        onTap: () => onSelected(p),
+                        selected: p == _parishText.text.trim(),
+                        trailing: p == _parishText.text.trim()
+                            ? const Icon(Icons.check, size: 18)
+                            : null,
+                        onTap: () {
+                          setState(() => _parishText.text = p);
+                          _notify();
+                        },
                       ),
                   ],
                 ),
               ),
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(
+                _allParishes.isEmpty
+                    ? context.tr('locNoParishes')
+                    : context.tr('locNoParishMatch'),
+                style: const TextStyle(color: AppColors.gray500, fontSize: 13),
+              ),
             ),
-          ),
-        ),
+        ],
       ],
     );
   }

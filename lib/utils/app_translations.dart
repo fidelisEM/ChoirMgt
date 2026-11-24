@@ -1053,7 +1053,7 @@ class AppTranslations {
       'locPickCountryFirst': "Pick the country first",
       'locOtherDiocese': "My diocese is not listed (type it)",
       'locDioceseRequired': "Choose or type the diocese",
-      'locParishHelp': "Choose from the list or type your parish",
+      'locParishHelp': "Pick from the list below or type your parish",
       'gsReady': "is ready",
       'gsMembersSoFar': "members so far",
       'gsStep1':
@@ -1063,6 +1063,10 @@ class AppTranslations {
       'gsStep3':
           "Each person gets their own ID, such as KTB-001-0002, automatically.",
       'gsAddMembers': "Add members",
+      'locNoParishes':
+          "No parishes are listed for this diocese yet. Type yours, and it will be offered to the next choir from your diocese.",
+      'locNoParishMatch':
+          "No listed parish matches. Keep typing to use your own.",
       'reqSend': 'Send',
       'reqSent': 'Request sent to the choir leaders',
       'reqNotSent': 'The request could not be sent',
@@ -3293,6 +3297,10 @@ class AppTranslations {
       'gsStep3':
           "Kila mtu anapata kitambulisho chake, kama KTB-001-0002, kiotomatiki.",
       'gsAddMembers': "Ongeza wanachama",
+      'locNoParishes':
+          "Hakuna parokia zilizoorodheshwa kwa jimbo hili bado. Andika yako, nayo itaonyeshwa kwa kwaya inayofuata kutoka jimbo lako.",
+      'locNoParishMatch':
+          "Hakuna parokia iliyoorodheshwa inayolingana. Endelea kuandika ili utumie yako.",
       'reqSend': 'Tuma',
       'reqSent': 'Ombi limetumwa kwa viongozi wa kwaya',
       'reqNotSent': 'Ombi halikuweza kutumwa',

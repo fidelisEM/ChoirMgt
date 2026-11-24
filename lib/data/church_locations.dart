@@ -3794,3 +3794,24 @@ List<String> parishesFor(
   }
   return availableParishes;
 }
+
+/// The built-in parishes and the ones the app has learned, together: no
+/// repeats (capitals ignored), notices left out, in alphabetical order.
+List<String> mergeParishLists(List<String> known, List<String> learned) {
+  final seen = <String>{};
+  final merged = <String>[];
+  for (final name in [...known, ...learned]) {
+    final n = name.trim();
+    if (n.isEmpty || isParishNotice(n)) continue;
+    if (seen.add(n.toLowerCase())) merged.add(n);
+  }
+  merged.sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+  return merged;
+}
+
+/// The notices the choir form shows where a parish list would be; never real
+/// parishes.
+bool isParishNotice(String name) =>
+    name.startsWith('Parish data for this diocese') ||
+    name.startsWith('Please select "Enter a custom Diocese"') ||
+    name.startsWith('Or contact support to request parish data');

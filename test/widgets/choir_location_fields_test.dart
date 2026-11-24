@@ -80,4 +80,57 @@ void main() {
     expect(find.text('My own diocese'), findsOneWidget);
     expect(key.currentState!.validate(), isTrue);
   });
+
+  Future<void> pickDiocese(WidgetTester tester, String name) async {
+    await tester.enterText(find.byType(TextFormField).first, 'Tanz');
+    await settle(tester);
+    await tester.tap(find.text('Tanzania').last);
+    await settle(tester);
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await settle(tester);
+    await tester.tap(find.text(name).last);
+    await settle(tester);
+  }
+
+  testWidgets('a diocese with parishes on record shows the list at once', (
+    tester,
+  ) async {
+    final log = <ChoirLocation>[];
+    await pumpFields(tester, log);
+    await pickDiocese(tester, 'Archdiocese of Arusha');
+    expect(log.last.diocese, 'Archdiocese of Arusha');
+    // No tapping or typing needed: the parishes are already listed.
+    expect(find.byType(ListTile), findsWidgets);
+  });
+
+  testWidgets('choosing a parish from the list sets it', (tester) async {
+    final log = <ChoirLocation>[];
+    await pumpFields(tester, log);
+    await pickDiocese(tester, 'Archdiocese of Arusha');
+    final first = tester.widget<ListTile>(find.byType(ListTile).first);
+    final name = (first.title as Text).data!;
+    await tester.tap(find.byType(ListTile).first);
+    await settle(tester);
+    expect(log.last.parish, name);
+  });
+
+  testWidgets('typing narrows the parish list', (tester) async {
+    final log = <ChoirLocation>[];
+    await pumpFields(tester, log);
+    await pickDiocese(tester, 'Archdiocese of Arusha');
+    final before = find.byType(ListTile).evaluate().length;
+    await tester.enterText(find.byType(TextFormField).last, 'zzzz-no-match');
+    await settle(tester);
+    expect(find.byType(ListTile), findsNothing);
+    expect(before, greaterThan(0));
+    expect(log.last.parish, 'zzzz-no-match');
+  });
+
+  testWidgets('a diocese with no parishes on record says so', (tester) async {
+    final log = <ChoirLocation>[];
+    await pumpFields(tester, log);
+    await pickDiocese(tester, 'Archdiocese of Songea');
+    expect(find.byType(ListTile), findsNothing);
+    expect(find.textContaining('No parishes are listed'), findsOneWidget);
+  });
 }

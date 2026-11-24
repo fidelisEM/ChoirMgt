@@ -46,4 +46,20 @@ void main() {
     expect(parishesFor('United States', 'Archdiocese of New York'), isNotEmpty);
     expect(parishesFor(null, null), isEmpty);
   });
+
+  test('learned parishes are merged with the built-in ones', () {
+    final merged = mergeParishLists(
+      ['St. Peter', 'Holy Cross'],
+      ['st. peter', 'Good Shepherd', '  '],
+    );
+    // No repeat (capitals ignored), alphabetical, blanks dropped.
+    expect(merged, ['Good Shepherd', 'Holy Cross', 'St. Peter']);
+  });
+
+  test('the choir form notices are never treated as parishes', () {
+    final notices = parishesFor('United States', 'Not a real diocese');
+    expect(notices.every(isParishNotice), isTrue);
+    expect(mergeParishLists(notices, ['Real Parish']), ['Real Parish']);
+    expect(isParishNotice('Cathedral Parish'), isFalse);
+  });
 }
