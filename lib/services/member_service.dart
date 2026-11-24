@@ -54,6 +54,20 @@ class MemberService {
     }
   }
 
+  /// How many people belong to a choir, counted from its members.
+  Future<int> memberCount(String choirId) async {
+    try {
+      final rows = await _supabase
+          .from('choir_members')
+          .select('id')
+          .eq('choir_id', choirId);
+      return rows.length;
+    } catch (e) {
+      debugPrint('Error counting the members: $e');
+      return 0;
+    }
+  }
+
   /// A member's ID (their registration number) in a choir, or null.
   Future<String?> registrationNumberOf({
     required String userId,

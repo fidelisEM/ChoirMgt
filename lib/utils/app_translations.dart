@@ -999,7 +999,7 @@ class AppTranslations {
       'crReason': "Reason",
       'crReasonHint': "Tell them why, so they can fix it",
       'crApprovedNote':
-          "Your choir is registered and you are its admin. Find it under Choirs.",
+          "Your choir is registered. You are its admin and first member. Now add your other members from the dashboard.",
       'crStatus_pending': "Waiting",
       'crStatus_approved': "Approved",
       'crStatus_rejected': "Declined",
@@ -1048,6 +1048,21 @@ class AppTranslations {
       'crProgSent': "Sent",
       'crProgReview': "Reviewed",
       'crProgDone': "Registered",
+      'locCountryHelp': "Start typing, then pick your country from the list",
+      'locCountryRequired': "Pick your country from the list",
+      'locPickCountryFirst': "Pick the country first",
+      'locOtherDiocese': "My diocese is not listed (type it)",
+      'locDioceseRequired': "Choose or type the diocese",
+      'locParishHelp': "Choose from the list or type your parish",
+      'gsReady': "is ready",
+      'gsMembersSoFar': "members so far",
+      'gsStep1':
+          "Add people who already have an account: Members, then Add member.",
+      'gsStep2':
+          "Ask everyone else to sign up and tap Find choir. You approve them under Join requests.",
+      'gsStep3':
+          "Each person gets their own ID, such as KTB-001-0002, automatically.",
+      'gsAddMembers': "Add members",
       'reqSend': 'Send',
       'reqSent': 'Request sent to the choir leaders',
       'reqNotSent': 'The request could not be sent',
@@ -3215,7 +3230,7 @@ class AppTranslations {
       'crReason': "Sababu",
       'crReasonHint': "Waeleze kwa nini, ili waweze kurekebisha",
       'crApprovedNote':
-          "Kwaya yako imesajiliwa nawe ni msimamizi wake. Itafute chini ya Kwaya.",
+          "Kwaya yako imesajiliwa. Wewe ni msimamizi wake na mwanachama wa kwanza. Sasa ongeza wanachama wengine kutoka kwenye ukurasa wa mwanzo.",
       'crStatus_pending': "Linasubiri",
       'crStatus_approved': "Limekubaliwa",
       'crStatus_rejected': "Limekataliwa",
@@ -3263,6 +3278,21 @@ class AppTranslations {
       'crProgSent': "Limetumwa",
       'crProgReview': "Limepitiwa",
       'crProgDone': "Limesajiliwa",
+      'locCountryHelp': "Anza kuandika, kisha chagua nchi yako kwenye orodha",
+      'locCountryRequired': "Chagua nchi yako kwenye orodha",
+      'locPickCountryFirst': "Chagua nchi kwanza",
+      'locOtherDiocese': "Jimbo langu halipo (liandike)",
+      'locDioceseRequired': "Chagua au andika jimbo",
+      'locParishHelp': "Chagua kwenye orodha au andika parokia yako",
+      'gsReady': "iko tayari",
+      'gsMembersSoFar': "wanachama hadi sasa",
+      'gsStep1':
+          "Ongeza watu wenye akaunti tayari: Wanachama, kisha Ongeza mwanachama.",
+      'gsStep2':
+          "Waombe wengine wajisajili na kubonyeza Tafuta kwaya. Wewe unawakubali chini ya Maombi ya kujiunga.",
+      'gsStep3':
+          "Kila mtu anapata kitambulisho chake, kama KTB-001-0002, kiotomatiki.",
+      'gsAddMembers': "Ongeza wanachama",
       'reqSend': 'Tuma',
       'reqSent': 'Ombi limetumwa kwa viongozi wa kwaya',
       'reqNotSent': 'Ombi halikuweza kutumwa',

@@ -5,6 +5,8 @@ import '../models/choir_model.dart';
 import '../models/choir_registration_model.dart';
 import '../utils/choir_codes.dart';
 import 'choir_service.dart';
+import '../models/choir_member_model.dart';
+import 'member_service.dart';
 
 /// Requests to register a choir (migration 041). Anyone can ask; account
 /// Admins and Super Admins answer.
@@ -156,6 +158,27 @@ class ChoirRegistrationService {
         debugPrint('Could not register the choir: $e');
         return 'choir';
       }
+    }
+
+    // The requester runs the choir, so they are its first member too: the
+    // choir does not start out empty, and they get the first member ID. If
+    // this fails the choir is still registered; they can add themselves.
+    try {
+      final members = MemberService();
+      final already = await members.isUserAlreadyMember(
+        userId: request.requestedBy,
+        choirId: choirId,
+      );
+      if (!already) {
+        await members.addMemberToChoir(
+          userId: request.requestedBy,
+          choirId: choirId,
+          registrationNumber: await members.generateRegistrationNumber(choirId),
+          role: MemberRole.admin,
+        );
+      }
+    } catch (e) {
+      debugPrint('Could not add the requester as the first member: $e');
     }
 
     try {

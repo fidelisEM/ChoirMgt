@@ -11,6 +11,7 @@ import '../../utils/app_translations.dart';
 import '../../utils/choir_codes.dart';
 import '../../utils/choir_request_rules.dart';
 import '../../utils/helpers.dart';
+import '../../widgets/choir_location_fields.dart';
 import '../../widgets/page_column.dart';
 import '../../widgets/ui_kit.dart';
 
@@ -29,21 +30,11 @@ class RequestChoirScreen extends StatefulWidget {
 }
 
 class _RequestChoirScreenState extends State<RequestChoirScreen> {
-  static const _countries = [
-    'Tanzania',
-    'Kenya',
-    'Uganda',
-    'Rwanda',
-    'Burundi',
-  ];
-
   final _formKey = GlobalKey<FormState>();
   final _service = ChoirRegistrationService();
   late final _name = TextEditingController(text: widget.nameHint);
   final _acronym = TextEditingController();
-  final _country = TextEditingController();
-  final _diocese = TextEditingController();
-  final _parish = TextEditingController();
+  ChoirLocation _location = const ChoirLocation();
   late final _phone = TextEditingController(
     text: context.read<AuthController>().currentUser?.phoneNumber ?? '',
   );
@@ -54,15 +45,7 @@ class _RequestChoirScreenState extends State<RequestChoirScreen> {
   bool _sent = false;
   bool _sending = false;
 
-  List<TextEditingController> get _all => [
-    _name,
-    _acronym,
-    _country,
-    _diocese,
-    _parish,
-    _phone,
-    _message,
-  ];
+  List<TextEditingController> get _all => [_name, _acronym, _phone, _message];
 
   @override
   void initState() {
@@ -104,9 +87,9 @@ class _RequestChoirScreenState extends State<RequestChoirScreen> {
       userId: userId,
       choirName: _name.text,
       acronym: _acronym.text,
-      country: _country.text,
-      diocese: _diocese.text,
-      parish: _parish.text,
+      country: _location.country,
+      diocese: _location.diocese,
+      parish: _location.parish,
       contactPhone: _phone.text,
       message: _message.text,
     );
@@ -123,10 +106,11 @@ class _RequestChoirScreenState extends State<RequestChoirScreen> {
   }
 
   void _another() {
-    for (final c in [_name, _acronym, _country, _diocese, _parish, _message]) {
+    for (final c in [_name, _acronym, _message]) {
       c.clear();
     }
     setState(() {
+      _location = const ChoirLocation();
       _sent = false;
       _step = 0;
     });
@@ -436,7 +420,7 @@ class _RequestChoirScreenState extends State<RequestChoirScreen> {
     ],
   );
 
-  // Step 2: where the choir is, with quick picks for the country.
+  // Step 2: where the choir is: the same pickers as the main choir form.
   Widget _stepPlace() {
     return FormSection(
       title: context.tr('crWhere'),
@@ -447,45 +431,9 @@ class _RequestChoirScreenState extends State<RequestChoirScreen> {
           style: const TextStyle(color: AppColors.gray500, fontSize: 13),
         ),
         const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 4,
-          children: [
-            for (final c in _countries)
-              ChoiceChip(
-                label: Text(c),
-                selected: _country.text.trim() == c,
-                onSelected: (_) => setState(() => _country.text = c),
-              ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        TextFormField(
-          controller: _country,
-          textCapitalization: TextCapitalization.words,
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(
-            labelText: context.tr('choirCountryLabel'),
-            prefixIcon: const Icon(Icons.public),
-          ),
-        ),
-        const SizedBox(height: 14),
-        TextFormField(
-          controller: _diocese,
-          textCapitalization: TextCapitalization.words,
-          decoration: InputDecoration(
-            labelText: context.tr('choirDioceseLabel'),
-            prefixIcon: const Icon(Icons.account_balance),
-          ),
-        ),
-        const SizedBox(height: 14),
-        TextFormField(
-          controller: _parish,
-          textCapitalization: TextCapitalization.words,
-          decoration: InputDecoration(
-            labelText: context.tr('choirParishLabel'),
-            prefixIcon: const Icon(Icons.church_outlined),
-          ),
+        ChoirLocationFields(
+          initial: _location,
+          onChanged: (l) => _location = l,
         ),
       ],
     );
@@ -494,9 +442,9 @@ class _RequestChoirScreenState extends State<RequestChoirScreen> {
   // Step 3: contact details and a summary to check before sending.
   Widget _stepSend() {
     final place = [
-      _parish.text,
-      _diocese.text,
-      _country.text,
+      _location.parish,
+      _location.diocese,
+      _location.country,
     ].where((p) => p.trim().isNotEmpty).join(', ');
     final acronym = normaliseAcronym(_acronym.text);
     return Column(

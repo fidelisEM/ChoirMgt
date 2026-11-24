@@ -50,6 +50,7 @@ import '../../controllers/notification_controller.dart';
 import '../admin/account_roles_screen.dart';
 import '../../widgets/pending_choir_requests_card.dart';
 import '../choirs/choir_requests_screen.dart';
+import '../../widgets/choir_get_started_card.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -552,6 +553,18 @@ class _DashboardScreenState extends State<DashboardScreen>
                       ),
                     ],
                     if (user.isAdmin) const PendingChoirRequestsCard(),
+                    if (_runsAChoir(
+                      user,
+                      context.watch<ChoirController>().choirs,
+                    ))
+                      ChoirGetStartedCard(
+                        choirs: [
+                          for (final c
+                              in context.watch<ChoirController>().choirs)
+                            if (c.adminId == user.id || c.leaderId == user.id)
+                              c,
+                        ],
+                      ),
                     if (_can(user, ChoirPermission.approveJoinRequests))
                       PendingRequestsCard(
                         choirs: [
