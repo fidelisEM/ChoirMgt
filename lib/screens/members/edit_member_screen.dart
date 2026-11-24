@@ -107,6 +107,21 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!context.can(ChoirPermission.manageMembers)) {
+      return Scaffold(
+        appBar: AppBar(
+          title: Text(context.tr('memberEditTitle')),
+          backgroundColor: AppColors.primary,
+          foregroundColor: Colors.white,
+        ),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(context.tr('memberOnlyLeadersCanEdit')),
+          ),
+        ),
+      );
+    }
     return Scaffold(
       appBar: AppBar(
         title: Text(context.tr('memberEditTitle')),
@@ -938,19 +953,26 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
         newLevel: _selectedLevel.name,
       );
 
-      if (success &&
-          detailsSuccess &&
-          roleSuccess &&
-          adminSuccess &&
-          levelSuccess &&
-          userProfileSuccess) {
+      // Say which parts were not saved, so nobody has to guess what is
+      // still old.
+      final failed = [
+        if (!userProfileSuccess) context.tr('memberPartProfile'),
+        if (!success) context.tr('memberPartStatus'),
+        if (!detailsSuccess) context.tr('memberPartDetails'),
+        if (!roleSuccess || !adminSuccess) context.tr('memberPartRole'),
+        if (!levelSuccess) context.tr('memberPartLevel'),
+      ];
+      if (failed.isEmpty) {
         Helpers.showSuccessSnackbar(context.tr('memberProfileUpdateSuccess'));
         Get.back(result: true); // Return success indicator
       } else {
-        Helpers.showErrorSnackbar(context.tr('memberProfileUpdateFailed'));
+        Helpers.showErrorSnackbar(
+          '${context.tr('memberPartsNotSaved')} ${failed.join(', ')}',
+        );
       }
     } catch (e) {
-      Helpers.showErrorSnackbar('${context.tr('memberUpdateErrorPrefix')}: $e');
+      Logger.error('Could not update member: $e');
+      Helpers.showErrorSnackbar(context.tr('memberProfileUpdateFailed'));
     } finally {
       setState(() {
         _isLoading = false;

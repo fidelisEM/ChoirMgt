@@ -22,6 +22,31 @@ class InAppNotificationService {
     }
   }
 
+  /// Sends an in-app message to some members of a choir. Returns how many
+  /// people received it, or null when it could not be sent.
+  Future<int?> sendMessage({
+    required String choirId,
+    required List<String> userIds,
+    required String subject,
+    required String body,
+  }) async {
+    try {
+      final sent = await _supabase.rpc(
+        'send_choir_message',
+        params: {
+          'p_choir': choirId,
+          'p_users': userIds,
+          'p_subject': subject,
+          'p_body': body,
+        },
+      );
+      return (sent as num?)?.toInt() ?? 0;
+    } catch (e) {
+      debugPrint('Could not send the message: $e');
+      return null;
+    }
+  }
+
   Future<bool> markRead(String id) async {
     try {
       await _supabase

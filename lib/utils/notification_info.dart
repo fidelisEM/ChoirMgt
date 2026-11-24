@@ -17,6 +17,7 @@ const notificationKinds = [
   'choir_request',
   'choir_request_approved',
   'choir_request_rejected',
+  'message',
 ];
 
 /// The translation key for a notification's heading.
@@ -42,6 +43,8 @@ IconData notificationIcon(String kind) {
       return Icons.queue_music_outlined;
     case 'role_changed':
       return Icons.manage_accounts_outlined;
+    case 'message':
+      return Icons.chat_bubble_outline;
     case 'choir_request':
     case 'choir_request_approved':
     case 'choir_request_rejected':
@@ -63,6 +66,7 @@ int? notificationTab(String kind) {
     case 'role_changed':
     case 'choir_request':
     case 'choir_request_rejected':
+    case 'message':
       return 0;
     case 'join_approved':
     case 'join_rejected':

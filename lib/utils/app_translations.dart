@@ -338,6 +338,20 @@ class AppTranslations {
       'choirViewAllAction': 'View All',
       'choirViewDetailsAction': 'View Details',
       'choirViewHistoryAction': 'View History',
+      'memberPartProfile': 'name, email or phone',
+      'memberPartStatus': 'status',
+      'memberPartDetails': 'member ID or details',
+      'memberPartRole': 'role',
+      'memberPartLevel': 'level',
+      'memberPartsNotSaved': 'These changes were not saved:',
+      'memberNoAttendanceYet':
+          'No attendance has been recorded for this member yet.',
+      'memberNoPaymentsYet':
+          'No payments have been recorded for this member yet.',
+      'msgInAppNote':
+          'Sent as an in-app notification. Members see it in their bell.',
+      'msgUrgentPrefix': 'URGENT',
+      'msgNoOneToSend': 'None of the chosen people can receive messages yet.',
       'choirLastSessionLabel': 'Last session',
       'choirNeverAttendedLabel': 'Members with no attendance',
       'choirTrendLabel': 'Attendance vs previous 30 days',
@@ -982,6 +996,7 @@ class AppTranslations {
       'arDesc_choirMember':
           "An ordinary member. Rights come from the roles a choir gives them.",
       'nt_role_changed': "Your account role changed",
+      'nt_message': 'New message',
       'arErrNotAllowed':
           "Only a Super Admin can change account roles, and not your own.",
       'arErrMissing':
@@ -2614,6 +2629,20 @@ class AppTranslations {
       'choirViewAllAction': 'Ona Zote',
       'choirViewDetailsAction': 'Ona Maelezo',
       'choirViewHistoryAction': 'Ona Historia',
+      'memberPartProfile': 'jina, barua pepe au simu',
+      'memberPartStatus': 'hali',
+      'memberPartDetails': 'namba ya mwanachama au maelezo',
+      'memberPartRole': 'jukumu',
+      'memberPartLevel': 'ngazi',
+      'memberPartsNotSaved': 'Mabadiliko haya hayakuhifadhiwa:',
+      'memberNoAttendanceYet':
+          'Hakuna mahudhurio yaliyorekodiwa kwa mwanachama huyu bado.',
+      'memberNoPaymentsYet':
+          'Hakuna malipo yaliyorekodiwa kwa mwanachama huyu bado.',
+      'msgInAppNote':
+          'Hutumwa kama arifa ndani ya programu. Wanachama wataiona kwenye kengele.',
+      'msgUrgentPrefix': 'DHARURA',
+      'msgNoOneToSend': 'Hakuna aliyechaguliwa anayeweza kupokea ujumbe bado.',
       'choirLastSessionLabel': 'Kikao cha mwisho',
       'choirNeverAttendedLabel': 'Wanachama wasio na mahudhurio',
       'choirTrendLabel': 'Mahudhurio ikilinganishwa na siku 30 zilizopita',
@@ -3260,6 +3289,7 @@ class AppTranslations {
       'arDesc_choirMember':
           "Mwanachama wa kawaida. Haki zinatoka kwa majukumu ambayo kwaya inampa.",
       'nt_role_changed': "Jukumu la akaunti yako limebadilika",
+      'nt_message': 'Ujumbe mpya',
       'arErrNotAllowed':
           "Msimamizi Mkuu pekee ndiye anayeweza kubadilisha majukumu ya akaunti, na si lako mwenyewe.",
       'arErrMissing':

@@ -27,6 +27,21 @@ In the Supabase dashboard open **SQL Editor** and run these files from
 | 10 | `027_committee_projects.sql` | projects |
 | 11 | `028_board_governance.sql` | board records |
 | 12 | `029_choir_community.sql` | directory, gallery, certificates |
+| 13 | `030_certificate_verification.sql` | certificate verification |
+| 14 | `031_repertoire_and_programmes.sql` | repertoire and programmes |
+| 15 | `032_song_rhythm.sql` | song rhythm |
+| 16 | `033_song_codes_and_archive.sql` | song codes and archive |
+| 17 | `034_programme_types_and_item_details.sql` | programme types and item details |
+| 18 | `035_programme_part_songs.sql` | programme part songs |
+| 19 | `036_event_songs.sql` | event songs |
+| 20 | `037_notifications.sql` | notifications |
+| 21 | `038_delete_attendance_session.sql` | delete attendance session |
+| 22 | `039_choir_acronym_and_member_ids.sql` | choir acronym and member ids |
+| 23 | `040_account_roles.sql` | account roles |
+| 24 | `041_choir_registration_requests.sql` | choir registration requests |
+| 25 | `042_choir_member_count.sql` | choir member count |
+| 26 | `043_known_parishes.sql` | known parishes |
+| 27 | `044_send_choir_message.sql` | send choir message |
 
 `019` is **not** on the list: it stops ordinary users creating choirs. Decide
 that separately.

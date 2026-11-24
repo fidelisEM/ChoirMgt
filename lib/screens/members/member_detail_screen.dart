@@ -1,19 +1,79 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:provider/provider.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../utils/app_translations.dart';
 import '../../utils/qr_generator.dart';
 import '../attendance/attendance_export_screen.dart';
-import '../communication/compose_message_screen.dart';
 import '../payments/add_payment_screen.dart';
 import 'edit_member_screen.dart';
 import '../../widgets/page_column.dart';
 import '../../utils/member_role_labels.dart';
 import '../../models/models.dart';
+import '../../controllers/choir_controller.dart';
+import '../../controllers/my_choir_permissions.dart';
+import '../../services/attendance_service.dart';
+import '../../services/payment_service.dart';
+import '../../utils/choir_permissions.dart';
+import '../../utils/member_summaries.dart';
+import '../messaging/message_screen.dart';
 
-class MemberDetailScreen extends StatelessWidget {
+class MemberDetailScreen extends StatefulWidget {
   const MemberDetailScreen({super.key, required this.member});
   final Map<String, dynamic> member;
+
+  @override
+  State<MemberDetailScreen> createState() => _MemberDetailScreenState();
+}
+
+class _MemberDetailScreenState extends State<MemberDetailScreen> {
+  late Map<String, dynamic> member = Map.of(widget.member);
+
+  /// This member's real records, loaded when the screen opens.
+  List<AttendanceModel> _records = [];
+  Map<String, String> _sessionTitles = {};
+  List<Map<String, dynamic>> _payments = [];
+  bool _loaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRecords();
+  }
+
+  Future<void> _loadRecords() async {
+    final choirId = (member['choir_id'] ?? '') as String;
+    final memberId = (member['id'] ?? '') as String;
+    final all = await AttendanceService().getChoirAttendance(choirId);
+    final sessions = await AttendanceService().getSessions(choirId);
+    final payments = await PaymentService().getMemberPayments(
+      memberId: memberId,
+    );
+    if (!mounted) return;
+    setState(() {
+      _records = all.where((r) => r.memberId == memberId).toList()
+        ..sort((a, b) => b.eventDate.compareTo(a.eventDate));
+      _sessionTitles = {for (final x in sessions) x.id: x.title};
+      _payments = payments;
+      _loaded = true;
+    });
+  }
+
+  /// Reads the member again after an edit, so the screen shows what was saved.
+  Future<void> _reloadMember() async {
+    try {
+      final row = await Supabase.instance.client
+          .from('choir_members')
+          .select(
+            '*, users!choir_members_user_id_fkey (id, email, full_name, phone_number)',
+          )
+          .eq('id', member['id'] as String)
+          .single();
+      if (mounted) setState(() => member = row);
+    } catch (_) {}
+    await _loadRecords();
+  }
 
   /// The main role plus any extra ones, e.g. "Leader, Choir Admin".
   String rolesText(BuildContext context) {
@@ -35,11 +95,19 @@ class MemberDetailScreen extends StatelessWidget {
     final status = member['status'] ?? 'active';
     final joinDate =
         DateTime.tryParse(member['join_date'] ?? '') ?? DateTime.now();
-    final outstandingFees = member['outstanding_fees'] ?? 0.0;
-    final totalPaid = member['total_paid'] ?? 0.0;
-    final totalAttendances = member['total_attendances'] ?? 0;
-    final totalAbsences = member['total_absences'] ?? 0;
-    final totalLateArrivals = member['total_late_arrivals'] ?? 0;
+    final outstandingFees = ((member['outstanding_fees'] ?? 0) as num)
+        .toDouble();
+    final totalPaid = _payments
+        .where((p) => p['status'] == 'completed')
+        .fold<double>(0, (sum, p) => sum + ((p['amount'] ?? 0) as num));
+    final totalLateArrivals = _records
+        .where((r) => r.status == AttendanceStatus.late)
+        .length;
+    // Someone who arrived late was there, so they count as attending.
+    final totalAttendances = _records
+        .where((r) => r.status != AttendanceStatus.absent)
+        .length;
+    final totalAbsences = _records.length - totalAttendances;
 
     return Scaffold(
       appBar: AppBar(
@@ -47,21 +115,22 @@ class MemberDetailScreen extends StatelessWidget {
         iconTheme: const IconThemeData(color: Colors.black),
         foregroundColor: Colors.black,
         actions: [
-          IconButton(
-            icon: const Icon(Icons.edit),
-            onPressed: () async {
-              final result = await Get.to(
-                () => EditMemberScreen(member: member),
-              );
-              if (result == true) {
-                // Refresh the current screen or reload member data
-                Get.snackbar(
-                  context.tr('memberSuccessTitle'),
-                  context.tr('memberProfileUpdateSuccess'),
+          if (context.can(ChoirPermission.manageMembers))
+            IconButton(
+              icon: const Icon(Icons.edit),
+              onPressed: () async {
+                final result = await Get.to(
+                  () => EditMemberScreen(member: member),
                 );
-              }
-            },
-          ),
+                if (result == true) {
+                  await _reloadMember();
+                  Get.snackbar(
+                    context.tr('memberSuccessTitle'),
+                    context.tr('memberProfileUpdateSuccess'),
+                  );
+                }
+              },
+            ),
         ],
       ),
       body: PageColumn(
@@ -117,7 +186,7 @@ class MemberDetailScreen extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Text(
-                                status.toUpperCase(),
+                                _statusLabel(context, status),
                                 style: TextStyle(
                                   color: _getStatusColor(status),
                                   fontSize: 12,
@@ -163,15 +232,11 @@ class MemberDetailScreen extends StatelessWidget {
                 children: [
                   _buildInfoRow(
                     context.tr('memberOutstandingFeesLabel'),
-                    '\$${outstandingFees.toStringAsFixed(2)}',
+                    formatMoney(outstandingFees, 'TZS'),
                   ),
                   _buildInfoRow(
                     context.tr('memberTotalPaidLabel'),
-                    '\$${totalPaid.toStringAsFixed(2)}',
-                  ),
-                  _buildInfoRow(
-                    context.tr('memberBalanceLabel'),
-                    '\$${(totalPaid - outstandingFees).toStringAsFixed(2)}',
+                    formatMoney(totalPaid, 'TZS'),
                   ),
                 ],
               ),
@@ -249,12 +314,18 @@ class MemberDetailScreen extends StatelessWidget {
                             label: context.tr('memberSendMessageAction'),
                             icon: Icons.message,
                             color: Colors.purple,
-                            onTap: () => Get.to(
-                              () => ComposeMessageScreen(
-                                subject:
-                                    '${context.tr('memberMessageToPrefix')} $name',
-                              ),
-                            ),
+                            onTap: () {
+                              final choir = context
+                                  .read<ChoirController>()
+                                  .selectedChoir;
+                              if (choir == null) return;
+                              Get.to(
+                                () => MessageScreen(
+                                  member: ChoirMemberModel.fromJson(member),
+                                  choir: choir,
+                                ),
+                              );
+                            },
                           ),
                           _buildActionButton(
                             label: context.tr('memberViewHistoryAction'),
@@ -404,6 +475,19 @@ class MemberDetailScreen extends StatelessWidget {
     );
   }
 
+  String _statusLabel(BuildContext context, String status) {
+    switch (status.toLowerCase()) {
+      case 'active':
+        return context.tr('active');
+      case 'inactive':
+        return context.tr('inactive');
+      case 'suspended':
+        return context.tr('choirSuspendedLabel');
+      default:
+        return status;
+    }
+  }
+
   Color _getStatusColor(String status) {
     switch (status.toLowerCase()) {
       case 'active':
@@ -472,7 +556,7 @@ class MemberDetailScreen extends StatelessWidget {
             // History tabs
             Expanded(
               child: DefaultTabController(
-                length: 3,
+                length: 2,
                 child: Column(
                   children: [
                     TabBar(
@@ -482,7 +566,6 @@ class MemberDetailScreen extends StatelessWidget {
                       tabs: [
                         Tab(text: context.tr('attendance')),
                         Tab(text: context.tr('payments')),
-                        Tab(text: context.tr('memberActivitiesTab')),
                       ],
                     ),
                     Expanded(
@@ -490,7 +573,6 @@ class MemberDetailScreen extends StatelessWidget {
                         children: [
                           _buildAttendanceHistory(member),
                           _buildPaymentHistory(member),
-                          _buildActivityHistory(member),
                         ],
                       ),
                     ),
@@ -506,48 +588,48 @@ class MemberDetailScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildAttendanceHistory(Map<String, dynamic> member) {
-    // Mock attendance data - in real app this would come from the database
-    final attendanceHistory = [
-      {'date': '2024-01-28', 'status': 'Present', 'session': 'Sunday Service'},
-      {'date': '2024-01-25', 'status': 'Late', 'session': 'Practice Session'},
-      {'date': '2024-01-21', 'status': 'Present', 'session': 'Sunday Service'},
-      {'date': '2024-01-18', 'status': 'Absent', 'session': 'Practice Session'},
-    ];
+  Widget _empty(String text) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: Text(text, style: TextStyle(color: Colors.grey[600])),
+    ),
+  );
 
+  Widget _buildAttendanceHistory(Map<String, dynamic> member) {
+    if (!_loaded) return const Center(child: CircularProgressIndicator());
+    if (_records.isEmpty) return _empty(context.tr('memberNoAttendanceYet'));
     return ListView.builder(
       padding: const EdgeInsets.all(16),
-      itemCount: attendanceHistory.length,
+      itemCount: _records.length,
       itemBuilder: (context, index) {
-        final record = attendanceHistory[index];
+        final r = _records[index];
+        final status = r.status.name;
+        final label = switch (r.status) {
+          AttendanceStatus.present => context.tr('choirPresentLabel'),
+          AttendanceStatus.late => context.tr('choirLateLabel'),
+          AttendanceStatus.absent => context.tr('choirAbsentLabel'),
+        };
         return Card(
           margin: const EdgeInsets.only(bottom: 8),
           child: ListTile(
             leading: CircleAvatar(
-              backgroundColor: _getAttendanceStatusColor(record['status']!),
+              backgroundColor: _getAttendanceStatusColor(status),
               child: Icon(
-                _getAttendanceStatusIcon(record['status']!),
+                _getAttendanceStatusIcon(status),
                 color: Colors.white,
                 size: 20,
               ),
             ),
-            title: Text(record['session']!),
-            subtitle: Text(record['date']!),
-            trailing: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: _getAttendanceStatusColor(
-                  record['status']!,
-                ).withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                record['status']!,
-                style: TextStyle(
-                  color: _getAttendanceStatusColor(record['status']!),
-                  fontWeight: FontWeight.w600,
-                  fontSize: 12,
-                ),
+            title: Text(
+              _sessionTitles[r.sessionId] ?? context.tr('attendance'),
+            ),
+            subtitle: Text(_formatDate(r.eventDate)),
+            trailing: Text(
+              label,
+              style: TextStyle(
+                color: _getAttendanceStatusColor(status),
+                fontWeight: FontWeight.w600,
+                fontSize: 12,
               ),
             ),
           ),
@@ -557,33 +639,18 @@ class MemberDetailScreen extends StatelessWidget {
   }
 
   Widget _buildPaymentHistory(Map<String, dynamic> member) {
-    // Mock payment data
-    final paymentHistory = [
-      {
-        'date': '2024-01-28',
-        'amount': '\$50.00',
-        'type': 'Monthly Dues',
-        'status': 'Completed',
-      },
-      {
-        'date': '2024-01-15',
-        'amount': '\$25.00',
-        'type': 'Event Fee',
-        'status': 'Completed',
-      },
-      {
-        'date': '2024-01-01',
-        'amount': '\$50.00',
-        'type': 'Monthly Dues',
-        'status': 'Completed',
-      },
-    ];
-
+    if (!_loaded) return const Center(child: CircularProgressIndicator());
+    if (_payments.isEmpty) return _empty(context.tr('memberNoPaymentsYet'));
     return ListView.builder(
       padding: const EdgeInsets.all(16),
-      itemCount: paymentHistory.length,
+      itemCount: _payments.length,
       itemBuilder: (context, index) {
-        final payment = paymentHistory[index];
+        final p = _payments[index];
+        final date = DateTime.tryParse('${p['payment_date'] ?? ''}')?.toLocal();
+        final currency = ((p['currency'] ?? '') as String).isEmpty
+            ? 'TZS'
+            : p['currency'] as String;
+        final description = ((p['description'] ?? '') as String).trim();
         return Card(
           margin: const EdgeInsets.only(bottom: 8),
           child: ListTile(
@@ -591,14 +658,16 @@ class MemberDetailScreen extends StatelessWidget {
               backgroundColor: Colors.green,
               child: Icon(Icons.payment, color: Colors.white, size: 20),
             ),
-            title: Text(payment['type']!),
-            subtitle: Text(payment['date']!),
+            title: Text(
+              description.isEmpty ? '${p['type'] ?? ''}' : description,
+            ),
+            subtitle: Text(date == null ? '' : _formatDate(date)),
             trailing: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  payment['amount']!,
+                  formatMoney(((p['amount'] ?? 0) as num).toDouble(), currency),
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 16,
@@ -606,52 +675,11 @@ class MemberDetailScreen extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  payment['status']!,
+                  '${p['status'] ?? ''}',
                   style: const TextStyle(fontSize: 12, color: Colors.green),
                 ),
               ],
             ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildActivityHistory(Map<String, dynamic> member) {
-    // Mock activity data
-    final activityHistory = [
-      {
-        'date': '2024-01-28',
-        'activity': 'Joined choir',
-        'description': 'Welcome to the choir!',
-      },
-      {
-        'date': '2024-01-25',
-        'activity': 'Status updated',
-        'description': 'Changed to Active',
-      },
-      {
-        'date': '2024-01-20',
-        'activity': 'Profile updated',
-        'description': 'Contact information updated',
-      },
-    ];
-
-    return ListView.builder(
-      padding: const EdgeInsets.all(16),
-      itemCount: activityHistory.length,
-      itemBuilder: (context, index) {
-        final activity = activityHistory[index];
-        return Card(
-          margin: const EdgeInsets.only(bottom: 8),
-          child: ListTile(
-            leading: const CircleAvatar(
-              backgroundColor: Color(0xFF6366F1),
-              child: Icon(Icons.event, color: Colors.white, size: 20),
-            ),
-            title: Text(activity['activity']!),
-            subtitle: Text('${activity['date']!}\n${activity['description']!}'),
-            isThreeLine: true,
           ),
         );
       },
