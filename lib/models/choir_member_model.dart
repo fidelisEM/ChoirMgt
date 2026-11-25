@@ -2,7 +2,7 @@ enum MemberStatus { active, inactive, suspended }
 
 enum MemberRole { admin, leader, committee, board, choir, patron, trainer }
 
-enum MemberLevel { national, diocese, parish, choir }
+enum MemberLevel { national, diocese, decania, parish, choir }
 
 class ChoirMemberModel {
   ChoirMemberModel({
@@ -166,6 +166,8 @@ class ChoirMemberModel {
         return 'National';
       case MemberLevel.diocese:
         return 'Diocese';
+      case MemberLevel.decania:
+        return 'Decania';
       case MemberLevel.parish:
         return 'Parish';
       case MemberLevel.choir:

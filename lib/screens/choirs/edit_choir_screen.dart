@@ -36,6 +36,7 @@ class _EditChoirScreenState extends State<EditChoirScreen> {
 
   // Where the choir is: the same pickers as when it was registered.
   ChoirLocation _location = const ChoirLocation();
+  final _decaniaController = TextEditingController();
 
   // Add controllers for core fields
   final TextEditingController _nameController = TextEditingController();
@@ -57,6 +58,8 @@ class _EditChoirScreenState extends State<EditChoirScreen> {
       diocese: widget.choir.diocese ?? '',
       parish: widget.choir.parish ?? '',
     );
+
+    _decaniaController.text = widget.choir.decania ?? '';
 
     // Initialize core field controllers
     _nameController.text = widget.choir.name;
@@ -296,9 +299,25 @@ class _EditChoirScreenState extends State<EditChoirScreen> {
   }
 
   Widget _buildLocationFields() {
-    return ChoirLocationFields(
-      initial: _location,
-      onChanged: (location) => _location = location,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ChoirLocationFields(
+          initial: _location,
+          onChanged: (location) => _location = location,
+        ),
+        const SizedBox(height: 16),
+        // Where the choir's parish sits; used to group choirs for the
+        // Decania Treasurer.
+        TextField(
+          controller: _decaniaController,
+          decoration: InputDecoration(
+            labelText: context.tr('choirDecaniaLabel'),
+            helperText: context.tr('choirDecaniaHelp'),
+            border: const OutlineInputBorder(),
+          ),
+        ),
+      ],
     );
   }
 
@@ -393,6 +412,7 @@ class _EditChoirScreenState extends State<EditChoirScreen> {
         country: _location.country,
         diocese: _location.diocese,
         parish: _location.parish,
+        decania: _decaniaController.text.trim(),
       );
 
       Logger.debug('Updated choir name: ${updatedChoir.name}');
@@ -484,6 +504,7 @@ class _EditChoirScreenState extends State<EditChoirScreen> {
     _nameController.dispose();
     _acronymController.dispose();
     _descriptionController.dispose();
+    _decaniaController.dispose();
     super.dispose();
   }
 }

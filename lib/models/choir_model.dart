@@ -18,6 +18,7 @@ class ChoirModel {
     this.country,
     this.diocese,
     this.parish,
+    this.decania,
     this.acronym,
     this.choirNumber,
   });
@@ -46,6 +47,7 @@ class ChoirModel {
       country: json['country'],
       diocese: json['diocese'],
       parish: json['parish'],
+      decania: json['decania'],
       acronym: json['acronym'],
       choirNumber: json['choir_number'],
     );
@@ -66,6 +68,9 @@ class ChoirModel {
   final String? country;
   final String? diocese;
   final String? parish;
+
+  /// The decania (deanery) the choir's parish belongs to; optional.
+  final String? decania;
 
   /// The choir's acronym (KTB). Null for a choir that has not been given one.
   final String? acronym;
@@ -98,6 +103,7 @@ class ChoirModel {
     if (country != null) json['country'] = country;
     if (diocese != null) json['diocese'] = diocese;
     if (parish != null) json['parish'] = parish;
+    if (decania != null) json['decania'] = decania;
     // The number is issued by the database; only the acronym is sent.
     if (acronym != null && acronym!.isNotEmpty) json['acronym'] = acronym;
 
@@ -126,6 +132,7 @@ class ChoirModel {
     String? country,
     String? diocese,
     String? parish,
+    String? decania,
     String? acronym,
     int? choirNumber,
   }) {
@@ -146,6 +153,7 @@ class ChoirModel {
       country: country ?? this.country,
       diocese: diocese ?? this.diocese,
       parish: parish ?? this.parish,
+      decania: decania ?? this.decania,
       acronym: acronym ?? this.acronym,
       choirNumber: choirNumber ?? this.choirNumber,
     );

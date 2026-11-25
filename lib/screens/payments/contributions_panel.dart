@@ -14,9 +14,13 @@ import 'allocate_payment_dialog.dart';
 import 'contribution_detail_screen.dart';
 import 'create_contribution_screen.dart';
 
-/// The Contributions part of the Payments screen: what the choir has asked
-/// for, who owes what, and (for payment managers) creating contributions.
+/// The Contributions part of the Payments screen: what has been asked for, who
+/// owes what, and (for Treasurers) creating contributions at their level.
 /// Payments themselves stay in the existing list.
+///
+/// A Treasurer can look at the choir's own contributions or, if they are a
+/// wider Treasurer, at the whole parish, decania, jimbo or taifa. What members
+/// owe and what choirs owe are shown separately and never added together.
 class ContributionsPanel extends StatefulWidget {
   const ContributionsPanel({
     super.key,
@@ -25,23 +29,33 @@ class ContributionsPanel extends StatefulWidget {
   });
 
   final ChoirModel choir;
+
+  /// Whether the person manages this choir's payments.
   final bool canManage;
 
   @override
   State<ContributionsPanel> createState() => _ContributionsPanelState();
 }
 
-enum _View { contributions, members }
+enum _View { contributions, members, choirs }
 
 class _ContributionsPanelState extends State<ContributionsPanel> {
   final _service = ContributionService();
 
+  /// The levels the person may collect at around this choir; empty for people
+  /// who are not Treasurers.
+  List<String> _levels = [];
+  String _scope = 'choir';
+
   List<Contribution> _contributions = [];
-  List<ContributionBalance>? _balances;
+  List<ContributionBalance>? _memberBalances;
+  List<ChoirContributionBalance>? _choirBalances;
   final Map<String, String> _names = {};
   bool _loading = true;
   ContributionFilter _filter = ContributionFilter.all;
   _View _view = _View.contributions;
+
+  bool get _isTreasurer => _levels.isNotEmpty;
 
   @override
   void initState() {
@@ -52,41 +66,68 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
   @override
   void didUpdateWidget(ContributionsPanel old) {
     super.didUpdateWidget(old);
-    if (old.choir.id != widget.choir.id) _load();
+    if (old.choir.id != widget.choir.id) {
+      _scope = 'choir';
+      _load();
+    }
   }
 
   Future<void> _load() async {
     setState(() => _loading = true);
-    final results = await Future.wait([
-      _service.contributions(widget.choir.id),
-      _service.choirBalances(widget.choir.id),
-      MemberService().getChoirMembersWithUserInfo(widget.choir.id),
-    ]);
+    final levels = await _service.scopeLevelsFor(widget.choir.id);
+    final scope = levels.contains(_scope) ? _scope : 'choir';
+    final names = <String, String>{};
+    List<Contribution> contributions;
+    List<ContributionBalance>? members;
+    List<ChoirContributionBalance>? choirs;
+
+    if (scope == 'choir' || !levels.contains(scope)) {
+      contributions = await _service.contributionsForChoir(widget.choir.id);
+      members = await _service.choirBalances(widget.choir.id);
+      choirs = await _service.choirOwes(widget.choir.id);
+      final rows = await MemberService().getChoirMembersWithUserInfo(
+        widget.choir.id,
+      );
+      for (final m in rows) {
+        final name = (m['users'] as Map?)?['full_name'] as String?;
+        names[m['id'] as String] = (name == null || name.isEmpty)
+            ? '${m['registration_number'] ?? ''}'
+            : name;
+      }
+    } else {
+      final unit = await _service.scopeChoirs(widget.choir.id, scope);
+      contributions = await _service.contributionsForUnit(scope, [
+        for (final c in unit) c.id,
+      ]);
+      final ids = [for (final c in contributions) c.id];
+      members = await _service.balancesFor(ids);
+      choirs = await _service.choirBalancesFor(ids);
+      for (final m in await _service.scopeMembers(widget.choir.id, scope)) {
+        names[m.id] = m.name.isEmpty ? m.registrationNumber : m.name;
+      }
+    }
+
     if (!mounted) return;
-    final members = results[2] as List<Map<String, dynamic>>;
     setState(() {
-      _contributions = results[0] as List<Contribution>;
-      _balances = results[1] as List<ContributionBalance>?;
+      _levels = levels;
+      _scope = scope;
+      _contributions = contributions;
+      _memberBalances = members;
+      _choirBalances = choirs;
       _names
         ..clear()
-        ..addEntries(
-          members.map((m) {
-            final name = (m['users'] as Map?)?['full_name'] as String?;
-            return MapEntry(
-              m['id'] as String,
-              (name == null || name.isEmpty)
-                  ? '${m['registration_number'] ?? ''}'
-                  : name,
-            );
-          }),
-        );
+        ..addAll(names);
       _loading = false;
     });
   }
 
   Future<void> _create() async {
     final created = await Get.to<bool>(
-      () => CreateContributionScreen(choir: widget.choir),
+      () => CreateContributionScreen(
+        choir: widget.choir,
+        levels: _levels,
+        initialLevel: _scope,
+      ),
     );
     if (created == true) await _load();
   }
@@ -97,7 +138,8 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
         builder: (_) => ContributionDetailScreen(
           contribution: c,
           names: _names,
-          canManage: widget.canManage,
+          canManage: _levels.contains(c.scopeLevel),
+          canAllocate: _levels.contains(c.scopeLevel) || widget.canManage,
         ),
       ),
     );
@@ -107,8 +149,9 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
   @override
   Widget build(BuildContext context) {
     if (_loading) return const Center(child: CircularProgressIndicator());
-    final balances = _balances;
-    if (balances == null) {
+    final members = _memberBalances;
+    final choirs = _choirBalances;
+    if (members == null || choirs == null) {
       return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -119,14 +162,18 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
         ),
       );
     }
-    final currency = mainCurrency(balances);
+    final currency = mainCurrency([...members, ...choirs]);
+    final hasChoirs = choirs.isNotEmpty;
+    final view = (_view == _View.choirs && !hasChoirs)
+        ? _View.contributions
+        : _view;
 
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
-          if (widget.canManage)
+          if (_isTreasurer)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Align(
@@ -138,9 +185,42 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
                 ),
               ),
             ),
-          _TotalsCard(balances: balances, currency: currency),
+          if (_levels.length > 1) ...[
+            Wrap(
+              spacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(context.tr('ctViewing')),
+                for (final l in _levels)
+                  ChoiceChip(
+                    label: Text(scopeLevelLabel(context, l)),
+                    selected: _scope == l,
+                    onSelected: (_) {
+                      setState(() => _scope = l);
+                      _load();
+                    },
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+          ],
+          _TotalsCard(
+            title: context.tr('ctFromMembersTitle'),
+            balances: members,
+            currency: currency,
+            showKinds: true,
+          ),
+          if (hasChoirs) ...[
+            const SizedBox(height: 8),
+            _TotalsCard(
+              title: context.tr('ctFromChoirsTitle'),
+              balances: choirs,
+              currency: currency,
+              showKinds: true,
+            ),
+          ],
           const SizedBox(height: 8),
-          if (widget.canManage)
+          if (_isTreasurer)
             Text(
               context.tr('ctNoAutoAllocation'),
               style: const TextStyle(fontSize: 12, color: AppColors.gray600),
@@ -151,7 +231,7 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
             onChanged: (f) => setState(() => _filter = f),
             kinds: true,
           ),
-          if (widget.canManage) ...[
+          if (_isTreasurer) ...[
             const SizedBox(height: 8),
             SegmentedButton<_View>(
               segments: [
@@ -163,31 +243,41 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
                   value: _View.members,
                   label: Text(context.tr('ctByMember')),
                 ),
+                if (hasChoirs)
+                  ButtonSegment(
+                    value: _View.choirs,
+                    label: Text(context.tr('ctByChoir')),
+                  ),
               ],
-              selected: {_view},
+              selected: {view},
               onSelectionChanged: (s) => setState(() => _view = s.first),
             ),
           ],
           const SizedBox(height: 8),
-          if (balances.isEmpty && _contributions.isEmpty)
+          if (members.isEmpty && choirs.isEmpty && _contributions.isEmpty)
             Padding(
               padding: const EdgeInsets.all(32),
               child: Center(child: Text(context.tr('ctNoContributions'))),
             )
-          else if (!widget.canManage)
-            ..._myRows(balances)
-          else if (_view == _View.contributions)
-            ..._contributionRows(balances)
+          else if (!_isTreasurer)
+            ..._myRows(members, choirs)
+          else if (view == _View.contributions)
+            ..._contributionRows(members, choirs)
+          else if (view == _View.members)
+            ..._memberRows(members, currency)
           else
-            ..._memberRows(balances, currency),
+            ..._choirRows(choirs, currency),
         ],
       ),
     );
   }
 
   /// A plain member sees only their own rows (the database allows no more).
-  List<Widget> _myRows(List<ContributionBalance> balances) {
-    final rows = balances.where((b) => matchesFilter(b, _filter)).toList()
+  List<Widget> _myRows(
+    List<ContributionBalance> members,
+    List<ChoirContributionBalance> choirs,
+  ) {
+    final rows = members.where((b) => matchesFilter(b, _filter)).toList()
       ..sort(
         (a, b) => (b.dueDate ?? DateTime(1970)).compareTo(
           a.dueDate ?? DateTime(1970),
@@ -213,18 +303,21 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
     ];
   }
 
-  List<Widget> _contributionRows(List<ContributionBalance> balances) {
+  List<Widget> _contributionRows(
+    List<ContributionBalance> members,
+    List<ChoirContributionBalance> choirs,
+  ) {
     final fmt = DateFormat('d MMM y');
     final out = <Widget>[];
     for (final c in _contributions) {
-      final mine = balances.where((b) => b.contributionId == c.id).toList();
+      final isChoirs = c.target == ContributionTarget.choirs;
+      final mine = isChoirs
+          ? choirs.where((b) => b.contributionId == c.id).toList()
+          : members.where((b) => b.contributionId == c.id).toList();
       final kindOnly =
           _filter == ContributionFilter.monthly ||
           _filter == ContributionFilter.special;
-      if (kindOnly &&
-          !matchesFilter(mine.isEmpty ? _stub(c) : mine.first, _filter)) {
-        continue;
-      }
+      if (kindOnly && !_kindMatches(c)) continue;
       if (!kindOnly &&
           _filter != ContributionFilter.all &&
           !mine.any((b) => matchesFilter(b, _filter))) {
@@ -239,9 +332,11 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
         Card(
           child: ListTile(
             onTap: () => _open(c),
+            leading: Icon(isChoirs ? Icons.groups : Icons.person),
             title: Text(c.title),
             subtitle: Text(
               [
+                scopeLevelLabel(context, c.scopeLevel),
                 context.tr(
                   c.kind == ContributionKind.monthly
                       ? 'ctMonthly'
@@ -249,7 +344,7 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
                 ),
                 if (c.dueDate != null) fmt.format(c.dueDate!),
                 if (!c.active) context.tr('ctCancelled'),
-                '${mine.length} ${context.tr('ctMembersShort')}',
+                '${mine.length} ${context.tr(isChoirs ? 'ctChoirsShort' : 'ctMembersShort')}',
                 if (unpaid > 0) '$unpaid ${context.tr('ctNotFullyPaid')}',
               ].join(' · '),
             ),
@@ -287,18 +382,9 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
     return out;
   }
 
-  ContributionBalance _stub(Contribution c) => ContributionBalance(
-    assignmentId: '',
-    contributionId: c.id,
-    choirId: c.choirId,
-    memberId: '',
-    kind: c.kind,
-    title: c.title,
-    currency: c.currency,
-    active: c.active,
-    due: 0,
-    paid: 0,
-  );
+  bool _kindMatches(Contribution c) => _filter == ContributionFilter.monthly
+      ? c.kind == ContributionKind.monthly
+      : c.kind == ContributionKind.special;
 
   List<Widget> _memberRows(
     List<ContributionBalance> balances,
@@ -353,6 +439,62 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
     ];
   }
 
+  /// Each choir's total across everything asked of it.
+  List<Widget> _choirRows(
+    List<ChoirContributionBalance> balances,
+    String currency,
+  ) {
+    final byChoir = <String, List<ChoirContributionBalance>>{};
+    for (final b in balances) {
+      if (!b.active || b.currency != currency) continue;
+      if (!matchesFilter(b, _filter)) continue;
+      byChoir.putIfAbsent(b.choirId, () => []).add(b);
+    }
+    if (byChoir.isEmpty) {
+      return [
+        Padding(
+          padding: const EdgeInsets.all(24),
+          child: Center(child: Text(context.tr('ctNoMatches'))),
+        ),
+      ];
+    }
+    final ids = byChoir.keys.toList()
+      ..sort(
+        (a, b) => byChoir[a]!.first.choirName.toLowerCase().compareTo(
+          byChoir[b]!.first.choirName.toLowerCase(),
+        ),
+      );
+    return [
+      for (final id in ids)
+        Builder(
+          builder: (context) {
+            final t = byChoir[id]!.fold(
+              const ContributionTotals(),
+              (ContributionTotals sum, b) => sum.plus(b),
+            );
+            return Card(
+              child: ListTile(
+                leading: const Icon(Icons.groups),
+                title: Text(byChoir[id]!.first.choirName),
+                subtitle: Text(
+                  '${context.tr('ctDue')} ${formatMoney(t.due, currency)} · ${context.tr('ctPaid')} ${formatMoney(t.paid, currency)}',
+                ),
+                trailing: Text(
+                  formatMoney(t.outstanding, currency),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: t.outstanding > 0
+                        ? AppColors.error
+                        : AppColors.success,
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+    ];
+  }
+
   Future<void> _showMember(
     String memberId,
     List<ContributionBalance> rows,
@@ -403,9 +545,17 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
 }
 
 class _TotalsCard extends StatelessWidget {
-  const _TotalsCard({required this.balances, required this.currency});
-  final List<ContributionBalance> balances;
+  const _TotalsCard({
+    required this.title,
+    required this.balances,
+    required this.currency,
+    required this.showKinds,
+  });
+
+  final String title;
+  final List<PayableBalance> balances;
   final String currency;
+  final bool showKinds;
 
   @override
   Widget build(BuildContext context) {
@@ -433,6 +583,8 @@ class _TotalsCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 8),
             Row(
               children: [
                 _big(context.tr('ctTotalDue'), all.due, AppColors.primary),
@@ -444,16 +596,21 @@ class _TotalsCard extends StatelessWidget {
                 ),
               ],
             ),
-            const Divider(),
-            line(context.tr('ctMonthly'), of(ContributionKind.monthly)),
-            line(context.tr('ctSpecial'), of(ContributionKind.special)),
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                context.tr('ctColumnsNote'),
-                style: const TextStyle(fontSize: 10, color: AppColors.gray600),
+            if (showKinds) ...[
+              const Divider(),
+              line(context.tr('ctMonthly'), of(ContributionKind.monthly)),
+              line(context.tr('ctSpecial'), of(ContributionKind.special)),
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  context.tr('ctColumnsNote'),
+                  style: const TextStyle(
+                    fontSize: 10,
+                    color: AppColors.gray600,
+                  ),
+                ),
               ),
-            ),
+            ],
           ],
         ),
       ),

@@ -10,17 +10,17 @@ class ContributionTotals {
   /// Total due minus the payments allocated to it; never below zero.
   double get outstanding => due > paid ? due - paid : 0;
 
-  ContributionTotals plus(ContributionBalance b) =>
+  ContributionTotals plus(PayableBalance b) =>
       ContributionTotals(due: due + b.due, paid: paid + b.paid);
 }
 
 /// Only contributions that are still active count towards anyone's figures.
-Iterable<ContributionBalance> _counted(Iterable<ContributionBalance> all) =>
+Iterable<T> _counted<T extends PayableBalance>(Iterable<T> all) =>
     all.where((b) => b.active);
 
 /// Totals per currency; amounts in different currencies are never added.
 Map<String, ContributionTotals> totalsByCurrency(
-  Iterable<ContributionBalance> balances, {
+  Iterable<PayableBalance> balances, {
   ContributionKind? kind,
 }) {
   final result = <String, ContributionTotals>{};
@@ -86,7 +86,7 @@ Map<String, MemberContributionSummary> summariseByMember(
 /// The filters on the contributions list.
 enum ContributionFilter { all, monthly, special, paid, partial, unpaid }
 
-bool matchesFilter(ContributionBalance b, ContributionFilter filter) {
+bool matchesFilter(PayableBalance b, ContributionFilter filter) {
   switch (filter) {
     case ContributionFilter.all:
       return true;
@@ -104,7 +104,7 @@ bool matchesFilter(ContributionBalance b, ContributionFilter filter) {
 }
 
 /// The single currency to show when a choir only uses one, else the most used.
-String mainCurrency(Iterable<ContributionBalance> balances) {
+String mainCurrency(Iterable<PayableBalance> balances) {
   final counts = <String, int>{};
   for (final b in balances) {
     counts[b.currency] = (counts[b.currency] ?? 0) + 1;

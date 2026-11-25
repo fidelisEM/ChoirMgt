@@ -449,6 +449,8 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
         return context.tr('memberLevelNational');
       case MemberLevel.diocese:
         return context.tr('memberLevelDiocese');
+      case MemberLevel.decania:
+        return context.tr('memberLevelDecania');
       case MemberLevel.parish:
         return context.tr('memberLevelParish');
       case MemberLevel.choir:
@@ -462,6 +464,8 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
         return Icons.flag;
       case MemberLevel.diocese:
         return Icons.account_balance;
+      case MemberLevel.decania:
+        return Icons.holiday_village;
       case MemberLevel.parish:
         return Icons.church;
       case MemberLevel.choir:
@@ -475,6 +479,8 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
         return Colors.red;
       case MemberLevel.diocese:
         return Colors.purple;
+      case MemberLevel.decania:
+        return Colors.teal;
       case MemberLevel.parish:
         return Colors.blue;
       case MemberLevel.choir:
@@ -488,6 +494,8 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
         return context.tr('memberLevelDescNational');
       case MemberLevel.diocese:
         return context.tr('memberLevelDescDiocese');
+      case MemberLevel.decania:
+        return context.tr('memberLevelDescDecania');
       case MemberLevel.parish:
         return context.tr('memberLevelDescParish');
       case MemberLevel.choir:

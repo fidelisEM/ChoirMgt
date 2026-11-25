@@ -25,6 +25,7 @@ ContributionBalance bal(
 );
 
 void main() {
+  choirTests();
   test('outstanding is due minus allocated payments, never below zero', () {
     expect(bal('a', ContributionKind.monthly, 5000, 2000).outstanding, 3000);
     expect(bal('a', ContributionKind.monthly, 5000, 5000).outstanding, 0);
@@ -123,5 +124,46 @@ void main() {
     expect(late.isOverdue(now), isTrue);
     expect(done.isOverdue(now), isFalse);
     expect(future.isOverdue(now), isFalse);
+  });
+}
+
+void choirTests() {
+  ChoirContributionBalance choir(
+    double due,
+    double paid, {
+    bool active = true,
+  }) => ChoirContributionBalance(
+    assignmentId: 'a',
+    contributionId: 'c',
+    choirId: 'x',
+    choirName: 'Choir X',
+    kind: ContributionKind.special,
+    title: 't',
+    currency: 'TZS',
+    active: active,
+    due: due,
+    paid: paid,
+  );
+
+  test(
+    'a choir obligation uses the same totals and states as a member one',
+    () {
+      final t = totalsByCurrency([choir(100000, 40000), choir(50000, 50000)]);
+      expect(t['TZS']!.due, 150000);
+      expect(t['TZS']!.paid, 90000);
+      expect(t['TZS']!.outstanding, 60000);
+      expect(choir(100, 0).state, PayState.unpaid);
+      expect(choir(100, 50).state, PayState.partial);
+      expect(choir(100, 100).state, PayState.paid);
+      expect(matchesFilter(choir(100, 50), ContributionFilter.special), isTrue);
+    },
+  );
+
+  test('choir obligations are never mixed into members totals', () {
+    final memberTotals = totalsByCurrency([
+      bal('a', ContributionKind.monthly, 5000, 0),
+    ]);
+    totalsByCurrency([choir(100000, 0)]);
+    expect(memberTotals['TZS']!.due, 5000);
   });
 }

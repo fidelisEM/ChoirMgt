@@ -5,7 +5,6 @@ import 'package:intl/intl.dart';
 import '../../models/contribution_model.dart';
 import '../../models/models.dart';
 import '../../services/contribution_service.dart';
-import '../../services/member_service.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/app_translations.dart';
 import '../../utils/currency_utils.dart';
@@ -13,33 +12,62 @@ import '../../utils/member_role_labels.dart';
 import '../../utils/voice_part.dart';
 import '../../widgets/page_column.dart';
 
-/// Who a contribution is asked of.
+/// Who within the chosen people the contribution is asked of.
 enum _Audience { everyone, group, chosen }
 
-class _Person {
-  _Person({
+/// The name shown for a collecting level.
+String scopeLevelLabel(BuildContext context, String level) {
+  switch (level) {
+    case 'parish':
+      return context.tr('ctLevelParish');
+    case 'decania':
+      return context.tr('ctLevelDecania');
+    case 'diocese':
+      return context.tr('ctLevelJimbo');
+    case 'national':
+      return context.tr('ctLevelTaifa');
+    default:
+      return context.tr('ctLevelChoir');
+  }
+}
+
+/// One line of the list: a member or a choir that can be asked.
+class _Row {
+  _Row({
     required this.id,
-    required this.name,
-    required this.reg,
-    required this.role,
-    required this.voice,
+    required this.title,
+    required this.subtitle,
+    this.role,
+    this.voice,
   });
 
   final String id;
-  final String name;
-  final String reg;
-  final String role;
+  final String title;
+  final String subtitle;
+  final String? role;
   final String? voice;
   bool included = false;
   bool edited = false;
   final TextEditingController amount = TextEditingController();
 }
 
-/// Creates a monthly or special contribution and says who owes how much.
-/// Returns true (via Get.back) when one was created.
+/// Creates a monthly or special contribution at the level the Treasurer
+/// collects at, asked of individual members or (from the parish up) of whole
+/// choirs. Returns true (via Get.back) when one was created.
 class CreateContributionScreen extends StatefulWidget {
-  const CreateContributionScreen({super.key, required this.choir});
+  const CreateContributionScreen({
+    super.key,
+    required this.choir,
+    required this.levels,
+    this.initialLevel,
+  });
+
+  /// The choir the Treasurer acts from.
   final ChoirModel choir;
+
+  /// The levels they may collect at, narrowest first.
+  final List<String> levels;
+  final String? initialLevel;
 
   @override
   State<CreateContributionScreen> createState() =>
@@ -47,10 +75,17 @@ class CreateContributionScreen extends StatefulWidget {
 }
 
 class _CreateContributionScreenState extends State<CreateContributionScreen> {
+  final _service = ContributionService();
   final _title = TextEditingController();
   final _description = TextEditingController();
   final _defaultAmount = TextEditingController();
+  final _search = TextEditingController();
 
+  late String _level =
+      widget.initialLevel != null && widget.levels.contains(widget.initialLevel)
+      ? widget.initialLevel!
+      : widget.levels.first;
+  ContributionTarget _target = ContributionTarget.members;
   ContributionKind _kind = ContributionKind.monthly;
   DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
   DateTime? _due;
@@ -58,16 +93,18 @@ class _CreateContributionScreenState extends State<CreateContributionScreen> {
   _Audience _audience = _Audience.everyone;
   String? _group;
 
-  final List<_Person> _people = [];
+  List<_Row> _rows = [];
   bool _loading = true;
   bool _saving = false;
   String? _error;
+
+  bool get _choirsMode => _target == ContributionTarget.choirs;
 
   @override
   void initState() {
     super.initState();
     _due = DateTime(_month.year, _month.month + 1, 0);
-    _load();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadRows());
   }
 
   @override
@@ -75,47 +112,73 @@ class _CreateContributionScreenState extends State<CreateContributionScreen> {
     _title.dispose();
     _description.dispose();
     _defaultAmount.dispose();
-    for (final p in _people) {
-      p.amount.dispose();
+    _search.dispose();
+    for (final r in _rows) {
+      r.amount.dispose();
     }
     super.dispose();
   }
 
-  Future<void> _load() async {
-    final rows = await MemberService().getChoirMembersWithUserInfo(
-      widget.choir.id,
-    );
-    for (final r in rows) {
-      if ((r['status'] ?? 'active') != 'active') continue;
-      final users = r['users'] as Map?;
-      _people.add(
-        _Person(
-          id: r['id'] as String,
-          name: '${users?['full_name'] ?? r['registration_number'] ?? ''}',
-          reg: '${r['registration_number'] ?? ''}',
-          role: '${r['role'] ?? 'choir'}',
-          voice: voicePartFromMetadata(r['metadata']),
-        ),
-      );
-    }
-    _people.sort(
-      (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
-    );
-    if (!mounted) return;
+  Future<void> _loadRows() async {
     setState(() {
+      _loading = true;
+      _error = null;
+    });
+    final old = _rows;
+    final List<_Row> rows;
+    final unitChoirs = _choirsMode
+        ? await _service.scopeChoirs(widget.choir.id, _level)
+        : const <ScopeChoir>[];
+    final unitMembers = _choirsMode
+        ? const <ScopeMember>[]
+        : await _service.scopeMembers(widget.choir.id, _level);
+    if (!mounted) return;
+    if (_choirsMode) {
+      final choirs = unitChoirs;
+      rows = [
+        for (final c in choirs)
+          _Row(
+            id: c.id,
+            title: c.name,
+            subtitle: [
+              if (c.parish.isNotEmpty) c.parish,
+              if (c.decania.isNotEmpty) c.decania,
+              '${c.memberCount} ${context.tr('ctMembersShort')}',
+            ].join(' · '),
+          ),
+      ];
+    } else {
+      final members = unitMembers;
+      rows = [
+        for (final m in members)
+          _Row(
+            id: m.id,
+            title: m.name,
+            subtitle: m.choirName,
+            role: m.role,
+            voice: m.voicePart,
+          ),
+      ];
+    }
+    setState(() {
+      _rows = rows;
       _loading = false;
       _applyAudience();
     });
+    for (final r in old) {
+      r.amount.dispose();
+    }
   }
 
-  /// The groups a contribution can be asked of: each voice part and each role
-  /// that at least one member has.
   List<MapEntry<String, String>> get _groups {
     final voices = {
-      for (final p in _people)
-        if (p.voice != null) p.voice!,
+      for (final r in _rows)
+        if (r.voice != null) r.voice!,
     };
-    final roles = {for (final p in _people) p.role};
+    final roles = {
+      for (final r in _rows)
+        if (r.role != null) r.role!,
+    };
     return [
       for (final v in voiceParts)
         if (voices.contains(v))
@@ -126,20 +189,20 @@ class _CreateContributionScreenState extends State<CreateContributionScreen> {
     ];
   }
 
-  bool _inGroup(_Person p) {
+  bool _inGroup(_Row r) {
     final g = _group;
     if (g == null) return false;
     return g.startsWith('voice:')
-        ? p.voice == g.substring(6)
-        : p.role == g.substring(5);
+        ? r.voice == g.substring(6)
+        : r.role == g.substring(5);
   }
 
   void _applyAudience() {
-    for (final p in _people) {
-      p.included = switch (_audience) {
+    for (final r in _rows) {
+      r.included = switch (_audience) {
         _Audience.everyone => true,
-        _Audience.group => _inGroup(p),
-        _Audience.chosen => p.included,
+        _Audience.group => _inGroup(r),
+        _Audience.chosen => r.included,
       };
     }
     _fillAmounts();
@@ -148,8 +211,8 @@ class _CreateContributionScreenState extends State<CreateContributionScreen> {
   /// Puts the default amount into every amount the person has not typed.
   void _fillAmounts() {
     final text = _defaultAmount.text.trim();
-    for (final p in _people) {
-      if (!p.edited) p.amount.text = text;
+    for (final r in _rows) {
+      if (!r.edited) r.amount.text = text;
     }
   }
 
@@ -190,24 +253,30 @@ class _CreateContributionScreenState extends State<CreateContributionScreen> {
     if (title.isEmpty) {
       return setState(() => _error = context.tr('ctEnterTitle'));
     }
-    final chosen = _people.where((p) => p.included).toList();
+    final chosen = _rows.where((r) => r.included).toList();
     if (chosen.isEmpty) {
-      return setState(() => _error = context.tr('ctSelectOne'));
+      return setState(
+        () => _error = context.tr(
+          _choirsMode ? 'ctSelectOneChoir' : 'ctSelectOne',
+        ),
+      );
     }
     final amounts = <String, double>{};
-    for (final p in chosen) {
-      final v = double.tryParse(p.amount.text.trim().replaceAll(',', ''));
+    for (final r in chosen) {
+      final v = double.tryParse(r.amount.text.trim().replaceAll(',', ''));
       if (v == null || v <= 0) {
         return setState(() => _error = context.tr('ctEnterAmounts'));
       }
-      amounts[p.id] = v;
+      amounts[r.id] = v;
     }
     setState(() {
       _saving = true;
       _error = null;
     });
-    final error = await ContributionService().create(
-      choirId: widget.choir.id,
+    final error = await _service.create(
+      anchorChoir: widget.choir.id,
+      scopeLevel: _level,
+      target: _target,
       kind: _kind,
       title: title,
       description: _description.text.trim(),
@@ -215,7 +284,7 @@ class _CreateContributionScreenState extends State<CreateContributionScreen> {
       dueDate: _due,
       currency: _currency,
       defaultAmount: double.tryParse(_defaultAmount.text.trim()),
-      amountByMember: amounts,
+      amountById: amounts,
     );
     if (!mounted) return;
     if (error == null) {
@@ -237,6 +306,16 @@ class _CreateContributionScreenState extends State<CreateContributionScreen> {
   @override
   Widget build(BuildContext context) {
     final fmt = DateFormat('d MMM y');
+    final query = _search.text.trim().toLowerCase();
+    final shown = [
+      for (final r in _rows)
+        if (query.isEmpty ||
+            r.title.toLowerCase().contains(query) ||
+            r.subtitle.toLowerCase().contains(query))
+          r,
+    ];
+    final includedCount = _rows.where((r) => r.included).length;
+
     return Scaffold(
       appBar: AppBar(
         title: Text(context.tr('ctNewContribution')),
@@ -244,201 +323,322 @@ class _CreateContributionScreenState extends State<CreateContributionScreen> {
         foregroundColor: Colors.white,
       ),
       body: PageColumn(
-        child: _loading
-            ? const Center(child: CircularProgressIndicator())
-            : ListView(
-                padding: const EdgeInsets.all(16),
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            if (widget.levels.length > 1) ...[
+              Text(
+                context.tr('ctCollectAt'),
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
                 children: [
-                  SegmentedButton<ContributionKind>(
-                    segments: [
-                      ButtonSegment(
-                        value: ContributionKind.monthly,
-                        label: Text(context.tr('ctMonthly')),
-                        icon: const Icon(Icons.calendar_month),
-                      ),
-                      ButtonSegment(
-                        value: ContributionKind.special,
-                        label: Text(context.tr('ctSpecial')),
-                        icon: const Icon(Icons.volunteer_activism),
-                      ),
-                    ],
-                    selected: {_kind},
-                    onSelectionChanged: (s) => setState(() => _kind = s.first),
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: _title,
-                    decoration: InputDecoration(
-                      labelText: context.tr('ctTitleLabel'),
-                      hintText: _suggestedTitle(),
-                      border: const OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _description,
-                    maxLines: 2,
-                    decoration: InputDecoration(
-                      labelText: context.tr('description'),
-                      border: const OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 12,
-                    runSpacing: 12,
-                    children: [
-                      if (_kind == ContributionKind.monthly)
-                        OutlinedButton.icon(
-                          onPressed: _pickMonth,
-                          icon: const Icon(Icons.calendar_month),
-                          label: Text(
-                            '${context.tr('ctPeriodLabel')}: ${DateFormat('MMMM y').format(_month)}',
-                          ),
-                        ),
-                      OutlinedButton.icon(
-                        onPressed: _pickDue,
-                        icon: const Icon(Icons.event),
-                        label: Text(
-                          '${context.tr('ctDueDateLabel')}: ${_due == null ? '-' : fmt.format(_due!)}',
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _defaultAmount,
-                          keyboardType: TextInputType.number,
-                          decoration: InputDecoration(
-                            labelText: context.tr('ctDefaultAmount'),
-                            border: const OutlineInputBorder(),
-                          ),
-                          onChanged: (_) => setState(_fillAmounts),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      DropdownButton<String>(
-                        value: _currency,
-                        items: [
-                          for (final c in CurrencyUtils.currencies.keys)
-                            DropdownMenuItem(value: c, child: Text(c)),
-                        ],
-                        onChanged: (c) =>
-                            setState(() => _currency = c ?? _currency),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-                  Text(
-                    context.tr('ctWho'),
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 8),
-                  SegmentedButton<_Audience>(
-                    segments: [
-                      ButtonSegment(
-                        value: _Audience.everyone,
-                        label: Text(context.tr('ctAllMembers')),
-                      ),
-                      ButtonSegment(
-                        value: _Audience.group,
-                        label: Text(context.tr('ctGroup')),
-                      ),
-                      ButtonSegment(
-                        value: _Audience.chosen,
-                        label: Text(context.tr('ctChosenMembers')),
-                      ),
-                    ],
-                    selected: {_audience},
-                    onSelectionChanged: (s) => setState(() {
-                      _audience = s.first;
-                      if (_audience == _Audience.chosen) {
-                        for (final p in _people) {
-                          p.included = false;
-                        }
-                      }
-                      _applyAudience();
-                    }),
-                  ),
-                  if (_audience == _Audience.group) ...[
-                    const SizedBox(height: 8),
-                    DropdownButtonFormField<String>(
-                      initialValue: _group,
-                      hint: Text(context.tr('ctChooseGroup')),
-                      decoration: const InputDecoration(
-                        border: OutlineInputBorder(),
-                      ),
-                      items: [
-                        for (final g in _groups)
-                          DropdownMenuItem(value: g.key, child: Text(g.value)),
-                      ],
-                      onChanged: (g) => setState(() {
-                        _group = g;
-                        _applyAudience();
+                  for (final l in widget.levels)
+                    ChoiceChip(
+                      label: Text(scopeLevelLabel(context, l)),
+                      selected: _level == l,
+                      onSelected: (_) => setState(() {
+                        _level = l;
+                        if (l == 'choir') _target = ContributionTarget.members;
+                        _audience = _Audience.everyone;
+                        _loadRows();
                       }),
                     ),
-                  ],
-                  const SizedBox(height: 12),
-                  Text(
-                    '${_people.where((p) => p.included).length} ${context.tr('ctMembersIncluded')}',
-                    style: const TextStyle(color: AppColors.gray600),
-                  ),
-                  const SizedBox(height: 4),
-                  for (final p in _people)
-                    Row(
-                      children: [
-                        Checkbox(
-                          value: p.included,
-                          onChanged: (v) => setState(() {
-                            p.included = v ?? false;
-                            if (_audience != _Audience.chosen) {
-                              _audience = _Audience.chosen;
-                            }
-                          }),
-                        ),
-                        Expanded(
-                          child: Text(
-                            p.name.isEmpty ? p.reg : p.name,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        SizedBox(
-                          width: 110,
-                          child: TextField(
-                            controller: p.amount,
-                            enabled: p.included,
-                            keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(
-                              isDense: true,
-                              border: OutlineInputBorder(),
-                            ),
-                            onChanged: (_) => p.edited = true,
-                          ),
-                        ),
-                      ],
-                    ),
-                  if (_error != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: Text(
-                        _error!,
-                        style: const TextStyle(color: AppColors.error),
-                      ),
-                    ),
-                  const SizedBox(height: 16),
-                  ElevatedButton.icon(
-                    onPressed: _saving ? null : _save,
-                    icon: const Icon(Icons.check),
-                    label: Text(context.tr('ctCreate')),
-                    style: ElevatedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                    ),
-                  ),
                 ],
               ),
+              const SizedBox(height: 16),
+            ],
+            if (_level != 'choir') ...[
+              Text(
+                context.tr('ctCollectFrom'),
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 8),
+              SegmentedButton<ContributionTarget>(
+                segments: [
+                  ButtonSegment(
+                    value: ContributionTarget.choirs,
+                    label: Text(context.tr('ctFromChoirs')),
+                    icon: const Icon(Icons.groups),
+                  ),
+                  ButtonSegment(
+                    value: ContributionTarget.members,
+                    label: Text(context.tr('ctFromMembers')),
+                    icon: const Icon(Icons.person),
+                  ),
+                ],
+                selected: {_target},
+                onSelectionChanged: (s) => setState(() {
+                  _target = s.first;
+                  _audience = _Audience.everyone;
+                  _loadRows();
+                }),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                context.tr('ctSeparateNote'),
+                style: const TextStyle(fontSize: 12, color: AppColors.gray600),
+              ),
+              const SizedBox(height: 16),
+            ],
+            SegmentedButton<ContributionKind>(
+              segments: [
+                ButtonSegment(
+                  value: ContributionKind.monthly,
+                  label: Text(context.tr('ctMonthly')),
+                  icon: const Icon(Icons.calendar_month),
+                ),
+                ButtonSegment(
+                  value: ContributionKind.special,
+                  label: Text(context.tr('ctSpecial')),
+                  icon: const Icon(Icons.volunteer_activism),
+                ),
+              ],
+              selected: {_kind},
+              onSelectionChanged: (s) => setState(() => _kind = s.first),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _title,
+              decoration: InputDecoration(
+                labelText: context.tr('ctTitleLabel'),
+                hintText: _suggestedTitle(),
+                border: const OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _description,
+              maxLines: 2,
+              decoration: InputDecoration(
+                labelText: context.tr('description'),
+                border: const OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                if (_kind == ContributionKind.monthly)
+                  OutlinedButton.icon(
+                    onPressed: _pickMonth,
+                    icon: const Icon(Icons.calendar_month),
+                    label: Text(
+                      '${context.tr('ctPeriodLabel')}: ${DateFormat('MMMM y').format(_month)}',
+                    ),
+                  ),
+                OutlinedButton.icon(
+                  onPressed: _pickDue,
+                  icon: const Icon(Icons.event),
+                  label: Text(
+                    '${context.tr('ctDueDateLabel')}: ${_due == null ? '-' : fmt.format(_due!)}',
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _defaultAmount,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(
+                      labelText: context.tr(
+                        _choirsMode
+                            ? 'ctDefaultAmountChoir'
+                            : 'ctDefaultAmount',
+                      ),
+                      border: const OutlineInputBorder(),
+                    ),
+                    onChanged: (_) => setState(_fillAmounts),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                DropdownButton<String>(
+                  value: _currency,
+                  items: [
+                    for (final c in CurrencyUtils.currencies.keys)
+                      DropdownMenuItem(value: c, child: Text(c)),
+                  ],
+                  onChanged: (c) => setState(() => _currency = c ?? _currency),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            Text(
+              context.tr(_choirsMode ? 'ctWhichChoirs' : 'ctWho'),
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 8),
+            SegmentedButton<_Audience>(
+              segments: [
+                ButtonSegment(
+                  value: _Audience.everyone,
+                  label: Text(
+                    context.tr(_choirsMode ? 'ctAllChoirs' : 'ctAllMembers'),
+                  ),
+                ),
+                if (_groups.isNotEmpty)
+                  ButtonSegment(
+                    value: _Audience.group,
+                    label: Text(context.tr('ctGroup')),
+                  ),
+                ButtonSegment(
+                  value: _Audience.chosen,
+                  label: Text(
+                    context.tr(
+                      _choirsMode ? 'ctChosenChoirs' : 'ctChosenMembers',
+                    ),
+                  ),
+                ),
+              ],
+              selected: {_audience},
+              onSelectionChanged: (s) => setState(() {
+                _audience = s.first;
+                if (_audience == _Audience.chosen) {
+                  for (final r in _rows) {
+                    r.included = false;
+                  }
+                }
+                _applyAudience();
+              }),
+            ),
+            if (_audience == _Audience.group && _groups.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                initialValue: _group,
+                hint: Text(context.tr('ctChooseGroup')),
+                decoration: const InputDecoration(border: OutlineInputBorder()),
+                items: [
+                  for (final g in _groups)
+                    DropdownMenuItem(value: g.key, child: Text(g.value)),
+                ],
+                onChanged: (g) => setState(() {
+                  _group = g;
+                  _applyAudience();
+                }),
+              ),
+            ],
+            const SizedBox(height: 12),
+            if (_rows.length > 8)
+              TextField(
+                controller: _search,
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.search),
+                  hintText: context.tr('ctSearchHint'),
+                  isDense: true,
+                  border: const OutlineInputBorder(),
+                ),
+                onChanged: (_) => setState(() {}),
+              ),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '$includedCount ${context.tr(_choirsMode ? 'ctChoirsIncluded' : 'ctMembersIncluded')}',
+                    style: const TextStyle(color: AppColors.gray600),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => setState(() {
+                    for (final r in shown) {
+                      r.included = true;
+                    }
+                    _audience = _Audience.chosen;
+                  }),
+                  child: Text(context.tr('msgSelectAll')),
+                ),
+                TextButton(
+                  onPressed: () => setState(() {
+                    for (final r in shown) {
+                      r.included = false;
+                    }
+                    _audience = _Audience.chosen;
+                  }),
+                  child: Text(context.tr('msgClearAll')),
+                ),
+              ],
+            ),
+            if (_loading)
+              const Padding(
+                padding: EdgeInsets.all(24),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (_rows.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(context.tr('ctNobodyInScope')),
+              )
+            else
+              for (final r in shown)
+                Row(
+                  children: [
+                    Checkbox(
+                      value: r.included,
+                      onChanged: (v) => setState(() {
+                        r.included = v ?? false;
+                        _audience = _Audience.chosen;
+                      }),
+                    ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            r.title,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                          if (r.subtitle.isNotEmpty)
+                            Text(
+                              r.subtitle,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: AppColors.gray600,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    SizedBox(
+                      width: 110,
+                      child: TextField(
+                        controller: r.amount,
+                        enabled: r.included,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          isDense: true,
+                          border: OutlineInputBorder(),
+                        ),
+                        onChanged: (_) => r.edited = true,
+                      ),
+                    ),
+                  ],
+                ),
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Text(
+                  _error!,
+                  style: const TextStyle(color: AppColors.error),
+                ),
+              ),
+            const SizedBox(height: 16),
+            ElevatedButton.icon(
+              onPressed: _saving || _loading ? null : _save,
+              icon: const Icon(Icons.check),
+              label: Text(context.tr('ctCreate')),
+              style: ElevatedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
