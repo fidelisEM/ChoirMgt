@@ -30,10 +30,14 @@ class ScopeChoir {
     required this.parish,
     required this.decania,
     required this.memberCount,
+    this.diocese = '',
+    this.country = '',
   });
 
   final String id;
   final String name;
+  final String diocese;
+  final String country;
   final String parish;
   final String decania;
   final int memberCount;
@@ -173,6 +177,8 @@ class ContributionService {
             name: '${r['name'] ?? ''}',
             parish: '${r['parish'] ?? ''}',
             decania: '${r['decania'] ?? ''}',
+            diocese: '${r['diocese'] ?? ''}',
+            country: '${r['country'] ?? ''}',
             memberCount: ((r['member_count'] ?? 0) as num).toInt(),
           ),
       ];

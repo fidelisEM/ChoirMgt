@@ -94,6 +94,9 @@ class _CreateContributionScreenState extends State<CreateContributionScreen> {
   String? _group;
 
   List<_Row> _rows = [];
+
+  /// The choirs the chosen level covers, shown so it is clear who is included.
+  List<ScopeChoir> _unitChoirs = [];
   bool _loading = true;
   bool _saving = false;
   String? _error;
@@ -126,9 +129,7 @@ class _CreateContributionScreenState extends State<CreateContributionScreen> {
     });
     final old = _rows;
     final List<_Row> rows;
-    final unitChoirs = _choirsMode
-        ? await _service.scopeChoirs(widget.choir.id, _level)
-        : const <ScopeChoir>[];
+    final unitChoirs = await _service.scopeChoirs(widget.choir.id, _level);
     final unitMembers = _choirsMode
         ? const <ScopeMember>[]
         : await _service.scopeMembers(widget.choir.id, _level);
@@ -161,6 +162,7 @@ class _CreateContributionScreenState extends State<CreateContributionScreen> {
       ];
     }
     setState(() {
+      _unitChoirs = unitChoirs;
       _rows = rows;
       _loading = false;
       _applyAudience();
@@ -303,6 +305,61 @@ class _CreateContributionScreenState extends State<CreateContributionScreen> {
     }
   }
 
+  /// Says which unit this level covers and which choirs are in it; warns when
+  /// only the Treasurer's own choir matches, which usually means the other
+  /// choirs spell their parish, diocese or country differently.
+  Widget _unitCard() {
+    final c = widget.choir;
+    final value = switch (_level) {
+      'parish' => c.parish,
+      'decania' => c.decania,
+      'diocese' => c.diocese,
+      _ => c.country,
+    };
+    final alone = !_loading && _unitChoirs.length <= 1;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: (alone ? AppColors.warning : AppColors.primary).withValues(
+          alpha: 0.08,
+        ),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: (alone ? AppColors.warning : AppColors.primary).withValues(
+            alpha: 0.3,
+          ),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${scopeLevelLabel(context, _level)}: ${(value ?? '').isEmpty ? '-' : value}',
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 4),
+          if (_loading)
+            Text(context.tr('ctLoadingUnit'))
+          else ...[
+            Text(
+              '${_unitChoirs.length} ${context.tr('ctChoirsShort')}: ${_unitChoirs.map((e) => e.name).join(', ')}',
+              style: const TextStyle(fontSize: 12),
+            ),
+            if (alone)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  context.tr('ctOnlyYourChoir'),
+                  style: const TextStyle(fontSize: 12),
+                ),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final fmt = DateFormat('d MMM y');
@@ -350,6 +407,7 @@ class _CreateContributionScreenState extends State<CreateContributionScreen> {
               ),
               const SizedBox(height: 16),
             ],
+            if (_level != 'choir') _unitCard(),
             if (_level != 'choir') ...[
               Text(
                 context.tr('ctCollectFrom'),

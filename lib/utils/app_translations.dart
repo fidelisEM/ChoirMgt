@@ -374,6 +374,9 @@ class AppTranslations {
       'ctMethod_other': 'Other',
       'ctReference': 'Reference',
       'ctVoided': 'voided',
+      'ctLoadingUnit': 'Loading the choirs...',
+      'ctOnlyYourChoir':
+          'Only your own choir matches. Other choirs in this unit must have the same country, diocese, parish (and decania) as yours, spelled the same. Open each choir, choose Edit, and correct its location.',
       'ctVoidPayment': 'Void this payment',
       'ctContributions': 'Contributions',
       'ctNewContribution': 'New contribution',
@@ -2773,6 +2776,9 @@ class AppTranslations {
       'ctMethod_other': 'Nyingine',
       'ctReference': 'Kumbukumbu',
       'ctVoided': 'imefutwa',
+      'ctLoadingUnit': 'Inapakia kwaya...',
+      'ctOnlyYourChoir':
+          'Ni kwaya yako tu inayolingana. Kwaya nyingine katika kitengo hiki lazima ziwe na nchi, jimbo, parokia (na dekania) sawa na yako, zilizoandikwa kwa namna moja. Fungua kila kwaya, chagua Hariri, na rekebisha mahali ilipo.',
       'ctVoidPayment': 'Futa malipo haya',
       'ctContributions': 'Michango',
       'ctNewContribution': 'Mchango mpya',
