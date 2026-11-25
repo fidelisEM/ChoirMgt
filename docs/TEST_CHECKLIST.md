@@ -42,6 +42,7 @@ In the Supabase dashboard open **SQL Editor** and run these files from
 | 25 | `042_choir_member_count.sql` | choir member count |
 | 26 | `043_known_parishes.sql` | known parishes |
 | 27 | `044_send_choir_message.sql` | send choir message |
+| 28 | `045_contributions.sql` | contributions, allocations, audit trail |
 
 `019` is **not** on the list: it stops ordinary users creating choirs. Decide
 that separately.

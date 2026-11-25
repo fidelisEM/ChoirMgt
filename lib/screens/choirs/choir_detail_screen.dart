@@ -28,6 +28,8 @@ import '../../utils/choir_permissions.dart';
 import '../../services/event_service.dart';
 import '../attendance/take_attendance_screen.dart';
 import '../members/add_member_screen.dart';
+import '../../services/contribution_service.dart';
+import '../../utils/contribution_summary.dart';
 import '../../utils/member_role_labels.dart';
 import '../../utils/member_summaries.dart';
 
@@ -71,6 +73,11 @@ class _ChoirDetailScreenState extends State<ChoirDetailScreen>
   /// How far back the reports on the Reports tab look, in days.
   int _reportDays = 180;
 
+  /// Each member's due, paid and outstanding contributions, by member id.
+  /// Null until loaded or when they could not be loaded; then nothing is
+  /// shown rather than a guess.
+  Map<String, MemberContributionSummary>? _contributionFigures;
+
   /// The next event that is not a draft or cancelled, if there is one.
   EventModel? _nextEvent;
 
@@ -87,6 +94,7 @@ class _ChoirDetailScreenState extends State<ChoirDetailScreen>
       // These do not need the member list, so they start straight away.
       _loadStatistics();
       _loadRecentActivities();
+      _loadContributionFigures();
       // The member list has to arrive before the profiles can be fetched.
       await choirController.selectChoir(widget.choir);
       if (mounted) await _loadMemberUserData();
@@ -167,6 +175,17 @@ class _ChoirDetailScreenState extends State<ChoirDetailScreen>
         _nextEvent = coming.isEmpty ? null : coming.first;
       });
     }
+  }
+
+  Future<void> _loadContributionFigures() async {
+    final balances = await ContributionService().choirBalances(widget.choir.id);
+    if (!mounted || balances == null) return;
+    setState(() {
+      _contributionFigures = summariseByMember(
+        balances,
+        currency: mainCurrency(balances),
+      );
+    });
   }
 
   Future<void> _loadRecentActivities() async {

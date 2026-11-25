@@ -489,23 +489,50 @@ extension _ChoirDetailMembers on _ChoirDetailScreenState {
                       label: context.tr('choirJoinedLabel'),
                       value: _formatDate(member.joinDate),
                     ),
-                    if (member.outstandingFees > 0) ...[
-                      const SizedBox(width: 24),
-                      _buildInfoItem(
-                        icon: Icons.warning,
-                        label: context.tr('choirFeesLabel'),
-                        value: formatMoney(member.outstandingFees, 'TZS'),
-                        color: MusicLibraryColors.warning,
-                      ),
-                    ],
                   ],
                 ),
+                ..._contributionLine(member),
               ],
             ),
           ),
         ),
       ),
     );
+  }
+
+  /// Due, paid and outstanding for the member, from their contributions. Shown
+  /// only when there are figures; nothing is made up when there are none.
+  List<Widget> _contributionLine(ChoirMemberModel member) {
+    final f = _contributionFigures?[member.id];
+    if (f == null || !f.hasAny) return const [];
+    return [
+      const SizedBox(height: 10),
+      Wrap(
+        spacing: 20,
+        runSpacing: 6,
+        children: [
+          _buildInfoItem(
+            icon: Icons.request_quote_outlined,
+            label: context.tr('ctDue'),
+            value: formatMoney(f.due, f.currency),
+          ),
+          _buildInfoItem(
+            icon: Icons.check_circle_outline,
+            label: context.tr('ctPaid'),
+            value: formatMoney(f.paid, f.currency),
+            color: MusicLibraryColors.success,
+          ),
+          _buildInfoItem(
+            icon: Icons.warning_amber_rounded,
+            label: context.tr('ctOutstanding'),
+            value: formatMoney(f.outstanding, f.currency),
+            color: f.outstanding > 0
+                ? MusicLibraryColors.warning
+                : MusicLibraryColors.success,
+          ),
+        ],
+      ),
+    ];
   }
 
   String _getInitials(String name) {

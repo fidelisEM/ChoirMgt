@@ -10,11 +10,14 @@ import '../payments/add_payment_screen.dart';
 import 'edit_member_screen.dart';
 import '../../widgets/page_column.dart';
 import '../../utils/member_role_labels.dart';
+import '../../models/contribution_model.dart';
 import '../../models/models.dart';
 import '../../controllers/choir_controller.dart';
 import '../../controllers/my_choir_permissions.dart';
 import '../../services/attendance_service.dart';
+import '../../services/contribution_service.dart';
 import '../../services/payment_service.dart';
+import '../../utils/contribution_summary.dart';
 import '../../utils/choir_permissions.dart';
 import '../../utils/member_summaries.dart';
 import '../messaging/message_screen.dart';
@@ -34,6 +37,7 @@ class _MemberDetailScreenState extends State<MemberDetailScreen> {
   List<AttendanceModel> _records = [];
   Map<String, String> _sessionTitles = {};
   List<Map<String, dynamic>> _payments = [];
+  List<ContributionBalance>? _contributions;
   bool _loaded = false;
 
   @override
@@ -50,14 +54,58 @@ class _MemberDetailScreenState extends State<MemberDetailScreen> {
     final payments = await PaymentService().getMemberPayments(
       memberId: memberId,
     );
+    final contributions = await ContributionService().memberBalances(memberId);
     if (!mounted) return;
     setState(() {
       _records = all.where((r) => r.memberId == memberId).toList()
         ..sort((a, b) => b.eventDate.compareTo(a.eventDate));
       _sessionTitles = {for (final x in sessions) x.id: x.title};
       _payments = payments;
+      _contributions = contributions;
       _loaded = true;
     });
+  }
+
+  String get _currency => _contributions == null || _contributions!.isEmpty
+      ? 'TZS'
+      : mainCurrency(_contributions!);
+
+  /// Total due, total paid (allocated payments only) and outstanding, with the
+  /// monthly and special contributions apart.
+  List<Widget> _contributionRows(BuildContext context) {
+    final list = _contributions;
+    if (list == null) {
+      return [
+        _buildInfoRow(
+          context.tr('ctMemberFigures'),
+          context.tr('ctFiguresUnavailable'),
+        ),
+      ];
+    }
+    final f = summariseByMember(list, currency: _currency)[member['id']];
+    if (f == null || !f.hasAny) {
+      return [
+        _buildInfoRow(
+          context.tr('ctMemberFigures'),
+          context.tr('ctNoContributionsForMember'),
+        ),
+      ];
+    }
+    String line(ContributionTotals t) =>
+        '${formatMoney(t.due, _currency)} / ${formatMoney(t.paid, _currency)} / ${formatMoney(t.outstanding, _currency)}';
+    return [
+      _buildInfoRow(context.tr('ctTotalDue'), formatMoney(f.due, _currency)),
+      _buildInfoRow(context.tr('ctTotalPaid'), formatMoney(f.paid, _currency)),
+      _buildInfoRow(
+        context.tr('ctOutstanding'),
+        formatMoney(f.outstanding, _currency),
+      ),
+      if (f.monthly.due > 0)
+        _buildInfoRow(context.tr('ctMonthly'), line(f.monthly)),
+      if (f.special.due > 0)
+        _buildInfoRow(context.tr('ctSpecial'), line(f.special)),
+      _buildInfoRow('', context.tr('ctColumnsNote')),
+    ];
   }
 
   /// Reads the member again after an edit, so the screen shows what was saved.
@@ -95,9 +143,9 @@ class _MemberDetailScreenState extends State<MemberDetailScreen> {
     final status = member['status'] ?? 'active';
     final joinDate =
         DateTime.tryParse(member['join_date'] ?? '') ?? DateTime.now();
-    final outstandingFees = ((member['outstanding_fees'] ?? 0) as num)
-        .toDouble();
-    final totalPaid = _payments
+    // Everything this member has paid, whatever it was for. Only what has been
+    // allocated to a contribution counts against what they owe.
+    final received = _payments
         .where((p) => p['status'] == 'completed')
         .fold<double>(0, (sum, p) => sum + ((p['amount'] ?? 0) as num));
     final totalLateArrivals = _records
@@ -230,13 +278,10 @@ class _MemberDetailScreenState extends State<MemberDetailScreen> {
                 title: context.tr('memberFinancialInfoSection'),
                 icon: Icons.payment,
                 children: [
+                  ..._contributionRows(context),
                   _buildInfoRow(
-                    context.tr('memberOutstandingFeesLabel'),
-                    formatMoney(outstandingFees, 'TZS'),
-                  ),
-                  _buildInfoRow(
-                    context.tr('memberTotalPaidLabel'),
-                    formatMoney(totalPaid, 'TZS'),
+                    context.tr('ctReceivedAll'),
+                    formatMoney(received, _currency),
                   ),
                 ],
               ),

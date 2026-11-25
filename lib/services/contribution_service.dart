@@ -1,0 +1,343 @@
+import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../models/contribution_model.dart';
+
+/// A payment that still has money not yet allocated to any contribution.
+class PaymentWithRoom {
+  const PaymentWithRoom({
+    required this.id,
+    required this.amount,
+    required this.remaining,
+    required this.currency,
+    required this.date,
+    required this.description,
+  });
+
+  final String id;
+  final double amount;
+  final double remaining;
+  final String currency;
+  final DateTime? date;
+  final String description;
+}
+
+/// One allocation of a payment towards a member's contribution.
+class AllocationRow {
+  const AllocationRow({
+    required this.id,
+    required this.amount,
+    required this.date,
+    required this.reference,
+  });
+
+  final String id;
+  final double amount;
+  final DateTime? date;
+  final String reference;
+}
+
+/// Contributions, who owes what, and how payments are allocated (migration 045).
+/// The existing payments are only read here, never changed.
+class ContributionService {
+  SupabaseClient get _supabase => Supabase.instance.client;
+
+  Future<List<Contribution>> contributions(String choirId) async {
+    try {
+      final rows = await _supabase
+          .from('contributions')
+          .select()
+          .eq('choir_id', choirId)
+          .order('due_date', ascending: false);
+      return rows.map<Contribution>(Contribution.fromJson).toList();
+    } catch (e) {
+      debugPrint('Could not load contributions: $e');
+      return [];
+    }
+  }
+
+  /// Every member's position on every contribution of the choir. Null when it
+  /// could not be loaded, so the screen can say so instead of showing zeros.
+  Future<List<ContributionBalance>?> choirBalances(String choirId) async {
+    try {
+      final rows = await _supabase
+          .from('contribution_balances')
+          .select()
+          .eq('choir_id', choirId);
+      return rows
+          .map<ContributionBalance>(ContributionBalance.fromJson)
+          .toList();
+    } catch (e) {
+      debugPrint('Could not load contribution balances: $e');
+      return null;
+    }
+  }
+
+  Future<List<ContributionBalance>?> memberBalances(String memberId) async {
+    try {
+      final rows = await _supabase
+          .from('contribution_balances')
+          .select()
+          .eq('member_id', memberId);
+      return rows
+          .map<ContributionBalance>(ContributionBalance.fromJson)
+          .toList();
+    } catch (e) {
+      debugPrint('Could not load the member\'s contributions: $e');
+      return null;
+    }
+  }
+
+  /// Creates a contribution with who owes what. Returns an error message to
+  /// show, or null when it worked.
+  Future<String?> create({
+    required String choirId,
+    required ContributionKind kind,
+    required String title,
+    required String description,
+    DateTime? period,
+    DateTime? dueDate,
+    required String currency,
+    double? defaultAmount,
+    required Map<String, double> amountByMember,
+  }) async {
+    try {
+      await _supabase.rpc(
+        'create_contribution',
+        params: {
+          'p_choir': choirId,
+          'p_kind': kind.name,
+          'p_title': title,
+          'p_description': description,
+          'p_period': period == null ? null : _day(period),
+          'p_due': dueDate == null ? null : _day(dueDate),
+          'p_currency': currency,
+          'p_default': defaultAmount,
+          'p_assignments': [
+            for (final e in amountByMember.entries)
+              {'member_id': e.key, 'amount': e.value},
+          ],
+        },
+      );
+      return null;
+    } catch (e) {
+      return _message(e);
+    }
+  }
+
+  Future<String?> addMembers(
+    String contributionId,
+    Map<String, double> amountByMember,
+  ) async {
+    try {
+      await _supabase.rpc(
+        'add_contribution_members',
+        params: {
+          'p_contribution': contributionId,
+          'p_assignments': [
+            for (final e in amountByMember.entries)
+              {'member_id': e.key, 'amount': e.value},
+          ],
+        },
+      );
+      return null;
+    } catch (e) {
+      return _message(e);
+    }
+  }
+
+  /// Cancelling keeps the record and the payments; it just stops counting.
+  Future<bool> setActive(String contributionId, bool active) async {
+    try {
+      final rows = await _supabase
+          .from('contributions')
+          .update({'status': active ? 'active' : 'cancelled'})
+          .eq('id', contributionId)
+          .select('id');
+      return rows.isNotEmpty;
+    } catch (e) {
+      debugPrint('Could not change the contribution: $e');
+      return false;
+    }
+  }
+
+  /// Changes what one member owes. The database refuses to go below what has
+  /// already been paid.
+  Future<String?> setAmountDue(String assignmentId, double amount) async {
+    try {
+      final rows = await _supabase
+          .from('contribution_assignments')
+          .update({'amount_due': amount})
+          .eq('id', assignmentId)
+          .select('id');
+      return rows.isEmpty ? 'Not allowed' : null;
+    } catch (e) {
+      return _message(e);
+    }
+  }
+
+  /// Counts [amount] of a payment towards a contribution. Returns an error
+  /// message, or null when it worked.
+  Future<String?> allocate({
+    required String paymentId,
+    required String assignmentId,
+    required double amount,
+  }) async {
+    try {
+      await _supabase.from('payment_allocations').insert({
+        'payment_id': paymentId,
+        'assignment_id': assignmentId,
+        'amount': amount,
+        // Filled in by the database; the policy needs a value to check.
+        'choir_id': (await _choirOfAssignment(assignmentId)),
+      });
+      return null;
+    } catch (e) {
+      return _message(e);
+    }
+  }
+
+  Future<bool> removeAllocation(String allocationId) async {
+    try {
+      final rows = await _supabase
+          .from('payment_allocations')
+          .delete()
+          .eq('id', allocationId)
+          .select('id');
+      return rows.isNotEmpty;
+    } catch (e) {
+      debugPrint('Could not remove the allocation: $e');
+      return false;
+    }
+  }
+
+  Future<List<AllocationRow>> allocationsFor(String assignmentId) async {
+    try {
+      final rows = await _supabase
+          .from('payment_allocations')
+          .select('id, amount, created_at, payments(payment_date, reference)')
+          .eq('assignment_id', assignmentId)
+          .order('created_at', ascending: false);
+      return [
+        for (final r in rows)
+          AllocationRow(
+            id: r['id'] as String,
+            amount: ((r['amount'] ?? 0) as num).toDouble(),
+            date: DateTime.tryParse(
+              '${(r['payments'] as Map?)?['payment_date'] ?? r['created_at']}',
+            )?.toLocal(),
+            reference: '${(r['payments'] as Map?)?['reference'] ?? ''}',
+          ),
+      ];
+    } catch (e) {
+      debugPrint('Could not load allocations: $e');
+      return [];
+    }
+  }
+
+  /// The member's completed payments in [currency] that still have money not
+  /// allocated to anything.
+  Future<List<PaymentWithRoom>> paymentsWithRoom(
+    String memberId,
+    String currency,
+  ) async {
+    try {
+      final payments = await _supabase
+          .from('payments')
+          .select('id, amount, currency, payment_date, description')
+          .eq('member_id', memberId)
+          .eq('status', 'completed')
+          .eq('currency', currency)
+          .order('payment_date', ascending: false);
+      if (payments.isEmpty) return [];
+      final ids = [for (final p in payments) p['id'] as String];
+      final used = await _supabase
+          .from('payment_allocations')
+          .select('payment_id, amount')
+          .inFilter('payment_id', ids);
+      final usedBy = <String, double>{};
+      for (final u in used) {
+        final id = u['payment_id'] as String;
+        usedBy[id] = (usedBy[id] ?? 0) + ((u['amount'] ?? 0) as num).toDouble();
+      }
+      return [
+        for (final p in payments)
+          if (((p['amount'] ?? 0) as num).toDouble() - (usedBy[p['id']] ?? 0) >
+              0)
+            PaymentWithRoom(
+              id: p['id'] as String,
+              amount: ((p['amount'] ?? 0) as num).toDouble(),
+              remaining:
+                  ((p['amount'] ?? 0) as num).toDouble() -
+                  (usedBy[p['id']] ?? 0),
+              currency: (p['currency'] ?? currency) as String,
+              date: DateTime.tryParse('${p['payment_date'] ?? ''}')?.toLocal(),
+              description: '${p['description'] ?? ''}',
+            ),
+      ];
+    } catch (e) {
+      debugPrint('Could not load the member\'s payments: $e');
+      return [];
+    }
+  }
+
+  /// How much of each payment (by id) has been allocated so far.
+  Future<Map<String, double>> allocatedByPayment(
+    List<String> paymentIds,
+  ) async {
+    if (paymentIds.isEmpty) return {};
+    try {
+      final rows = await _supabase
+          .from('payment_allocations')
+          .select('payment_id, amount')
+          .inFilter('payment_id', paymentIds);
+      final result = <String, double>{};
+      for (final r in rows) {
+        final id = r['payment_id'] as String;
+        result[id] = (result[id] ?? 0) + ((r['amount'] ?? 0) as num).toDouble();
+      }
+      return result;
+    } catch (e) {
+      debugPrint('Could not load allocations: $e');
+      return {};
+    }
+  }
+
+  /// Who did what to contributions and allocations, newest first.
+  Future<List<Map<String, dynamic>>> audit(
+    String choirId, {
+    int limit = 50,
+  }) async {
+    try {
+      final rows = await _supabase
+          .from('contribution_audit')
+          .select()
+          .eq('choir_id', choirId)
+          .order('created_at', ascending: false)
+          .limit(limit);
+      return List<Map<String, dynamic>>.from(rows);
+    } catch (e) {
+      debugPrint('Could not load the audit trail: $e');
+      return [];
+    }
+  }
+
+  Future<String?> _choirOfAssignment(String assignmentId) async {
+    final row = await _supabase
+        .from('contribution_assignments')
+        .select('choir_id')
+        .eq('id', assignmentId)
+        .single();
+    return row['choir_id'] as String?;
+  }
+
+  String _day(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  /// The database words its refusals for people ("That is more than the member
+  /// owes"), so its message is shown as it is.
+  String _message(Object e) {
+    if (e is PostgrestException && e.message.isNotEmpty) return e.message;
+    return e.toString();
+  }
+}

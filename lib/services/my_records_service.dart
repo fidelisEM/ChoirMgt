@@ -39,17 +39,31 @@ class MyRecordsService {
     }
   }
 
-  /// What the member still owes in [choirId], from their member record.
+  /// What the member still owes in [choirId]: what they were asked for in
+  /// contributions minus the payments allocated to them. The old stored
+  /// balance on the member record is not used. Null when it cannot be worked
+  /// out.
   Future<double> outstandingBalance(String userId, String? choirId) async {
     if (choirId == null) return 0;
     try {
-      final row = await _supabase
+      final member = await _supabase
           .from('choir_members')
-          .select('outstanding_fees')
+          .select('id')
           .eq('user_id', userId)
           .eq('choir_id', choirId)
           .maybeSingle();
-      return (row?['outstanding_fees'] as num?)?.toDouble() ?? 0;
+      if (member == null) return 0;
+      final rows = await _supabase
+          .from('contribution_balances')
+          .select('due, paid, contribution_status')
+          .eq('member_id', member['id'] as String);
+      var owed = 0.0;
+      for (final r in rows) {
+        if (r['contribution_status'] != 'active') continue;
+        final left = ((r['due'] ?? 0) as num) - ((r['paid'] ?? 0) as num);
+        if (left > 0) owed += left.toDouble();
+      }
+      return owed;
     } catch (e) {
       debugPrint('Could not load my balance: $e');
       return 0;

@@ -13,6 +13,9 @@ import '../../utils/helpers.dart';
 import '../../widgets/custom_widgets.dart';
 import '../choirs/choir_list_screen.dart';
 import 'add_payment_screen.dart';
+import 'allocate_payment_dialog.dart';
+import 'contributions_panel.dart';
+import '../../services/contribution_service.dart';
 import '../../controllers/my_choir_permissions.dart';
 import '../../utils/choir_permissions.dart';
 
@@ -25,6 +28,9 @@ class BasicPaymentsScreen extends StatefulWidget {
 
 class _BasicPaymentsScreenState extends State<BasicPaymentsScreen> {
   String _selectedCurrency = CurrencyUtils.getDefaultCurrency();
+
+  /// 0 = the payments list, 1 = contributions.
+  int _tab = 0;
 
   @override
   void initState() {
@@ -431,162 +437,198 @@ class _BasicPaymentsScreenState extends State<BasicPaymentsScreen> {
                   ),
                 ),
 
-                // Payments List
-                Expanded(
-                  child: Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: horizontalPadding,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Column(
-                          children: [
-                            // Header row with title and currency
-                            Row(
-                              children: [
-                                Flexible(
-                                  child: Text(
-                                    context.tr('payRecentPayments'),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.bold,
-                                      color: AppColors.gray800,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.primary.withValues(
-                                      alpha: 0.1,
-                                    ),
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(
-                                        CurrencyUtils.getCurrencyFlag(
-                                          _selectedCurrency,
-                                        ),
-                                        style: const TextStyle(fontSize: 16),
-                                      ),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        _selectedCurrency,
-                                        style: const TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.bold,
-                                          color: AppColors.primary,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const Spacer(),
-                                PopupMenuButton<String>(
-                                  onSelected: (currency) {
-                                    setState(() {
-                                      _selectedCurrency = currency;
-                                    });
-                                  },
-                                  itemBuilder: (context) =>
-                                      CurrencyUtils.getSupportedCurrencies()
-                                          .map(
-                                            (currency) => PopupMenuItem(
-                                              value: currency,
-                                              child: Row(
-                                                children: [
-                                                  Text(
-                                                    CurrencyUtils.getCurrencyFlag(
-                                                      currency,
-                                                    ),
-                                                  ),
-                                                  const SizedBox(width: 8),
-                                                  Text(
-                                                    '$currency - ${CurrencyUtils.getCurrencyName(currency)}',
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                          )
-                                          .toList(),
-                                  child: Container(
-                                    padding: const EdgeInsets.all(8),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.gray100,
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: const Icon(
-                                      Icons.currency_exchange,
-                                      size: 16,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                            // Button row
-                            Row(
-                              children: [
-                                const Spacer(),
-                                GradientButton(
-                                  text: context.tr('recordPayment'),
-                                  onPressed: _showRecordPaymentDialog,
-                                  height: 36,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                    vertical: 8,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        Expanded(
-                          child: paymentController.isLoading
-                              ? const Center(child: CircularProgressIndicator())
-                              : payments.isEmpty
-                              ? Center(
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      const Icon(
-                                        Icons.payment,
-                                        size: 64,
-                                        color: Colors.grey,
-                                      ),
-                                      const SizedBox(height: 16),
-                                      Text(
-                                        context.tr('payNoPaymentsFound'),
-                                        style: const TextStyle(
-                                          fontSize: 18,
-                                          color: Colors.grey,
-                                          fontWeight: FontWeight.w500,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                )
-                              : ListView.builder(
-                                  itemCount: payments.length,
-                                  itemBuilder: (context, index) {
-                                    return _buildPaymentCard(payments[index]);
-                                  },
-                                ),
-                        ),
-                      ],
-                    ),
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+                  child: SegmentedButton<int>(
+                    segments: [
+                      ButtonSegment(
+                        value: 0,
+                        label: Text(context.tr('payments')),
+                        icon: const Icon(Icons.payment),
+                      ),
+                      ButtonSegment(
+                        value: 1,
+                        label: Text(context.tr('ctContributions')),
+                        icon: const Icon(Icons.volunteer_activism),
+                      ),
+                    ],
+                    selected: {_tab},
+                    onSelectionChanged: (s) => setState(() => _tab = s.first),
                   ),
                 ),
+                const SizedBox(height: 8),
+                // Payments List
+                if (_tab == 1)
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: horizontalPadding,
+                      ),
+                      child: ContributionsPanel(
+                        choir: selectedChoir,
+                        canManage: _canManagePayments(),
+                      ),
+                    ),
+                  )
+                else
+                  Expanded(
+                    child: Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: horizontalPadding,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Column(
+                            children: [
+                              // Header row with title and currency
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      context.tr('payRecentPayments'),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.bold,
+                                        color: AppColors.gray800,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.primary.withValues(
+                                        alpha: 0.1,
+                                      ),
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          CurrencyUtils.getCurrencyFlag(
+                                            _selectedCurrency,
+                                          ),
+                                          style: const TextStyle(fontSize: 16),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          _selectedCurrency,
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.bold,
+                                            color: AppColors.primary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const Spacer(),
+                                  PopupMenuButton<String>(
+                                    onSelected: (currency) {
+                                      setState(() {
+                                        _selectedCurrency = currency;
+                                      });
+                                    },
+                                    itemBuilder: (context) =>
+                                        CurrencyUtils.getSupportedCurrencies()
+                                            .map(
+                                              (currency) => PopupMenuItem(
+                                                value: currency,
+                                                child: Row(
+                                                  children: [
+                                                    Text(
+                                                      CurrencyUtils.getCurrencyFlag(
+                                                        currency,
+                                                      ),
+                                                    ),
+                                                    const SizedBox(width: 8),
+                                                    Text(
+                                                      '$currency - ${CurrencyUtils.getCurrencyName(currency)}',
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            )
+                                            .toList(),
+                                    child: Container(
+                                      padding: const EdgeInsets.all(8),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.gray100,
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: const Icon(
+                                        Icons.currency_exchange,
+                                        size: 16,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 12),
+                              // Button row
+                              Row(
+                                children: [
+                                  const Spacer(),
+                                  GradientButton(
+                                    text: context.tr('recordPayment'),
+                                    onPressed: _showRecordPaymentDialog,
+                                    height: 36,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                      vertical: 8,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          Expanded(
+                            child: paymentController.isLoading
+                                ? const Center(
+                                    child: CircularProgressIndicator(),
+                                  )
+                                : payments.isEmpty
+                                ? Center(
+                                    child: Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        const Icon(
+                                          Icons.payment,
+                                          size: 64,
+                                          color: Colors.grey,
+                                        ),
+                                        const SizedBox(height: 16),
+                                        Text(
+                                          context.tr('payNoPaymentsFound'),
+                                          style: const TextStyle(
+                                            fontSize: 18,
+                                            color: Colors.grey,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  )
+                                : ListView.builder(
+                                    itemCount: payments.length,
+                                    itemBuilder: (context, index) {
+                                      return _buildPaymentCard(payments[index]);
+                                    },
+                                  ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -711,6 +753,15 @@ class _BasicPaymentsScreenState extends State<BasicPaymentsScreen> {
                 ],
               ),
             ),
+            if (_canManagePayments() && payment['status'] == 'completed')
+              IconButton(
+                tooltip: context.tr('ctAllocateToContribution'),
+                icon: const Icon(
+                  Icons.volunteer_activism,
+                  color: AppColors.primary,
+                ),
+                onPressed: () => _allocatePayment(payment),
+              ),
             if (_canManagePayments())
               IconButton(
                 tooltip: context.tr('payDeletePayment'),
@@ -721,6 +772,35 @@ class _BasicPaymentsScreenState extends State<BasicPaymentsScreen> {
         ),
       ),
     );
+  }
+
+  /// Counts this payment towards one of the member's contributions. It is
+  /// only ever done on purpose, never automatically.
+  Future<void> _allocatePayment(Map<String, dynamic> payment) async {
+    final id = payment['id'] as String;
+    final memberId = (payment['member_id'] ?? '') as String;
+    final amount = ((payment['amount'] ?? 0) as num).toDouble();
+    final currency = ((payment['currency'] ?? 'TZS') as String);
+    final used =
+        (await ContributionService().allocatedByPayment([id]))[id] ?? 0;
+    if (!mounted) return;
+    if (memberId.isEmpty || amount - used <= 0) {
+      Helpers.showErrorSnackbar(context.tr('ctNothingLeftToAllocate'));
+      return;
+    }
+    final done = await showAllocateDialog(
+      context,
+      memberId: memberId,
+      payment: PaymentWithRoom(
+        id: id,
+        amount: amount,
+        remaining: amount - used,
+        currency: currency,
+        date: DateTime.tryParse('${payment['payment_date'] ?? ''}')?.toLocal(),
+        description: '${payment['description'] ?? ''}',
+      ),
+    );
+    if (done && mounted) Helpers.showSuccessSnackbar(context.tr('ctAllocated'));
   }
 
   bool _canManagePayments() {
