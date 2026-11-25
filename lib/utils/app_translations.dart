@@ -375,6 +375,9 @@ class AppTranslations {
       'ctReference': 'Reference',
       'ctVoided': 'voided',
       'ctLoadingUnit': 'Loading the choirs...',
+      'ctChoirsNotIncluded': 'choirs not included (tap to see why)',
+      'ctExcludedLegend':
+          'Shown as country / diocese / decania / parish. (-) means that part is empty. A choir joins the unit only when the parts that level needs are filled in and spelled the same as yours.',
       'ctOnlyYourChoir':
           'Only your own choir matches. Other choirs in this unit must have the same country, diocese, parish (and decania) as yours, spelled the same. Open each choir, choose Edit, and correct its location.',
       'ctVoidPayment': 'Void this payment',
@@ -2777,6 +2780,9 @@ class AppTranslations {
       'ctReference': 'Kumbukumbu',
       'ctVoided': 'imefutwa',
       'ctLoadingUnit': 'Inapakia kwaya...',
+      'ctChoirsNotIncluded': 'kwaya hazijajumuishwa (bonyeza kuona sababu)',
+      'ctExcludedLegend':
+          'Inaonyeshwa kama nchi / jimbo / dekania / parokia. (-) inamaanisha sehemu hiyo iko wazi. Kwaya huingia kwenye kitengo pale tu sehemu zinazohitajika zikijazwa na kuandikwa sawa na yako.',
       'ctOnlyYourChoir':
           'Ni kwaya yako tu inayolingana. Kwaya nyingine katika kitengo hiki lazima ziwe na nchi, jimbo, parokia (na dekania) sawa na yako, zilizoandikwa kwa namna moja. Fungua kila kwaya, chagua Hariri, na rekebisha mahali ilipo.',
       'ctVoidPayment': 'Futa malipo haya',

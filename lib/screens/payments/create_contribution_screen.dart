@@ -97,6 +97,9 @@ class _CreateContributionScreenState extends State<CreateContributionScreen> {
 
   /// The choirs the chosen level covers, shown so it is clear who is included.
   List<ScopeChoir> _unitChoirs = [];
+
+  /// Choirs left out of the unit; only filled in for global admins.
+  List<ScopeChoir> _excluded = [];
   bool _loading = true;
   bool _saving = false;
   String? _error;
@@ -130,6 +133,9 @@ class _CreateContributionScreenState extends State<CreateContributionScreen> {
     final old = _rows;
     final List<_Row> rows;
     final unitChoirs = await _service.scopeChoirs(widget.choir.id, _level);
+    final excluded = _level == 'choir'
+        ? const <ScopeChoir>[]
+        : await _service.scopeExcluded(widget.choir.id, _level);
     final unitMembers = _choirsMode
         ? const <ScopeMember>[]
         : await _service.scopeMembers(widget.choir.id, _level);
@@ -163,6 +169,7 @@ class _CreateContributionScreenState extends State<CreateContributionScreen> {
     }
     setState(() {
       _unitChoirs = unitChoirs;
+      _excluded = excluded;
       _rows = rows;
       _loading = false;
       _applyAudience();
@@ -305,6 +312,9 @@ class _CreateContributionScreenState extends State<CreateContributionScreen> {
     }
   }
 
+  /// A place name for the list of left-out choirs; empty ones are marked.
+  String _part(String v) => v.trim().isEmpty ? '(-)' : v;
+
   /// Says which unit this level covers and which choirs are in it; warns when
   /// only the Treasurer's own choir matches, which usually means the other
   /// choirs spell their parish, diocese or country differently.
@@ -346,6 +356,43 @@ class _CreateContributionScreenState extends State<CreateContributionScreen> {
               '${_unitChoirs.length} ${context.tr('ctChoirsShort')}: ${_unitChoirs.map((e) => e.name).join(', ')}',
               style: const TextStyle(fontSize: 12),
             ),
+            if (_excluded.isNotEmpty)
+              Theme(
+                data: Theme.of(
+                  context,
+                ).copyWith(dividerColor: Colors.transparent),
+                child: ExpansionTile(
+                  tilePadding: EdgeInsets.zero,
+                  childrenPadding: EdgeInsets.zero,
+                  title: Text(
+                    '${_excluded.length} ${context.tr('ctChoirsNotIncluded')}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  children: [
+                    for (final e in _excluded)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 4),
+                          child: Text(
+                            '${e.name}: ${_part(e.country)} / ${_part(e.diocese)} / ${_part(e.decania)} / ${_part(e.parish)}',
+                            style: const TextStyle(fontSize: 11),
+                          ),
+                        ),
+                      ),
+                    Text(
+                      context.tr('ctExcludedLegend'),
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppColors.gray600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             if (alone)
               Padding(
                 padding: const EdgeInsets.only(top: 6),

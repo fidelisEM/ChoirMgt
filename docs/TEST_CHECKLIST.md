@@ -45,6 +45,7 @@ In the Supabase dashboard open **SQL Editor** and run these files from
 | 28 | `045_contributions.sql` | contributions, allocations, audit trail |
 | 29 | `046_treasurer_scopes.sql` | parish, decania, jimbo, taifa treasurers; collecting from choirs |
 | 30 | `047_looser_unit_matching.sql` | match places ignoring case, spaces, punctuation |
+| 31 | `048_scope_excluded_choirs.sql` | admin list of choirs left out of a unit |
 
 `019` is **not** on the list: it stops ordinary users creating choirs. Decide
 that separately.

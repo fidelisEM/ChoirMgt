@@ -188,6 +188,34 @@ class ContributionService {
     }
   }
 
+  /// Choirs left out of the unit, with their stored place names. Only a global
+  /// admin can ask; anyone else gets an empty list.
+  Future<List<ScopeChoir>> scopeExcluded(
+    String anchorChoir,
+    String level,
+  ) async {
+    try {
+      final rows = await _supabase.rpc(
+        'scope_excluded_choirs',
+        params: {'p_anchor': anchorChoir, 'p_level': level},
+      );
+      return [
+        for (final r in (rows as List))
+          ScopeChoir(
+            id: r['id'] as String,
+            name: '${r['name'] ?? ''}',
+            parish: '${r['parish'] ?? ''}',
+            decania: '${r['decania'] ?? ''}',
+            diocese: '${r['diocese'] ?? ''}',
+            country: '${r['country'] ?? ''}',
+            memberCount: 0,
+          ),
+      ];
+    } catch (_) {
+      return [];
+    }
+  }
+
   Future<List<ScopeMember>> scopeMembers(
     String anchorChoir,
     String level,
