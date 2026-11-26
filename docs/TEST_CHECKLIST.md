@@ -54,6 +54,7 @@ In the Supabase dashboard open **SQL Editor** and run these files from
 | 37 | `054_gap_fixes.sql` | one-step member edit, audited place names, daily reminders |
 | 38 | `055_payment_workflows.sql` | overpayments kept, explicit currency allocation, no duplicate payments, audited reversals |
 | 39 | `056_official_receipts.sql` | numbered official receipts, public check, reissue and void |
+| 40 | `057_treasurer_report.sql` | the treasurer's financial report |
 
 `019` is **not** on the list: it stops ordinary users creating choirs. Decide
 that separately.

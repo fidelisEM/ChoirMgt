@@ -257,4 +257,41 @@ begin
   raise notice 'ALL RECEIPT CHECKS PASSED';
 end $$;
 
+-- ---------------------------------------------------------------- report
+do $$
+declare
+  choir_a uuid;
+  rep jsonb;
+  expected numeric;
+  got numeric;
+  reversed_got numeric;
+begin
+  select id into choir_a from public.choirs where name = 'ZZ test choir';
+
+  rep := public.treasurer_report(choir_a, 'choir', current_date - 1, current_date + 1);
+
+  select coalesce(sum(amount), 0) into expected
+  from public.payments
+  where choir_id = choir_a and status = 'completed' and currency = 'TZS';
+  select coalesce(sum((x ->> 'received')::numeric), 0) into got
+  from jsonb_array_elements(rep -> 'member_received') x where x ->> 'currency' = 'TZS';
+  assert got = expected, 'the report must add up the completed payments of the choir';
+
+  select coalesce(sum((x ->> 'amount')::numeric), 0) into reversed_got
+  from jsonb_array_elements(rep -> 'member_reversed') x where x ->> 'currency' = 'TZS';
+  assert reversed_got = (select coalesce(sum(amount), 0) from public.payments
+                         where choir_id = choir_a and status = 'refunded' and currency = 'TZS'),
+    'reversed payments must be reported apart from what was received';
+
+  assert not exists (
+    select 1 from jsonb_array_elements(rep -> 'member_received') x
+    where x ->> 'currency' = 'USD' and (x ->> 'received')::numeric > 0
+      and (select count(*) from public.payments
+           where choir_id = choir_a and status = 'completed' and currency = 'USD') = 0
+  ), 'a currency with no completed payment must not appear as received';
+
+  raise notice 'ok  the report matches the payments, with reversals apart';
+  raise notice 'ALL REPORT CHECKS PASSED';
+end $$;
+
 rollback;

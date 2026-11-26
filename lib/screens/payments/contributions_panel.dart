@@ -16,6 +16,7 @@ import 'contribution_audit_screen.dart';
 import 'contribution_detail_screen.dart';
 import 'create_contribution_screen.dart';
 import 'payment_review_screen.dart';
+import 'treasurer_report_screen.dart';
 
 /// The Contributions part of the Payments screen: what has been asked for, who
 /// owes what, and (for Treasurers) creating contributions at their level.
@@ -227,6 +228,26 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
                               ? AppColors.warning
                               : Sky.line,
                         ),
+                        shape: const StadiumBorder(),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 18,
+                          vertical: 13,
+                        ),
+                      ),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => Get.to(
+                        () => TreasurerReportScreen(
+                          choir: widget.choir,
+                          levels: _levels,
+                          initialLevel: _scope,
+                        ),
+                      ),
+                      icon: const Icon(Icons.assessment_outlined, size: 18),
+                      label: Text(context.tr('trTitle')),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Sky.deep,
+                        side: const BorderSide(color: Sky.line),
                         shape: const StadiumBorder(),
                         padding: const EdgeInsets.symmetric(
                           horizontal: 18,
