@@ -53,6 +53,31 @@ class _ContributionAuditScreenState extends State<ContributionAuditScreen> {
     final before = (action == 'update' ? details['before'] : null) as Map?;
     String money(Object? v) => formatMoney(((v ?? 0) as num).toDouble(), 'TZS');
 
+    // Reversals, corrections, moves and reviews carry the reason they were
+    // given.
+    final why = '${details['reason'] ?? details['note'] ?? ''}';
+    String withReason(String text) => why.isEmpty ? text : '$text — $why';
+    switch (action) {
+      case 'reverse':
+        return withReason(
+          '${context.tr('auReversed')}: ${money(details['amount'])}',
+        );
+      case 'correct':
+        return withReason(
+          '${context.tr('auCorrected')}: ${money(details['old_amount'])} → ${money(details['new_amount'])}',
+        );
+      case 'reallocate':
+        return withReason(
+          '${context.tr('auMoved')}: ${money(details['amount'])}',
+        );
+      case 'unallocate':
+        return withReason(
+          '${context.tr('auAllocationRemoved')}: ${money(details['amount'])}',
+        );
+      case 'review':
+        return withReason(context.tr('auReviewed'));
+    }
+
     switch (entity) {
       case 'contributions':
         if (action == 'insert') {

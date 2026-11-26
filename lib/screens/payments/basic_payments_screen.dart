@@ -16,6 +16,8 @@ import 'add_payment_screen.dart';
 import '../../widgets/contribution_ui.dart';
 import 'allocate_payment_dialog.dart';
 import 'contributions_panel.dart';
+import 'reason_dialog.dart';
+import 'receipt_actions.dart';
 import 'create_contribution_screen.dart' show scopeLevelLabel;
 import '../../services/contribution_service.dart';
 import '../../controllers/my_choir_permissions.dart';
@@ -823,11 +825,17 @@ class _BasicPaymentsScreenState extends State<BasicPaymentsScreen> {
                 ),
                 onPressed: () => _allocatePayment(payment),
               ),
-            if (_canManagePayments())
+            IconButton(
+              tooltip: context.tr('histReceipt'),
+              icon: const Icon(Icons.receipt_long, color: AppColors.gray600),
+              onPressed: () =>
+                  saveReceipt(context, paymentId: id, isChoir: false),
+            ),
+            if (_canManagePayments() && payment['status'] == 'completed')
               IconButton(
-                tooltip: context.tr('payDeletePayment'),
-                icon: const Icon(Icons.delete_outline, color: AppColors.error),
-                onPressed: () => _confirmDeletePayment(id),
+                tooltip: context.tr('histReverse'),
+                icon: const Icon(Icons.undo, color: AppColors.error),
+                onPressed: () => _reversePayment(id),
               ),
           ],
         ),
@@ -877,49 +885,23 @@ class _BasicPaymentsScreenState extends State<BasicPaymentsScreen> {
         context.can(ChoirPermission.managePayments);
   }
 
-  Future<void> _confirmDeletePayment(String paymentId) async {
-    final choirId = Provider.of<ChoirController>(
+  /// Payments are never deleted: a wrong or returned payment is reversed,
+  /// with a reason, and stays on record. Whatever it counted towards stops
+  /// counting at once.
+  Future<void> _reversePayment(String paymentId) async {
+    final reason = await askReason(
       context,
-      listen: false,
-    ).selectedChoir?.id;
-    if (choirId == null) return;
-    final paymentController = Provider.of<PaymentController>(
-      context,
-      listen: false,
+      title: context.tr('histReverseTitle'),
+      message: context.tr('histReverseBody'),
     );
-    final deletedMsg = context.tr('payPaymentDeleted');
-    final failedMsg = context.tr('payFailedDeletePayment');
-
-    final confirmed = await Get.dialog<bool>(
-      AlertDialog(
-        title: Text(context.tr('payDeletePayment')),
-        content: Text(context.tr('payDeletePaymentConfirm')),
-        actions: [
-          TextButton(
-            onPressed: () => Get.back(result: false),
-            child: Text(context.tr('cancel')),
-          ),
-          ElevatedButton(
-            onPressed: () => Get.back(result: true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.error,
-              foregroundColor: Colors.white,
-            ),
-            child: Text(context.tr('delete')),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
-
-    final success = await paymentController.deletePayment(
-      paymentId: paymentId,
-      choirId: choirId,
-    );
-    if (success) {
-      Helpers.showSuccessSnackbar(deletedMsg);
+    if (reason == null || !mounted) return;
+    final error = await ContributionService().reversePayment(paymentId, reason);
+    if (!mounted) return;
+    if (error == null) {
+      Helpers.showSuccessSnackbar(context.tr('histReversed'));
+      await _loadForScope();
     } else {
-      Helpers.showErrorSnackbar(failedMsg);
+      Helpers.showErrorSnackbar(error);
     }
   }
 

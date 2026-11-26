@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:provider/provider.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../controllers/auth_controller.dart';
 import '../../controllers/choir_controller.dart';
@@ -11,6 +12,7 @@ import '../../controllers/payment_controller.dart';
 import '../../models/contribution_model.dart';
 import '../../models/models.dart';
 import '../../services/contribution_service.dart';
+import '../../utils/allocation_rules.dart';
 import '../../utils/app_translations.dart';
 import '../../utils/choir_permissions.dart';
 import '../../utils/currency_utils.dart';
@@ -59,6 +61,11 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
   String _selectedCurrency = CurrencyUtils.getDefaultCurrency();
   bool _isLoading = false;
   DateTime _paymentDate = DateTime.now();
+
+  /// One id for this form. If the same form is submitted twice (a double tap,
+  /// a retry after a slow connection) the second one returns the first
+  /// payment instead of recording another.
+  String _requestId = const Uuid().v4();
 
   /// The description the screen filled in itself, so changing the type can
   /// update it without overwriting what the person typed.
@@ -633,6 +640,9 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
     final errorPrefix = context.tr('error');
     final allocatedMessage = context.tr('ctRecordedAndAllocated');
     final notAllocatedPrefix = context.tr('ctSavedNotAllocated');
+    final keptCurrencyMessage = context.tr('ctKeptCurrency');
+    final keptOverpaymentMessage = context.tr('ctKeptOverpayment');
+    final duplicateMessage = context.tr('payAlreadyRecorded');
 
     final paymentController = Provider.of<PaymentController>(
       context,
@@ -688,6 +698,8 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
         memberName: _selectedMemberName,
         paymentDate: when,
         notes: _notesController.text.trim(),
+        requestId: _requestId,
+        intendedAssignmentId: widget.forContribution?.assignmentId,
       );
 
       if (!success) {
@@ -700,18 +712,33 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
       // currency; the database checks both).
       final c = widget.forContribution;
       String? allocationNote;
-      if (c != null) {
-        final use = amount < c.outstanding ? amount : c.outstanding;
+      if (c != null && !paymentController.lastWasDuplicate) {
+        // Count what is still owed, in the contribution's own currency. The
+        // rest (an overpayment, or a payment in another currency) is kept as
+        // unallocated and listed for review; nothing is discarded or
+        // converted.
+        final plan = planAllocation(
+          paymentAmount: amount,
+          paymentCurrency: _selectedCurrency,
+          outstanding: c.outstanding,
+          obligationCurrency: c.currency,
+        );
         final id = paymentController.lastCreatedPaymentId;
-        if (id != null && use > 0) {
+        if (id != null && plan.allocate > 0) {
           final error = await ContributionService().allocate(
             paymentId: id,
             assignmentId: c.assignmentId,
-            amount: use,
+            amount: plan.allocate,
           );
-          allocationNote = error == null ? null : '$notAllocatedPrefix $error';
+          if (error != null) allocationNote = '$notAllocatedPrefix $error';
+        }
+        if (allocationNote == null && plan.needsReview) {
+          allocationNote = plan.currencyMismatch
+              ? keptCurrencyMessage
+              : '$keptOverpaymentMessage ${formatMoney(plan.unallocated, _selectedCurrency)}';
         }
       }
+      final wasDuplicate = paymentController.lastWasDuplicate;
 
       if (another && c == null) {
         // Stay for the next one: same choir, same date, same method.
@@ -722,15 +749,20 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
           _referenceController.clear();
           _notesController.clear();
           _descriptionController.text = _autoDescription;
+          _requestId = const Uuid().v4();
         });
-        Helpers.showSuccessSnackbar(successMessage);
+        Helpers.showSuccessSnackbar(
+          wasDuplicate ? duplicateMessage : successMessage,
+        );
         return;
       }
 
       // Pop first: Get.back() right after a snackbar pops the snackbar route
       // instead of this page, leaving the form open.
       Get.back(result: true);
-      if (allocationNote != null) {
+      if (wasDuplicate) {
+        Helpers.showSuccessSnackbar(duplicateMessage);
+      } else if (allocationNote != null) {
         Helpers.showErrorSnackbar(allocationNote);
       } else {
         Helpers.showSuccessSnackbar(

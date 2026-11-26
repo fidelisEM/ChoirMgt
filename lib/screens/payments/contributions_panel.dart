@@ -15,6 +15,7 @@ import 'allocate_payment_dialog.dart';
 import 'contribution_audit_screen.dart';
 import 'contribution_detail_screen.dart';
 import 'create_contribution_screen.dart';
+import 'payment_review_screen.dart';
 
 /// The Contributions part of the Payments screen: what has been asked for, who
 /// owes what, and (for Treasurers) creating contributions at their level.
@@ -53,6 +54,9 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
   List<ContributionBalance>? _memberBalances;
   List<ChoirContributionBalance>? _choirBalances;
   final Map<String, String> _names = {};
+
+  /// Payments with money counted towards nothing, waiting for review.
+  int _reviewCount = 0;
   bool _loading = true;
   ContributionFilter _filter = ContributionFilter.all;
   _View _view = _View.contributions;
@@ -109,10 +113,14 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
       }
     }
 
+    final review = levels.isEmpty
+        ? <ReviewItem>[]
+        : await _service.reviewItems();
     if (!mounted) return;
     setState(() {
       _levels = levels;
       _scope = scope;
+      _reviewCount = review.length;
       _contributions = contributions;
       _memberBalances = members;
       _choirBalances = choirs;
@@ -198,6 +206,33 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
                       onPressed: _create,
                       icon: Icons.add_circle_outline,
                       label: context.tr('ctNewContribution'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        await Get.to(() => const PaymentReviewScreen());
+                        await _load();
+                      },
+                      icon: Badge(
+                        isLabelVisible: _reviewCount > 0,
+                        label: Text('$_reviewCount'),
+                        child: const Icon(Icons.fact_check_outlined, size: 18),
+                      ),
+                      label: Text(context.tr('reviewTitle')),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: _reviewCount > 0
+                            ? const Color(0xFFB45309)
+                            : Sky.deep,
+                        side: BorderSide(
+                          color: _reviewCount > 0
+                              ? AppColors.warning
+                              : Sky.line,
+                        ),
+                        shape: const StadiumBorder(),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 18,
+                          vertical: 13,
+                        ),
+                      ),
                     ),
                     OutlinedButton.icon(
                       onPressed: () => Get.to(

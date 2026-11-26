@@ -1,0 +1,187 @@
+-- Checks for the payment workflows (migrations 045, 046, 052 and 055).
+--
+-- HOW TO RUN: in the Supabase SQL editor, paste this whole file and run it.
+-- It makes its own test choir, members and contributions, checks the results,
+-- and ROLLS EVERYTHING BACK at the end, so nothing stays in your data.
+-- Every check that passes prints a NOTICE; the first that fails stops the run
+-- with an error that says which one.
+--
+-- Before running, put the id of a global admin account below.
+
+begin;
+
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000000', true);  -- <- REPLACE with a global admin's users.id
+set local role authenticated;
+
+do $$
+declare
+  admin_id uuid := current_setting('request.jwt.claim.sub')::uuid;
+  choir_a uuid;
+  mem_a uuid;
+  mem_b uuid;
+  con_members uuid;
+  con_choirs uuid;
+  asg_a uuid;
+  asg_b uuid;
+  casg uuid;
+  pay uuid;
+  pay2 uuid;
+  v record;
+  s numeric;
+  n integer;
+begin
+  -- --------------------------------------------------------------- fixtures
+  insert into public.choirs (name, admin_id, leader_id, country, diocese, parish)
+  values ('ZZ test choir', admin_id, admin_id, 'Testland', 'Test diocese', 'Test parish')
+  returning id into choir_a;
+
+  insert into public.choir_members (user_id, choir_id, registration_number, status, role)
+  values (null, choir_a, 'ZZ-T-1', 'active', 'choir') returning id into mem_a;
+  insert into public.choir_members (user_id, choir_id, registration_number, status, role)
+  values (null, choir_a, 'ZZ-T-2', 'active', 'choir') returning id into mem_b;
+
+  con_members := public.create_contribution(
+    choir_a, 'choir', 'members', 'monthly', 'ZZ monthly', '', null, current_date + 30,
+    'TZS', 5000,
+    jsonb_build_array(jsonb_build_object('member_id', mem_a, 'amount', 5000),
+                      jsonb_build_object('member_id', mem_b, 'amount', 5000)));
+  select id into asg_a from public.contribution_assignments
+    where contribution_id = con_members and member_id = mem_a;
+  select id into asg_b from public.contribution_assignments
+    where contribution_id = con_members and member_id = mem_b;
+
+  -- ------------------------------------------- member: partial payment
+  insert into public.payments (choir_id, member_id, amount, type, method, description,
+                               currency, status, intended_assignment_id)
+  values (choir_a, mem_a, 2000, 'monthly', 'cash', 'part', 'TZS', 'completed', asg_a)
+  returning id into pay;
+  insert into public.payment_allocations (payment_id, assignment_id, amount, choir_id)
+  values (pay, asg_a, 2000, choir_a);
+  select due, paid into v from public.contribution_balances where assignment_id = asg_a;
+  assert v.paid = 2000 and v.due - v.paid = 3000,
+    'member partial payment: paid should be 2000 and 3000 outstanding';
+  raise notice 'ok  member partial payment updates the balance at once';
+
+  -- -------------------- member: overpayment is kept and listed for review
+  insert into public.payments (choir_id, member_id, amount, type, method, description,
+                               currency, status, intended_assignment_id)
+  values (choir_a, mem_b, 8000, 'monthly', 'cash', 'too much', 'TZS', 'completed', asg_b)
+  returning id into pay2;
+  insert into public.payment_allocations (payment_id, assignment_id, amount, choir_id)
+  values (pay2, asg_b, 5000, choir_a);
+  select unallocated, reason into v from public.payments_needing_review where payment_id = pay2;
+  assert v.unallocated = 3000 and v.reason = 'overpayment',
+    'member overpayment: 3000 should be kept unallocated and flagged';
+  raise notice 'ok  member overpayment is kept unallocated and flagged for review';
+
+  begin
+    insert into public.payment_allocations (payment_id, assignment_id, amount, choir_id)
+    values (pay2, asg_b, 1, choir_a);
+    raise exception 'allocation beyond what is owed was accepted';
+  exception when numeric_value_out_of_range then
+    raise notice 'ok  cannot allocate more than the member owes';
+  end;
+
+  -- ---------------------------------- member: currency mismatch is explicit
+  insert into public.payments (choir_id, member_id, amount, type, method, description,
+                               currency, status, intended_assignment_id)
+  values (choir_a, mem_a, 10, 'monthly', 'cash', 'dollars', 'USD', 'completed', asg_a)
+  returning id into pay;
+  begin
+    insert into public.payment_allocations (payment_id, assignment_id, amount, choir_id)
+    values (pay, asg_a, 3000, choir_a);
+    raise exception 'allocation across currencies without saying how much was used';
+  exception when invalid_parameter_value then
+    raise notice 'ok  a payment in another currency is not allocated silently';
+  end;
+  insert into public.payment_allocations (payment_id, assignment_id, amount, payment_amount, choir_id)
+  values (pay, asg_a, 3000, 10, choir_a);
+  select paid into s from public.contribution_balances where assignment_id = asg_a;
+  assert s = 5000, 'explicit USD allocation should settle the rest (2000 + 3000)';
+  raise notice 'ok  an explicit allocation across currencies counts';
+
+  -- ------------------------------------------------ member: reversal
+  perform public.reverse_payment(pay, 'test reversal');
+  select paid into s from public.contribution_balances where assignment_id = asg_a;
+  assert s = 2000, 'a reversed payment must stop counting';
+  begin
+    perform public.reverse_payment(pay, '');
+    raise exception 'reversal without a reason was accepted';
+  exception when invalid_parameter_value then
+    raise notice 'ok  a reversal needs a reason';
+  end;
+  select count(*) into n from public.contribution_audit
+    where entity = 'payments' and action = 'reverse' and entity_id = pay;
+  assert n = 1, 'the reversal must be in the audit trail';
+  raise notice 'ok  reversal stops counting and is audited';
+
+  -- ----------------------------------------- member: duplicate submission
+  insert into public.payments (choir_id, member_id, amount, type, method, description,
+                               currency, status, request_id)
+  values (choir_a, mem_a, 100, 'other', 'cash', 'once', 'TZS', 'completed',
+          '11111111-1111-1111-1111-111111111111');
+  begin
+    insert into public.payments (choir_id, member_id, amount, type, method, description,
+                                 currency, status, request_id)
+    values (choir_a, mem_a, 100, 'other', 'cash', 'once', 'TZS', 'completed',
+            '11111111-1111-1111-1111-111111111111');
+    raise exception 'a duplicate submission was recorded twice';
+  exception when unique_violation then
+    raise notice 'ok  the same form cannot record a payment twice';
+  end;
+
+  -- --------------------------------------- payments cannot be deleted
+  begin
+    delete from public.payments where id = pay;
+    raise exception 'a payment was deleted';
+  exception when insufficient_privilege then
+    raise notice 'ok  a payment cannot be deleted';
+  end;
+
+  -- ------------------------------------------------------- choir level
+  con_choirs := public.create_contribution(
+    choir_a, 'parish', 'choirs', 'special', 'ZZ choirs', '', null, current_date + 30,
+    'TZS', 100000,
+    jsonb_build_array(jsonb_build_object('choir_id', choir_a, 'amount', 100000)));
+  select id into casg from public.contribution_choir_assignments
+    where contribution_id = con_choirs and choir_id = choir_a;
+
+  perform public.record_choir_contribution_payment(casg, 40000, 'cash', null, current_date, null,
+                                                   '22222222-2222-2222-2222-222222222222', null);
+  select paid into s from public.choir_contribution_balances where assignment_id = casg;
+  assert s = 40000, 'choir partial payment must count at once';
+  raise notice 'ok  choir partial payment updates the balance at once';
+
+  perform public.record_choir_contribution_payment(casg, 40000, 'cash', null, current_date, null,
+                                                   '22222222-2222-2222-2222-222222222222', null);
+  select count(*) into n from public.choir_contribution_payments
+    where request_id = '22222222-2222-2222-2222-222222222222';
+  assert n = 1, 'the same choir form submitted twice must record one payment';
+  raise notice 'ok  a choir payment cannot be recorded twice by the same form';
+
+  perform public.record_choir_contribution_payment(casg, 90000, 'cash', null, current_date, null,
+                                                   '33333333-3333-3333-3333-333333333333', null);
+  select paid into s from public.choir_contribution_balances where assignment_id = casg;
+  assert s = 100000, 'choir overpayment: only what is owed counts (100000)';
+  select unallocated into s from public.choir_payments_needing_review
+    where reason = 'overpayment' limit 1;
+  assert s = 30000, 'choir overpayment: 30000 kept unallocated for review';
+  raise notice 'ok  choir overpayment is kept unallocated and flagged';
+
+  perform public.record_choir_contribution_payment(casg, 10, 'cash', null, current_date, null,
+                                                   '44444444-4444-4444-4444-444444444444', 'USD');
+  select count(*) into n from public.choir_payments_needing_review where reason = 'currency';
+  assert n = 1, 'a choir payment in another currency must wait for review';
+  select paid into s from public.choir_contribution_balances where assignment_id = casg;
+  assert s = 100000, 'a payment in another currency must not change the balance';
+  raise notice 'ok  a choir payment in another currency is not counted silently';
+
+  -- Member balances are untouched by anything the choir paid.
+  select paid into s from public.contribution_balances where assignment_id = asg_b;
+  assert s = 5000, 'choir payments must never reach member balances';
+  raise notice 'ok  choir payments never touch member balances';
+
+  raise notice 'ALL CHECKS PASSED';
+end $$;
+
+rollback;

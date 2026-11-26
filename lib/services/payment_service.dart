@@ -11,6 +11,10 @@ class PaymentService {
 
   String _enumName(Object value) => value.toString().split('.').last;
 
+  /// True when the last [createPayment] found that this form had already
+  /// recorded its payment, and returned that one instead of a second.
+  bool lastCreateWasDuplicate = false;
+
   // Create payment record
   Future<PaymentModel?> createPayment({
     required String choirId,
@@ -25,11 +29,18 @@ class PaymentService {
     String currency = 'TZS',
     DateTime? paymentDate,
     String? notes,
+    String? requestId,
+    String? intendedAssignmentId,
   }) async {
+    lastCreateWasDuplicate = false;
     try {
       final response = await _supabase
           .from('payments')
           .insert({
+            // One id per form: sending it twice cannot record two payments.
+            if (requestId != null) 'request_id': requestId,
+            if (intendedAssignmentId != null)
+              'intended_assignment_id': intendedAssignmentId,
             'choir_id': choirId,
             'member_id': memberId,
             // A member without a login has no account to attribute it to.
@@ -52,6 +63,21 @@ class PaymentService {
       final payment = PaymentModel.fromJson(response);
       Logger.info('Payment created: ${payment.id} for choir $choirId');
       return payment;
+    } on PostgrestException catch (e) {
+      // The same form was submitted twice: the first one is the payment.
+      if (e.code == '23505' && requestId != null) {
+        final existing = await _supabase
+            .from('payments')
+            .select()
+            .eq('request_id', requestId)
+            .maybeSingle();
+        if (existing != null) {
+          lastCreateWasDuplicate = true;
+          return PaymentModel.fromJson(existing);
+        }
+      }
+      Logger.error('Error creating payment', e);
+      return null;
     } catch (e) {
       Logger.error('Error creating payment', e);
       return null;

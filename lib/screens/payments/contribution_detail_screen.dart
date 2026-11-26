@@ -4,12 +4,14 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../models/contribution_model.dart';
 import '../../services/contribution_service.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/app_translations.dart';
 import '../../utils/contribution_summary.dart';
+import '../../utils/currency_utils.dart';
 import '../../utils/member_summaries.dart';
 import '../../widgets/page_column.dart';
 import '../../widgets/contribution_ui.dart';
@@ -18,6 +20,7 @@ import '../../utils/spreadsheet_io.dart';
 import 'add_assignees_dialog.dart';
 import 'add_payment_screen.dart';
 import 'allocate_payment_dialog.dart';
+import 'contribution_history_screen.dart';
 
 /// One contribution: who owes what, how much is paid, and (for payment
 /// managers) allocating payments to it.
@@ -144,19 +147,22 @@ class _ContributionDetailScreenState extends State<ContributionDetailScreen> {
     }
   }
 
-  Future<void> _showAllocations(ContributionBalance b) async {
-    await showModalBottomSheet<void>(
-      context: context,
-      builder: (_) => _AllocationsSheet(
-        balance: b,
-        title: _name(b.memberId),
-        canManage: widget.canManage,
-        onChanged: () {
-          _changed = true;
-          _load();
-        },
+  /// Every payment of this contribution, with receipts; payment managers can
+  /// also reverse, correct or move a payment there (each with a reason).
+  Future<void> _openHistory() async {
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => ContributionHistoryScreen(
+          contribution: _contribution,
+          names: widget.names,
+          canManage: widget.canManage || widget.canAllocate,
+        ),
       ),
     );
+    if (changed == true) {
+      _changed = true;
+      await _load();
+    }
   }
 
   Future<void> _recordChoirPayment(ChoirContributionBalance b) async {
@@ -165,6 +171,9 @@ class _ContributionDetailScreenState extends State<ContributionDetailScreen> {
     );
     final reference = TextEditingController();
     var method = 'cash';
+    var currency = b.currency;
+    // One id per form, so a double tap cannot record the payment twice.
+    final requestId = const Uuid().v4();
     String? error;
     final done = await showDialog<bool>(
       context: context,
@@ -179,14 +188,39 @@ class _ContributionDetailScreenState extends State<ContributionDetailScreen> {
                 '${context.tr('ctOutstanding')}: ${formatMoney(b.outstanding, b.currency)}',
               ),
               const SizedBox(height: 12),
-              TextField(
-                controller: amount,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  labelText: '${context.tr('amount')} (${b.currency})',
-                  border: const OutlineInputBorder(),
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: amount,
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(
+                        labelText: context.tr('amount'),
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  DropdownButton<String>(
+                    value: currency,
+                    items:
+                        {b.currency, ...CurrencyUtils.getSupportedCurrencies()}
+                            .map(
+                              (c) => DropdownMenuItem(value: c, child: Text(c)),
+                            )
+                            .toList(),
+                    onChanged: (v) => setLocal(() => currency = v ?? currency),
+                  ),
+                ],
               ),
+              if (currency != b.currency)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    context.tr('ctKeptCurrency'),
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
                 initialValue: method,
@@ -243,6 +277,8 @@ class _ContributionDetailScreenState extends State<ContributionDetailScreen> {
                   method: method,
                   reference: reference.text.trim(),
                   paidOn: DateTime.now(),
+                  requestId: requestId,
+                  currency: currency,
                 );
                 if (!dialog.mounted) return;
                 if (result == null) {
@@ -263,20 +299,6 @@ class _ContributionDetailScreenState extends State<ContributionDetailScreen> {
       _changed = true;
       await _load();
     }
-  }
-
-  Future<void> _showChoirPayments(ChoirContributionBalance b) async {
-    await showModalBottomSheet<void>(
-      context: context,
-      builder: (_) => _ChoirPaymentsSheet(
-        balance: b,
-        canManage: widget.canManage,
-        onChanged: () {
-          _changed = true;
-          _load();
-        },
-      ),
-    );
   }
 
   Future<void> _addAssignees() async {
@@ -450,6 +472,8 @@ class _ContributionDetailScreenState extends State<ContributionDetailScreen> {
                   switch (v) {
                     case 'add':
                       _addAssignees();
+                    case 'history':
+                      _openHistory();
                     case 'remind':
                       _remind();
                     case 'xlsx':
@@ -477,6 +501,10 @@ class _ContributionDetailScreenState extends State<ContributionDetailScreen> {
                       value: 'remind',
                       child: Text(context.tr('ctSendReminders')),
                     ),
+                  PopupMenuItem(
+                    value: 'history',
+                    child: Text(context.tr('ctPaymentHistory')),
+                  ),
                   PopupMenuItem(
                     value: 'xlsx',
                     child: Text(context.tr('ctExportExcel')),
@@ -555,7 +583,7 @@ class _ContributionDetailScreenState extends State<ContributionDetailScreen> {
                           balance: b,
                           canManage: widget.canManage && _contribution.active,
                           onRecord: () => _recordChoirPayment(b),
-                          onHistory: () => _showChoirPayments(b),
+                          onHistory: _openHistory,
                         )
                     else
                       for (final b in shown)
@@ -568,7 +596,7 @@ class _ContributionDetailScreenState extends State<ContributionDetailScreen> {
                           onRecord: () => _recordPayment(b),
                           onAllocate: () => _allocate(b),
                           onEdit: () => _editAmount(b),
-                          onAllocations: () => _showAllocations(b),
+                          onAllocations: _openHistory,
                         ),
                     if (isChoirs ? shownChoirs.isEmpty : shown.isEmpty)
                       Padding(
@@ -807,175 +835,6 @@ class _ChoirBalanceTile extends StatelessWidget {
               ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _ChoirPaymentsSheet extends StatefulWidget {
-  const _ChoirPaymentsSheet({
-    required this.balance,
-    required this.canManage,
-    required this.onChanged,
-  });
-
-  final ChoirContributionBalance balance;
-  final bool canManage;
-  final VoidCallback onChanged;
-
-  @override
-  State<_ChoirPaymentsSheet> createState() => _ChoirPaymentsSheetState();
-}
-
-class _ChoirPaymentsSheetState extends State<_ChoirPaymentsSheet> {
-  final _service = ContributionService();
-  List<ChoirPaymentRow>? _rows;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    final rows = await _service.choirPayments(widget.balance.assignmentId);
-    if (mounted) setState(() => _rows = rows);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final rows = _rows;
-    return Padding(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            '${widget.balance.choirName} · ${widget.balance.title}',
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 12),
-          if (rows == null)
-            const Center(child: CircularProgressIndicator())
-          else if (rows.isEmpty)
-            Text(context.tr('ctNoChoirPayments'))
-          else
-            for (final r in rows)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(
-                  formatMoney(r.amount, widget.balance.currency),
-                  style: TextStyle(
-                    decoration: r.voided ? TextDecoration.lineThrough : null,
-                  ),
-                ),
-                subtitle: Text(
-                  [
-                    if (r.paidOn != null)
-                      DateFormat('d MMM y').format(r.paidOn!),
-                    context.tr('ctMethod_${r.method}'),
-                    if (r.reference.isNotEmpty) r.reference,
-                    if (r.voided) context.tr('ctVoided'),
-                  ].join(' · '),
-                ),
-                trailing: widget.canManage && !r.voided
-                    ? IconButton(
-                        tooltip: context.tr('ctVoidPayment'),
-                        icon: const Icon(Icons.undo, color: AppColors.error),
-                        onPressed: () async {
-                          if (await _service.voidChoirPayment(r.id)) {
-                            widget.onChanged();
-                            await _load();
-                          }
-                        },
-                      )
-                    : null,
-              ),
-        ],
-      ),
-    );
-  }
-}
-
-class _AllocationsSheet extends StatefulWidget {
-  const _AllocationsSheet({
-    required this.balance,
-    required this.title,
-    required this.canManage,
-    required this.onChanged,
-  });
-
-  final ContributionBalance balance;
-  final String title;
-  final bool canManage;
-  final VoidCallback onChanged;
-
-  @override
-  State<_AllocationsSheet> createState() => _AllocationsSheetState();
-}
-
-class _AllocationsSheetState extends State<_AllocationsSheet> {
-  final _service = ContributionService();
-  List<AllocationRow>? _rows;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    final rows = await _service.allocationsFor(widget.balance.assignmentId);
-    if (mounted) setState(() => _rows = rows);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final rows = _rows;
-    return Padding(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            '${widget.title} · ${widget.balance.title}',
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 12),
-          if (rows == null)
-            const Center(child: CircularProgressIndicator())
-          else if (rows.isEmpty)
-            Text(context.tr('ctNoAllocations'))
-          else
-            for (final r in rows)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(formatMoney(r.amount, widget.balance.currency)),
-                subtitle: Text(
-                  [
-                    if (r.date != null) DateFormat('d MMM y').format(r.date!),
-                    if (r.reference.isNotEmpty) r.reference,
-                  ].join(' · '),
-                ),
-                trailing: widget.canManage
-                    ? IconButton(
-                        tooltip: context.tr('ctRemoveAllocation'),
-                        icon: const Icon(
-                          Icons.delete_outline,
-                          color: AppColors.error,
-                        ),
-                        onPressed: () async {
-                          if (await _service.removeAllocation(r.id)) {
-                            widget.onChanged();
-                            await _load();
-                          }
-                        },
-                      )
-                    : null,
-              ),
-        ],
       ),
     );
   }

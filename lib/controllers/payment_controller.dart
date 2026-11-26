@@ -99,6 +99,10 @@ class PaymentController extends ChangeNotifier {
   /// caller can go on to allocate it.
   String? lastCreatedPaymentId;
 
+  /// True when the last save was the same form sent twice and the first
+  /// payment was returned.
+  bool lastWasDuplicate = false;
+
   Future<bool> createPayment({
     required String choirId,
     required String memberId,
@@ -113,6 +117,8 @@ class PaymentController extends ChangeNotifier {
     String? memberName,
     DateTime? paymentDate,
     String? notes,
+    String? requestId,
+    String? intendedAssignmentId,
   }) async {
     try {
       _setLoading(true);
@@ -131,7 +137,10 @@ class PaymentController extends ChangeNotifier {
         currency: currency,
         paymentDate: paymentDate,
         notes: notes,
+        requestId: requestId,
+        intendedAssignmentId: intendedAssignmentId,
       );
+      lastWasDuplicate = _paymentService.lastCreateWasDuplicate;
 
       if (payment != null) {
         lastCreatedPaymentId = payment.id;

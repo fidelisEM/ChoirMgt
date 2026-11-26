@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/contribution_model.dart';
+import 'receipt_pdf.dart';
 
 /// A payment that still has money not yet allocated to any contribution.
 class PaymentWithRoom {
@@ -66,38 +67,100 @@ class ScopeMember {
   final String? voicePart;
 }
 
-/// One payment a choir made towards what it owes.
-class ChoirPaymentRow {
-  const ChoirPaymentRow({
-    required this.id,
-    required this.amount,
-    required this.paidOn,
+/// One line of a contribution's payment history: a payment, how much of it
+/// counted towards this contribution, and any part that was kept unallocated.
+class PaymentHistoryLine {
+  const PaymentHistoryLine({
+    required this.paymentId,
+    this.allocationId,
+    required this.payer,
+    required this.isChoir,
+    required this.counted,
+    required this.countedCurrency,
+    required this.paymentAmount,
+    required this.paymentCurrency,
+    required this.date,
     required this.method,
     required this.reference,
-    required this.voided,
+    required this.reversed,
+    this.reversalReason = '',
+    this.unallocated = 0,
+    this.assignmentId = '',
+    this.payerId = '',
   });
 
-  final String id;
-  final double amount;
-  final DateTime? paidOn;
+  /// The obligation this counted towards, and who paid (member or choir id).
+  final String assignmentId;
+  final String payerId;
+
+  final String paymentId;
+
+  /// Null for a payment that has nothing counted yet (kept for review).
+  final String? allocationId;
+
+  /// The member's or the choir's name.
+  final String payer;
+  final bool isChoir;
+
+  /// How much counted towards this contribution, in its currency.
+  final double counted;
+  final String countedCurrency;
+
+  /// The whole payment, in the currency it was paid in.
+  final double paymentAmount;
+  final String paymentCurrency;
+  final DateTime? date;
   final String method;
   final String reference;
-  final bool voided;
+
+  /// The payment was reversed, so none of it counts.
+  final bool reversed;
+  final String reversalReason;
+
+  /// Money from this payment that counts towards nothing (for review).
+  final double unallocated;
 }
 
-/// One allocation of a payment towards a member's contribution.
-class AllocationRow {
-  const AllocationRow({
-    required this.id,
+/// One contribution a payment counted towards, for a receipt.
+class ReceiptCountRow {
+  const ReceiptCountRow({required this.line, required this.paymentUsed});
+
+  final ReceiptCount line;
+
+  /// How much of the payment this took, in the payment's own currency.
+  final double paymentUsed;
+}
+
+/// A payment, from a member or a choir, with money that counts towards
+/// nothing, waiting for someone to allocate it or say it was reviewed.
+class ReviewItem {
+  const ReviewItem({
+    required this.paymentId,
+    required this.isChoir,
+    required this.payer,
     required this.amount,
-    required this.date,
-    required this.reference,
+    required this.currency,
+    required this.unallocated,
+    required this.contribution,
+    required this.contributionCurrency,
+    required this.reason,
+    required this.memberId,
+    required this.choirId,
   });
 
-  final String id;
+  final String paymentId;
+  final bool isChoir;
+  final String payer;
   final double amount;
-  final DateTime? date;
-  final String reference;
+  final String currency;
+  final double unallocated;
+  final String contribution;
+  final String contributionCurrency;
+
+  /// 'overpayment' or 'currency'.
+  final String reason;
+  final String memberId;
+  final String choirId;
 }
 
 /// Contributions, who owes what, and how payments are allocated (migration 045).
@@ -431,8 +494,10 @@ class ContributionService {
     }
   }
 
-  /// Records money a choir paid towards what it owes. Returns an error message
-  /// or null.
+  /// Records money a choir paid. Whatever the obligation still allows, in the
+  /// same currency, is counted at once; the rest is kept for review. [requestId]
+  /// makes a second submission of the same form return the first payment.
+  /// Returns an error message or null.
   Future<String?> recordChoirPayment({
     required String assignmentId,
     required double amount,
@@ -440,6 +505,8 @@ class ContributionService {
     String? reference,
     DateTime? paidOn,
     String? notes,
+    String? requestId,
+    String? currency,
   }) async {
     try {
       await _supabase.rpc(
@@ -451,6 +518,8 @@ class ContributionService {
           'p_reference': reference,
           'p_paid_on': paidOn == null ? null : _day(paidOn),
           'p_notes': notes,
+          'p_request_id': requestId,
+          'p_currency': currency,
         },
       );
       return null;
@@ -459,40 +528,77 @@ class ContributionService {
     }
   }
 
-  Future<bool> voidChoirPayment(String paymentId) async {
-    try {
-      final done = await _supabase.rpc(
-        'void_choir_contribution_payment',
-        params: {'p_payment': paymentId},
-      );
-      return done == true;
-    } catch (e) {
-      debugPrint('Could not void the payment: $e');
-      return false;
-    }
-  }
+  /// Reverses a choir's payment; none of it counts afterwards. A reason is
+  /// required and is recorded in the audit trail.
+  Future<String?> voidChoirPayment(String paymentId, String reason) => _call(
+    'void_choir_contribution_payment',
+    {'p_payment': paymentId, 'p_reason': reason},
+  );
 
-  Future<List<ChoirPaymentRow>> choirPayments(String assignmentId) async {
+  Future<String?> correctChoirPayment({
+    required String paymentId,
+    required double amount,
+    String? method,
+    String? reference,
+    DateTime? paidOn,
+    String? notes,
+    required String reason,
+  }) => _call('correct_choir_payment', {
+    'p_payment': paymentId,
+    'p_amount': amount,
+    'p_method': method,
+    'p_reference': reference,
+    'p_paid_on': paidOn == null ? null : _day(paidOn),
+    'p_notes': notes,
+    'p_reason': reason,
+  });
+
+  /// Counts part of a choir's payment towards one of its obligations. For
+  /// another currency, [paymentAmount] says how much of the payment is used.
+  Future<String?> allocateChoirPayment({
+    required String paymentId,
+    required String assignmentId,
+    required double amount,
+    required double paymentAmount,
+  }) => _call('allocate_choir_payment', {
+    'p_payment': paymentId,
+    'p_assignment': assignmentId,
+    'p_amount': amount,
+    'p_payment_amount': paymentAmount,
+  });
+
+  Future<String?> unallocateChoirPayment(String allocationId, String reason) =>
+      _call('unallocate_choir_payment', {
+        'p_allocation': allocationId,
+        'p_reason': reason,
+      });
+
+  Future<String?> reallocateChoirPayment({
+    required String allocationId,
+    required String toAssignment,
+    required double amount,
+    required double paymentAmount,
+    required String reason,
+  }) => _call('reallocate_choir_payment', {
+    'p_allocation': allocationId,
+    'p_to_assignment': toAssignment,
+    'p_amount': amount,
+    'p_payment_amount': paymentAmount,
+    'p_reason': reason,
+  });
+
+  Future<String?> resolveChoirReview(String paymentId, String note) => _call(
+    'resolve_choir_payment_review',
+    {'p_payment': paymentId, 'p_note': note},
+  );
+
+  /// Runs a database function that returns nothing; an error message or null.
+  Future<String?> _call(String function, Map<String, dynamic> params) async {
     try {
-      final rows = await _supabase
-          .from('choir_contribution_payments')
-          .select()
-          .eq('assignment_id', assignmentId)
-          .order('paid_on', ascending: false);
-      return [
-        for (final r in rows)
-          ChoirPaymentRow(
-            id: r['id'] as String,
-            amount: ((r['amount'] ?? 0) as num).toDouble(),
-            paidOn: DateTime.tryParse('${r['paid_on'] ?? ''}'),
-            method: '${r['method'] ?? ''}',
-            reference: '${r['reference'] ?? ''}',
-            voided: r['status'] == 'voided',
-          ),
-      ];
+      await _supabase.rpc(function, params: params);
+      return null;
     } catch (e) {
-      debugPrint('Could not load the choir payments: $e');
-      return [];
+      return _message(e);
     }
   }
 
@@ -526,18 +632,22 @@ class ContributionService {
     }
   }
 
-  /// Counts [amount] of a payment towards a contribution. Returns an error
+  /// Counts [amount] of a payment towards a contribution. When the payment is
+  /// in another currency, [paymentAmount] says how much of the payment is used
+  /// (nothing is converted unless the person says so). Returns an error
   /// message, or null when it worked.
   Future<String?> allocate({
     required String paymentId,
     required String assignmentId,
     required double amount,
+    double? paymentAmount,
   }) async {
     try {
       await _supabase.from('payment_allocations').insert({
         'payment_id': paymentId,
         'assignment_id': assignmentId,
         'amount': amount,
+        if (paymentAmount != null) 'payment_amount': paymentAmount,
         // Filled in by the database; the policy needs a value to check.
         'choir_id': (await _choirOfAssignment(assignmentId)),
       });
@@ -547,68 +657,79 @@ class ContributionService {
     }
   }
 
-  Future<bool> removeAllocation(String allocationId) async {
-    try {
-      final rows = await _supabase
-          .from('payment_allocations')
-          .delete()
-          .eq('id', allocationId)
-          .select('id');
-      return rows.isNotEmpty;
-    } catch (e) {
-      debugPrint('Could not remove the allocation: $e');
-      return false;
-    }
-  }
+  /// Takes an allocation back (the money returns to the payment, unallocated).
+  /// A reason is required and recorded.
+  Future<String?> removeAllocation(String allocationId, String reason) => _call(
+    'unallocate_payment',
+    {'p_allocation': allocationId, 'p_reason': reason},
+  );
 
-  Future<List<AllocationRow>> allocationsFor(String assignmentId) async {
-    try {
-      final rows = await _supabase
-          .from('payment_allocations')
-          .select('id, amount, created_at, payments(payment_date, reference)')
-          .eq('assignment_id', assignmentId)
-          .order('created_at', ascending: false);
-      return [
-        for (final r in rows)
-          AllocationRow(
-            id: r['id'] as String,
-            amount: ((r['amount'] ?? 0) as num).toDouble(),
-            date: DateTime.tryParse(
-              '${(r['payments'] as Map?)?['payment_date'] ?? r['created_at']}',
-            )?.toLocal(),
-            reference: '${(r['payments'] as Map?)?['reference'] ?? ''}',
-          ),
-      ];
-    } catch (e) {
-      debugPrint('Could not load allocations: $e');
-      return [];
-    }
-  }
+  Future<String?> reallocate({
+    required String allocationId,
+    required String toAssignment,
+    required double amount,
+    required double paymentAmount,
+    required String reason,
+  }) => _call('reallocate_payment', {
+    'p_allocation': allocationId,
+    'p_to_assignment': toAssignment,
+    'p_amount': amount,
+    'p_payment_amount': paymentAmount,
+    'p_reason': reason,
+  });
 
-  /// The member's completed payments in [currency] that still have money not
-  /// allocated to anything.
+  /// Reverses a member's payment; none of it counts afterwards.
+  Future<String?> reversePayment(String paymentId, String reason) =>
+      _call('reverse_payment', {'p_payment': paymentId, 'p_reason': reason});
+
+  Future<String?> correctPayment({
+    required String paymentId,
+    required double amount,
+    String? method,
+    String? reference,
+    DateTime? paidOn,
+    String? notes,
+    required String reason,
+  }) => _call('correct_payment', {
+    'p_payment': paymentId,
+    'p_amount': amount,
+    'p_method': method,
+    'p_reference': reference,
+    'p_paid_on': paidOn?.toUtc().toIso8601String(),
+    'p_notes': notes,
+    'p_reason': reason,
+  });
+
+  Future<String?> resolveReview(String paymentId, String note) =>
+      _call('resolve_payment_review', {'p_payment': paymentId, 'p_note': note});
+
+  /// The member's completed payments that still have money not allocated to
+  /// anything, in any currency (a different currency is handled by allocating
+  /// explicitly, never silently).
   Future<List<PaymentWithRoom>> paymentsWithRoom(
-    String memberId,
-    String currency,
-  ) async {
+    String memberId, {
+    String? currency,
+  }) async {
     try {
-      final payments = await _supabase
+      var query = _supabase
           .from('payments')
           .select('id, amount, currency, payment_date, description')
           .eq('member_id', memberId)
-          .eq('status', 'completed')
-          .eq('currency', currency)
-          .order('payment_date', ascending: false);
+          .eq('status', 'completed');
+      if (currency != null) query = query.eq('currency', currency);
+      final payments = await query.order('payment_date', ascending: false);
       if (payments.isEmpty) return [];
       final ids = [for (final p in payments) p['id'] as String];
       final used = await _supabase
           .from('payment_allocations')
-          .select('payment_id, amount')
+          .select('payment_id, amount, payment_amount')
           .inFilter('payment_id', ids);
       final usedBy = <String, double>{};
       for (final u in used) {
         final id = u['payment_id'] as String;
-        usedBy[id] = (usedBy[id] ?? 0) + ((u['amount'] ?? 0) as num).toDouble();
+        final taken = ((u['payment_amount'] ?? u['amount'] ?? 0) as num)
+            .toDouble();
+        usedBy[id] = (usedBy[id] ?? 0) + taken;
       }
       return [
         for (final p in payments)
@@ -620,7 +741,7 @@ class ContributionService {
               remaining:
                   ((p['amount'] ?? 0) as num).toDouble() -
                   (usedBy[p['id']] ?? 0),
-              currency: (p['currency'] ?? currency) as String,
+              currency: (p['currency'] ?? 'TZS') as String,
               date: DateTime.tryParse('${p['payment_date'] ?? ''}')?.toLocal(),
               description: '${p['description'] ?? ''}',
             ),
@@ -628,6 +749,353 @@ class ContributionService {
     } catch (e) {
       debugPrint('Could not load the member\'s payments: $e');
       return [];
+    }
+  }
+
+  /// A choir's completed payments with money not allocated to anything.
+  Future<List<PaymentWithRoom>> choirPaymentsWithRoom(String choirId) async {
+    try {
+      final payments = await _supabase
+          .from('choir_contribution_payments')
+          .select('id, amount, currency, paid_on, reference')
+          .eq('choir_id', choirId)
+          .eq('status', 'completed')
+          .order('paid_on', ascending: false);
+      if (payments.isEmpty) return [];
+      final ids = [for (final p in payments) p['id'] as String];
+      final used = await _supabase
+          .from('choir_payment_allocations')
+          .select('payment_id, payment_amount')
+          .inFilter('payment_id', ids);
+      final usedBy = <String, double>{};
+      for (final u in used) {
+        final id = u['payment_id'] as String;
+        usedBy[id] =
+            (usedBy[id] ?? 0) + ((u['payment_amount'] ?? 0) as num).toDouble();
+      }
+      return [
+        for (final p in payments)
+          if (((p['amount'] ?? 0) as num).toDouble() - (usedBy[p['id']] ?? 0) >
+              0)
+            PaymentWithRoom(
+              id: p['id'] as String,
+              amount: ((p['amount'] ?? 0) as num).toDouble(),
+              remaining:
+                  ((p['amount'] ?? 0) as num).toDouble() -
+                  (usedBy[p['id']] ?? 0),
+              currency: (p['currency'] ?? 'TZS') as String,
+              date: DateTime.tryParse('${p['paid_on'] ?? ''}')?.toLocal(),
+              description: '${p['reference'] ?? ''}',
+            ),
+      ];
+    } catch (e) {
+      debugPrint('Could not load the choir payments: $e');
+      return [];
+    }
+  }
+
+  /// Every payment that counted towards this contribution, and the ones
+  /// recorded for it that are waiting for review, newest first. Member and
+  /// choir payments are never mixed: a contribution is asked of one or the
+  /// other.
+  Future<List<PaymentHistoryLine>> historyFor(
+    Contribution contribution,
+    Map<String, String> memberNames,
+  ) async {
+    try {
+      final lines = <PaymentHistoryLine>[];
+      if (contribution.target == ContributionTarget.choirs) {
+        final rows = await _supabase
+            .from('choir_payment_allocations')
+            .select(
+              'id, amount, payment_amount, created_at, payment_id, assignment_id, choir_id, '
+              'choir_contribution_payments(id, amount, currency, paid_on, method, reference, status, reversal_reason, choirs(name)), '
+              'contribution_choir_assignments!inner(contribution_id)',
+            )
+            .eq(
+              'contribution_choir_assignments.contribution_id',
+              contribution.id,
+            );
+        for (final r in rows) {
+          final p = (r['choir_contribution_payments'] as Map?) ?? {};
+          lines.add(
+            PaymentHistoryLine(
+              paymentId: '${r['payment_id']}',
+              allocationId: r['id'] as String,
+              assignmentId: '${r['assignment_id']}',
+              payerId: '${r['choir_id']}',
+              payer: '${(p['choirs'] as Map?)?['name'] ?? ''}',
+              isChoir: true,
+              counted: ((r['amount'] ?? 0) as num).toDouble(),
+              countedCurrency: contribution.currency,
+              paymentAmount: ((p['amount'] ?? 0) as num).toDouble(),
+              paymentCurrency: '${p['currency'] ?? contribution.currency}',
+              date: DateTime.tryParse('${p['paid_on'] ?? ''}'),
+              method: '${p['method'] ?? ''}',
+              reference: '${p['reference'] ?? ''}',
+              reversed: p['status'] == 'voided',
+              reversalReason: '${p['reversal_reason'] ?? ''}',
+            ),
+          );
+        }
+      } else {
+        final rows = await _supabase
+            .from('payment_allocations')
+            .select(
+              'id, amount, payment_amount, created_at, payment_id, assignment_id, '
+              'payments(id, amount, currency, payment_date, method, reference, status, reversal_reason), '
+              'contribution_assignments!inner(member_id, contribution_id)',
+            )
+            .eq('contribution_assignments.contribution_id', contribution.id);
+        for (final r in rows) {
+          final p = (r['payments'] as Map?) ?? {};
+          final memberId =
+              '${(r['contribution_assignments'] as Map?)?['member_id']}';
+          lines.add(
+            PaymentHistoryLine(
+              paymentId: '${r['payment_id']}',
+              allocationId: r['id'] as String,
+              assignmentId: '${r['assignment_id']}',
+              payerId: memberId,
+              payer: memberNames[memberId] ?? '-',
+              isChoir: false,
+              counted: ((r['amount'] ?? 0) as num).toDouble(),
+              countedCurrency: contribution.currency,
+              paymentAmount: ((p['amount'] ?? 0) as num).toDouble(),
+              paymentCurrency: '${p['currency'] ?? contribution.currency}',
+              date: DateTime.tryParse('${p['payment_date'] ?? ''}')?.toLocal(),
+              method: '${p['method'] ?? ''}',
+              reference: '${p['reference'] ?? ''}',
+              reversed: p['status'] == 'refunded',
+              reversalReason: '${p['reversal_reason'] ?? ''}',
+            ),
+          );
+        }
+      }
+      for (final item in await reviewItems(
+        contributionId: contribution.id,
+        memberNames: memberNames,
+      )) {
+        lines.add(
+          PaymentHistoryLine(
+            paymentId: item.paymentId,
+            payerId: item.isChoir ? item.choirId : item.memberId,
+            payer: item.payer,
+            isChoir: item.isChoir,
+            counted: 0,
+            countedCurrency: contribution.currency,
+            paymentAmount: item.amount,
+            paymentCurrency: item.currency,
+            date: null,
+            method: '',
+            reference: '',
+            reversed: false,
+            unallocated: item.unallocated,
+          ),
+        );
+      }
+      lines.sort(
+        (a, b) =>
+            (b.date ?? DateTime(1970)).compareTo(a.date ?? DateTime(1970)),
+      );
+      return lines;
+    } catch (e) {
+      debugPrint('Could not load the payment history: $e');
+      return [];
+    }
+  }
+
+  /// Payments that have money counted towards nothing: an overpayment, or a
+  /// payment in another currency. For one contribution, or for everything the
+  /// person may see.
+  Future<List<ReviewItem>> reviewItems({
+    String? contributionId,
+    Map<String, String> memberNames = const {},
+  }) async {
+    try {
+      final out = <ReviewItem>[];
+      final members = await _supabase.from('payments_needing_review').select();
+      final choirs = await _supabase
+          .from('choir_payments_needing_review')
+          .select();
+
+      // Which obligations belong to the contribution asked about.
+      Set<String>? assignmentIds;
+      if (contributionId != null) {
+        final a = await _supabase
+            .from('contribution_assignments')
+            .select('id')
+            .eq('contribution_id', contributionId);
+        final b = await _supabase
+            .from('contribution_choir_assignments')
+            .select('id')
+            .eq('contribution_id', contributionId);
+        assignmentIds = {
+          for (final r in [...a, ...b]) r['id'] as String,
+        };
+      }
+
+      final names = <String, String>{...memberNames};
+      final missing = [
+        for (final r in members)
+          if ('${r['member_id']}'.isNotEmpty &&
+              !names.containsKey('${r['member_id']}'))
+            '${r['member_id']}',
+      ];
+      if (missing.isNotEmpty) {
+        final rows = await _supabase
+            .from('choir_members')
+            .select('id, registration_number, users(full_name)')
+            .inFilter('id', missing);
+        for (final r in rows) {
+          final n = (r['users'] as Map?)?['full_name'] as String?;
+          names['${r['id']}'] = (n == null || n.isEmpty)
+              ? '${r['registration_number'] ?? ''}'
+              : n;
+        }
+      }
+
+      for (final r in members) {
+        if (assignmentIds != null &&
+            !assignmentIds.contains('${r['intended_assignment_id']}')) {
+          continue;
+        }
+        out.add(
+          ReviewItem(
+            paymentId: '${r['payment_id']}',
+            isChoir: false,
+            payer: names['${r['member_id']}'] ?? '-',
+            amount: ((r['amount'] ?? 0) as num).toDouble(),
+            currency: '${r['currency'] ?? 'TZS'}',
+            unallocated: ((r['unallocated'] ?? 0) as num).toDouble(),
+            contribution: '${r['contribution_title'] ?? ''}',
+            contributionCurrency: '${r['contribution_currency'] ?? 'TZS'}',
+            reason: '${r['reason']}',
+            memberId: '${r['member_id']}',
+            choirId: '${r['choir_id']}',
+          ),
+        );
+      }
+      for (final r in choirs) {
+        if (assignmentIds != null &&
+            !assignmentIds.contains('${r['intended_assignment_id']}')) {
+          continue;
+        }
+        out.add(
+          ReviewItem(
+            paymentId: '${r['payment_id']}',
+            isChoir: true,
+            payer: '${r['choir_name'] ?? ''}',
+            amount: ((r['amount'] ?? 0) as num).toDouble(),
+            currency: '${r['currency'] ?? 'TZS'}',
+            unallocated: ((r['unallocated'] ?? 0) as num).toDouble(),
+            contribution: '${r['contribution_title'] ?? ''}',
+            contributionCurrency: '${r['contribution_currency'] ?? 'TZS'}',
+            reason: '${r['reason']}',
+            memberId: '',
+            choirId: '${r['choir_id']}',
+          ),
+        );
+      }
+      return out;
+    } catch (e) {
+      debugPrint('Could not load the payments for review: $e');
+      return [];
+    }
+  }
+
+  /// The contributions a payment counted towards, for its receipt.
+  Future<List<ReceiptCountRow>> receiptCounts(
+    String paymentId, {
+    required bool isChoir,
+  }) async {
+    try {
+      final out = <ReceiptCountRow>[];
+      if (isChoir) {
+        final rows = await _supabase
+            .from('choir_payment_allocations')
+            .select(
+              'amount, payment_amount, contribution_choir_assignments(contributions(title, currency))',
+            )
+            .eq('payment_id', paymentId);
+        for (final r in rows) {
+          final c =
+              ((r['contribution_choir_assignments'] as Map?)?['contributions']
+                  as Map?) ??
+              {};
+          out.add(
+            ReceiptCountRow(
+              line: ReceiptCount(
+                contribution: '${c['title'] ?? ''}',
+                amount: ((r['amount'] ?? 0) as num).toDouble(),
+                currency: '${c['currency'] ?? 'TZS'}',
+              ),
+              paymentUsed: ((r['payment_amount'] ?? r['amount'] ?? 0) as num)
+                  .toDouble(),
+            ),
+          );
+        }
+      } else {
+        final rows = await _supabase
+            .from('payment_allocations')
+            .select(
+              'amount, payment_amount, contribution_assignments(contributions(title, currency))',
+            )
+            .eq('payment_id', paymentId);
+        for (final r in rows) {
+          final c =
+              ((r['contribution_assignments'] as Map?)?['contributions']
+                  as Map?) ??
+              {};
+          out.add(
+            ReceiptCountRow(
+              line: ReceiptCount(
+                contribution: '${c['title'] ?? ''}',
+                amount: ((r['amount'] ?? 0) as num).toDouble(),
+                currency: '${c['currency'] ?? 'TZS'}',
+              ),
+              paymentUsed: ((r['payment_amount'] ?? r['amount'] ?? 0) as num)
+                  .toDouble(),
+            ),
+          );
+        }
+      }
+      return out;
+    } catch (e) {
+      debugPrint('Could not load what the payment counted towards: $e');
+      return [];
+    }
+  }
+
+  /// What a receipt for a member's payment shows, as the database holds it.
+  Future<Map<String, dynamic>?> memberPaymentForReceipt(
+    String paymentId,
+  ) async {
+    try {
+      return await _supabase
+          .from('payments')
+          .select(
+            '*, choirs!payments_choir_id_fkey(name), '
+            'choir_members!payments_member_id_fkey(registration_number, users!choir_members_user_id_fkey(full_name))',
+          )
+          .eq('id', paymentId)
+          .maybeSingle();
+    } catch (e) {
+      debugPrint('Could not load the payment: $e');
+      return null;
+    }
+  }
+
+  Future<Map<String, dynamic>?> choirPaymentForReceipt(String paymentId) async {
+    try {
+      return await _supabase
+          .from('choir_contribution_payments')
+          .select('*, choirs(name)')
+          .eq('id', paymentId)
+          .maybeSingle();
+    } catch (e) {
+      debugPrint('Could not load the choir payment: $e');
+      return null;
     }
   }
 
@@ -639,12 +1107,14 @@ class ContributionService {
     try {
       final rows = await _supabase
           .from('payment_allocations')
-          .select('payment_id, amount')
+          .select('payment_id, amount, payment_amount')
           .inFilter('payment_id', paymentIds);
       final result = <String, double>{};
       for (final r in rows) {
         final id = r['payment_id'] as String;
-        result[id] = (result[id] ?? 0) + ((r['amount'] ?? 0) as num).toDouble();
+        result[id] =
+            (result[id] ?? 0) +
+            ((r['payment_amount'] ?? r['amount'] ?? 0) as num).toDouble();
       }
       return result;
     } catch (e) {
