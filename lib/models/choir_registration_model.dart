@@ -8,6 +8,7 @@ class ChoirRegistrationRequest {
     this.country = '',
     this.diocese = '',
     this.parish = '',
+    this.decania = '',
     this.contactPhone = '',
     this.message = '',
     this.status = 'pending',
@@ -28,6 +29,7 @@ class ChoirRegistrationRequest {
       country: (json['country'] ?? '') as String,
       diocese: (json['diocese'] ?? '') as String,
       parish: (json['parish'] ?? '') as String,
+      decania: (json['decania'] ?? '') as String,
       contactPhone: (json['contact_phone'] ?? '') as String,
       message: (json['message'] ?? '') as String,
       status: (json['status'] ?? 'pending') as String,
@@ -50,6 +52,7 @@ class ChoirRegistrationRequest {
   final String country;
   final String diocese;
   final String parish;
+  final String decania;
   final String contactPhone;
   final String message;
 

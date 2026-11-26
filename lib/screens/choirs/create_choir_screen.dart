@@ -45,6 +45,7 @@ class _CreateChoirScreenState extends State<CreateChoirScreen> {
 
   // Parish search functionality
   final TextEditingController _parishSearchController = TextEditingController();
+  final TextEditingController _decaniaController = TextEditingController();
   String? _selectedParish;
   bool _isParishDropdownOpen = false;
   bool _isCustomParish = false;
@@ -226,6 +227,7 @@ class _CreateChoirScreenState extends State<CreateChoirScreen> {
         country: formData['country'] ?? '',
         diocese: dioceseName,
         parish: parishName,
+        decania: _decaniaController.text.trim(),
       );
 
       if (success) {
@@ -979,6 +981,17 @@ class _CreateChoirScreenState extends State<CreateChoirScreen> {
                             ),
                           ],
 
+                          const SizedBox(height: 16),
+                          TextFormField(
+                            controller: _decaniaController,
+                            decoration: InputDecoration(
+                              labelText: context.tr('choirDecaniaLabel'),
+                              helperText: context.tr('choirDecaniaHelp'),
+                              prefixIcon: const Icon(Icons.holiday_village),
+                              border: const OutlineInputBorder(),
+                            ),
+                          ),
+
                           const SizedBox(height: 32),
 
                           Consumer<ChoirController>(
@@ -1118,6 +1131,7 @@ class _CreateChoirScreenState extends State<CreateChoirScreen> {
     _countrySearchController.dispose();
     _dioceseSearchController.dispose();
     _customDioceseController.dispose();
+    _decaniaController.dispose();
     super.dispose();
   }
 }

@@ -85,6 +85,7 @@ class ChoirController extends ChangeNotifier {
     String? country,
     String? diocese,
     String? parish,
+    String? decania,
     required String acronym,
   }) async {
     try {
@@ -102,6 +103,7 @@ class ChoirController extends ChangeNotifier {
         country: country,
         diocese: diocese,
         parish: parish,
+        decania: decania,
         acronym: normaliseAcronym(acronym),
       );
 

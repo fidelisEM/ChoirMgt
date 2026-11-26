@@ -15,6 +15,7 @@ import '../../utils/helpers.dart';
 import '../../widgets/page_column.dart';
 import '../../widgets/ui_kit.dart';
 import 'choir_detail_screen.dart';
+import 'choir_locations_screen.dart';
 import 'create_choir_screen.dart';
 import 'edit_choir_screen.dart';
 import 'join_requests_screen.dart';
@@ -178,11 +179,25 @@ class _ChoirListScreenState extends State<ChoirListScreen> {
       floatingActionButton: Consumer<AuthController>(
         builder: (context, auth, child) {
           if (!auth.isAdmin) return const SizedBox.shrink();
-          return FloatingActionButton(
-            backgroundColor: AppColors.primary,
-            onPressed: _openCreate,
-            tooltip: context.tr('choirCreateNewTooltip'),
-            child: const Icon(Icons.add, color: Colors.white),
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              FloatingActionButton.small(
+                heroTag: 'choir_locations',
+                backgroundColor: const Color(0xFF38BDF8),
+                onPressed: () => Get.to(() => const ChoirLocationsScreen()),
+                tooltip: context.tr('clTitle'),
+                child: const Icon(Icons.travel_explore, color: Colors.white),
+              ),
+              const SizedBox(height: 12),
+              FloatingActionButton(
+                heroTag: 'choir_create',
+                backgroundColor: AppColors.primary,
+                onPressed: _openCreate,
+                tooltip: context.tr('choirCreateNewTooltip'),
+                child: const Icon(Icons.add, color: Colors.white),
+              ),
+            ],
           );
         },
       ),

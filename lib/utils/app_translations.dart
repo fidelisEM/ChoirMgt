@@ -376,6 +376,28 @@ class AppTranslations {
       'ctVoided': 'voided',
       'ctLoadingUnit': 'Loading the choirs...',
       'ctDetails': 'Details',
+      'clTitle': 'Choir locations',
+      'clIntro':
+          'A Treasurer can only collect from a parish, decania, jimbo or taifa made up of choirs whose place names are filled in and spelled the same. Fix them here.',
+      'clChoirs': 'Choirs',
+      'clComplete': 'Complete',
+      'clNeedWork': 'Need attention',
+      'clMissingTitle': 'Choirs missing a place',
+      'clNothingMissing': 'Every choir has its country, diocese and parish.',
+      'clNo': 'No',
+      'cl_country': 'country',
+      'cl_diocese': 'diocese',
+      'cl_parish': 'parish',
+      'cl_decania': 'decania',
+      'clSpellingTitle': 'Place names spelled in more than one way',
+      'clSpellingHelp':
+          'Pick the spelling to keep. Every choir using one of the others is changed to it.',
+      'clChoirsUse': 'choirs use this',
+      'clUseThis': 'Use the chosen spelling for all',
+      'clNothingToUnify': 'No place name is spelled in more than one way.',
+      'clUnified': 'choirs updated',
+      'clUnifyFailed':
+          'The names could not be changed. Check that you are an admin and try again.',
       'ctChoirsNotIncluded': 'choirs not included (tap to see why)',
       'ctExcludedLegend':
           'Shown as country / diocese / decania / parish. (-) means that part is empty. A choir joins the unit only when the parts that level needs are filled in and spelled the same as yours.',
@@ -2782,6 +2804,30 @@ class AppTranslations {
       'ctVoided': 'imefutwa',
       'ctLoadingUnit': 'Inapakia kwaya...',
       'ctDetails': 'Maelezo',
+      'clTitle': 'Mahali pa kwaya',
+      'clIntro':
+          'Mhazini anaweza kukusanya kutoka parokia, dekania, jimbo au taifa linaloundwa na kwaya ambazo majina ya mahali yamejazwa na kuandikwa sawa. Yarekebishe hapa.',
+      'clChoirs': 'Kwaya',
+      'clComplete': 'Zilizokamilika',
+      'clNeedWork': 'Zinahitaji marekebisho',
+      'clMissingTitle': 'Kwaya zisizo na mahali kamili',
+      'clNothingMissing': 'Kila kwaya ina nchi, jimbo na parokia.',
+      'clNo': 'Hakuna',
+      'cl_country': 'nchi',
+      'cl_diocese': 'jimbo',
+      'cl_parish': 'parokia',
+      'cl_decania': 'dekania',
+      'clSpellingTitle':
+          'Majina ya mahali yaliyoandikwa kwa njia zaidi ya moja',
+      'clSpellingHelp':
+          'Chagua tahajia ya kubaki. Kila kwaya inayotumia nyingine itabadilishwa iwe hiyo.',
+      'clChoirsUse': 'kwaya zinatumia hii',
+      'clUseThis': 'Tumia tahajia iliyochaguliwa kwa wote',
+      'clNothingToUnify':
+          'Hakuna jina la mahali lililoandikwa kwa njia zaidi ya moja.',
+      'clUnified': 'kwaya zimesasishwa',
+      'clUnifyFailed':
+          'Majina hayakuweza kubadilishwa. Hakikisha wewe ni msimamizi kisha jaribu tena.',
       'ctChoirsNotIncluded': 'kwaya hazijajumuishwa (bonyeza kuona sababu)',
       'ctExcludedLegend':
           'Inaonyeshwa kama nchi / jimbo / dekania / parokia. (-) inamaanisha sehemu hiyo iko wazi. Kwaya huingia kwenye kitengo pale tu sehemu zinazohitajika zikijazwa na kuandikwa sawa na yako.',

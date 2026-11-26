@@ -25,6 +25,7 @@ class ChoirRegistrationService {
     String country = '',
     String diocese = '',
     String parish = '',
+    String decania = '',
     String contactPhone = '',
     String message = '',
   }) async {
@@ -37,6 +38,7 @@ class ChoirRegistrationService {
         'country': country.trim(),
         'diocese': diocese.trim(),
         'parish': parish.trim(),
+        'decania': decania.trim(),
         'contact_phone': contactPhone.trim(),
         'message': message.trim(),
       });
@@ -151,6 +153,7 @@ class ChoirRegistrationService {
             country: request.country,
             diocese: request.diocese,
             parish: request.parish,
+            decania: request.decania,
             acronym: clean,
           ),
         );

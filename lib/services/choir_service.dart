@@ -46,6 +46,31 @@ class ChoirService {
     }
   }
 
+  /// Changes one spelling of a place name to another on every choir that uses
+  /// it. [field] is country, diocese, decania or parish. Returns how many
+  /// choirs changed, or null when it could not be done.
+  Future<int?> setLocationValue({
+    required String field,
+    required List<String> from,
+    required String to,
+  }) async {
+    const allowed = {'country', 'diocese', 'decania', 'parish'};
+    if (!allowed.contains(field) || from.isEmpty || to.trim().isEmpty) {
+      return null;
+    }
+    try {
+      final rows = await _supabase
+          .from('choirs')
+          .update({field: to.trim()})
+          .inFilter(field, from)
+          .select('id');
+      return rows.length;
+    } catch (e) {
+      Logger.error('Error unifying place names: $e');
+      return null;
+    }
+  }
+
   Future<ChoirModel?> getChoirById(String choirId) async {
     try {
       final response = await _supabase

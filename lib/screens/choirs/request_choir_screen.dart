@@ -35,6 +35,7 @@ class _RequestChoirScreenState extends State<RequestChoirScreen> {
   late final _name = TextEditingController(text: widget.nameHint);
   final _acronym = TextEditingController();
   ChoirLocation _location = const ChoirLocation();
+  final _decania = TextEditingController();
   late final _phone = TextEditingController(
     text: context.read<AuthController>().currentUser?.phoneNumber ?? '',
   );
@@ -58,6 +59,7 @@ class _RequestChoirScreenState extends State<RequestChoirScreen> {
     for (final c in _all) {
       c.dispose();
     }
+    _decania.dispose();
     super.dispose();
   }
 
@@ -90,6 +92,7 @@ class _RequestChoirScreenState extends State<RequestChoirScreen> {
       country: _location.country,
       diocese: _location.diocese,
       parish: _location.parish,
+      decania: _decania.text,
       contactPhone: _phone.text,
       message: _message.text,
     );
@@ -434,6 +437,15 @@ class _RequestChoirScreenState extends State<RequestChoirScreen> {
         ChoirLocationFields(
           initial: _location,
           onChanged: (l) => _location = l,
+        ),
+        const SizedBox(height: 16),
+        TextField(
+          controller: _decania,
+          decoration: InputDecoration(
+            labelText: context.tr('choirDecaniaLabel'),
+            helperText: context.tr('choirDecaniaHelp'),
+            border: const OutlineInputBorder(),
+          ),
         ),
       ],
     );
