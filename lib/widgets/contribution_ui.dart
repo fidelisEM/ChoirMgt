@@ -93,17 +93,29 @@ class _SkyCardState extends State<SkyCard> {
             color: Colors.transparent,
             child: InkWell(
               onTap: widget.onTap,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+              // A stripe drawn over the left edge. (A stretched Row cannot
+              // do this: inside a scrolling list its height is unbounded and
+              // the layout fails.)
+              child: Stack(
+                fit: StackFit.passthrough,
                 children: [
-                  if (widget.accent != null)
-                    Container(width: 5, color: widget.accent),
-                  Expanded(
+                  Padding(
+                    padding: EdgeInsets.only(
+                      left: widget.accent != null ? 5 : 0,
+                    ),
                     child: Padding(
                       padding: widget.padding,
                       child: widget.child,
                     ),
                   ),
+                  if (widget.accent != null)
+                    Positioned(
+                      left: 0,
+                      top: 0,
+                      bottom: 0,
+                      width: 5,
+                      child: ColoredBox(color: widget.accent!),
+                    ),
                 ],
               ),
             ),
