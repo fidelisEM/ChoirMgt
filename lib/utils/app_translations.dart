@@ -376,6 +376,10 @@ class AppTranslations {
       'ctVoided': 'voided',
       'ctLoadingUnit': 'Loading the choirs...',
       'ctDetails': 'Details',
+      'ctRecordedAndAllocated':
+          'The payment was recorded and counted towards this contribution.',
+      'ctSavedNotAllocated':
+          'The payment was recorded but could not be counted towards the contribution:',
       'attEventLabel': 'Event',
       'choirLabel': 'Choir',
       'memberLastAdminError':
@@ -2832,6 +2836,10 @@ class AppTranslations {
       'ctVoided': 'imefutwa',
       'ctLoadingUnit': 'Inapakia kwaya...',
       'ctDetails': 'Maelezo',
+      'ctRecordedAndAllocated':
+          'Malipo yamerekodiwa na kuhesabiwa kwenye mchango huu.',
+      'ctSavedNotAllocated':
+          'Malipo yamerekodiwa lakini hayakuweza kuhesabiwa kwenye mchango:',
       'attEventLabel': 'Tukio',
       'choirLabel': 'Kwaya',
       'memberLastAdminError':

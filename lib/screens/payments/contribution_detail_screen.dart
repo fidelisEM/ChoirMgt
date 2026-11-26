@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
 import '../../models/contribution_model.dart';
@@ -15,6 +16,7 @@ import '../../widgets/contribution_ui.dart';
 import '../../services/export_service.dart';
 import '../../utils/spreadsheet_io.dart';
 import 'add_assignees_dialog.dart';
+import 'add_payment_screen.dart';
 import 'allocate_payment_dialog.dart';
 
 /// One contribution: who owes what, how much is paid, and (for payment
@@ -72,6 +74,22 @@ class _ContributionDetailScreenState extends State<ContributionDetailScreen> {
   }
 
   String _name(String memberId) => widget.names[memberId] ?? '-';
+
+  /// Opens Record payment already filled in for this member and contribution;
+  /// the payment is allocated to it as soon as it is saved.
+  Future<void> _recordPayment(ContributionBalance b) async {
+    final done = await Get.to<bool>(
+      () => AddPaymentScreen(
+        choirId: b.choirId,
+        memberId: b.memberId,
+        forContribution: b,
+      ),
+    );
+    if (done == true) {
+      _changed = true;
+      await _load();
+    }
+  }
 
   Future<void> _allocate(ContributionBalance b) async {
     final done = await showAllocateDialog(
@@ -547,6 +565,7 @@ class _ContributionDetailScreenState extends State<ContributionDetailScreen> {
                           canAllocate:
                               widget.canAllocate && _contribution.active,
                           canManage: widget.canManage && _contribution.active,
+                          onRecord: () => _recordPayment(b),
                           onAllocate: () => _allocate(b),
                           onEdit: () => _editAmount(b),
                           onAllocations: () => _showAllocations(b),
@@ -570,6 +589,7 @@ class _MemberBalanceTile extends StatelessWidget {
     required this.balance,
     required this.canManage,
     required this.canAllocate,
+    required this.onRecord,
     required this.onAllocate,
     required this.onEdit,
     required this.onAllocations,
@@ -579,6 +599,7 @@ class _MemberBalanceTile extends StatelessWidget {
   final ContributionBalance balance;
   final bool canManage;
   final bool canAllocate;
+  final VoidCallback onRecord;
   final VoidCallback onAllocate;
   final VoidCallback onEdit;
   final VoidCallback onAllocations;
@@ -624,11 +645,17 @@ class _MemberBalanceTile extends StatelessWidget {
                   ),
                 PopupMenuButton<String>(
                   onSelected: (v) {
+                    if (v == 'record') onRecord();
                     if (v == 'allocate') onAllocate();
                     if (v == 'edit') onEdit();
                     if (v == 'list') onAllocations();
                   },
                   itemBuilder: (_) => [
+                    if (canAllocate && b.outstanding > 0)
+                      PopupMenuItem(
+                        value: 'record',
+                        child: Text(context.tr('recordPayment')),
+                      ),
                     if (canAllocate && b.outstanding > 0)
                       PopupMenuItem(
                         value: 'allocate',
@@ -664,6 +691,16 @@ class _MemberBalanceTile extends StatelessWidget {
                 ),
               ],
             ),
+            if (canAllocate && b.outstanding > 0)
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: onRecord,
+                  icon: const Icon(Icons.add_card, size: 18),
+                  label: Text(context.tr('recordPayment')),
+                  style: TextButton.styleFrom(foregroundColor: Sky.deep),
+                ),
+              ),
           ],
         ),
       ),
@@ -758,6 +795,16 @@ class _ChoirBalanceTile extends StatelessWidget {
                 ),
               ],
             ),
+            if (canManage && b.outstanding > 0)
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: onRecord,
+                  icon: const Icon(Icons.add_card, size: 18),
+                  label: Text(context.tr('ctRecordChoirPayment')),
+                  style: TextButton.styleFrom(foregroundColor: Sky.deep),
+                ),
+              ),
           ],
         ),
       ),

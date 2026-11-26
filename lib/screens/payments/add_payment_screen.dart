@@ -13,16 +13,27 @@ import '../../utils/app_translations.dart';
 import '../../utils/currency_utils.dart';
 import '../../utils/helpers.dart';
 import '../../utils/validators.dart';
+import '../../models/contribution_model.dart';
 import '../../services/contribution_service.dart';
 import '../../widgets/search_picker.dart';
 import '../../widgets/custom_widgets.dart';
 import '../../widgets/page_column.dart';
 
 class AddPaymentScreen extends StatefulWidget {
-  const AddPaymentScreen({super.key, this.choirId, this.memberId});
+  const AddPaymentScreen({
+    super.key,
+    this.choirId,
+    this.memberId,
+    this.forContribution,
+  });
 
   final String? choirId;
   final String? memberId;
+
+  /// When recording from a contribution: the member's obligation the payment
+  /// is for. The form starts filled in for it, and the payment is allocated to
+  /// it as soon as it is saved.
+  final ContributionBalance? forContribution;
 
   @override
   State<AddPaymentScreen> createState() => _AddPaymentScreenState();
@@ -57,6 +68,15 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
     super.initState();
     _selectedChoirId = widget.choirId;
     _selectedMemberId = widget.memberId;
+    final c = widget.forContribution;
+    if (c != null) {
+      _amountController.text = c.outstanding.round().toString();
+      _descriptionController.text = c.title;
+      _selectedCurrency = c.currency;
+      _selectedType = c.kind == ContributionKind.monthly
+          ? PaymentType.monthly
+          : PaymentType.special;
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadInitialData();
     });
@@ -799,10 +819,36 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
       );
 
       if (success) {
+        // Recorded from a contribution: count it towards that contribution
+        // straight away (only as much as is still owed, and only in the same
+        // currency; the database checks both).
+        final c = widget.forContribution;
+        String? allocationNote;
+        if (c != null) {
+          final paid = double.parse(_amountController.text);
+          final use = paid < c.outstanding ? paid : c.outstanding;
+          final id = paymentController.lastCreatedPaymentId;
+          if (id != null && use > 0) {
+            final error = await ContributionService().allocate(
+              paymentId: id,
+              assignmentId: c.assignmentId,
+              amount: use,
+            );
+            allocationNote = error == null
+                ? null
+                : '${context.tr('ctSavedNotAllocated')} $error';
+          }
+        }
         // Pop first: Get.back() right after a snackbar pops the snackbar
         // route instead of this page, leaving the form open.
-        Get.back();
-        Helpers.showSuccessSnackbar(successMessage);
+        Get.back(result: true);
+        if (allocationNote != null) {
+          Helpers.showErrorSnackbar(allocationNote);
+        } else {
+          Helpers.showSuccessSnackbar(
+            c == null ? successMessage : context.tr('ctRecordedAndAllocated'),
+          );
+        }
       } else {
         Helpers.showErrorSnackbar(failureMessage);
       }

@@ -81,6 +81,10 @@ class PaymentController extends ChangeNotifier {
   }
 
   // Create new payment
+  /// The id of the payment saved by the last successful [createPayment], so a
+  /// caller can go on to allocate it.
+  String? lastCreatedPaymentId;
+
   Future<bool> createPayment({
     required String choirId,
     required String memberId,
@@ -112,6 +116,7 @@ class PaymentController extends ChangeNotifier {
       );
 
       if (payment != null) {
+        lastCreatedPaymentId = payment.id;
         // Reload payments to get fresh data
         await loadChoirPayments(choirId: choirId);
         _setLoading(false);
