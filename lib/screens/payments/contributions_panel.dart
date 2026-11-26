@@ -10,6 +10,7 @@ import '../../theme/app_colors.dart';
 import '../../utils/app_translations.dart';
 import '../../utils/contribution_summary.dart';
 import '../../utils/member_summaries.dart';
+import '../../widgets/contribution_ui.dart';
 import 'allocate_payment_dialog.dart';
 import 'contribution_detail_screen.dart';
 import 'create_contribution_screen.dart';
@@ -168,105 +169,160 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
         ? _View.contributions
         : _view;
 
+    final body = !_isTreasurer
+        ? _myRows(members, choirs)
+        : view == _View.contributions
+        ? _contributionRows(members, choirs)
+        : view == _View.members
+        ? _memberRows(members, currency)
+        : _choirRows(choirs, currency);
+    final empty = members.isEmpty && choirs.isEmpty && _contributions.isEmpty;
+
     return RefreshIndicator(
+      color: Sky.strong,
       onRefresh: _load,
       child: ListView(
-        padding: const EdgeInsets.only(bottom: 24),
+        padding: const EdgeInsets.only(bottom: 24, top: 4),
         children: [
           if (_isTreasurer)
             Padding(
-              padding: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.only(bottom: 12),
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: ElevatedButton.icon(
+                child: SkyButton(
                   onPressed: _create,
-                  icon: const Icon(Icons.add),
-                  label: Text(context.tr('ctNewContribution')),
+                  icon: Icons.add_circle_outline,
+                  label: context.tr('ctNewContribution'),
                 ),
               ),
             ),
           if (_levels.length > 1) ...[
             Wrap(
               spacing: 8,
+              runSpacing: 8,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Text(context.tr('ctViewing')),
+                Text(
+                  context.tr('ctViewing'),
+                  style: const TextStyle(color: Sky.mute),
+                ),
                 for (final l in _levels)
-                  ChoiceChip(
-                    label: Text(scopeLevelLabel(context, l)),
+                  SkyChip(
+                    label: scopeLevelLabel(context, l),
+                    icon: Icons.account_tree_outlined,
                     selected: _scope == l,
-                    onSelected: (_) {
+                    onTap: () {
                       setState(() => _scope = l);
                       _load();
                     },
                   ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
           ],
           _TotalsCard(
             title: context.tr('ctFromMembersTitle'),
+            icon: Icons.person,
             balances: members,
             currency: currency,
-            showKinds: true,
+            hero: true,
           ),
-          if (hasChoirs) ...[
-            const SizedBox(height: 8),
+          if (hasChoirs)
             _TotalsCard(
               title: context.tr('ctFromChoirsTitle'),
+              icon: Icons.groups,
               balances: choirs,
               currency: currency,
-              showKinds: true,
             ),
-          ],
-          const SizedBox(height: 8),
           if (_isTreasurer)
-            Text(
-              context.tr('ctNoAutoAllocation'),
-              style: const TextStyle(fontSize: 12, color: AppColors.gray600),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.info_outline, size: 15, color: Sky.mute),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      context.tr('ctNoAutoAllocation'),
+                      style: const TextStyle(fontSize: 12, color: Sky.mute),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          const SizedBox(height: 8),
           ContributionFilterChips(
             value: _filter,
             onChanged: (f) => setState(() => _filter = f),
             kinds: true,
           ),
           if (_isTreasurer) ...[
-            const SizedBox(height: 8),
-            SegmentedButton<_View>(
-              segments: [
-                ButtonSegment(
-                  value: _View.contributions,
-                  label: Text(context.tr('ctContributions')),
+            const SizedBox(height: 12),
+            SkyToggle<_View>(
+              options: [
+                SkyOption(
+                  _View.contributions,
+                  context.tr('ctContributions'),
+                  Icons.volunteer_activism,
                 ),
-                ButtonSegment(
-                  value: _View.members,
-                  label: Text(context.tr('ctByMember')),
+                SkyOption(
+                  _View.members,
+                  context.tr('ctByMember'),
+                  Icons.person,
                 ),
                 if (hasChoirs)
-                  ButtonSegment(
-                    value: _View.choirs,
-                    label: Text(context.tr('ctByChoir')),
+                  SkyOption(
+                    _View.choirs,
+                    context.tr('ctByChoir'),
+                    Icons.groups,
                   ),
               ],
-              selected: {view},
-              onSelectionChanged: (s) => setState(() => _view = s.first),
+              value: view,
+              onChanged: (v) => setState(() => _view = v),
             ),
           ],
-          const SizedBox(height: 8),
-          if (members.isEmpty && choirs.isEmpty && _contributions.isEmpty)
-            Padding(
-              padding: const EdgeInsets.all(32),
-              child: Center(child: Text(context.tr('ctNoContributions'))),
-            )
-          else if (!_isTreasurer)
-            ..._myRows(members, choirs)
-          else if (view == _View.contributions)
-            ..._contributionRows(members, choirs)
-          else if (view == _View.members)
-            ..._memberRows(members, currency)
-          else
-            ..._choirRows(choirs, currency),
+          const SizedBox(height: 14),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 260),
+            switchInCurve: Curves.easeOutCubic,
+            transitionBuilder: (child, anim) => FadeTransition(
+              opacity: anim,
+              child: SlideTransition(
+                position: Tween(
+                  begin: const Offset(0, 0.04),
+                  end: Offset.zero,
+                ).animate(anim),
+                child: child,
+              ),
+            ),
+            child: Column(
+              key: ValueKey('$view$_filter$_scope${body.length}'),
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: empty
+                  ? [
+                      Padding(
+                        padding: const EdgeInsets.all(32),
+                        child: Center(
+                          child: Column(
+                            children: [
+                              const Icon(
+                                Icons.volunteer_activism,
+                                size: 48,
+                                color: Sky.soft,
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                context.tr('ctNoContributions'),
+                                style: const TextStyle(color: Sky.mute),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ]
+                  : body,
+            ),
+          ),
         ],
       ),
     );
@@ -285,23 +341,54 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
       );
     return [
       for (final b in rows)
-        Card(
-          child: ListTile(
-            title: Text(b.title),
-            subtitle: Text(
-              '${context.tr('ctDue')} ${formatMoney(b.due, b.currency)} · ${context.tr('ctPaid')} ${formatMoney(b.paid, b.currency)}',
-            ),
-            trailing: Text(
-              formatMoney(b.outstanding, b.currency),
-              style: TextStyle(
-                fontWeight: FontWeight.w700,
-                color: b.outstanding > 0 ? AppColors.error : AppColors.success,
+        SkyCard(
+          accent: _stateColor(b),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      b.title,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: Sky.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${context.tr('ctDue')} ${formatMoney(b.due, b.currency)} · ${context.tr('ctPaid')} ${formatMoney(b.paid, b.currency)}',
+                      style: const TextStyle(fontSize: 12, color: Sky.mute),
+                    ),
+                    const SizedBox(height: 8),
+                    SkyProgress(
+                      value: b.due <= 0 ? 0 : b.paid / b.due,
+                      color: _stateColor(b),
+                    ),
+                  ],
+                ),
               ),
-            ),
+              const SizedBox(width: 12),
+              Text(
+                formatMoney(b.outstanding, b.currency),
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: _stateColor(b),
+                ),
+              ),
+            ],
           ),
         ),
     ];
   }
+
+  Color _stateColor(PayableBalance b) => switch (b.state) {
+    PayState.paid => AppColors.success,
+    PayState.partial => AppColors.warning,
+    PayState.unpaid =>
+      b.isOverdue(DateTime.now()) ? AppColors.error : Sky.strong,
+  };
 
   List<Widget> _contributionRows(
     List<ContributionBalance> members,
@@ -328,45 +415,123 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
         (ContributionTotals sum, b) => sum.plus(b),
       );
       final unpaid = mine.where((b) => b.state != PayState.paid).length;
+      final overdue = mine.any((b) => b.isOverdue(DateTime.now()));
       out.add(
-        Card(
-          child: ListTile(
-            onTap: () => _open(c),
-            leading: Icon(isChoirs ? Icons.groups : Icons.person),
-            title: Text(c.title),
-            subtitle: Text(
-              [
-                scopeLevelLabel(context, c.scopeLevel),
-                context.tr(
-                  c.kind == ContributionKind.monthly
-                      ? 'ctMonthly'
-                      : 'ctSpecial',
-                ),
-                if (c.dueDate != null) fmt.format(c.dueDate!),
-                if (!c.active) context.tr('ctCancelled'),
-                '${mine.length} ${context.tr(isChoirs ? 'ctChoirsShort' : 'ctMembersShort')}',
-                if (unpaid > 0) '$unpaid ${context.tr('ctNotFullyPaid')}',
-              ].join(' · '),
-            ),
-            trailing: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  formatMoney(t.outstanding, c.currency),
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: t.outstanding > 0
-                        ? AppColors.error
-                        : AppColors.success,
+        SkyCard(
+          onTap: () => _open(c),
+          accent: !c.active
+              ? Sky.line
+              : t.due > 0 && t.outstanding == 0
+              ? AppColors.success
+              : overdue
+              ? AppColors.error
+              : Sky.main,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: const BoxDecoration(
+                      color: Sky.tint,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      isChoirs ? Icons.groups : Icons.person,
+                      color: Sky.deep,
+                      size: 21,
+                    ),
                   ),
-                ),
-                Text(
-                  '${context.tr('ctOutstanding')} / ${formatMoney(t.due, c.currency)}',
-                  style: const TextStyle(fontSize: 11),
-                ),
-              ],
-            ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          c.title,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 15,
+                            color: Sky.ink,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          [
+                            context.tr(
+                              c.kind == ContributionKind.monthly
+                                  ? 'ctMonthly'
+                                  : 'ctSpecial',
+                            ),
+                            if (c.dueDate != null) fmt.format(c.dueDate!),
+                            '${mine.length} ${context.tr(isChoirs ? 'ctChoirsShort' : 'ctMembersShort')}',
+                          ].join(' · '),
+                          style: const TextStyle(fontSize: 12, color: Sky.mute),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        formatMoney(t.outstanding, c.currency),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: t.outstanding > 0
+                              ? Sky.deep
+                              : AppColors.success,
+                        ),
+                      ),
+                      Text(
+                        '${context.tr('ctOutstanding')}',
+                        style: const TextStyle(fontSize: 10, color: Sky.mute),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              SkyProgress(
+                value: t.due <= 0 ? 0 : t.paid / t.due,
+                color: t.due > 0 && t.outstanding == 0
+                    ? AppColors.success
+                    : Sky.main,
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                children: [
+                  _badge(
+                    scopeLevelLabel(context, c.scopeLevel),
+                    Sky.tint,
+                    Sky.deep,
+                  ),
+                  if (!c.active)
+                    _badge(
+                      context.tr('ctCancelled'),
+                      AppColors.error.withValues(alpha: 0.12),
+                      AppColors.error,
+                    ),
+                  if (overdue && c.active)
+                    _badge(
+                      context.tr('ctOverdue'),
+                      AppColors.error.withValues(alpha: 0.12),
+                      AppColors.error,
+                    ),
+                  if (unpaid > 0)
+                    _badge(
+                      '$unpaid ${context.tr('ctNotFullyPaid')}',
+                      AppColors.warning.withValues(alpha: 0.14),
+                      const Color(0xFFB45309),
+                    ),
+                ],
+              ),
+            ],
           ),
         ),
       );
@@ -381,6 +546,18 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
     }
     return out;
   }
+
+  Widget _badge(String text, Color bg, Color fg) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+    decoration: BoxDecoration(
+      color: bg,
+      borderRadius: BorderRadius.circular(10),
+    ),
+    child: Text(
+      text,
+      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: fg),
+    ),
+  );
 
   bool _kindMatches(Contribution c) => _filter == ContributionFilter.monthly
       ? c.kind == ContributionKind.monthly
@@ -418,22 +595,52 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
     }
     return [
       for (final id in ids)
-        Card(
-          child: ListTile(
-            onTap: () => _showMember(id, byMember[id]!),
-            title: Text(_names[id] ?? '-'),
-            subtitle: Text(
-              '${context.tr('ctMonthly')}: ${formatMoney(summaries[id]?.monthly.outstanding ?? 0, currency)} · ${context.tr('ctSpecial')}: ${formatMoney(summaries[id]?.special.outstanding ?? 0, currency)}',
-            ),
-            trailing: Text(
-              formatMoney(summaries[id]?.outstanding ?? 0, currency),
-              style: TextStyle(
-                fontWeight: FontWeight.w700,
-                color: (summaries[id]?.outstanding ?? 0) > 0
-                    ? AppColors.error
-                    : AppColors.success,
+        SkyCard(
+          onTap: () => _showMember(id, byMember[id]!),
+          accent: (summaries[id]?.outstanding ?? 0) > 0
+              ? Sky.main
+              : AppColors.success,
+          child: Row(
+            children: [
+              CircleAvatar(
+                backgroundColor: Sky.tint,
+                foregroundColor: Sky.deep,
+                child: Text(
+                  (_names[id] ?? '?').trim().isEmpty
+                      ? '?'
+                      : (_names[id]!).trim()[0].toUpperCase(),
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
               ),
-            ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _names[id] ?? '-',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: Sky.ink,
+                      ),
+                    ),
+                    Text(
+                      '${context.tr('ctMonthly')}: ${formatMoney(summaries[id]?.monthly.outstanding ?? 0, currency)} · ${context.tr('ctSpecial')}: ${formatMoney(summaries[id]?.special.outstanding ?? 0, currency)}',
+                      style: const TextStyle(fontSize: 12, color: Sky.mute),
+                    ),
+                  ],
+                ),
+              ),
+              Text(
+                formatMoney(summaries[id]?.outstanding ?? 0, currency),
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: (summaries[id]?.outstanding ?? 0) > 0
+                      ? Sky.deep
+                      : AppColors.success,
+                ),
+              ),
+            ],
           ),
         ),
     ];
@@ -472,22 +679,43 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
               const ContributionTotals(),
               (ContributionTotals sum, b) => sum.plus(b),
             );
-            return Card(
-              child: ListTile(
-                leading: const Icon(Icons.groups),
-                title: Text(byChoir[id]!.first.choirName),
-                subtitle: Text(
-                  '${context.tr('ctDue')} ${formatMoney(t.due, currency)} · ${context.tr('ctPaid')} ${formatMoney(t.paid, currency)}',
-                ),
-                trailing: Text(
-                  formatMoney(t.outstanding, currency),
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: t.outstanding > 0
-                        ? AppColors.error
-                        : AppColors.success,
+            return SkyCard(
+              accent: t.outstanding > 0 ? Sky.main : AppColors.success,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.groups, color: Sky.deep),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          byChoir[id]!.first.choirName,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: Sky.ink,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        formatMoney(t.outstanding, currency),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: t.outstanding > 0
+                              ? Sky.deep
+                              : AppColors.success,
+                        ),
+                      ),
+                    ],
                   ),
-                ),
+                  const SizedBox(height: 8),
+                  SkyProgress(value: t.due <= 0 ? 0 : t.paid / t.due),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${context.tr('ctDue')} ${formatMoney(t.due, currency)} · ${context.tr('ctPaid')} ${formatMoney(t.paid, currency)}',
+                    style: const TextStyle(fontSize: 12, color: Sky.mute),
+                  ),
+                ],
               ),
             );
           },
@@ -547,15 +775,17 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
 class _TotalsCard extends StatelessWidget {
   const _TotalsCard({
     required this.title,
+    required this.icon,
     required this.balances,
     required this.currency,
-    required this.showKinds,
+    this.hero = false,
   });
 
   final String title;
+  final IconData icon;
   final List<PayableBalance> balances;
   final String currency;
-  final bool showKinds;
+  final bool hero;
 
   @override
   Widget build(BuildContext context) {
@@ -563,69 +793,105 @@ class _TotalsCard extends StatelessWidget {
         totalsByCurrency(balances, kind: k)[currency] ??
         const ContributionTotals();
     final all = of(null);
-    Widget line(String label, ContributionTotals t) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
+    final share = all.due <= 0 ? 0.0 : all.paid / all.due;
+
+    Widget kindRow(String label, ContributionTotals t) => Padding(
+      padding: const EdgeInsets.only(top: 6),
       child: Row(
         children: [
-          SizedBox(width: 84, child: Text(label)),
+          SizedBox(
+            width: 74,
+            child: Text(
+              label,
+              style: const TextStyle(fontSize: 12, color: Sky.mute),
+            ),
+          ),
           Expanded(
             child: Text(
               '${formatMoney(t.due, currency)}  ·  ${formatMoney(t.paid, currency)}  ·  ${formatMoney(t.outstanding, currency)}',
-              style: const TextStyle(fontSize: 12),
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: Sky.ink,
+              ),
             ),
           ),
         ],
       ),
     );
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                _big(context.tr('ctTotalDue'), all.due, AppColors.primary),
-                _big(context.tr('ctTotalPaid'), all.paid, AppColors.success),
-                _big(
-                  context.tr('ctOutstanding'),
-                  all.outstanding,
-                  AppColors.error,
-                ),
-              ],
-            ),
-            if (showKinds) ...[
-              const Divider(),
-              line(context.tr('ctMonthly'), of(ContributionKind.monthly)),
-              line(context.tr('ctSpecial'), of(ContributionKind.special)),
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
+
+    return SkyCard(
+      gradient: hero ? Sky.hero : null,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 18, color: Sky.deep),
+              const SizedBox(width: 8),
+              Expanded(
                 child: Text(
-                  context.tr('ctColumnsNote'),
+                  title,
                   style: const TextStyle(
-                    fontSize: 10,
-                    color: AppColors.gray600,
+                    fontWeight: FontWeight.w800,
+                    color: Sky.ink,
                   ),
                 ),
               ),
+              Text(
+                '${(share * 100).round()}%',
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: Sky.deep,
+                ),
+              ),
             ],
-          ],
-        ),
+          ),
+          const SizedBox(height: 10),
+          TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: all.outstanding),
+            duration: const Duration(milliseconds: 700),
+            curve: Curves.easeOutCubic,
+            builder: (_, v, _) => SkyStat(
+              label: context.tr('ctOutstanding'),
+              value: formatMoney(v, currency),
+              color: Sky.ink,
+              big: true,
+            ),
+          ),
+          const SizedBox(height: 10),
+          SkyProgress(value: share, color: Sky.strong, height: 10),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: SkyStat(
+                  label: context.tr('ctTotalDue'),
+                  value: formatMoney(all.due, currency),
+                ),
+              ),
+              Expanded(
+                child: SkyStat(
+                  label: context.tr('ctTotalPaid'),
+                  value: formatMoney(all.paid, currency),
+                  color: AppColors.success,
+                ),
+              ),
+            ],
+          ),
+          const Divider(height: 22, color: Sky.line),
+          kindRow(context.tr('ctMonthly'), of(ContributionKind.monthly)),
+          kindRow(context.tr('ctSpecial'), of(ContributionKind.special)),
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              context.tr('ctColumnsNote'),
+              style: const TextStyle(fontSize: 10, color: Sky.mute),
+            ),
+          ),
+        ],
       ),
     );
   }
-
-  Widget _big(String label, double v, Color c) => Expanded(
-    child: Column(
-      children: [
-        Text(
-          formatMoney(v, currency),
-          style: TextStyle(color: c, fontWeight: FontWeight.w700, fontSize: 15),
-        ),
-        Text(label, style: const TextStyle(fontSize: 12)),
-      ],
-    ),
-  );
 }

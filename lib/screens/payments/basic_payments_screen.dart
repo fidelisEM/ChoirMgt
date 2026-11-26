@@ -13,6 +13,7 @@ import '../../utils/helpers.dart';
 import '../../widgets/custom_widgets.dart';
 import '../choirs/choir_list_screen.dart';
 import 'add_payment_screen.dart';
+import '../../widgets/contribution_ui.dart';
 import 'allocate_payment_dialog.dart';
 import 'contributions_panel.dart';
 import '../../services/contribution_service.dart';
@@ -439,21 +440,17 @@ class _BasicPaymentsScreenState extends State<BasicPaymentsScreen> {
 
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
-                  child: SegmentedButton<int>(
-                    segments: [
-                      ButtonSegment(
-                        value: 0,
-                        label: Text(context.tr('payments')),
-                        icon: const Icon(Icons.payment),
-                      ),
-                      ButtonSegment(
-                        value: 1,
-                        label: Text(context.tr('ctContributions')),
-                        icon: const Icon(Icons.volunteer_activism),
+                  child: SkyToggle<int>(
+                    options: [
+                      SkyOption(0, context.tr('payments'), Icons.payment),
+                      SkyOption(
+                        1,
+                        context.tr('ctContributions'),
+                        Icons.volunteer_activism,
                       ),
                     ],
-                    selected: {_tab},
-                    onSelectionChanged: (s) => setState(() => _tab = s.first),
+                    value: _tab,
+                    onChanged: (v) => setState(() => _tab = v),
                   ),
                 ),
                 const SizedBox(height: 8),

@@ -375,6 +375,7 @@ class AppTranslations {
       'ctReference': 'Reference',
       'ctVoided': 'voided',
       'ctLoadingUnit': 'Loading the choirs...',
+      'ctDetails': 'Details',
       'ctChoirsNotIncluded': 'choirs not included (tap to see why)',
       'ctExcludedLegend':
           'Shown as country / diocese / decania / parish. (-) means that part is empty. A choir joins the unit only when the parts that level needs are filled in and spelled the same as yours.',
@@ -2780,6 +2781,7 @@ class AppTranslations {
       'ctReference': 'Kumbukumbu',
       'ctVoided': 'imefutwa',
       'ctLoadingUnit': 'Inapakia kwaya...',
+      'ctDetails': 'Maelezo',
       'ctChoirsNotIncluded': 'kwaya hazijajumuishwa (bonyeza kuona sababu)',
       'ctExcludedLegend':
           'Inaonyeshwa kama nchi / jimbo / dekania / parokia. (-) inamaanisha sehemu hiyo iko wazi. Kwaya huingia kwenye kitengo pale tu sehemu zinazohitajika zikijazwa na kuandikwa sawa na yako.',

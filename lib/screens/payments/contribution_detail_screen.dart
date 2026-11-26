@@ -8,6 +8,7 @@ import '../../utils/app_translations.dart';
 import '../../utils/contribution_summary.dart';
 import '../../utils/member_summaries.dart';
 import '../../widgets/page_column.dart';
+import '../../widgets/contribution_ui.dart';
 import 'allocate_payment_dialog.dart';
 
 /// One contribution: who owes what, how much is paid, and (for payment
@@ -314,9 +315,10 @@ class _ContributionDetailScreenState extends State<ContributionDetailScreen> {
         if (!didPop) Navigator.pop(context, _changed);
       },
       child: Scaffold(
+        backgroundColor: Sky.bg,
         appBar: AppBar(
           title: Text(_contribution.title, overflow: TextOverflow.ellipsis),
-          backgroundColor: AppColors.primary,
+          backgroundColor: Sky.strong,
           foregroundColor: Colors.white,
           actions: [
             if (widget.canManage)
@@ -448,8 +450,10 @@ class _MemberBalanceTile extends StatelessWidget {
       PayState.unpaid => AppColors.error,
     };
     final progress = b.due <= 0 ? 0.0 : (b.paid / b.due).clamp(0.0, 1.0);
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
+    return SkyCard(
+      accent: color,
+      padding: EdgeInsets.zero,
+      margin: const EdgeInsets.only(bottom: 10),
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
@@ -501,11 +505,7 @@ class _MemberBalanceTile extends StatelessWidget {
                 ),
               ],
             ),
-            LinearProgressIndicator(
-              value: progress,
-              color: color,
-              backgroundColor: color.withValues(alpha: 0.15),
-            ),
+            SkyProgress(value: progress, color: color),
             const SizedBox(height: 6),
             Wrap(
               spacing: 16,
@@ -551,8 +551,10 @@ class _ChoirBalanceTile extends StatelessWidget {
       PayState.unpaid => AppColors.error,
     };
     final progress = b.due <= 0 ? 0.0 : (b.paid / b.due).clamp(0.0, 1.0);
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
+    return SkyCard(
+      accent: color,
+      padding: EdgeInsets.zero,
+      margin: const EdgeInsets.only(bottom: 10),
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
@@ -597,11 +599,7 @@ class _ChoirBalanceTile extends StatelessWidget {
                 ),
               ],
             ),
-            LinearProgressIndicator(
-              value: progress,
-              color: color,
-              backgroundColor: color.withValues(alpha: 0.15),
-            ),
+            SkyProgress(value: progress, color: color),
             const SizedBox(height: 6),
             Wrap(
               spacing: 16,
@@ -801,31 +799,53 @@ class _TotalsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget cell(String label, double v, Color c) => Expanded(
+    final share = totals.due <= 0 ? 0.0 : totals.paid / totals.due;
+    return SkyCard(
+      gradient: Sky.hero,
+      padding: const EdgeInsets.all(16),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            formatMoney(v, currency),
-            style: TextStyle(color: c, fontWeight: FontWeight.w700),
+          Row(
+            children: [
+              Expanded(
+                child: SkyStat(
+                  label: context.tr('ctOutstanding'),
+                  value: formatMoney(totals.outstanding, currency),
+                  big: true,
+                ),
+              ),
+              Text(
+                '${(share * 100).round()}%',
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  color: Sky.deep,
+                ),
+              ),
+            ],
           ),
-          Text(label, style: const TextStyle(fontSize: 12)),
+          const SizedBox(height: 10),
+          SkyProgress(value: share, height: 10),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: SkyStat(
+                  label: context.tr('ctTotalDue'),
+                  value: formatMoney(totals.due, currency),
+                ),
+              ),
+              Expanded(
+                child: SkyStat(
+                  label: context.tr('ctTotalPaid'),
+                  value: formatMoney(totals.paid, currency),
+                  color: AppColors.success,
+                ),
+              ),
+            ],
+          ),
         ],
-      ),
-    );
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Row(
-          children: [
-            cell(context.tr('ctTotalDue'), totals.due, AppColors.primary),
-            cell(context.tr('ctTotalPaid'), totals.paid, AppColors.success),
-            cell(
-              context.tr('ctOutstanding'),
-              totals.outstanding,
-              AppColors.error,
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -858,13 +878,13 @@ class ContributionFilterChips extends StatelessWidget {
     ];
     return Wrap(
       spacing: 8,
-      runSpacing: 4,
+      runSpacing: 8,
       children: [
         for (final o in options)
-          ChoiceChip(
-            label: Text(context.tr(o.$2)),
+          SkyChip(
+            label: context.tr(o.$2),
             selected: value == o.$1,
-            onSelected: (_) => onChanged(o.$1),
+            onTap: () => onChanged(o.$1),
           ),
       ],
     );

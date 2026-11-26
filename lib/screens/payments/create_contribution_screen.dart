@@ -10,6 +10,7 @@ import '../../utils/app_translations.dart';
 import '../../utils/currency_utils.dart';
 import '../../utils/member_role_labels.dart';
 import '../../utils/voice_part.dart';
+import '../../widgets/contribution_ui.dart';
 import '../../widgets/page_column.dart';
 
 /// Who within the chosen people the contribution is asked of.
@@ -331,12 +332,10 @@ class _CreateContributionScreenState extends State<CreateContributionScreen> {
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: (alone ? AppColors.warning : AppColors.primary).withValues(
-          alpha: 0.08,
-        ),
+        color: (alone ? AppColors.warning : Sky.strong).withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: (alone ? AppColors.warning : AppColors.primary).withValues(
+          color: (alone ? AppColors.warning : Sky.strong).withValues(
             alpha: 0.3,
           ),
         ),
@@ -407,6 +406,45 @@ class _CreateContributionScreenState extends State<CreateContributionScreen> {
     );
   }
 
+  Widget _choiceTile({
+    required IconData icon,
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          decoration: BoxDecoration(
+            color: selected ? Sky.tint : Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: selected ? Sky.strong : Sky.line,
+              width: selected ? 2 : 1,
+            ),
+            boxShadow: selected ? Sky.shadow : null,
+          ),
+          child: Column(
+            children: [
+              Icon(icon, size: 28, color: selected ? Sky.deep : Sky.mute),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: selected ? Sky.ink : Sky.mute,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final fmt = DateFormat('d MMM y');
@@ -419,330 +457,416 @@ class _CreateContributionScreenState extends State<CreateContributionScreen> {
           r,
     ];
     final includedCount = _rows.where((r) => r.included).length;
+    var step = 0;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(context.tr('ctNewContribution')),
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
+    final field = InputDecorationTheme(
+      filled: true,
+      fillColor: Colors.white,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Sky.line),
       ),
-      body: PageColumn(
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            if (widget.levels.length > 1) ...[
-              Text(
-                context.tr('ctCollectAt'),
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                children: [
-                  for (final l in widget.levels)
-                    ChoiceChip(
-                      label: Text(scopeLevelLabel(context, l)),
-                      selected: _level == l,
-                      onSelected: (_) => setState(() {
-                        _level = l;
-                        if (l == 'choir') _target = ContributionTarget.members;
-                        _audience = _Audience.everyone;
-                        _loadRows();
-                      }),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 16),
-            ],
-            if (_level != 'choir') _unitCard(),
-            if (_level != 'choir') ...[
-              Text(
-                context.tr('ctCollectFrom'),
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 8),
-              SegmentedButton<ContributionTarget>(
-                segments: [
-                  ButtonSegment(
-                    value: ContributionTarget.choirs,
-                    label: Text(context.tr('ctFromChoirs')),
-                    icon: const Icon(Icons.groups),
-                  ),
-                  ButtonSegment(
-                    value: ContributionTarget.members,
-                    label: Text(context.tr('ctFromMembers')),
-                    icon: const Icon(Icons.person),
-                  ),
-                ],
-                selected: {_target},
-                onSelectionChanged: (s) => setState(() {
-                  _target = s.first;
-                  _audience = _Audience.everyone;
-                  _loadRows();
-                }),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                context.tr('ctSeparateNote'),
-                style: const TextStyle(fontSize: 12, color: AppColors.gray600),
-              ),
-              const SizedBox(height: 16),
-            ],
-            SegmentedButton<ContributionKind>(
-              segments: [
-                ButtonSegment(
-                  value: ContributionKind.monthly,
-                  label: Text(context.tr('ctMonthly')),
-                  icon: const Icon(Icons.calendar_month),
-                ),
-                ButtonSegment(
-                  value: ContributionKind.special,
-                  label: Text(context.tr('ctSpecial')),
-                  icon: const Icon(Icons.volunteer_activism),
-                ),
-              ],
-              selected: {_kind},
-              onSelectionChanged: (s) => setState(() => _kind = s.first),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _title,
-              decoration: InputDecoration(
-                labelText: context.tr('ctTitleLabel'),
-                hintText: _suggestedTitle(),
-                border: const OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _description,
-              maxLines: 2,
-              decoration: InputDecoration(
-                labelText: context.tr('description'),
-                border: const OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: [
-                if (_kind == ContributionKind.monthly)
-                  OutlinedButton.icon(
-                    onPressed: _pickMonth,
-                    icon: const Icon(Icons.calendar_month),
-                    label: Text(
-                      '${context.tr('ctPeriodLabel')}: ${DateFormat('MMMM y').format(_month)}',
-                    ),
-                  ),
-                OutlinedButton.icon(
-                  onPressed: _pickDue,
-                  icon: const Icon(Icons.event),
-                  label: Text(
-                    '${context.tr('ctDueDateLabel')}: ${_due == null ? '-' : fmt.format(_due!)}',
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Sky.line),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Sky.strong, width: 2),
+      ),
+    );
+
+    return Theme(
+      data: Theme.of(context).copyWith(
+        colorScheme: Theme.of(
+          context,
+        ).colorScheme.copyWith(primary: Sky.strong, secondary: Sky.main),
+        inputDecorationTheme: field,
+        checkboxTheme: CheckboxThemeData(
+          fillColor: WidgetStateProperty.resolveWith(
+            (s) => s.contains(WidgetState.selected) ? Sky.strong : null,
+          ),
+        ),
+      ),
+      child: Scaffold(
+        backgroundColor: Sky.bg,
+        appBar: AppBar(
+          title: Text(context.tr('ctNewContribution')),
+          backgroundColor: Sky.strong,
+          foregroundColor: Colors.white,
+          elevation: 0,
+        ),
+        body: PageColumn(
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              if (widget.levels.length > 1)
+                SkySection(
+                  number: ++step,
+                  title: context.tr('ctCollectAt'),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final l in widget.levels)
+                        SkyChip(
+                          label: scopeLevelLabel(context, l),
+                          icon: Icons.account_tree_outlined,
+                          selected: _level == l,
+                          onTap: () => setState(() {
+                            _level = l;
+                            if (l == 'choir') {
+                              _target = ContributionTarget.members;
+                            }
+                            _audience = _Audience.everyone;
+                            _loadRows();
+                          }),
+                        ),
+                    ],
                   ),
                 ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _defaultAmount,
-                    keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      labelText: context.tr(
-                        _choirsMode
-                            ? 'ctDefaultAmountChoir'
-                            : 'ctDefaultAmount',
-                      ),
-                      border: const OutlineInputBorder(),
-                    ),
-                    onChanged: (_) => setState(_fillAmounts),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                DropdownButton<String>(
-                  value: _currency,
-                  items: [
-                    for (final c in CurrencyUtils.currencies.keys)
-                      DropdownMenuItem(value: c, child: Text(c)),
-                  ],
-                  onChanged: (c) => setState(() => _currency = c ?? _currency),
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            Text(
-              context.tr(_choirsMode ? 'ctWhichChoirs' : 'ctWho'),
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 8),
-            SegmentedButton<_Audience>(
-              segments: [
-                ButtonSegment(
-                  value: _Audience.everyone,
-                  label: Text(
-                    context.tr(_choirsMode ? 'ctAllChoirs' : 'ctAllMembers'),
-                  ),
-                ),
-                if (_groups.isNotEmpty)
-                  ButtonSegment(
-                    value: _Audience.group,
-                    label: Text(context.tr('ctGroup')),
-                  ),
-                ButtonSegment(
-                  value: _Audience.chosen,
-                  label: Text(
-                    context.tr(
-                      _choirsMode ? 'ctChosenChoirs' : 'ctChosenMembers',
-                    ),
-                  ),
-                ),
-              ],
-              selected: {_audience},
-              onSelectionChanged: (s) => setState(() {
-                _audience = s.first;
-                if (_audience == _Audience.chosen) {
-                  for (final r in _rows) {
-                    r.included = false;
-                  }
-                }
-                _applyAudience();
-              }),
-            ),
-            if (_audience == _Audience.group && _groups.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              DropdownButtonFormField<String>(
-                initialValue: _group,
-                hint: Text(context.tr('ctChooseGroup')),
-                decoration: const InputDecoration(border: OutlineInputBorder()),
-                items: [
-                  for (final g in _groups)
-                    DropdownMenuItem(value: g.key, child: Text(g.value)),
-                ],
-                onChanged: (g) => setState(() {
-                  _group = g;
-                  _applyAudience();
-                }),
-              ),
-            ],
-            const SizedBox(height: 12),
-            if (_rows.length > 8)
-              TextField(
-                controller: _search,
-                decoration: InputDecoration(
-                  prefixIcon: const Icon(Icons.search),
-                  hintText: context.tr('ctSearchHint'),
-                  isDense: true,
-                  border: const OutlineInputBorder(),
-                ),
-                onChanged: (_) => setState(() {}),
-              ),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    '$includedCount ${context.tr(_choirsMode ? 'ctChoirsIncluded' : 'ctMembersIncluded')}',
-                    style: const TextStyle(color: AppColors.gray600),
-                  ),
-                ),
-                TextButton(
-                  onPressed: () => setState(() {
-                    for (final r in shown) {
-                      r.included = true;
-                    }
-                    _audience = _Audience.chosen;
-                  }),
-                  child: Text(context.tr('msgSelectAll')),
-                ),
-                TextButton(
-                  onPressed: () => setState(() {
-                    for (final r in shown) {
-                      r.included = false;
-                    }
-                    _audience = _Audience.chosen;
-                  }),
-                  child: Text(context.tr('msgClearAll')),
-                ),
-              ],
-            ),
-            if (_loading)
-              const Padding(
-                padding: EdgeInsets.all(24),
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (_rows.isEmpty)
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(context.tr('ctNobodyInScope')),
-              )
-            else
-              for (final r in shown)
-                Row(
-                  children: [
-                    Checkbox(
-                      value: r.included,
-                      onChanged: (v) => setState(() {
-                        r.included = v ?? false;
-                        _audience = _Audience.chosen;
-                      }),
-                    ),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+              if (_level != 'choir')
+                SkySection(
+                  number: ++step,
+                  title: context.tr('ctCollectFrom'),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _unitCard(),
+                      Row(
                         children: [
-                          Text(
-                            r.title,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          _choiceTile(
+                            icon: Icons.groups,
+                            label: context.tr('ctFromChoirs'),
+                            selected: _choirsMode,
+                            onTap: () => setState(() {
+                              _target = ContributionTarget.choirs;
+                              _audience = _Audience.everyone;
+                              _loadRows();
+                            }),
                           ),
-                          if (r.subtitle.isNotEmpty)
-                            Text(
-                              r.subtitle,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: AppColors.gray600,
-                              ),
-                            ),
+                          const SizedBox(width: 12),
+                          _choiceTile(
+                            icon: Icons.person,
+                            label: context.tr('ctFromMembers'),
+                            selected: !_choirsMode,
+                            onTap: () => setState(() {
+                              _target = ContributionTarget.members;
+                              _audience = _Audience.everyone;
+                              _loadRows();
+                            }),
+                          ),
                         ],
                       ),
-                    ),
-                    SizedBox(
-                      width: 110,
-                      child: TextField(
-                        controller: r.amount,
-                        enabled: r.included,
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          isDense: true,
-                          border: OutlineInputBorder(),
-                        ),
-                        onChanged: (_) => r.edited = true,
+                      const SizedBox(height: 8),
+                      Text(
+                        context.tr('ctSeparateNote'),
+                        style: const TextStyle(fontSize: 12, color: Sky.mute),
                       ),
+                    ],
+                  ),
+                ),
+              SkySection(
+                number: ++step,
+                title: context.tr('ctDetails'),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SkyToggle<ContributionKind>(
+                      options: [
+                        SkyOption(
+                          ContributionKind.monthly,
+                          context.tr('ctMonthly'),
+                          Icons.calendar_month,
+                        ),
+                        SkyOption(
+                          ContributionKind.special,
+                          context.tr('ctSpecial'),
+                          Icons.volunteer_activism,
+                        ),
+                      ],
+                      value: _kind,
+                      onChanged: (k) => setState(() => _kind = k),
+                    ),
+                    const SizedBox(height: 14),
+                    TextField(
+                      controller: _title,
+                      decoration: InputDecoration(
+                        labelText: context.tr('ctTitleLabel'),
+                        hintText: _suggestedTitle(),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _description,
+                      maxLines: 2,
+                      decoration: InputDecoration(
+                        labelText: context.tr('description'),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      children: [
+                        if (_kind == ContributionKind.monthly)
+                          SkyChip(
+                            label:
+                                '${context.tr('ctPeriodLabel')}: ${DateFormat('MMMM y').format(_month)}',
+                            icon: Icons.calendar_month,
+                            selected: false,
+                            onTap: _pickMonth,
+                          ),
+                        SkyChip(
+                          label:
+                              '${context.tr('ctDueDateLabel')}: ${_due == null ? '-' : fmt.format(_due!)}',
+                          icon: Icons.event,
+                          selected: false,
+                          onTap: _pickDue,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _defaultAmount,
+                            keyboardType: TextInputType.number,
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                            ),
+                            decoration: InputDecoration(
+                              labelText: context.tr(
+                                _choirsMode
+                                    ? 'ctDefaultAmountChoir'
+                                    : 'ctDefaultAmount',
+                              ),
+                            ),
+                            onChanged: (_) => setState(_fillAmounts),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        DropdownButton<String>(
+                          value: _currency,
+                          underline: const SizedBox.shrink(),
+                          items: [
+                            for (final c in CurrencyUtils.currencies.keys)
+                              DropdownMenuItem(value: c, child: Text(c)),
+                          ],
+                          onChanged: (c) =>
+                              setState(() => _currency = c ?? _currency),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Text(
-                  _error!,
-                  style: const TextStyle(color: AppColors.error),
+              ),
+              SkySection(
+                number: ++step,
+                title: context.tr(_choirsMode ? 'ctWhichChoirs' : 'ctWho'),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SkyToggle<_Audience>(
+                      options: [
+                        SkyOption(
+                          _Audience.everyone,
+                          context.tr(
+                            _choirsMode ? 'ctAllChoirs' : 'ctAllMembers',
+                          ),
+                        ),
+                        if (_groups.isNotEmpty)
+                          SkyOption(_Audience.group, context.tr('ctGroup')),
+                        SkyOption(
+                          _Audience.chosen,
+                          context.tr(
+                            _choirsMode ? 'ctChosenChoirs' : 'ctChosenMembers',
+                          ),
+                        ),
+                      ],
+                      value: _audience,
+                      onChanged: (a) => setState(() {
+                        _audience = a;
+                        if (_audience == _Audience.chosen) {
+                          for (final r in _rows) {
+                            r.included = false;
+                          }
+                        }
+                        _applyAudience();
+                      }),
+                    ),
+                    if (_audience == _Audience.group && _groups.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      DropdownButtonFormField<String>(
+                        initialValue: _group,
+                        hint: Text(context.tr('ctChooseGroup')),
+                        items: [
+                          for (final g in _groups)
+                            DropdownMenuItem(
+                              value: g.key,
+                              child: Text(g.value),
+                            ),
+                        ],
+                        onChanged: (g) => setState(() {
+                          _group = g;
+                          _applyAudience();
+                        }),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    if (_rows.length > 8)
+                      TextField(
+                        controller: _search,
+                        decoration: InputDecoration(
+                          prefixIcon: const Icon(Icons.search),
+                          hintText: context.tr('ctSearchHint'),
+                          isDense: true,
+                        ),
+                        onChanged: (_) => setState(() {}),
+                      ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 150),
+                            child: Text(
+                              '$includedCount ${context.tr(_choirsMode ? 'ctChoirsIncluded' : 'ctMembersIncluded')}',
+                              key: ValueKey(includedCount),
+                              style: const TextStyle(
+                                color: Sky.deep,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () => setState(() {
+                            for (final r in shown) {
+                              r.included = true;
+                            }
+                            _audience = _Audience.chosen;
+                          }),
+                          child: Text(context.tr('msgSelectAll')),
+                        ),
+                        TextButton(
+                          onPressed: () => setState(() {
+                            for (final r in shown) {
+                              r.included = false;
+                            }
+                            _audience = _Audience.chosen;
+                          }),
+                          child: Text(context.tr('msgClearAll')),
+                        ),
+                      ],
+                    ),
+                    if (_loading)
+                      const Padding(
+                        padding: EdgeInsets.all(24),
+                        child: Center(
+                          child: CircularProgressIndicator(color: Sky.strong),
+                        ),
+                      )
+                    else if (_rows.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Text(context.tr('ctNobodyInScope')),
+                      )
+                    else
+                      for (final r in shown)
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 160),
+                          margin: const EdgeInsets.only(bottom: 8),
+                          padding: const EdgeInsets.fromLTRB(4, 4, 10, 4),
+                          decoration: BoxDecoration(
+                            color: r.included ? Sky.tint : Colors.white,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: r.included ? Sky.soft : Sky.line,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Checkbox(
+                                value: r.included,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(5),
+                                ),
+                                onChanged: (v) => setState(() {
+                                  r.included = v ?? false;
+                                  _audience = _Audience.chosen;
+                                }),
+                              ),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      r.title,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        color: Sky.ink,
+                                      ),
+                                    ),
+                                    if (r.subtitle.isNotEmpty)
+                                      Text(
+                                        r.subtitle,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: Sky.mute,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                              SizedBox(
+                                width: 112,
+                                child: TextField(
+                                  controller: r.amount,
+                                  enabled: r.included,
+                                  keyboardType: TextInputType.number,
+                                  textAlign: TextAlign.right,
+                                  decoration: const InputDecoration(
+                                    isDense: true,
+                                    suffixText: '',
+                                  ),
+                                  onChanged: (_) => r.edited = true,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                  ],
                 ),
               ),
-            const SizedBox(height: 16),
-            ElevatedButton.icon(
-              onPressed: _saving || _loading ? null : _save,
-              icon: const Icon(Icons.check),
-              label: Text(context.tr('ctCreate')),
-              style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 14),
+              if (_error != null)
+                Container(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.error.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: AppColors.error.withValues(alpha: 0.3),
+                    ),
+                  ),
+                  child: Text(
+                    _error!,
+                    style: const TextStyle(color: AppColors.error),
+                  ),
+                ),
+              SkyButton(
+                expand: true,
+                icon: Icons.check_circle_outline,
+                label: context.tr('ctCreate'),
+                onPressed: _saving || _loading ? null : _save,
               ),
-            ),
-          ],
+              const SizedBox(height: 24),
+            ],
+          ),
         ),
       ),
     );
