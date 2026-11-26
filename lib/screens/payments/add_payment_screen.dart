@@ -13,6 +13,8 @@ import '../../utils/app_translations.dart';
 import '../../utils/currency_utils.dart';
 import '../../utils/helpers.dart';
 import '../../utils/validators.dart';
+import '../../services/contribution_service.dart';
+import '../../widgets/search_picker.dart';
 import '../../widgets/custom_widgets.dart';
 import '../../widgets/page_column.dart';
 
@@ -44,6 +46,12 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
   List<ChoirModel> _choirs = [];
   List<Map<String, dynamic>> _members = [];
 
+  /// The choirs and members of the Treasurer's whole unit (parish, decania,
+  /// jimbo or taifa), when they hold such a role; otherwise empty and only
+  /// their own choirs are offered. The database enforces the same limits.
+  List<ScopeChoir> _scopeChoirs = [];
+  List<ScopeMember> _scopeMembers = [];
+
   @override
   void initState() {
     super.initState();
@@ -54,8 +62,62 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
     });
   }
 
+  Future<void> _loadScope() async {
+    final anchor =
+        widget.choirId ??
+        Provider.of<ChoirController>(
+          context,
+          listen: false,
+        ).selectedChoir?.id ??
+        (_choirs.isNotEmpty ? _choirs.first.id : null);
+    if (anchor == null) return;
+    final service = ContributionService();
+    final levels = await service.scopeLevelsFor(anchor);
+    // The widest level they hold decides how far they can record payments.
+    if (levels.isEmpty || levels.last == 'choir') return;
+    final widest = levels.last;
+    final choirs = await service.scopeChoirs(anchor, widest);
+    final members = await service.scopeMembers(anchor, widest);
+    if (!mounted) return;
+    setState(() {
+      _scopeChoirs = choirs;
+      _scopeMembers = members;
+    });
+  }
+
+  List<PickerItem<String>> get _choirItems {
+    final seen = <String>{};
+    final items = <PickerItem<String>>[];
+    for (final c in _scopeChoirs) {
+      if (seen.add(c.id)) {
+        items.add(PickerItem(value: c.id, title: c.name, subtitle: c.parish));
+      }
+    }
+    for (final c in _choirs) {
+      if (seen.add(c.id)) {
+        items.add(
+          PickerItem(value: c.id, title: c.name, subtitle: c.parish ?? ''),
+        );
+      }
+    }
+    items.sort(
+      (a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()),
+    );
+    return items;
+  }
+
+  List<PickerItem<String>> get _memberItems => [
+    for (final m in _members)
+      PickerItem(
+        value: '${m['id']}',
+        title: '${(m['users'] ?? {})['full_name'] ?? m['registration_number']}',
+        subtitle: '${m['registration_number'] ?? ''}',
+      ),
+  ];
+
   Future<void> _loadInitialData() async {
     await _loadChoirs();
+    await _loadScope();
     if (_selectedChoirId != null) {
       await _loadMembers(_selectedChoirId!);
     }
@@ -91,6 +153,21 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
   }
 
   Future<void> _loadMembers(String choirId) async {
+    if (_scopeChoirs.any((c) => c.id == choirId)) {
+      setState(() {
+        _members = [
+          for (final m in _scopeMembers)
+            if (m.choirId == choirId)
+              {
+                'id': m.id,
+                'user_id': m.userId,
+                'registration_number': m.registrationNumber,
+                'users': {'full_name': m.name, 'id': m.userId},
+              },
+        ];
+      });
+      return;
+    }
     try {
       final memberController = Provider.of<MemberController>(
         context,
@@ -216,33 +293,24 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
-            initialValue: _selectedChoirId,
-            decoration: InputDecoration(
-              labelText: context.tr('payChoirLabel'),
-              border: const OutlineInputBorder(),
-              prefixIcon: const Icon(Icons.music_note),
-            ),
-            items: _choirs.map((choir) {
-              return DropdownMenuItem<String>(
-                value: choir.id,
-                child: Text(choir.name),
-              );
-            }).toList(),
+          SearchPickerField<String>(
+            label: context.tr('payChoirLabel'),
+            icon: Icons.music_note,
+            items: _choirItems,
+            value: _selectedChoirId,
+            validator: (value) => Validators.required(value, 'choir'),
             onChanged: (value) {
-              if (mounted) {
-                setState(() {
-                  _selectedChoirId = value;
-                  _selectedMemberId = null; // Reset member selection
+              if (!mounted) return;
+              setState(() {
+                _selectedChoirId = value;
+                _selectedMemberId = null; // Reset member selection
+              });
+              if (value != null) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  _loadMembers(value);
                 });
-                if (value != null) {
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    _loadMembers(value);
-                  });
-                }
               }
             },
-            validator: (value) => Validators.required(value, 'choir'),
           ),
         ],
       ),
@@ -263,30 +331,16 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
-            initialValue: _selectedMemberId,
-            decoration: InputDecoration(
-              labelText: context.tr('payMemberLabel'),
-              border: const OutlineInputBorder(),
-              prefixIcon: const Icon(Icons.person),
-            ),
-            items: _members.map((member) {
-              final userData = member['users'] ?? {};
-              return DropdownMenuItem<String>(
-                value: member['id'],
-                child: Text(
-                  '${userData['full_name']} (${member['registration_number']})',
-                ),
-              );
-            }).toList(),
-            onChanged: (value) {
-              if (mounted) {
-                setState(() {
-                  _selectedMemberId = value;
-                });
-              }
-            },
+          SearchPickerField<String>(
+            key: ValueKey('member-$_selectedChoirId'),
+            label: context.tr('payMemberLabel'),
+            icon: Icons.person,
+            items: _memberItems,
+            value: _selectedMemberId,
             validator: (value) => Validators.required(value, 'member'),
+            onChanged: (value) {
+              if (mounted) setState(() => _selectedMemberId = value);
+            },
           ),
         ],
       ),

@@ -166,3 +166,17 @@ A fully-featured Flutter application for comprehensive choir management includin
 applied in Supabase before deployment. The browser application does not create
 or migrate database tables at startup. Build credentials are supplied with
 `--dart-define` or `--dart-define-from-file`; never commit real credentials.
+
+
+## Public address (certificate QR codes)
+
+Certificate QR codes link to `<PUBLIC_URL>/?verify=<code>`. Set `PUBLIC_URL` to
+the address the app is served from, for example `https://choirs.example.org`:
+
+- **Local run:** `PUBLIC_URL` in `env/development.json` (see the example file).
+- **Release builds:** a repository variable named `PUBLIC_URL` (Settings >
+  Secrets and variables > Actions > Variables); `release.yml` passes it to the
+  web, APK and app bundle builds.
+
+On the web, an empty `PUBLIC_URL` falls back to the address the page was
+opened from. The Android app has no such address, so it needs the variable.

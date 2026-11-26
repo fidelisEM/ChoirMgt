@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:provider/provider.dart';
@@ -60,7 +62,8 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin, WidgetsBindingObserver {
+  Timer? _accessTimer;
   int _selectedIndex = 0;
   late final NotificationController _notifications;
   late AnimationController _dashboardController;
@@ -127,6 +130,14 @@ class _DashboardScreenState extends State<DashboardScreen>
     super.initState();
     _notifications = context.read<NotificationController>();
     _setupAnimations();
+    WidgetsBinding.instance.addObserver(this);
+    // What a person may do is read from the database on every request, so a
+    // demotion applies there at once. This keeps the screen in step: it looks
+    // again every minute and whenever the app comes back to the front.
+    _accessTimer = Timer.periodic(
+      const Duration(seconds: 60),
+      (_) => _refreshAccess(),
+    );
 
     // Defer loading until after build is complete
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -238,7 +249,42 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refreshAccess();
+  }
+
+  /// Works out again what the person may do, without a loading state, and
+  /// updates the screen only if something changed (a role, or who runs a
+  /// choir).
+  Future<void> _refreshAccess() async {
+    if (!mounted) return;
+    final auth = context.read<AuthController>();
+    final choirController = context.read<ChoirController>();
+    final permissions = context.read<MyChoirPermissions>();
+    final user = auth.currentUser;
+    if (user == null) return;
+    final roleChanged = await auth.refreshRoleQuietly();
+    if (!mounted) return;
+    final fresh = auth.currentUser ?? user;
+    final choirsChanged = await choirController.refreshChoirsQuietly(
+      userId: fresh.id,
+      adminView: fresh.isAdmin,
+    );
+    if (!mounted) return;
+    // Memberships (roles, positions) are read every time: they are small, and
+    // a change there is invisible in the choir list.
+    await permissions.load(fresh, choirController.choirs);
+    if (!mounted) return;
+    if (roleChanged || choirsChanged) {
+      auth.setRunsAChoir(_runsAChoir(fresh, choirController.choirs));
+      setState(() {});
+    }
+  }
+
+  @override
   void dispose() {
+    _accessTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
     _notifications.stop();
     _dashboardController.dispose();
     super.dispose();

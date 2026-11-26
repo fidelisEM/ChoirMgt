@@ -53,8 +53,10 @@ class ScopeMember {
     required this.registrationNumber,
     required this.role,
     required this.voicePart,
+    this.userId = '',
   });
 
+  final String userId;
   final String id;
   final String choirId;
   final String choirName;
@@ -235,6 +237,7 @@ class ContributionService {
             registrationNumber: '${r['registration_number'] ?? ''}',
             role: '${r['role'] ?? 'choir'}',
             voicePart: r['voice_part'] as String?,
+            userId: '${r['user_id'] ?? ''}',
           ),
       ];
     } catch (e) {

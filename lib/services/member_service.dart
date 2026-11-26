@@ -4,6 +4,7 @@ import '../models/models.dart';
 import '../utils/registration_number.dart';
 import 'error_service.dart';
 import 'validation_service.dart';
+import '../utils/admin_guard.dart';
 
 class MemberService {
   factory MemberService() => _instance;
@@ -85,6 +86,31 @@ class MemberService {
     } catch (e) {
       debugPrint('Error reading the member ID: $e');
       return null;
+    }
+  }
+
+  /// How many other active Admins the choir has besides [exceptMemberId]. A
+  /// choir must always keep one, so the last Admin cannot be demoted,
+  /// suspended or removed (the database enforces it too).
+  Future<int> otherActiveAdmins(String choirId, String exceptMemberId) async {
+    try {
+      final rows = await _supabase
+          .from('choir_members')
+          .select('id, role, metadata, user_id')
+          .eq('choir_id', choirId)
+          .eq('status', 'active');
+      return rows
+          .where(
+            (r) =>
+                r['id'] != exceptMemberId &&
+                r['user_id'] != null &&
+                isAdminMember('${r['role']}', r['metadata']),
+          )
+          .length;
+    } catch (e) {
+      debugPrint('Could not count the choir Admins: $e');
+      // Unknown: let the database decide.
+      return 1;
     }
   }
 

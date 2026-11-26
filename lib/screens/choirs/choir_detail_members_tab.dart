@@ -712,7 +712,7 @@ extension _ChoirDetailMembers on _ChoirDetailScreenState {
         Get.to(() => EditMemberScreen(member: memberData));
         break;
       case 'remove':
-        _showRemoveMemberDialog(member);
+        _tryRemoveMember(member);
         break;
     }
   }
@@ -758,6 +758,29 @@ extension _ChoirDetailMembers on _ChoirDetailScreenState {
         colorText: Colors.white,
       );
     }
+  }
+
+  /// Removing the choir's last active Admin is refused, here with a clear
+  /// message and in the database as well.
+  Future<void> _tryRemoveMember(ChoirMemberModel member) async {
+    if (member.status == MemberStatus.active &&
+        isAdminMember(member.role.name, member.metadata)) {
+      final others = await MemberService().otherActiveAdmins(
+        member.choirId,
+        member.id,
+      );
+      if (!mounted) return;
+      if (others == 0) {
+        Get.snackbar(
+          context.tr('error'),
+          context.tr('memberLastAdminError'),
+          backgroundColor: Colors.red,
+          colorText: Colors.white,
+        );
+        return;
+      }
+    }
+    _showRemoveMemberDialog(member);
   }
 
   void _showRemoveMemberDialog(ChoirMemberModel member) {

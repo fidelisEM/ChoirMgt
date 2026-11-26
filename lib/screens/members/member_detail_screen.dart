@@ -352,8 +352,14 @@ class _MemberDetailScreenState extends State<MemberDetailScreen> {
                             label: context.tr('memberExportAttendanceAction'),
                             icon: Icons.file_download,
                             color: Colors.blue,
-                            onTap: () =>
-                                Get.to(() => const AttendanceExportScreen()),
+                            onTap: () => Get.to(
+                              () => AttendanceExportScreen(
+                                memberId: member['id'] as String?,
+                                memberName: '$name',
+                                registrationNumber: '$regNumber',
+                                choirId: member['choir_id'] as String?,
+                              ),
+                            ),
                           ),
                           _buildActionButton(
                             label: context.tr('memberSendMessageAction'),

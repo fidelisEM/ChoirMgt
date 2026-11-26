@@ -376,6 +376,10 @@ class AppTranslations {
       'ctVoided': 'voided',
       'ctLoadingUnit': 'Loading the choirs...',
       'ctDetails': 'Details',
+      'attEventLabel': 'Event',
+      'choirLabel': 'Choir',
+      'memberLastAdminError':
+          'This is the last active Admin of the choir. Appoint another Admin first.',
       'ctAddChoirs': 'Add choirs',
       'ctAddMembers': 'Add members',
       'ctNobodyToAdd': 'Everyone in this unit is already on this contribution.',
@@ -2828,6 +2832,10 @@ class AppTranslations {
       'ctVoided': 'imefutwa',
       'ctLoadingUnit': 'Inapakia kwaya...',
       'ctDetails': 'Maelezo',
+      'attEventLabel': 'Tukio',
+      'choirLabel': 'Kwaya',
+      'memberLastAdminError':
+          'Huyu ndiye Msimamizi wa mwisho mwenye hali hai wa kwaya. Mteue Msimamizi mwingine kwanza.',
       'ctAddChoirs': 'Ongeza kwaya',
       'ctAddMembers': 'Ongeza wanachama',
       'ctNobodyToAdd':

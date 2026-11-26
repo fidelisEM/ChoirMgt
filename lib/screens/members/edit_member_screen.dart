@@ -17,6 +17,8 @@ import '../../utils/member_role_labels.dart';
 import '../../controllers/my_choir_permissions.dart';
 import '../../utils/choir_permissions.dart';
 import '../../utils/voice_part.dart';
+import '../../utils/admin_guard.dart';
+import '../../services/member_service.dart';
 
 class EditMemberScreen extends StatefulWidget {
   const EditMemberScreen({super.key, required this.member});
@@ -870,6 +872,31 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
       if (!context.can(ChoirPermission.manageMembers)) {
         Helpers.showErrorSnackbar(context.tr('memberOnlyLeadersCanEdit'));
         return;
+      }
+
+      // A choir keeps at least one active Admin: refuse here with a clear
+      // message (the database refuses too).
+      final extraNow = {
+        if (_selectedRole == MemberRole.admin) 'admin',
+        ..._extraRoles.map((r) => r.name),
+      };
+      final original = widget.member;
+      if (losesAdminSeat(
+        roleBefore: '${original['role'] ?? 'choir'}',
+        metadataBefore: original['metadata'],
+        statusBefore: '${original['status'] ?? 'active'}',
+        roleAfter: _selectedRole.name,
+        metadataAfter: {'extra_roles': extraNow.toList()},
+        statusAfter: _selectedStatus.name,
+      )) {
+        final others = await MemberService().otherActiveAdmins(
+          '${original['choir_id']}',
+          '${original['id']}',
+        );
+        if (others == 0) {
+          Helpers.showErrorSnackbar(context.tr('memberLastAdminError'));
+          return;
+        }
       }
 
       Logger.debug('Updating member profile');

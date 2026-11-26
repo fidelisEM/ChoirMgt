@@ -306,6 +306,20 @@ class AuthController extends ChangeNotifier {
     _clearError();
   }
 
+  /// Reads the account role again without a loading state. Returns true when
+  /// it changed, so the caller can work out what the person may do again.
+  Future<bool> refreshRoleQuietly() async {
+    try {
+      final fresh = await _authService.getCurrentUserProfile();
+      if (fresh == null || fresh.role == _currentUser?.role) return false;
+      _currentUser = fresh;
+      notifyListeners();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<void> refreshCurrentUser() async {
     try {
       _setLoading(true);

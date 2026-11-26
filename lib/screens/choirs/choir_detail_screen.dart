@@ -32,6 +32,8 @@ import '../../services/contribution_service.dart';
 import '../../utils/contribution_summary.dart';
 import '../../utils/member_role_labels.dart';
 import '../../utils/member_summaries.dart';
+import '../../utils/admin_guard.dart';
+import '../../services/member_service.dart';
 
 part 'choir_detail_members_tab.dart';
 part 'choir_detail_attendance_tab.dart';
