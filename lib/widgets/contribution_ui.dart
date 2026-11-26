@@ -62,16 +62,24 @@ class SkyCard extends StatefulWidget {
 class _SkyCardState extends State<SkyCard> {
   bool _hover = false;
 
+  void _setHover(bool value) {
+    if (!mounted || _hover == value) return;
+    setState(() => _hover = value);
+  }
+
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(16);
     return MouseRegion(
-      onEnter: (_) => setState(() => _hover = widget.onTap != null),
-      onExit: (_) => setState(() => _hover = false),
+      // The pointer can leave a card because the card itself is being removed
+      // (a filter changed, a list was swapped); updating a card that is no
+      // longer there throws inside the mouse tracker and leaves it stuck, so
+      // every later pointer move fails too.
+      onEnter: (_) => _setHover(widget.onTap != null),
+      onExit: (_) => _setHover(false),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
         margin: widget.margin,
-        transform: Matrix4.translationValues(0, _hover ? -2 : 0, 0),
         decoration: BoxDecoration(
           color: widget.gradient == null ? Colors.white : null,
           gradient: widget.gradient,
