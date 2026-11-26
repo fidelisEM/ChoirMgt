@@ -23,6 +23,8 @@ class FakePaymentService implements PaymentService {
     String? reference,
     String? receivedBy,
     String currency = 'TZS',
+    DateTime? paymentDate,
+    String? notes,
   }) async {
     if (!createSucceeds) return null;
     payments.add({

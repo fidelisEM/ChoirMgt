@@ -23,6 +23,8 @@ class PaymentService {
     String? reference,
     String? receivedBy,
     String currency = 'TZS',
+    DateTime? paymentDate,
+    String? notes,
   }) async {
     try {
       final response = await _supabase
@@ -30,7 +32,8 @@ class PaymentService {
           .insert({
             'choir_id': choirId,
             'member_id': memberId,
-            'user_id': userId,
+            // A member without a login has no account to attribute it to.
+            'user_id': userId.isEmpty ? null : userId,
             'amount': amount,
             'type': _enumName(type),
             'method': _enumName(method),
@@ -38,6 +41,9 @@ class PaymentService {
             'reference': reference,
             'received_by': receivedBy,
             'currency': currency,
+            if (paymentDate != null)
+              'payment_date': paymentDate.toUtc().toIso8601String(),
+            if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
             'status': _enumName(PaymentStatus.completed),
           })
           .select()

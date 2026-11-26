@@ -97,6 +97,8 @@ class PaymentController extends ChangeNotifier {
     String? receivedBy,
     String currency = 'TZS',
     String? memberName,
+    DateTime? paymentDate,
+    String? notes,
   }) async {
     try {
       _setLoading(true);
@@ -113,6 +115,8 @@ class PaymentController extends ChangeNotifier {
         reference: reference,
         receivedBy: receivedBy,
         currency: currency,
+        paymentDate: paymentDate,
+        notes: notes,
       );
 
       if (payment != null) {

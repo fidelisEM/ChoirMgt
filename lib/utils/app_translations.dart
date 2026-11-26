@@ -376,6 +376,17 @@ class AppTranslations {
       'ctVoided': 'voided',
       'ctLoadingUnit': 'Loading the choirs...',
       'ctDetails': 'Details',
+      'paySecWho': 'Who is paying',
+      'paySecPayment': 'The payment',
+      'paySecDetails': 'Details',
+      'payErrChoir': 'Choose a choir.',
+      'payErrMember': 'Choose a member.',
+      'payErrAmount': 'Enter the amount.',
+      'payErrAmountInvalid': 'Enter an amount greater than zero.',
+      'payErrDescription': 'Enter a description.',
+      'payConfirmTitle': 'Record this payment?',
+      'payRecordAnother': 'Save and record another',
+      'payNoAccess': 'Only people who manage payments can record a payment.',
       'ctRecordedAndAllocated':
           'The payment was recorded and counted towards this contribution.',
       'ctSavedNotAllocated':
@@ -2836,6 +2847,18 @@ class AppTranslations {
       'ctVoided': 'imefutwa',
       'ctLoadingUnit': 'Inapakia kwaya...',
       'ctDetails': 'Maelezo',
+      'paySecWho': 'Nani analipa',
+      'paySecPayment': 'Malipo',
+      'paySecDetails': 'Maelezo',
+      'payErrChoir': 'Chagua kwaya.',
+      'payErrMember': 'Chagua mwanachama.',
+      'payErrAmount': 'Weka kiasi.',
+      'payErrAmountInvalid': 'Weka kiasi kinachozidi sifuri.',
+      'payErrDescription': 'Weka maelezo.',
+      'payConfirmTitle': 'Rekodi malipo haya?',
+      'payRecordAnother': 'Hifadhi kisha rekodi jingine',
+      'payNoAccess':
+          'Ni watu wanaosimamia malipo tu wanaoweza kurekodi malipo.',
       'ctRecordedAndAllocated':
           'Malipo yamerekodiwa na kuhesabiwa kwenye mchango huu.',
       'ctSavedNotAllocated':
