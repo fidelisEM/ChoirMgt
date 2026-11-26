@@ -93,6 +93,7 @@ dependencies:
   flutter_spinkit: ^5.2.1
 
   firebase_core: any
+  printing: ^5.14.3
 dev_dependencies:
   flutter_test:
     sdk: flutter

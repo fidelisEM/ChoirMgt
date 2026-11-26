@@ -17,6 +17,21 @@ String? certificateVerifyUrl(String verifyCode) {
   return '$base/?verify=$verifyCode';
 }
 
+/// The page that checks a receipt (the address in its QR code), or null when
+/// the app does not know its own address.
+String? receiptVerifyUrl(String verifyCode) {
+  final base = certificatePublicBaseUrl();
+  if (base.isEmpty || verifyCode.isEmpty) return null;
+  return '$base/?receipt=$verifyCode';
+}
+
+/// The receipt code in the address the app was opened with, if it was opened
+/// from a receipt's QR code.
+String? receiptCodeFromUri(Uri uri) {
+  final code = uri.queryParameters['receipt']?.trim();
+  return code == null || code.isEmpty ? null : code;
+}
+
 /// The code in the address the app was opened with, if it was opened from a
 /// certificate's QR code.
 String? verifyCodeFromUri(Uri uri) {

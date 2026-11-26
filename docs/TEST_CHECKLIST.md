@@ -53,6 +53,7 @@ In the Supabase dashboard open **SQL Editor** and run these files from
 | 36 | `053_payment_amount_size.sql` | larger payment amounts |
 | 37 | `054_gap_fixes.sql` | one-step member edit, audited place names, daily reminders |
 | 38 | `055_payment_workflows.sql` | overpayments kept, explicit currency allocation, no duplicate payments, audited reversals |
+| 39 | `056_official_receipts.sql` | numbered official receipts, public check, reissue and void |
 
 `019` is **not** on the list: it stops ordinary users creating choirs. Decide
 that separately.

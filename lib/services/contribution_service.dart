@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/contribution_model.dart';
-import 'receipt_pdf.dart';
 
 /// A payment that still has money not yet allocated to any contribution.
 class PaymentWithRoom {
@@ -119,16 +118,6 @@ class PaymentHistoryLine {
 
   /// Money from this payment that counts towards nothing (for review).
   final double unallocated;
-}
-
-/// One contribution a payment counted towards, for a receipt.
-class ReceiptCountRow {
-  const ReceiptCountRow({required this.line, required this.paymentUsed});
-
-  final ReceiptCount line;
-
-  /// How much of the payment this took, in the payment's own currency.
-  final double paymentUsed;
 }
 
 /// A payment, from a member or a choir, with money that counts towards
@@ -1001,101 +990,6 @@ class ContributionService {
     } catch (e) {
       debugPrint('Could not load the payments for review: $e');
       return [];
-    }
-  }
-
-  /// The contributions a payment counted towards, for its receipt.
-  Future<List<ReceiptCountRow>> receiptCounts(
-    String paymentId, {
-    required bool isChoir,
-  }) async {
-    try {
-      final out = <ReceiptCountRow>[];
-      if (isChoir) {
-        final rows = await _supabase
-            .from('choir_payment_allocations')
-            .select(
-              'amount, payment_amount, contribution_choir_assignments(contributions(title, currency))',
-            )
-            .eq('payment_id', paymentId);
-        for (final r in rows) {
-          final c =
-              ((r['contribution_choir_assignments'] as Map?)?['contributions']
-                  as Map?) ??
-              {};
-          out.add(
-            ReceiptCountRow(
-              line: ReceiptCount(
-                contribution: '${c['title'] ?? ''}',
-                amount: ((r['amount'] ?? 0) as num).toDouble(),
-                currency: '${c['currency'] ?? 'TZS'}',
-              ),
-              paymentUsed: ((r['payment_amount'] ?? r['amount'] ?? 0) as num)
-                  .toDouble(),
-            ),
-          );
-        }
-      } else {
-        final rows = await _supabase
-            .from('payment_allocations')
-            .select(
-              'amount, payment_amount, contribution_assignments(contributions(title, currency))',
-            )
-            .eq('payment_id', paymentId);
-        for (final r in rows) {
-          final c =
-              ((r['contribution_assignments'] as Map?)?['contributions']
-                  as Map?) ??
-              {};
-          out.add(
-            ReceiptCountRow(
-              line: ReceiptCount(
-                contribution: '${c['title'] ?? ''}',
-                amount: ((r['amount'] ?? 0) as num).toDouble(),
-                currency: '${c['currency'] ?? 'TZS'}',
-              ),
-              paymentUsed: ((r['payment_amount'] ?? r['amount'] ?? 0) as num)
-                  .toDouble(),
-            ),
-          );
-        }
-      }
-      return out;
-    } catch (e) {
-      debugPrint('Could not load what the payment counted towards: $e');
-      return [];
-    }
-  }
-
-  /// What a receipt for a member's payment shows, as the database holds it.
-  Future<Map<String, dynamic>?> memberPaymentForReceipt(
-    String paymentId,
-  ) async {
-    try {
-      return await _supabase
-          .from('payments')
-          .select(
-            '*, choirs!payments_choir_id_fkey(name), '
-            'choir_members!payments_member_id_fkey(registration_number, users!choir_members_user_id_fkey(full_name))',
-          )
-          .eq('id', paymentId)
-          .maybeSingle();
-    } catch (e) {
-      debugPrint('Could not load the payment: $e');
-      return null;
-    }
-  }
-
-  Future<Map<String, dynamic>?> choirPaymentForReceipt(String paymentId) async {
-    try {
-      return await _supabase
-          .from('choir_contribution_payments')
-          .select('*, choirs(name)')
-          .eq('id', paymentId)
-          .maybeSingle();
-    } catch (e) {
-      debugPrint('Could not load the choir payment: $e');
-      return null;
     }
   }
 

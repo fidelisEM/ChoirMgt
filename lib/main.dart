@@ -27,6 +27,7 @@ import 'utils/logger.dart';
 import 'widgets/error_boundary.dart';
 import 'controllers/my_choir_permissions.dart';
 import 'screens/community/verify_certificate_screen.dart';
+import 'screens/payments/verify_receipt_screen.dart';
 import 'utils/certificate_verify.dart';
 
 void main() async {
@@ -220,7 +221,9 @@ class ChoirManagementApp extends StatelessWidget {
                 fontFamily: 'Inter',
                 scaffoldBackgroundColor: const Color(0xFF0F172A),
               ),
-              home: verifyCodeFromUri(Uri.base) != null
+              home: receiptCodeFromUri(Uri.base) != null
+                  ? VerifyReceiptScreen(code: receiptCodeFromUri(Uri.base)!)
+                  : verifyCodeFromUri(Uri.base) != null
                   ? VerifyCertificateScreen(code: verifyCodeFromUri(Uri.base)!)
                   : const SplashScreen(),
               getPages: [

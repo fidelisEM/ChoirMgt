@@ -184,4 +184,77 @@ begin
   raise notice 'ALL CHECKS PASSED';
 end $$;
 
+-- ------------------------------------------------------------- receipts
+do $$
+declare
+  choir_a uuid;
+  mem uuid;
+  pay uuid;
+  bad uuid;
+  r jsonb;
+  r2 jsonb;
+  n integer;
+  v record;
+begin
+  select id into choir_a from public.choirs where name = 'ZZ test choir';
+  select id into mem from public.choir_members where choir_id = choir_a and registration_number = 'ZZ-T-1';
+
+  insert into public.payments (choir_id, member_id, amount, type, method, description, currency, status)
+  values (choir_a, mem, 3000, 'monthly', 'cash', 'receipt test', 'TZS', 'completed')
+  returning id into pay;
+
+  r := public.issue_receipt('member', pay);
+  assert r ->> 'receipt_no' is not null and (r ->> 'status') = 'valid',
+    'a confirmed payment must get a valid numbered receipt';
+  r2 := public.issue_receipt('member', pay);
+  assert r2 ->> 'receipt_no' = r ->> 'receipt_no',
+    'issuing twice must return the same receipt, not a second number';
+  raise notice 'ok  a confirmed payment gets one numbered receipt';
+
+  insert into public.payments (choir_id, member_id, amount, type, method, description, currency, status)
+  values (choir_a, mem, 100, 'monthly', 'cash', 'pending one', 'TZS', 'pending')
+  returning id into bad;
+  begin
+    perform public.issue_receipt('member', bad);
+    raise exception 'a receipt was issued for an unconfirmed payment';
+  exception when invalid_parameter_value then
+    raise notice 'ok  no receipt for a payment that is not confirmed';
+  end;
+
+  select * into v from public.verify_receipt(r ->> 'verify_code');
+  assert v.receipt_no = r ->> 'receipt_no' and v.status = 'valid' and v.amount = 3000,
+    'the public check must find the receipt';
+  assert v.payer not like '%ZZ-T-1%', 'the public check must not show private details';
+  raise notice 'ok  the public check finds a valid receipt';
+
+  begin
+    perform public.reissue_receipt('member', pay, '');
+    raise exception 'reissue without a reason was accepted';
+  exception when invalid_parameter_value then
+    raise notice 'ok  a reissue needs a reason';
+  end;
+  r2 := public.reissue_receipt('member', pay, 'lost the first copy');
+  assert (r2 ->> 'reissue_count')::int = 1 and r2 ->> 'receipt_no' = r ->> 'receipt_no',
+    'a reissue keeps the number and counts the copy';
+  select count(*) into n from public.receipt_events e
+    join public.payment_receipts x on x.id = e.receipt_id
+    where x.payment_id = pay and e.action = 'reissue' and e.reason = 'lost the first copy';
+  assert n = 1, 'the reissue and its reason must be recorded';
+  raise notice 'ok  a reissue keeps the number and is recorded with its reason';
+
+  perform public.reverse_payment(pay, 'receipt test reversal');
+  select status into v from public.verify_receipt(r ->> 'verify_code');
+  assert v.status = 'void', 'reversing the payment must void its receipt';
+  raise notice 'ok  reversing a payment voids its receipt';
+
+  begin
+    perform public.reissue_receipt('member', pay, 'again');
+    raise exception 'a void receipt was reissued';
+  exception when invalid_parameter_value then
+    raise notice 'ok  a void receipt cannot be reissued';
+  end;
+
+  raise notice 'ALL RECEIPT CHECKS PASSED';
+end $$;
+
 rollback;

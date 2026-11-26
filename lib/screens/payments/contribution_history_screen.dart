@@ -4,7 +4,6 @@ import 'package:intl/intl.dart';
 import '../../models/contribution_model.dart';
 import '../../services/contribution_service.dart';
 import '../../theme/app_colors.dart';
-import '../../utils/allocation_rules.dart';
 import '../../utils/app_translations.dart';
 import '../../utils/member_summaries.dart';
 import '../../widgets/contribution_ui.dart';
@@ -451,7 +450,6 @@ class _ContributionHistoryScreenState extends State<ContributionHistoryScreen> {
                                   if (l.method.isNotEmpty)
                                     context.tr('ctMethod_${l.method}'),
                                   if (l.reference.isNotEmpty) l.reference,
-                                  '${context.tr('rcNumber')} ${receiptNumber(l.paymentId, l.date ?? DateTime.now())}',
                                 ].join(' · '),
                                 style: const TextStyle(
                                   fontSize: 12,
