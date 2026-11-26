@@ -3,7 +3,6 @@ import 'package:get/get.dart';
 import 'package:provider/provider.dart';
 
 import '../../controllers/auth_controller.dart';
-import '../../controllers/member_controller.dart';
 import '../../models/choir_member_model.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/app_translations.dart';
@@ -12,7 +11,6 @@ import '../../utils/logger.dart';
 import '../../utils/validators.dart';
 import '../../widgets/custom_widgets.dart';
 import '../../widgets/page_column.dart';
-import '../../controllers/choir_controller.dart';
 import '../../utils/member_role_labels.dart';
 import '../../controllers/my_choir_permissions.dart';
 import '../../utils/choir_permissions.dart';
@@ -215,13 +213,14 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
           const SizedBox(height: 16),
           TextFormField(
             controller: _emailController,
+            readOnly: true,
             decoration: InputDecoration(
               labelText: context.tr('emailAddress'),
+              helperText: context.tr('memberEmailLoginNote'),
               border: const OutlineInputBorder(),
               prefixIcon: const Icon(Icons.email),
             ),
             keyboardType: TextInputType.emailAddress,
-            validator: (value) => Validators.email(value),
           ),
           const SizedBox(height: 16),
           TextFormField(
@@ -860,10 +859,6 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
     });
 
     try {
-      final memberController = Provider.of<MemberController>(
-        context,
-        listen: false,
-      );
       final authController = Provider.of<AuthController>(
         context,
         listen: false,
@@ -893,6 +888,7 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
           '${original['choir_id']}',
           '${original['id']}',
         );
+        if (!mounted) return;
         if (others == 0) {
           Helpers.showErrorSnackbar(context.tr('memberLastAdminError'));
           return;
@@ -905,29 +901,25 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
       );
       Logger.debug('New name from controller: ${_fullNameController.text}');
 
-      // First update the user profile information (name, email, phone)
+      // Name and phone live on the person's profile, a different record from
+      // their membership, so they are saved separately. The email is not
+      // changed here: it is also the person's login, which only they can
+      // change.
       bool userProfileSuccess = true;
       final userData = widget.member['users'];
       if (userData != null) {
-        // Check if user profile data has changed
         final hasUserChanges =
             _fullNameController.text.trim() != (userData['full_name'] ?? '') ||
-            _emailController.text.trim() != (userData['email'] ?? '') ||
             _phoneController.text.trim() != (userData['phone_number'] ?? '');
 
         if (hasUserChanges) {
-          Logger.debug(
-            'User profile changes detected, updating user profile...',
-          );
           final userId = userData['id'];
           if (userId != null) {
             userProfileSuccess = await authController.updateUserProfileByUserId(
               userId: userId,
               displayName: _fullNameController.text.trim(),
-              email: _emailController.text.trim(),
               phoneNumber: _phoneController.text.trim(),
             );
-            Logger.debug('User profile update result: $userProfileSuccess');
           } else {
             Logger.warning('No user ID found, cannot update user profile');
             userProfileSuccess = false;
@@ -935,74 +927,45 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
         }
       }
 
-      final success = await memberController.updateMemberStatus(
-        memberId: widget.member['id'],
-        choirId: widget.member['choir_id'],
-        status: _selectedStatus,
-      );
-
-      // Prepare metadata based on role
+      // Role details are kept next to the position and committee.
       final roleDetails = roleDetailsMetadata(
         mainRole: _selectedRole,
         extraRoles: _extraRoles,
         position: _selectedPosition,
         committee: _selectedCommittee,
       );
-
-      // Extra roles live next to the position/committee in the metadata.
-      Map<String, dynamic>? metadata;
       final merged = <String, dynamic>{...roleDetails};
       if (_extraRoles.isNotEmpty) {
         merged['extra_roles'] = [for (final role in _extraRoles) role.name];
       }
       if (_voicePart != null) merged['voice_part'] = _voicePart;
-      metadata = (merged.isEmpty && !_hadExtraRoles && !_hadVoicePart)
-          ? null
-          : merged;
+      final Map<String, dynamic>? metadata =
+          (merged.isEmpty && !_hadExtraRoles && !_hadVoicePart) ? null : merged;
 
-      final detailsSuccess = await memberController.updateMemberDetails(
+      // Everything about the membership is saved in one step, so a failure
+      // cannot leave only some of it changed.
+      final memberError = await MemberService().updateChoirMember(
         memberId: widget.member['id'],
-        choirId: widget.member['choir_id'],
+        status: _selectedStatus.name,
+        role: _selectedRole.name,
+        level: _selectedLevel.name,
         registrationNumber: _registrationNumberController.text.trim(),
         metadata: metadata,
       );
 
-      final roleSuccess = await memberController.updateMemberRole(
-        memberId: widget.member['id'],
-        choirId: widget.member['choir_id'],
-        newRole: _selectedRole.name,
-      );
-
-      var adminSuccess = true;
-      if (_selectedRole == MemberRole.admin &&
-          widget.member['user_id'] != null) {
-        adminSuccess = await context.read<ChoirController>().setChoirAdmin(
-          widget.member['choir_id'],
-          widget.member['user_id'],
-        );
-      }
-
-      final levelSuccess = await memberController.updateMemberLevel(
-        memberId: widget.member['id'],
-        choirId: widget.member['choir_id'],
-        newLevel: _selectedLevel.name,
-      );
-
-      // Say which parts were not saved, so nobody has to guess what is
-      // still old.
-      final failed = [
-        if (!userProfileSuccess) context.tr('memberPartProfile'),
-        if (!success) context.tr('memberPartStatus'),
-        if (!detailsSuccess) context.tr('memberPartDetails'),
-        if (!roleSuccess || !adminSuccess) context.tr('memberPartRole'),
-        if (!levelSuccess) context.tr('memberPartLevel'),
-      ];
-      if (failed.isEmpty) {
+      if (userProfileSuccess && memberError == null) {
         Helpers.showSuccessSnackbar(context.tr('memberProfileUpdateSuccess'));
         Get.back(result: true); // Return success indicator
       } else {
+        final parts = [
+          if (!userProfileSuccess) context.tr('memberPartProfile'),
+          if (memberError != null) context.tr('memberPartMembership'),
+        ];
         Helpers.showErrorSnackbar(
-          '${context.tr('memberPartsNotSaved')} ${failed.join(', ')}',
+          [
+            '${context.tr('memberPartsNotSaved')} ${parts.join(', ')}',
+            if (memberError != null && memberError != 'failed') memberError,
+          ].join('\n'),
         );
       }
     } catch (e) {

@@ -59,12 +59,12 @@ class ChoirService {
       return null;
     }
     try {
-      final rows = await _supabase
-          .from('choirs')
-          .update({field: to.trim()})
-          .inFilter(field, from)
-          .select('id');
-      return rows.length;
+      // Done by the database: admins only, and each change is recorded.
+      final changed = await _supabase.rpc(
+        'unify_place_names',
+        params: {'p_field': field, 'p_from': from, 'p_to': to.trim()},
+      );
+      return (changed as num?)?.toInt();
     } catch (e) {
       Logger.error('Error unifying place names: $e');
       return null;

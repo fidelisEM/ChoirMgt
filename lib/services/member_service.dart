@@ -89,6 +89,40 @@ class MemberService {
     }
   }
 
+  /// Saves status, role, level, member number and role details in one step:
+  /// all of them change, or none does. Returns an error message to show, or
+  /// null when it worked. The database words its own refusals ("This is the
+  /// last active Admin of the choir...", a member number already taken).
+  Future<String?> updateChoirMember({
+    required String memberId,
+    required String status,
+    required String role,
+    required String level,
+    required String registrationNumber,
+    Map<String, dynamic>? metadata,
+  }) async {
+    try {
+      await _supabase.rpc(
+        'update_choir_member',
+        params: {
+          'p_member': memberId,
+          'p_status': status,
+          'p_role': role,
+          'p_level': level,
+          'p_registration_number': registrationNumber,
+          'p_metadata': metadata,
+        },
+      );
+      return null;
+    } on PostgrestException catch (e) {
+      debugPrint('Error updating member: $e');
+      return e.message.isEmpty ? 'failed' : e.message;
+    } catch (e) {
+      debugPrint('Error updating member: $e');
+      return 'failed';
+    }
+  }
+
   /// How many other active Admins the choir has besides [exceptMemberId]. A
   /// choir must always keep one, so the last Admin cannot be demoted,
   /// suspended or removed (the database enforces it too).

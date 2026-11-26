@@ -16,6 +16,7 @@ import 'add_payment_screen.dart';
 import '../../widgets/contribution_ui.dart';
 import 'allocate_payment_dialog.dart';
 import 'contributions_panel.dart';
+import 'create_contribution_screen.dart' show scopeLevelLabel;
 import '../../services/contribution_service.dart';
 import '../../controllers/my_choir_permissions.dart';
 import '../../utils/choir_permissions.dart';
@@ -32,6 +33,11 @@ class _BasicPaymentsScreenState extends State<BasicPaymentsScreen> {
 
   /// 0 = the payments list, 1 = contributions.
   int _tab = 0;
+
+  /// What the list covers: 'choir' (the selected choir) or a wider level the
+  /// person is Treasurer of; and the levels they may choose.
+  String _paymentScope = 'choir';
+  List<String> _scopeLevels = [];
 
   @override
   void initState() {
@@ -55,6 +61,38 @@ class _BasicPaymentsScreenState extends State<BasicPaymentsScreen> {
     }
 
     await _loadPayments();
+    await _loadScopeLevels();
+  }
+
+  Future<void> _loadScopeLevels() async {
+    final choir = Provider.of<ChoirController>(
+      context,
+      listen: false,
+    ).selectedChoir;
+    if (choir == null) return;
+    final levels = await ContributionService().scopeLevelsFor(choir.id);
+    if (!mounted) return;
+    setState(() => _scopeLevels = levels);
+  }
+
+  /// Loads the list for the chosen scope: this choir, or every choir in the
+  /// unit.
+  Future<void> _loadForScope() async {
+    final choir = Provider.of<ChoirController>(
+      context,
+      listen: false,
+    ).selectedChoir;
+    if (choir == null) return;
+    if (_paymentScope == 'choir') return _loadPayments();
+    final unit = await ContributionService().scopeChoirs(
+      choir.id,
+      _paymentScope,
+    );
+    if (!mounted) return;
+    await Provider.of<PaymentController>(
+      context,
+      listen: false,
+    ).loadUnitPayments([for (final c in unit) c.id]);
   }
 
   Future<void> _loadPayments() async {
@@ -476,6 +514,27 @@ class _BasicPaymentsScreenState extends State<BasicPaymentsScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          if (_scopeLevels.length > 1)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 10),
+                              child: Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  for (final l in _scopeLevels)
+                                    SkyChip(
+                                      label: scopeLevelLabel(context, l),
+                                      icon: Icons.account_tree_outlined,
+                                      selected: _paymentScope == l,
+                                      onTap: () {
+                                        setState(() => _paymentScope = l);
+                                        _loadForScope();
+                                      },
+                                    ),
+                                ],
+                              ),
+                            ),
                           Column(
                             children: [
                               // Header row with title and currency
@@ -638,8 +697,13 @@ class _BasicPaymentsScreenState extends State<BasicPaymentsScreen> {
     final id = payment['id'] as String;
     final memberData = payment['choir_members'] ?? {};
     final userData = memberData['users'] ?? {};
-    final memberName =
+    final baseName =
         userData['full_name'] ?? context.tr('payUnknownMemberFallback');
+    // When the list covers a whole unit, say which choir each payment is in.
+    final choirName = (payment['choirs'] as Map?)?['name'];
+    final memberName = _paymentScope != 'choir' && choirName != null
+        ? '$baseName · $choirName'
+        : baseName;
     final amount = payment['amount']?.toDouble() ?? 0.0;
     final currency = payment['currency'] ?? _selectedCurrency;
     final type = payment['type'] as String;
@@ -904,7 +968,7 @@ class _BasicPaymentsScreenState extends State<BasicPaymentsScreen> {
 
     Get.to(
       () => AddPaymentScreen(choirId: choirController.selectedChoir!.id),
-    )?.then((_) => _loadPayments());
+    )?.then((_) => _loadForScope());
   }
 
   void _showPaymentHistory({String status = 'completed'}) {

@@ -58,6 +58,38 @@ class PaymentService {
     }
   }
 
+  /// Payments of several choirs at once (a Treasurer's whole unit), newest
+  /// first, with the member and the choir. The database only returns the ones
+  /// the person may see.
+  Future<List<Map<String, dynamic>>> getPaymentsForChoirs(
+    List<String> choirIds,
+  ) async {
+    if (choirIds.isEmpty) return [];
+    try {
+      final response = await _supabase
+          .from('payments')
+          .select('''
+            *,
+            choirs!payments_choir_id_fkey ( name ),
+            choir_members!payments_member_id_fkey (
+              registration_number,
+              users!choir_members_user_id_fkey (
+                id,
+                full_name,
+                email
+              )
+            )
+          ''')
+          .inFilter('choir_id', choirIds)
+          .order('payment_date', ascending: false)
+          .limit(500);
+      return List<Map<String, dynamic>>.from(response);
+    } catch (e) {
+      Logger.error('Error getting the unit payments', e);
+      return [];
+    }
+  }
+
   // Get payments for a choir, newest first
   Future<List<Map<String, dynamic>>> getChoirPayments({
     required String choirId,

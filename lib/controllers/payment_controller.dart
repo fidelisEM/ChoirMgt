@@ -81,6 +81,20 @@ class PaymentController extends ChangeNotifier {
   }
 
   // Create new payment
+  /// Loads the payments of every choir in [choirIds] (a Treasurer's unit)
+  /// into the list.
+  Future<void> loadUnitPayments(List<String> choirIds) async {
+    try {
+      _setLoading(true);
+      _clearError();
+      _payments = await _paymentService.getPaymentsForChoirs(choirIds);
+      _setLoading(false);
+    } catch (e) {
+      _setError('Error loading payments: $e');
+      _setLoading(false);
+    }
+  }
+
   /// The id of the payment saved by the last successful [createPayment], so a
   /// caller can go on to allocate it.
   String? lastCreatedPaymentId;

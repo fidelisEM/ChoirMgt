@@ -51,6 +51,7 @@ In the Supabase dashboard open **SQL Editor** and run these files from
 | 34 | `051_contribution_reminders.sql` | send reminders to those who still owe |
 | 35 | `052_admin_demotion_and_cross_choir_payments.sql` | last-admin guard, demotion, payment member check |
 | 36 | `053_payment_amount_size.sql` | larger payment amounts |
+| 37 | `054_gap_fixes.sql` | one-step member edit, audited place names, daily reminders |
 
 `019` is **not** on the list: it stops ordinary users creating choirs. Decide
 that separately.

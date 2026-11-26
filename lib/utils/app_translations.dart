@@ -376,6 +376,10 @@ class AppTranslations {
       'ctVoided': 'voided',
       'ctLoadingUnit': 'Loading the choirs...',
       'ctDetails': 'Details',
+      'memberPartMembership': 'status, role, level or member ID',
+      'memberEmailLoginNote':
+          'The email is also the login, so only the account owner can change it.',
+      'payInUnitView': 'Payments of all choirs in',
       'paySecWho': 'Who is paying',
       'paySecPayment': 'The payment',
       'paySecDetails': 'Details',
@@ -2847,6 +2851,10 @@ class AppTranslations {
       'ctVoided': 'imefutwa',
       'ctLoadingUnit': 'Inapakia kwaya...',
       'ctDetails': 'Maelezo',
+      'memberPartMembership': 'hali, jukumu, ngazi au namba ya mwanachama',
+      'memberEmailLoginNote':
+          'Barua pepe pia ni jina la kuingia, kwa hiyo mmiliki wa akaunti pekee ndiye anayeweza kuibadilisha.',
+      'payInUnitView': 'Malipo ya kwaya zote katika',
       'paySecWho': 'Nani analipa',
       'paySecPayment': 'Malipo',
       'paySecDetails': 'Maelezo',
