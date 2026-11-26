@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/models.dart';
 import '../services/choir_service.dart';
+import '../services/member_service.dart';
 import '../utils/logger.dart';
 import '../utils/choir_codes.dart';
 
@@ -104,7 +105,30 @@ class ChoirController extends ChangeNotifier {
         acronym: normaliseAcronym(acronym),
       );
 
-      await _choirService.createChoir(choir);
+      final choirId = await _choirService.createChoir(choir);
+
+      // Whoever runs the choir is its first member too, so the choir does not
+      // start out empty and they get the first member ID. If this fails the
+      // choir still exists; they can add themselves.
+      try {
+        final members = MemberService();
+        final already = await members.isUserAlreadyMember(
+          userId: adminId,
+          choirId: choirId,
+        );
+        if (!already) {
+          await members.addMemberToChoir(
+            userId: adminId,
+            choirId: choirId,
+            registrationNumber: await members.generateRegistrationNumber(
+              choirId,
+            ),
+            role: MemberRole.admin,
+          );
+        }
+      } catch (e) {
+        Logger.error('Could not add the admin as the first member: $e');
+      }
 
       // Reload choirs to get the updated list
       await loadChoirs(userId: adminId, adminView: true);
