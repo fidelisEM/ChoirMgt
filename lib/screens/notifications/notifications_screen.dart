@@ -110,7 +110,9 @@ class NotificationsScreen extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  n.kind == 'message' && n.title.isNotEmpty
+                                  (n.kind == 'message' ||
+                                              n.kind == 'contribution') &&
+                                          n.title.isNotEmpty
                                       ? n.title
                                       : context.tr(
                                           notificationTitleKey(n.kind),

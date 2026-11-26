@@ -650,6 +650,39 @@ class ContributionService {
     }
   }
 
+  /// Sends a reminder to everyone who still owes. Returns how many were told,
+  /// or an error message.
+  Future<({int? sent, String? error})> sendReminders(
+    String contributionId,
+  ) async {
+    try {
+      final n = await _supabase.rpc(
+        'send_contribution_reminders',
+        params: {'p_contribution': contributionId},
+      );
+      return (sent: (n as num?)?.toInt() ?? 0, error: null);
+    } catch (e) {
+      return (sent: null, error: _message(e));
+    }
+  }
+
+  /// Names for some user ids, as far as the signed-in person may read them.
+  Future<Map<String, String>> userNames(List<String> ids) async {
+    if (ids.isEmpty) return {};
+    try {
+      final rows = await _supabase
+          .from('users')
+          .select('id, full_name')
+          .inFilter('id', ids);
+      return {
+        for (final r in rows)
+          r['id'] as String: '${r['full_name'] ?? ''}'.trim(),
+      };
+    } catch (_) {
+      return {};
+    }
+  }
+
   /// Who did what to contributions and allocations, newest first.
   Future<List<Map<String, dynamic>>> audit(
     String choirId, {

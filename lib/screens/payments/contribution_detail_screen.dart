@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -9,6 +12,9 @@ import '../../utils/contribution_summary.dart';
 import '../../utils/member_summaries.dart';
 import '../../widgets/page_column.dart';
 import '../../widgets/contribution_ui.dart';
+import '../../services/export_service.dart';
+import '../../utils/spreadsheet_io.dart';
+import 'add_assignees_dialog.dart';
 import 'allocate_payment_dialog.dart';
 
 /// One contribution: who owes what, how much is paid, and (for payment
@@ -255,6 +261,105 @@ class _ContributionDetailScreenState extends State<ContributionDetailScreen> {
     );
   }
 
+  Future<void> _addAssignees() async {
+    final on = <String>{
+      for (final b in _balances ?? <ContributionBalance>[]) b.memberId,
+      for (final b in _choirBalances ?? <ChoirContributionBalance>[]) b.choirId,
+    };
+    final added = await showAddAssigneesDialog(
+      context,
+      contribution: _contribution,
+      alreadyOn: on,
+    );
+    if (added) {
+      _changed = true;
+      await _load();
+    }
+  }
+
+  Future<void> _remind() async {
+    final result = await _service.sendReminders(_contribution.id);
+    if (!mounted) return;
+    final ok = result.error == null;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        backgroundColor: ok ? AppColors.success : AppColors.error,
+        content: Text(
+          ok
+              ? '${result.sent} ${context.tr('ctRemindersSent')}'
+              : result.error!,
+        ),
+      ),
+    );
+  }
+
+  /// Saves who owes what on this contribution as a spreadsheet.
+  Future<void> _export({required bool csv}) async {
+    final isChoirs = _contribution.target == ContributionTarget.choirs;
+    String statusOf(PayableBalance b) => context.tr(switch (b.state) {
+      PayState.paid => 'ctPaid',
+      PayState.partial => 'ctPartial',
+      PayState.unpaid => 'ctUnpaid',
+    });
+    String n(double v) => v.round().toString();
+    final rows = <List<String>>[
+      [_contribution.title],
+      [
+        '${context.tr('ctDueDateLabel')}: ${_contribution.dueDate == null ? '-' : DateFormat('d MMM y').format(_contribution.dueDate!)}',
+        _contribution.currency,
+      ],
+      [],
+      [
+        context.tr(isChoirs ? 'ctByChoir' : 'name'),
+        context.tr('ctDue'),
+        context.tr('ctPaid'),
+        context.tr('ctOutstanding'),
+        context.tr('status'),
+      ],
+      if (isChoirs)
+        for (final b in _choirBalances ?? <ChoirContributionBalance>[])
+          [b.choirName, n(b.due), n(b.paid), n(b.outstanding), statusOf(b)]
+      else
+        for (final b in _balances ?? <ContributionBalance>[])
+          [
+            _name(b.memberId),
+            n(b.due),
+            n(b.paid),
+            n(b.outstanding),
+            statusOf(b),
+          ],
+    ];
+    final safe = _contribution.title.replaceAll(RegExp(r'[^A-Za-z0-9]+'), '_');
+    final export = ExportService();
+    final saved = csv
+        ? await export.saveBytes(
+            Uint8List.fromList(
+              utf8.encode(
+                rows.map((r) => r.map(_csvCell).join(',')).join('\n'),
+              ),
+            ),
+            '$safe.csv',
+          )
+        : await export.saveBytes(
+            encodeXlsx(context.tr('ctContributions'), rows, headerRow: 3),
+            '$safe.xlsx',
+          );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        backgroundColor: saved == null ? AppColors.error : AppColors.success,
+        content: Text(
+          saved == null
+              ? context.tr('ctExportFailed')
+              : context.tr('ctExported'),
+        ),
+      ),
+    );
+  }
+
+  String _csvCell(String v) =>
+      v.contains(RegExp(r'[",\n]')) ? '"${v.replaceAll('"', '""')}"' : v;
+
   Future<void> _toggleActive() async {
     final ok = await _service.setActive(
       _contribution.id,
@@ -323,8 +428,45 @@ class _ContributionDetailScreenState extends State<ContributionDetailScreen> {
           actions: [
             if (widget.canManage)
               PopupMenuButton<String>(
-                onSelected: (_) => _toggleActive(),
+                onSelected: (v) {
+                  switch (v) {
+                    case 'add':
+                      _addAssignees();
+                    case 'remind':
+                      _remind();
+                    case 'xlsx':
+                      _export(csv: false);
+                    case 'csv':
+                      _export(csv: true);
+                    default:
+                      _toggleActive();
+                  }
+                },
                 itemBuilder: (_) => [
+                  if (_contribution.active)
+                    PopupMenuItem(
+                      value: 'add',
+                      child: Text(
+                        context.tr(
+                          _contribution.target == ContributionTarget.choirs
+                              ? 'ctAddChoirs'
+                              : 'ctAddMembers',
+                        ),
+                      ),
+                    ),
+                  if (_contribution.active)
+                    PopupMenuItem(
+                      value: 'remind',
+                      child: Text(context.tr('ctSendReminders')),
+                    ),
+                  PopupMenuItem(
+                    value: 'xlsx',
+                    child: Text(context.tr('ctExportExcel')),
+                  ),
+                  PopupMenuItem(
+                    value: 'csv',
+                    child: Text(context.tr('ctExportCsv')),
+                  ),
                   PopupMenuItem(
                     value: 'toggle',
                     child: Text(

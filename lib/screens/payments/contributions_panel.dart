@@ -12,6 +12,7 @@ import '../../utils/contribution_summary.dart';
 import '../../utils/member_summaries.dart';
 import '../../widgets/contribution_ui.dart';
 import 'allocate_payment_dialog.dart';
+import 'contribution_audit_screen.dart';
 import 'contribution_detail_screen.dart';
 import 'create_contribution_screen.dart';
 
@@ -189,10 +190,32 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
               padding: const EdgeInsets.only(bottom: 12),
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: SkyButton(
-                  onPressed: _create,
-                  icon: Icons.add_circle_outline,
-                  label: context.tr('ctNewContribution'),
+                child: Wrap(
+                  spacing: 10,
+                  runSpacing: 8,
+                  children: [
+                    SkyButton(
+                      onPressed: _create,
+                      icon: Icons.add_circle_outline,
+                      label: context.tr('ctNewContribution'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => Get.to(
+                        () => ContributionAuditScreen(choirId: widget.choir.id),
+                      ),
+                      icon: const Icon(Icons.history, size: 18),
+                      label: Text(context.tr('ctHistory')),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Sky.deep,
+                        side: const BorderSide(color: Sky.line),
+                        shape: const StadiumBorder(),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 18,
+                          vertical: 13,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),

@@ -48,6 +48,7 @@ In the Supabase dashboard open **SQL Editor** and run these files from
 | 31 | `048_scope_excluded_choirs.sql` | admin list of choirs left out of a unit |
 | 32 | `049_backfill_choir_leaders_as_members.sql` | add each choir's admin and leader as members |
 | 33 | `050_registration_request_decania.sql` | decania on choir registration requests |
+| 34 | `051_contribution_reminders.sql` | send reminders to those who still owe |
 
 `019` is **not** on the list: it stops ordinary users creating choirs. Decide
 that separately.
