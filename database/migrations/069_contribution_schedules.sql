@@ -87,7 +87,7 @@ declare
   last_month date := date_trunc('month', p_today)::date;
   made integer := 0;
   guard integer := 0;
-  title text;
+  month_title text;
   cid uuid;
   key text;
 begin
@@ -104,18 +104,18 @@ begin
 
   while period <= last_month and guard < 12 loop
     guard := guard + 1;
-    title := public.schedule_title(s.title, period);
+    month_title := public.schedule_title(s.title, period);
 
     if not exists (
          select 1 from public.contributions c
          where c.choir_id = s.choir_id and c.kind = 'monthly'
-           and c.period_start = period and lower(trim(c.title)) = lower(title)
+           and c.period_start = period and lower(trim(c.title)) = lower(month_title)
        ) then
       insert into public.contributions (
         choir_id, kind, title, description, period_start, due_date, currency,
         default_amount, created_by, scope_level, target, scope_key, schedule_id
       ) values (
-        s.choir_id, 'monthly', title, '', period,
+        s.choir_id, 'monthly', month_title, '', period,
         period + (s.due_day - 1), s.currency, s.amount, s.created_by,
         'choir', 'members', key, s.id
       ) returning id into cid;
@@ -127,7 +127,7 @@ begin
 
       perform public.write_contribution_audit(
         s.choir_id, 'schedule_run', 'contributions', cid,
-        jsonb_build_object('schedule', s.id, 'period', period, 'title', title,
+        jsonb_build_object('schedule', s.id, 'period', period, 'title', month_title,
                            'amount', s.amount, 'currency', s.currency));
       made := made + 1;
     end if;

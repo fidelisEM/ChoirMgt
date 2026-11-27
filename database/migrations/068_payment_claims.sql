@@ -167,7 +167,7 @@ declare
   amt numeric;
   pid uuid;
   ptype text := 'other';
-  title text := '';
+  con_title text := '';
   left_over numeric;
   counted numeric := 0;
   receipt jsonb;
@@ -212,7 +212,7 @@ begin
   if c.intended_assignment_id is not null then
     select case when k.kind in ('registration', 'monthly', 'quarterly', 'annual', 'special')
                 then k.kind else 'other' end, k.title
-    into ptype, title
+    into ptype, con_title
     from public.contribution_assignments a
     join public.contributions k on k.id = a.contribution_id
     where a.id = c.intended_assignment_id;
@@ -227,7 +227,7 @@ begin
   ) values (
     c.id, c.intended_assignment_id, c.choir_id, c.member_id, c.user_id, amt,
     coalesce(ptype, 'other'), c.method,
-    coalesce(nullif(title, ''), 'Payment reported by the member'),
+    coalesce(nullif(con_title, ''), 'Payment reported by the member'),
     c.reference, who, c.currency, (c.paid_on + time '12:00')::timestamptz,
     nullif(trim(coalesce(p_note, c.note, '')), ''), 'completed'
   ) returning id into pid;
