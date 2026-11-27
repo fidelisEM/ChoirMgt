@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../models/waiver_model.dart';
 import '../models/contribution_schedule_model.dart';
 import '../models/reminder_status.dart';
 import '../models/contribution_model.dart';
@@ -1055,6 +1056,57 @@ class ContributionService {
     } catch (e) {
       debugPrint('Could not work out what is owed: $e');
       return {};
+    }
+  }
+
+  /// Debts written off for a contribution, newest first (migration 072).
+  Future<List<Waiver>> waivers(String contributionId) async {
+    try {
+      final rows = await _supabase
+          .from('obligation_waivers')
+          .select()
+          .eq('contribution_id', contributionId)
+          .order('created_at', ascending: false);
+      return rows.map<Waiver>(Waiver.fromJson).toList();
+    } catch (e) {
+      debugPrint('Could not load the write-offs: $e');
+      return [];
+    }
+  }
+
+  /// Forgives all or part of what a member ([isChoir] false) or a choir still
+  /// owes, with a reason. Returns an error message, or null.
+  Future<String?> waive({
+    required bool isChoir,
+    required String assignmentId,
+    required double amount,
+    required String reason,
+  }) async {
+    try {
+      await _supabase.rpc(
+        'waive_obligation',
+        params: {
+          'p_kind': isChoir ? 'choir' : 'member',
+          'p_assignment': assignmentId,
+          'p_amount': amount,
+          'p_reason': reason,
+        },
+      );
+      return null;
+    } catch (e) {
+      return _message(e);
+    }
+  }
+
+  Future<String?> undoWaiver(String id, String reason) async {
+    try {
+      await _supabase.rpc(
+        'undo_waiver',
+        params: {'p_waiver': id, 'p_reason': reason},
+      );
+      return null;
+    } catch (e) {
+      return _message(e);
     }
   }
 

@@ -61,6 +61,15 @@ and registered name, bank account, cash). Members see them, with a copy
 button, where they report a payment and on "My contributions". Entries are
 switched off, never deleted.
 
+## Writing off a debt
+
+A treasurer who collects a contribution can forgive all or part of what a
+member or a choir still owes (`waive_obligation`), with a reason. Only what is
+outstanding can be written off, never what was paid. The amount due goes down,
+the write-off is kept in `obligation_waivers` (who, how much, why, when), and it
+can be undone with another reason. Lowering an amount due any other way through
+the API is refused.
+
 ## Payment reports from members
 
 A member can report a payment they made (amount, method, date, reference, the

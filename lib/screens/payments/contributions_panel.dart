@@ -134,7 +134,10 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
     final review = levels.isEmpty
         ? <ReviewItem>[]
         : await _service.reviewItems();
-    final claims = levels.isEmpty ? 0 : await ClaimService().waitingCount();
+    final claims = levels.isEmpty
+        ? 0
+        : await ClaimService().waitingCount() +
+              await ClaimService().waitingChoirCount();
     if (!mounted) return;
     setState(() {
       _claimCount = claims;

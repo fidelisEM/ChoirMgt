@@ -17,6 +17,7 @@ management app.
 * **Monthly schedules**: monthly contributions that create themselves.
 * **Opening balances**: import what members already owed from a spreadsheet.
 * **How to pay, statement checking, handover**: members see the choir's payment details; a treasurer can match reports to a statement and hand over cleanly; receipts can be in English or Kiswahili.
+* **Write-offs and choir reports**: debts can be forgiven with a reason (and undone); choirs report their payments to a unit.
 * **Backup**: a ZIP of a choir's money records for safekeeping or handover.
 * **Cash**: expenses with receipt files, cash book with daily closing for a
   choir and for a wider unit.
@@ -28,14 +29,14 @@ See `docs/PAYMENTS.md` for the rules and the database design.
 
 ## Database
 
-Migrations 037 to 071 in `database/migrations/` (listed in order in
+Migrations 037 to 072 in `database/migrations/` (listed in order in
 `docs/TEST_CHECKLIST.md`). They must be run in order against Supabase before
 the app is deployed. `database/tests/payment_workflows_test.sql` checks the
 workflows and rolls everything back; it finds a global admin by itself.
 
 ## Test plan
 
-- [ ] Run migrations 045 to 071 in order; none errors
+- [ ] Run migrations 045 to 072 in order; none errors
 - [ ] Run `database/tests/payment_workflows_test.sql`; it prints
       `ALL ... CHECKS PASSED` for each section
 - [ ] Record a payment, allocate it, issue a receipt, scan its QR code

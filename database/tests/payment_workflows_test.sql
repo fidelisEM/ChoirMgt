@@ -718,4 +718,95 @@ begin
   raise notice 'ALL PAYMENT INFO CHECKS PASSED';
 end $$;
 
+-- ---------------------------------------- write-offs and choir reports
+do $$
+declare
+  admin_id uuid := current_setting('request.jwt.claim.sub')::uuid;
+  choir_a uuid;
+  mem uuid;
+  cid uuid;
+  asg uuid;
+  wid uuid;
+  owed numeric;
+  ccid uuid;
+  casg uuid;
+  claim uuid;
+  res jsonb;
+begin
+  select id into choir_a from public.choirs where name = 'ZZ test choir';
+  select id into mem from public.choir_members where choir_id = choir_a order by member_number limit 1;
+
+  cid := public.create_contribution(choir_a, 'choir', 'members', 'special', 'ZZ writeoff', '',
+    null, current_date, 'TZS', null,
+    jsonb_build_array(jsonb_build_object('member_id', mem, 'amount', 5000)));
+  select id into asg from public.contribution_assignments where contribution_id = cid;
+
+  wid := public.waive_obligation('member', asg, 2000, 'left the choir');
+  select due - paid into owed from public.contribution_balances where assignment_id = asg;
+  assert owed = 3000, 'a write-off lowers what is owed, got ' || owed;
+  assert exists (select 1 from public.obligation_waivers where id = wid and undone_at is null),
+    'the write-off is on record';
+
+  begin
+    perform public.waive_obligation('member', asg, 99999, 'too much');
+    assert false, 'writing off more than is owed must be refused';
+  exception when sqlstate '22003' then
+    raise notice 'ok  only what is owed can be written off';
+  end;
+  begin
+    perform public.waive_obligation('member', asg, 100, '  ');
+    assert false, 'a write-off needs a reason';
+  exception when sqlstate '22023' then
+    raise notice 'ok  a write-off needs a reason';
+  end;
+  begin
+    update public.contribution_assignments set amount_due = 1000 where id = asg;
+    assert false, 'a debt must not be lowered directly';
+  exception when sqlstate '42501' then
+    raise notice 'ok  a debt cannot be lowered without a write-off';
+  end;
+
+  perform public.undo_waiver(wid, 'recorded by mistake');
+  select due - paid into owed from public.contribution_balances where assignment_id = asg;
+  assert owed = 5000, 'undoing restores what is owed';
+  begin
+    perform public.undo_waiver(wid, 'again');
+    assert false, 'a write-off can be undone once';
+  exception when sqlstate '22023' then
+    raise notice 'ok  a write-off is undone once';
+  end;
+
+  -- choir reports a payment to a unit
+  ccid := public.create_contribution(choir_a, 'parish', 'choirs', 'special', 'ZZ parish levy', '',
+    null, current_date, 'TZS', null,
+    jsonb_build_array(jsonb_build_object('choir_id', choir_a, 'amount', 8000)));
+  select id into casg from public.contribution_choir_assignments where contribution_id = ccid;
+
+  claim := public.submit_choir_payment_claim(casg, 3000, 'TZS', 'bankTransfer', 'ZZCREF1',
+                                              current_date, 'test', null, gen_random_uuid());
+  assert exists (select 1 from public.decidable_choir_claims() x where x = claim),
+    'the unit treasurer must see the report to decide';
+  begin
+    perform public.submit_choir_payment_claim(casg, 3000, 'TZS', 'bankTransfer', 'zzcref1',
+                                               current_date, null, null, gen_random_uuid());
+    assert false, 'a repeated reference must be refused';
+  exception when sqlstate '23505' then
+    raise notice 'ok  a repeated reference is refused';
+  end;
+  begin
+    perform public.decide_choir_payment_claim(claim, false, '');
+    assert false, 'rejecting needs a reason';
+  exception when sqlstate '22023' then
+    raise notice 'ok  rejecting a choir report needs a reason';
+  end;
+
+  res := public.decide_choir_payment_claim(claim, true, null);
+  assert res ->> 'status' = 'confirmed', 'the choir report is confirmed';
+  assert exists (select 1 from public.choir_contribution_payments where id = (res ->> 'payment_id')::uuid),
+    'confirming records the choir payment';
+  assert not exists (select 1 from public.decidable_choir_claims() x where x = claim),
+    'a decided report leaves the queue';
+  raise notice 'ALL WRITE-OFF AND CHOIR REPORT CHECKS PASSED';
+end $$;
+
 rollback;

@@ -69,6 +69,7 @@ In the Supabase dashboard open **SQL Editor** and run these files from
 | 52 | `069_contribution_schedules.sql` | monthly contributions that create themselves |
 | 53 | `070_fix_file_storage_rules.sql` | fixes who can add and read payment proof and expense receipt files |
 | 54 | `071_payment_info_handover_receipt_language.sql` | how to pay shown to members, treasurer handover, receipt language |
+| 55 | `072_writeoffs_and_choir_claims.sql` | write off a debt with a reason; choirs report payments to a unit |
 
 `019` is **not** on the list: it stops ordinary users creating choirs. Decide
 that separately.

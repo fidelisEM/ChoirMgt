@@ -19,6 +19,10 @@ import '../../services/export_service.dart';
 import '../../utils/spreadsheet_io.dart';
 import 'add_assignees_dialog.dart';
 import 'add_payment_screen.dart';
+import '../../models/waiver_model.dart';
+import '../../utils/writeoff_rules.dart';
+import 'choir_claim_form_screen.dart';
+import 'reason_dialog.dart';
 import 'allocate_payment_dialog.dart';
 import 'contribution_history_screen.dart';
 
@@ -55,6 +59,7 @@ class _ContributionDetailScreenState extends State<ContributionDetailScreen> {
   late Contribution _contribution = widget.contribution;
   List<ContributionBalance>? _balances;
   List<ChoirContributionBalance>? _choirBalances;
+  List<Waiver> _waivers = [];
   ContributionFilter _filter = ContributionFilter.all;
   bool _changed = false;
 
@@ -65,6 +70,8 @@ class _ContributionDetailScreenState extends State<ContributionDetailScreen> {
   }
 
   Future<void> _load() async {
+    final waivers = await _service.waivers(_contribution.id);
+    if (mounted) setState(() => _waivers = waivers);
     if (_contribution.target == ContributionTarget.choirs) {
       final choirs = await _service.choirBalancesFor([_contribution.id]);
       if (!mounted) return;
@@ -135,6 +142,15 @@ class _ContributionDetailScreenState extends State<ContributionDetailScreen> {
     );
     ctrl.dispose();
     if (value == null || value <= 0 || !mounted) return;
+    if (value < b.due) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(context.tr('woUseWriteOff')),
+          backgroundColor: AppColors.warning,
+        ),
+      );
+      return;
+    }
     final error = await _service.setAmountDue(b.assignmentId, value);
     if (!mounted) return;
     if (error != null) {
@@ -142,6 +158,133 @@ class _ContributionDetailScreenState extends State<ContributionDetailScreen> {
         SnackBar(content: Text(error), backgroundColor: AppColors.error),
       );
     } else {
+      _changed = true;
+      await _load();
+    }
+  }
+
+  /// Forgives all or part of what is still owed, with a reason that is kept.
+  Future<void> _writeOff({
+    required bool isChoir,
+    required String assignmentId,
+    required String name,
+    required double outstanding,
+    required String currency,
+  }) async {
+    final amount = TextEditingController(text: outstanding.round().toString());
+    final reason = TextEditingController();
+    String? problem;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => StatefulBuilder(
+        builder: (context, setLocal) => AlertDialog(
+          title: Text('${context.tr('woTitle')}: $name'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(context.tr('woHelp')),
+                const SizedBox(height: 8),
+                Text(
+                  '${context.tr('ctOutstanding')}: ${formatMoney(outstanding, currency)}',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: amount,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: '${context.tr('woAmount')} ($currency)',
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: reason,
+                  maxLines: 2,
+                  decoration: InputDecoration(
+                    labelText: context.tr('woReason'),
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+                if (problem != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      problem!,
+                      style: const TextStyle(color: AppColors.error),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog, false),
+              child: Text(context.tr('cancel')),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                final key = writeOffProblem(
+                  amount: double.tryParse(
+                    amount.text.trim().replaceAll(',', ''),
+                  ),
+                  outstanding: outstanding,
+                  reason: reason.text,
+                );
+                if (key != null) {
+                  setLocal(() => problem = context.tr(key));
+                } else {
+                  Navigator.pop(dialog, true);
+                }
+              },
+              child: Text(context.tr('woConfirm')),
+            ),
+          ],
+        ),
+      ),
+    );
+    final value = double.tryParse(amount.text.trim().replaceAll(',', ''));
+    final why = reason.text.trim();
+    amount.dispose();
+    reason.dispose();
+    if (ok != true || value == null || !mounted) return;
+    final error = await _service.waive(
+      isChoir: isChoir,
+      assignmentId: assignmentId,
+      amount: value,
+      reason: why,
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        backgroundColor: error == null ? AppColors.success : AppColors.error,
+        content: Text(error ?? context.tr('woDone')),
+      ),
+    );
+    if (error == null) {
+      _changed = true;
+      await _load();
+    }
+  }
+
+  Future<void> _undoWaiver(Waiver w) async {
+    final reason = await askReason(
+      context,
+      title: context.tr('woUndoTitle'),
+      message: context.tr('woUndoBody'),
+    );
+    if (reason == null || !mounted) return;
+    final error = await _service.undoWaiver(w.id, reason);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        backgroundColor: error == null ? AppColors.success : AppColors.error,
+        content: Text(error ?? context.tr('woUndone')),
+      ),
+    );
+    if (error == null) {
       _changed = true;
       await _load();
     }
@@ -160,6 +303,14 @@ class _ContributionDetailScreenState extends State<ContributionDetailScreen> {
       ),
     );
     if (changed == true) {
+      _changed = true;
+      await _load();
+    }
+  }
+
+  Future<void> _reportChoirPayment(ChoirContributionBalance b) async {
+    final sent = await Get.to<bool>(() => ChoirClaimFormScreen(balance: b));
+    if (sent == true) {
       _changed = true;
       await _load();
     }
@@ -584,6 +735,14 @@ class _ContributionDetailScreenState extends State<ContributionDetailScreen> {
                           canManage: widget.canManage && _contribution.active,
                           onRecord: () => _recordChoirPayment(b),
                           onHistory: _openHistory,
+                          onWriteOff: () => _writeOff(
+                            isChoir: true,
+                            assignmentId: b.assignmentId,
+                            name: b.choirName,
+                            outstanding: b.outstanding,
+                            currency: b.currency,
+                          ),
+                          onReport: () => _reportChoirPayment(b),
                         )
                     else
                       for (final b in shown)
@@ -597,12 +756,77 @@ class _ContributionDetailScreenState extends State<ContributionDetailScreen> {
                           onAllocate: () => _allocate(b),
                           onEdit: () => _editAmount(b),
                           onAllocations: _openHistory,
+                          onWriteOff: () => _writeOff(
+                            isChoir: false,
+                            assignmentId: b.assignmentId,
+                            name: _name(b.memberId),
+                            outstanding: b.outstanding,
+                            currency: b.currency,
+                          ),
                         ),
                     if (isChoirs ? shownChoirs.isEmpty : shown.isEmpty)
                       Padding(
                         padding: const EdgeInsets.all(24),
                         child: Center(child: Text(context.tr('ctNoMatches'))),
                       ),
+                    if (_waivers.isNotEmpty) ...[
+                      Padding(
+                        padding: const EdgeInsets.only(top: 14, bottom: 6),
+                        child: Text(
+                          context.tr('woWrittenOff'),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            color: Sky.ink,
+                          ),
+                        ),
+                      ),
+                      for (final w in _waivers)
+                        SkyCard(
+                          accent: w.undone ? Sky.mute : AppColors.warning,
+                          padding: const EdgeInsets.all(12),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '${formatMoney(w.amount, w.currency)}${w.undone ? ' · ${context.tr('woUndoneLabel')}' : ''}',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        decoration: w.undone
+                                            ? TextDecoration.lineThrough
+                                            : null,
+                                      ),
+                                    ),
+                                    Text(
+                                      w.reason,
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: Sky.mute,
+                                      ),
+                                    ),
+                                    if (w.undone && w.undoReason.isNotEmpty)
+                                      Text(
+                                        w.undoReason,
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: Sky.mute,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                              if (!w.undone &&
+                                  (widget.canManage || widget.canAllocate))
+                                TextButton(
+                                  onPressed: () => _undoWaiver(w),
+                                  child: Text(context.tr('woUndo')),
+                                ),
+                            ],
+                          ),
+                        ),
+                    ],
                   ],
                 ),
         ),
@@ -621,8 +845,10 @@ class _MemberBalanceTile extends StatelessWidget {
     required this.onAllocate,
     required this.onEdit,
     required this.onAllocations,
+    required this.onWriteOff,
   });
 
+  final VoidCallback onWriteOff;
   final String name;
   final ContributionBalance balance;
   final bool canManage;
@@ -677,6 +903,7 @@ class _MemberBalanceTile extends StatelessWidget {
                     if (v == 'allocate') onAllocate();
                     if (v == 'edit') onEdit();
                     if (v == 'list') onAllocations();
+                    if (v == 'writeoff') onWriteOff();
                   },
                   itemBuilder: (_) => [
                     if (canAllocate && b.outstanding > 0)
@@ -697,6 +924,11 @@ class _MemberBalanceTile extends StatelessWidget {
                       PopupMenuItem(
                         value: 'edit',
                         child: Text(context.tr('ctEditAmountDue')),
+                      ),
+                    if ((canAllocate || canManage) && b.outstanding > 0)
+                      PopupMenuItem(
+                        value: 'writeoff',
+                        child: Text(context.tr('woTitle')),
                       ),
                   ],
                 ),
@@ -742,8 +974,12 @@ class _ChoirBalanceTile extends StatelessWidget {
     required this.canManage,
     required this.onRecord,
     required this.onHistory,
+    required this.onWriteOff,
+    required this.onReport,
   });
 
+  final VoidCallback onWriteOff;
+  final VoidCallback onReport;
   final ChoirContributionBalance balance;
   final bool canManage;
   final VoidCallback onRecord;
@@ -791,12 +1027,27 @@ class _ChoirBalanceTile extends StatelessWidget {
                     ),
                   ),
                 PopupMenuButton<String>(
-                  onSelected: (v) => v == 'record' ? onRecord() : onHistory(),
+                  onSelected: (v) {
+                    if (v == 'record') onRecord();
+                    if (v == 'history') onHistory();
+                    if (v == 'writeoff') onWriteOff();
+                    if (v == 'report') onReport();
+                  },
                   itemBuilder: (_) => [
                     if (canManage && b.outstanding > 0)
                       PopupMenuItem(
                         value: 'record',
                         child: Text(context.tr('ctRecordChoirPayment')),
+                      ),
+                    if (canManage && b.outstanding > 0)
+                      PopupMenuItem(
+                        value: 'writeoff',
+                        child: Text(context.tr('woTitle')),
+                      ),
+                    if (!canManage && b.outstanding > 0)
+                      PopupMenuItem(
+                        value: 'report',
+                        child: Text(context.tr('ccReport')),
                       ),
                     PopupMenuItem(
                       value: 'history',
