@@ -151,6 +151,10 @@ class _ReceiptSheetState extends State<_ReceiptSheet> {
     logo: await _logo(),
     verifyUrl: receiptVerifyUrl(_data.verifyCode),
     format: _format,
+    assets: await ReceiptService().assets(
+      widget.paymentId,
+      isChoir: widget.isChoir,
+    ),
   );
 
   void _say(String message, {bool error = false}) {

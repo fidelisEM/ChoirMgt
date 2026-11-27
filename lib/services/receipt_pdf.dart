@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import '../models/receipt_assets.dart';
 import '../models/receipt_model.dart';
 import '../utils/number_words.dart';
 import 'pdf_fonts.dart';
@@ -134,6 +135,7 @@ Future<Uint8List> buildReceiptPdf({
   Uint8List? logo,
   String? verifyUrl,
   ReceiptFormat format = ReceiptFormat.a5,
+  ReceiptAssets? assets,
 }) async {
   final fonts = await PdfFonts.load();
   final navy = PdfColor.fromInt(0xFF142B49);
@@ -314,15 +316,41 @@ Future<Uint8List> buildReceiptPdf({
     ),
   );
 
+  final signImage = assets?.signature == null
+      ? null
+      : pw.MemoryImage(assets!.signature!);
+  final stampImage = assets?.stamp == null
+      ? null
+      : pw.MemoryImage(assets!.stamp!);
+
+  // The signer's own name and title are printed when the choir set them up;
+  // otherwise the name of whoever received the money, as before.
   pw.Widget signature(String label, String name) => pw.Expanded(
     child: pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
-        pw.SizedBox(height: thermal ? 22 : 30),
+        if (signImage != null)
+          pw.Container(
+            height: thermal ? 22 : 30,
+            alignment: pw.Alignment.bottomLeft,
+            child: pw.Image(
+              signImage,
+              height: thermal ? 22 : 30,
+              fit: pw.BoxFit.contain,
+            ),
+          )
+        else
+          pw.SizedBox(height: thermal ? 22 : 30),
         pw.Container(height: 0.6, color: navy),
         pw.SizedBox(height: 2),
-        pw.Text(label, style: t(8, color: muted)),
-        if (name.isNotEmpty) pw.Text(name, style: t(9, bold: true)),
+        pw.Text(
+          (assets?.signerTitle ?? '').isNotEmpty ? assets!.signerTitle : label,
+          style: t(8, color: muted),
+        ),
+        if ((assets?.signerName ?? '').isNotEmpty)
+          pw.Text(assets!.signerName, style: t(9, bold: true))
+        else if (name.isNotEmpty)
+          pw.Text(name, style: t(9, bold: true)),
       ],
     ),
   );
@@ -403,7 +431,14 @@ Future<Uint8List> buildReceiptPdf({
               children: [
                 signature(labels.treasurer, data.receivedBy),
                 pw.SizedBox(width: 14),
-                if (!thermal)
+                if (!thermal && stampImage != null)
+                  pw.Container(
+                    width: 74,
+                    height: 54,
+                    alignment: pw.Alignment.center,
+                    child: pw.Image(stampImage, fit: pw.BoxFit.contain),
+                  )
+                else if (!thermal)
                   pw.Container(
                     width: 74,
                     height: 54,

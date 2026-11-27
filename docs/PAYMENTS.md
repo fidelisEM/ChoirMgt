@@ -40,7 +40,9 @@ normalised country, diocese (Jimbo), decania and parish of a choir.
 Numbered official receipts (`payment_receipts`), A5/A4/thermal, with a QR link
 `<PUBLIC_URL>/?receipt=<code>` that anyone can verify (`verify_receipt`).
 Reissue and void are recorded with a reason. A reversed payment voids its
-receipt.
+receipt. A choir's payments manager uploads the signature, stamp and the name
+and title of the signatory once (`receipt_assets`); each receipt keeps the set
+that was current when it was issued.
 
 ## Money out and the cash book
 
@@ -80,7 +82,7 @@ nobody can write to it from the app.
 
 ## Known limits
 
-* Receipts have no signature or stamp image yet.
+* Receipts issued before a signature and stamp were uploaded stay unsigned; choir-to-unit receipts carry none.
 * WhatsApp sharing sends text and a link, not the PDF file.
 * Email and SMS delivery are not built.
 * A choir without place details (parish, diocese, country) cannot be part of a

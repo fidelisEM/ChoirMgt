@@ -1,3 +1,4 @@
+import 'package:choir_management_system/models/receipt_assets.dart';
 import 'package:choir_management_system/models/receipt_model.dart';
 import 'package:choir_management_system/services/receipt_pdf.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -204,5 +205,51 @@ void main() {
         expect(bytes.length, greaterThan(2000));
       },
     );
+  });
+
+  group('signature and stamp', () {
+    const onePixel =
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+    final assets = ReceiptAssets.fromJson({
+      'signature': onePixel,
+      'stamp': onePixel,
+      'signer_name': 'Asha Mwita',
+      'signer_title': 'Treasurer',
+    });
+
+    test('the pictures and the signatory are read', () {
+      expect(assets.signature, isNotNull);
+      expect(assets.stamp, isNotNull);
+      expect(assets.signerName, 'Asha Mwita');
+      expect(assets.isEmpty, isFalse);
+      expect(const ReceiptAssets().isEmpty, isTrue);
+    });
+
+    test('a damaged picture is ignored instead of breaking the receipt', () {
+      final bad = ReceiptAssets.fromJson({'signature': '***not base64***'});
+      expect(bad.signature, isNull);
+    });
+
+    for (final format in ReceiptFormat.values) {
+      test('${format.name} builds with a signature and a stamp', () async {
+        final bytes = await buildReceiptPdf(
+          data: data(),
+          labels: labels(),
+          format: format,
+          assets: assets,
+        );
+        expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
+        expect(bytes.length, greaterThan(2000));
+      });
+    }
+
+    test('a receipt without them still builds', () async {
+      final bytes = await buildReceiptPdf(
+        data: data(),
+        labels: labels(),
+        assets: const ReceiptAssets(),
+      );
+      expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
+    });
   });
 }

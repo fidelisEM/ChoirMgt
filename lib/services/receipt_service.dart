@@ -1,6 +1,10 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../models/receipt_assets.dart';
 import '../models/receipt_model.dart';
 
 /// The result of asking for a receipt: the receipt, or why there is none.
@@ -86,6 +90,73 @@ class ReceiptService {
       );
     } catch (e) {
       return ReceiptResult(error: _message(e));
+    }
+  }
+
+  /// The signature and stamp that were on a member receipt when it was issued,
+  /// or null when it had none.
+  Future<ReceiptAssets?> assets(
+    String paymentId, {
+    required bool isChoir,
+  }) async {
+    if (isChoir) return null;
+    try {
+      final r = await _supabase.rpc(
+        'get_receipt_assets',
+        params: {'p_kind': 'member', 'p_payment': paymentId},
+      );
+      if (r == null) return null;
+      return ReceiptAssets.fromJson(Map<String, dynamic>.from(r as Map));
+    } catch (e) {
+      debugPrint('Could not load the receipt signature: $e');
+      return null;
+    }
+  }
+
+  /// The signature and stamp that new receipts of a choir will carry.
+  Future<ReceiptAssets?> currentAssets(String choirId) async {
+    try {
+      final row = await _supabase
+          .from('receipt_assets')
+          .select()
+          .eq('choir_id', choirId)
+          .eq('active', true)
+          .maybeSingle();
+      return row == null ? null : ReceiptAssets.fromJson(row);
+    } catch (e) {
+      debugPrint('Could not load the receipt setup: $e');
+      return null;
+    }
+  }
+
+  /// Saves the signature, stamp and signatory for new receipts. A picture left
+  /// null is kept as it was; pass an empty list to remove it. Returns an error
+  /// message, or null.
+  Future<String?> saveAssets({
+    required String choirId,
+    Uint8List? signature,
+    Uint8List? stamp,
+    bool removeSignature = false,
+    bool removeStamp = false,
+    String? name,
+    String? title,
+  }) async {
+    String? enc(Uint8List? b, bool remove) =>
+        remove ? '' : (b == null ? null : base64Encode(b));
+    try {
+      await _supabase.rpc(
+        'save_receipt_assets',
+        params: {
+          'p_choir': choirId,
+          'p_signature': enc(signature, removeSignature),
+          'p_stamp': enc(stamp, removeStamp),
+          'p_name': name,
+          'p_title': title,
+        },
+      );
+      return null;
+    } catch (e) {
+      return _message(e);
     }
   }
 

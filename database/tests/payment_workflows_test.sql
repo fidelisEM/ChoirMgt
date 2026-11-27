@@ -436,4 +436,37 @@ begin
   raise notice 'ALL PROTECTION CHECKS PASSED';
 end $$;
 
+-- -------------------------------------- receipt signature and stamp
+do $$
+declare
+  choir_a uuid;
+  first_id uuid;
+  second_id uuid;
+  png text := 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+begin
+  select id into choir_a from public.choirs where name = 'ZZ test choir';
+
+  first_id := public.save_receipt_assets(choir_a, png, png, 'Asha', 'Treasurer');
+  second_id := public.save_receipt_assets(choir_a, null, '', 'Asha M', null);
+
+  assert (select count(*) from public.receipt_assets where choir_id = choir_a and active) = 1,
+    'only one set can be active';
+  assert (select active from public.receipt_assets where id = first_id) = false,
+    'the old set stays on record, no longer active';
+  assert (select signature from public.receipt_assets where id = second_id) = png,
+    'a picture left out is kept';
+  assert (select stamp from public.receipt_assets where id = second_id) is null,
+    'an empty picture removes it';
+  assert (select signer_title from public.receipt_assets where id = second_id) = 'Treasurer',
+    'a title left out is kept';
+
+  begin
+    perform public.save_receipt_assets(choir_a, 'not a picture', null, null, null);
+    assert false, 'something that is not a picture must be refused';
+  exception when sqlstate '22023' then
+    raise notice 'ok  a bad picture is refused';
+  end;
+  raise notice 'ALL RECEIPT SETUP CHECKS PASSED';
+end $$;
+
 rollback;

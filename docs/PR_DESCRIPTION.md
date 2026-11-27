@@ -10,7 +10,7 @@ management app.
   choir/parish/decania/jimbo/taifa level, multi-level Treasurer access, explicit
   allocation of payments, overpayments kept and flagged, duplicate protection.
 * **Receipts**: numbered official receipts with a QR link anyone can verify,
-  A5/A4/thermal, print and share, reissue and void with a reason.
+  A5/A4/thermal, print and share, reissue and void with a reason, with the choir's signature and stamp.
 * **Reports**: treasurer report and dashboard card, year-end statements per
   member and per choir, member self-service ("My contributions"), Excel/CSV/PDF.
 * **Cash**: expenses with receipt files, cash book with daily closing for a
@@ -23,14 +23,14 @@ See `docs/PAYMENTS.md` for the rules and the database design.
 
 ## Database
 
-Migrations 037 to 064 in `database/migrations/` (listed in order in
+Migrations 037 to 065 in `database/migrations/` (listed in order in
 `docs/TEST_CHECKLIST.md`). They must be run in order against Supabase before
 the app is deployed. `database/tests/payment_workflows_test.sql` checks the
 workflows and rolls everything back; put a global admin's id in it first.
 
 ## Test plan
 
-- [ ] Run migrations 045 to 064 in order; none errors
+- [ ] Run migrations 045 to 065 in order; none errors
 - [ ] Run `database/tests/payment_workflows_test.sql`; it prints
       `ALL ... CHECKS PASSED` for each section
 - [ ] Record a payment, allocate it, issue a receipt, scan its QR code
@@ -43,5 +43,5 @@ workflows and rolls everything back; put a global admin's id in it first.
 
 ## Not included
 
-Signature and stamp images on receipts, email and SMS delivery, sending the
+Email and SMS delivery, sending the
 receipt as a file over WhatsApp.
