@@ -508,4 +508,28 @@ begin
   raise notice 'ALL ARREARS CHECKS PASSED';
 end $$;
 
+-- -------------------------------------------------------- backup
+do $$
+declare
+  choir_a uuid;
+  b jsonb;
+  n integer;
+begin
+  select id into choir_a from public.choirs where name = 'ZZ test choir';
+  b := public.choir_backup(choir_a);
+
+  select count(*) into n from public.payments where choir_id = choir_a;
+  assert jsonb_array_length(b -> 'tables' -> 'payments') = n,
+    'the backup must hold every payment of the choir';
+  select count(*) into n from public.contributions where choir_id = choir_a;
+  assert jsonb_array_length(b -> 'tables' -> 'contributions') = n,
+    'the backup must hold every contribution of the choir';
+  assert exists (select 1 from public.contribution_audit
+                 where choir_id = choir_a and action = 'export'),
+    'making a backup must be written to the audit trail';
+  assert not (b::text like '%signature%'),
+    'the backup must not carry the signature pictures';
+  raise notice 'ALL BACKUP CHECKS PASSED';
+end $$;
+
 rollback;

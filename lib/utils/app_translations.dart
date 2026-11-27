@@ -376,6 +376,11 @@ class AppTranslations {
       'ctVoided': 'voided',
       'ctLoadingUnit': 'Loading the choirs...',
       'ctDetails': 'Details',
+      'bkTitle': 'Backup of records',
+      'bkBody':
+          'Saves a ZIP file with every payment, what it was counted towards, contributions, expenses, cash book, receipts and the audit trail of this choir, as spreadsheets. Keep it somewhere safe or hand it to the next treasurer. Making it changes nothing.',
+      'bkDownload': 'Download',
+      'bkWorking': 'Preparing the backup...',
       'arrTitle': 'Arrears',
       'arSummary': 'Summary',
       'arGroup': 'Group',
@@ -3165,6 +3170,11 @@ class AppTranslations {
       'ctVoided': 'imefutwa',
       'ctLoadingUnit': 'Inapakia kwaya...',
       'ctDetails': 'Maelezo',
+      'bkTitle': 'Nakala ya kumbukumbu',
+      'bkBody':
+          'Inahifadhi faili ya ZIP yenye kila malipo, yalipohesabiwa, michango, matumizi, daftari la fedha, risiti na kumbukumbu ya ukaguzi ya kwaya hii, kama majedwali. Iweke mahali salama au mkabidhi mhazini anayefuata. Kuitengeneza hakubadilishi chochote.',
+      'bkDownload': 'Pakua',
+      'bkWorking': 'Inaandaa nakala...',
       'arrTitle': 'Madeni yaliyochelewa',
       'arSummary': 'Muhtasari',
       'arGroup': 'Kundi',

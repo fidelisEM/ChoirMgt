@@ -180,6 +180,21 @@ class FinanceService {
     }
   }
 
+  /// Every money record of a choir, for safekeeping (migration 067).
+  Future<({Map<String, dynamic>? backup, String? error})> choirBackup(
+    String choirId,
+  ) async {
+    try {
+      final r = await _supabase.rpc(
+        'choir_backup',
+        params: {'p_choir': choirId},
+      );
+      return (backup: Map<String, dynamic>.from(r as Map), error: null);
+    } catch (e) {
+      return (backup: null, error: _message(e));
+    }
+  }
+
   /// The year-end statement of a member ('member') or a choir as a payer
   /// ('choir'), worked out from the actual records (migration 063).
   Future<({YearStatement? statement, String? error})> yearStatement({

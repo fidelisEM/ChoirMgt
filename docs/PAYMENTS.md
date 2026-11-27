@@ -77,6 +77,12 @@ reversed, a receipt is issued, or someone (or a choir) is asked to pay. Daily
 reminders for contributions due within 3 days or overdue need the `pg_cron`
 extension; the Contributions screen shows whether they are scheduled.
 
+## Backup
+
+A payments manager can download a ZIP of every money record of their choir
+(`choir_backup`): one CSV per table, a manifest of row counts and a README. The
+export is written to the audit trail.
+
 ## Audit
 
 Every change to contributions, allocations, payments (status), expenses and
@@ -88,5 +94,6 @@ nobody can write to it from the app.
 * Receipts issued before a signature and stamp were uploaded stay unsigned; choir-to-unit receipts carry none.
 * WhatsApp sharing sends text and a link, not the PDF file.
 * Email and SMS delivery are not built.
+* The backup is per choir; a wider unit's own book is not included in it.
 * A choir without place details (parish, diocese, country) cannot be part of a
   wider unit's book.

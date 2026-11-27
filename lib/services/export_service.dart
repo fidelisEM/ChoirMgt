@@ -2017,6 +2017,8 @@ class ExportService {
       final base64Data = base64Encode(bytes);
       final mimeType = fileName.endsWith('.pdf')
           ? 'application/pdf'
+          : fileName.endsWith('.zip')
+          ? 'application/zip'
           : fileName.endsWith('.xlsx')
           ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
           : 'text/csv';

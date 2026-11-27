@@ -64,6 +64,7 @@ In the Supabase dashboard open **SQL Editor** and run these files from
 | 47 | `064_protect_records.sql` | money records can only change through audited workflows |
 | 48 | `065_receipt_signature_stamp.sql` | signature and stamp on official receipts |
 | 49 | `066_arrears.sql` | arrears report by how late, with reminders per group |
+| 50 | `067_choir_backup.sql` | download a complete copy of a choir's money records |
 
 `019` is **not** on the list: it stops ordinary users creating choirs. Decide
 that separately.
