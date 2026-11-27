@@ -1,13 +1,13 @@
--- 074: the person who added a public song can fix or remove it.
+-- 074: the person who added a public song can fix it.
 -- Needs migrations 011 and 073.
 --
 -- Anyone can add a song to the shared library, but until now only a super
--- admin could change or remove one, so a typo or a wrong file in your own entry
--- could not be corrected without asking a super admin. A song now remembers who
--- added it (from now on), and that person may edit or delete it. A super admin
--- still can for every public song, and a choir's own admin or leader still can
--- for the choir's songs. Songs added before this change have no owner and stay
--- with the super admin.
+-- admin could change one, so a typo or a wrong file in your own entry could not
+-- be corrected without asking a super admin. A song now remembers who added it
+-- (from now on), and that person may EDIT it. DELETING stays with a super admin
+-- (and a choir's own admin or leader for the choir's songs): whoever added a
+-- public song has to contact an administrator to have it removed. Songs added
+-- before this change have no owner and are changed only by a super admin.
 
 alter table public.music
   add column if not exists created_by uuid default auth.uid()
@@ -53,7 +53,6 @@ create policy "Music creators and choir admins can delete music"
           and cm.role::text = any (array['admin', 'leader']::text[])
       )
     )
-    or (created_by is not null and created_by = auth.uid())
     or (
       is_public = true
       and exists (

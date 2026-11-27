@@ -1042,7 +1042,7 @@ class _MusicListScreenState extends State<MusicListScreen> {
           ),
           onPressed: () => _toggleFavorite(music),
         ),
-        if (_canChange(context, music)) ...[
+        if (_canEdit(context, music))
           IconButton(
             tooltip: context.tr('edit'),
             icon: const Icon(
@@ -1051,6 +1051,7 @@ class _MusicListScreenState extends State<MusicListScreen> {
             ),
             onPressed: () => openMusicForm(context, music: music),
           ),
+        if (_isSuperAdmin(context))
           IconButton(
             tooltip: context.tr('delete'),
             icon: const Icon(
@@ -1058,8 +1059,19 @@ class _MusicListScreenState extends State<MusicListScreen> {
               color: MusicLibraryColors.danger,
             ),
             onPressed: () => _confirmDelete(music, controller),
+          )
+        else if (_canEdit(context, music))
+          // The one who added the song can fix it but not remove it.
+          IconButton(
+            tooltip: context.tr('musicContactAdminToDelete'),
+            icon: const Icon(
+              Icons.delete_outline,
+              color: MusicLibraryColors.textSecondary,
+            ),
+            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(context.tr('musicContactAdminToDelete'))),
+            ),
           ),
-        ],
         IconButton(
           tooltip: context.tr('close'),
           icon: const Icon(
@@ -1072,12 +1084,16 @@ class _MusicListScreenState extends State<MusicListScreen> {
     );
   }
 
-  /// A super admin may change any public song; the person who added a song
-  /// may change their own.
-  bool _canChange(BuildContext context, MusicModel music) {
+  /// A super admin may edit any public song; the person who added a song may
+  /// edit their own. Only a super admin may delete.
+  bool _canEdit(BuildContext context, MusicModel music) {
     final auth = Provider.of<AuthController>(context, listen: false);
     return auth.isSuperAdmin ||
         (music.createdBy != null && music.createdBy == auth.currentUser?.id);
+  }
+
+  bool _isSuperAdmin(BuildContext context) {
+    return Provider.of<AuthController>(context, listen: false).isSuperAdmin;
   }
 
   void _confirmDelete(MusicModel music, MusicController controller) {

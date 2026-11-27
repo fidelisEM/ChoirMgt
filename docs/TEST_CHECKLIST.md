@@ -71,7 +71,7 @@ In the Supabase dashboard open **SQL Editor** and run these files from
 | 54 | `071_payment_info_handover_receipt_language.sql` | how to pay shown to members, treasurer handover, receipt language |
 | 55 | `072_writeoffs_and_choir_claims.sql` | write off a debt with a reason; choirs report payments to a unit |
 | 56 | `073_music_favorites.sql` | favourite songs belong to each person |
-| 57 | `074_music_owner_edit.sql` | the person who added a public song can fix or remove it |
+| 57 | `074_music_owner_edit.sql` | the person who added a public song can fix it (not delete it) |
 
 `019` is **not** on the list: it stops ordinary users creating choirs. Decide
 that separately.

@@ -376,6 +376,8 @@ class AppTranslations {
       'ctVoided': 'voided',
       'ctLoadingUnit': 'Loading the choirs...',
       'ctDetails': 'Details',
+      'musicContactAdminToDelete':
+          'To remove this song, please contact an administrator.',
       'olArchiveHint':
           'Deleting cannot be undone. Archiving keeps a song on record, out of the way, and it can be brought back.',
       'olArchiveInstead': 'Archive instead',
@@ -3373,6 +3375,8 @@ class AppTranslations {
       'ctVoided': 'imefutwa',
       'ctLoadingUnit': 'Inapakia kwaya...',
       'ctDetails': 'Maelezo',
+      'musicContactAdminToDelete':
+          'Ili kuondoa wimbo huu, tafadhali wasiliana na msimamizi.',
       'olArchiveHint':
           'Kufuta hakutenduliki. Kuhifadhi kunaweka wimbo kwenye kumbukumbu, nje ya orodha, na unaweza kurudishwa.',
       'olArchiveInstead': 'Hifadhi badala yake',
