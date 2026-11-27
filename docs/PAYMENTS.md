@@ -1,0 +1,87 @@
+# Payments, contributions and cash
+
+How money is recorded, collected, receipted and reported. The database enforces
+every rule below (row level security, security-definer functions and triggers);
+the screens only call it. Migrations are in `database/migrations/` and are
+listed in order in `docs/TEST_CHECKLIST.md`. Run them in order; the checks in
+`database/tests/payment_workflows_test.sql` run after them and roll back.
+
+## Who can do what
+
+| Person | Can |
+| --- | --- |
+| Member | See their own payments, obligations, receipts and year statement. |
+| Payments manager of a choir (Treasurer, chair, admin, leader) | Record payments, create contributions, allocate, reverse, correct, issue receipts, record expenses, close days for that choir. |
+| Treasurer of a wider unit (parish, decania, jimbo, taifa) | The same for the choirs and members of that unit, collecting from members or from choirs, plus the unit's own cash book. |
+| Global admin | Everything. |
+
+Wider levels are matched by place: `unit_key(choir, level)` compares the
+normalised country, diocese (Jimbo), decania and parish of a choir.
+
+## Money in
+
+* **Payments** (`payments`): a member's payment to their choir, in its own
+  currency. Never deleted; a wrong one is **reversed** with a reason, a
+  slightly wrong one **corrected** with a reason. Direct edits and deletes
+  through the API are blocked (migration 064).
+* **Contributions** (`contributions`): monthly, special and so on, for members
+  or for choirs, at choir/parish/decania/jimbo/taifa scope. A contribution asks
+  each person or choir for an amount (`contribution_assignments`,
+  `contribution_choir_assignments`).
+* **Allocation**: a payment only counts towards a contribution when it is
+  allocated (explicitly, or chosen while recording). Partial payments count at
+  once; an overpayment stays unallocated and is flagged for review; a payment
+  in another currency is never converted silently.
+* **Choir payments** (`choir_contribution_payments`): a choir paying a wider
+  unit. Kept apart from member payments and never spread over members.
+
+## Receipts
+
+Numbered official receipts (`payment_receipts`), A5/A4/thermal, with a QR link
+`<PUBLIC_URL>/?receipt=<code>` that anyone can verify (`verify_receipt`).
+Reissue and void are recorded with a reason. A reversed payment voids its
+receipt.
+
+## Money out and the cash book
+
+* **Expenses** are recorded with a category, payee, method and an optional
+  receipt photo or PDF, voided with a reason, never deleted.
+* **Cash book** (`cash_book`): receipts from members, payments to a wider
+  unit and expenses in date order with a running balance, for one currency. An
+  opening balance is set once; **closing a day** records the book balance, the
+  cash counted and the difference, and locks that day.
+* A **wider unit has its own book**: what it collected from choirs in, its own
+  expenses out, its own opening and closings. `unit_cash_summary` also shows
+  every choir's position side by side.
+
+## Reports and statements
+
+* **Treasurer report** (`treasurer_report`): received (members and choirs
+  apart), counted vs not counted, still owed and by whom, reversals, review
+  queue, by month, method and choir; Excel, CSV, PDF.
+* **Treasurer dashboard card** on the home screen.
+* **Year-end statement** (`year_statement`) per member or per choir: asked,
+  paid, receipted, owed on 31 December, reversals.
+* Amounts are never added across currencies. Balances are always computed from
+  payments and allocations, never from a stored number.
+
+## Notifications and reminders
+
+The database writes in-app notifications when a payment is recorded or
+reversed, a receipt is issued, or someone (or a choir) is asked to pay. Daily
+reminders for contributions due within 3 days or overdue need the `pg_cron`
+extension; the Contributions screen shows whether they are scheduled.
+
+## Audit
+
+Every change to contributions, allocations, payments (status), expenses and
+closings is written to `contribution_audit` by triggers or by the functions;
+nobody can write to it from the app.
+
+## Known limits
+
+* Receipts have no signature or stamp image yet.
+* WhatsApp sharing sends text and a link, not the PDF file.
+* Email and SMS delivery are not built.
+* A choir without place details (parish, diocese, country) cannot be part of a
+  wider unit's book.

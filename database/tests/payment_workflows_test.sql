@@ -404,4 +404,36 @@ begin
   raise notice 'ALL YEAR STATEMENT CHECKS PASSED';
 end $$;
 
+-- ------------------------------------------- records are protected
+do $$
+declare
+  choir_a uuid;
+  pay uuid;
+  con uuid;
+begin
+  select id into choir_a from public.choirs where name = 'ZZ test choir';
+  select id into pay from public.payments
+  where choir_id = choir_a and status = 'completed' limit 1;
+  select c.id into con from public.contributions c where c.choir_id = choir_a limit 1;
+
+  if pay is not null then
+    begin
+      update public.payments set amount = amount + 1 where id = pay;
+      assert false, 'a confirmed payment must not be editable directly';
+    exception when sqlstate '42501' then
+      raise notice 'ok  a confirmed payment cannot be edited directly';
+    end;
+  end if;
+
+  if con is not null then
+    begin
+      delete from public.contributions where id = con;
+      assert false, 'a contribution must not be deletable directly';
+    exception when sqlstate '42501' then
+      raise notice 'ok  a contribution cannot be deleted directly';
+    end;
+  end if;
+  raise notice 'ALL PROTECTION CHECKS PASSED';
+end $$;
+
 rollback;

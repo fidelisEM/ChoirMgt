@@ -22,10 +22,14 @@ A fully-featured Flutter application for comprehensive choir management includin
 - Attendance history and analytics
 
 ### 💰 Payment Management
-- Flexible fee structures (weekly, monthly, quarterly, annual)
-- Payment recording with multiple methods
-- Outstanding fees tracking
-- Payment history and reports
+- Payments, contributions (monthly, special) for members or choirs, and
+  multi-level Treasurers (choir, parish, decania, jimbo, taifa)
+- Numbered, QR-verifiable official receipts; reversals and corrections with a
+  reason, never deletion
+- Expenses, a cash book with daily closing, treasurer report and year-end
+  statements
+- See [docs/PAYMENTS.md](docs/PAYMENTS.md) for the rules and the database
+  design
 
 ### 🤖 Automation
 - Automatic member status updates based on attendance and payments

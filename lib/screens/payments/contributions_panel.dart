@@ -632,7 +632,7 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
                         ),
                       ),
                       Text(
-                        '${context.tr('ctOutstanding')}',
+                        context.tr('ctOutstanding'),
                         style: const TextStyle(fontSize: 10, color: Sky.mute),
                       ),
                     ],
