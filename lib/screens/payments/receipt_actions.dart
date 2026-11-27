@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../controllers/language_controller.dart';
+import '../../models/receipt_assets.dart';
 import '../../models/receipt_model.dart';
 import '../../services/export_service.dart';
 import '../../services/receipt_pdf.dart';
@@ -94,43 +95,66 @@ class _ReceiptSheetState extends State<_ReceiptSheet> {
   ReceiptFormat _format = ReceiptFormat.a5;
   bool _busy = false;
 
+  /// The language the receipt is printed in: the choir's choice when it made
+  /// one, otherwise the language the app is in. Changed with the chips below.
+  String _lang = 'en';
+  ReceiptAssets? _assets;
+
+  @override
+  void initState() {
+    super.initState();
+    _lang = context.read<LanguageController>().locale.languageCode == 'sw'
+        ? 'sw'
+        : 'en';
+    _loadAssets();
+  }
+
+  Future<void> _loadAssets() async {
+    final a = await _service.assets(widget.paymentId, isChoir: widget.isChoir);
+    if (!mounted) return;
+    setState(() {
+      _assets = a;
+      if (a?.language != null) _lang = a!.language!;
+    });
+  }
+
   ReceiptLabels _labels(BuildContext context) {
-    final swahili =
-        context.read<LanguageController>().locale.languageCode == 'sw';
+    final swahili = _lang == 'sw';
+    String l(String key) => AppTranslations.lookup(key, _lang);
     return ReceiptLabels(
-      title: context.tr('rcTitle'),
-      number: context.tr('rcNumber'),
-      dateTime: context.tr('rcDateTime'),
-      paid: context.tr('rcPaid'),
-      void_: context.tr('rcVoid'),
-      receivedFrom: context.tr('rcReceivedFrom'),
-      memberId: context.tr('memberIdLabel'),
-      choir: context.tr('choirLabel'),
-      phone: context.tr('rcPhone'),
-      description: context.tr('description'),
-      amount: context.tr('amount'),
-      totalReceived: context.tr('rcTotalReceived'),
-      method: context.tr('ctMethod'),
-      reference: context.tr('ctReference'),
-      receivedBy: context.tr('rcReceivedBy'),
-      inWords: context.tr('rcInWords'),
-      notCounted: context.tr('rcNotCounted'),
-      treasurer: context.tr('rcTreasurer'),
-      signature: context.tr('rcSignature'),
-      stamp: context.tr('rcStamp'),
-      thanks: context.tr('rcThanks'),
-      verifyHow: context.tr('rcVerifyHow'),
-      scanToVerify: context.tr('rcScanToVerify'),
-      computerGenerated: context.tr('rcComputerGenerated'),
-      reissued: context.tr('rcReissued'),
-      countsAs: context.tr('rcCountsAs'),
+      title: l('rcTitle'),
+      number: l('rcNumber'),
+      dateTime: l('rcDateTime'),
+      paid: l('rcPaid'),
+      void_: l('rcVoid'),
+      receivedFrom: l('rcReceivedFrom'),
+      memberId: l('memberIdLabel'),
+      choir: l('choirLabel'),
+      phone: l('rcPhone'),
+      description: l('description'),
+      amount: l('amount'),
+      totalReceived: l('rcTotalReceived'),
+      method: l('ctMethod'),
+      reference: l('ctReference'),
+      receivedBy: l('rcReceivedBy'),
+      inWords: l('rcInWords'),
+      notCounted: l('rcNotCounted'),
+      treasurer: l('rcTreasurer'),
+      signature: l('rcSignature'),
+      stamp: l('rcStamp'),
+      thanks: l('rcThanks'),
+      verifyHow: l('rcVerifyHow'),
+      scanToVerify: l('rcScanToVerify'),
+      computerGenerated: l('rcComputerGenerated'),
+      reissued: l('rcReissued'),
+      countsAs: l('rcCountsAs'),
       swahili: swahili,
       methodName: (m) => switch (m) {
-        'cash' => context.tr('payCash'),
-        'bankTransfer' => context.tr('payBankTransfer'),
-        'mobilePayment' => context.tr('payMobilePayment'),
+        'cash' => l('payCash'),
+        'bankTransfer' => l('payBankTransfer'),
+        'mobilePayment' => l('payMobilePayment'),
         '' => '',
-        _ => context.tr('payOther'),
+        _ => l('payOther'),
       },
     );
   }
@@ -151,10 +175,7 @@ class _ReceiptSheetState extends State<_ReceiptSheet> {
     logo: await _logo(),
     verifyUrl: receiptVerifyUrl(_data.verifyCode),
     format: _format,
-    assets: await ReceiptService().assets(
-      widget.paymentId,
-      isChoir: widget.isChoir,
-    ),
+    assets: _assets,
   );
 
   void _say(String message, {bool error = false}) {
@@ -326,6 +347,24 @@ class _ReceiptSheetState extends State<_ReceiptSheet> {
                 style: const TextStyle(fontSize: 12, color: AppColors.error),
               ),
             const SizedBox(height: 14),
+            Wrap(
+              spacing: 8,
+              children: [
+                SkyChip(
+                  label: 'English',
+                  icon: Icons.translate,
+                  selected: _lang == 'en',
+                  onTap: () => setState(() => _lang = 'en'),
+                ),
+                SkyChip(
+                  label: 'Kiswahili',
+                  icon: Icons.translate,
+                  selected: _lang == 'sw',
+                  onTap: () => setState(() => _lang = 'sw'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
             DropdownButtonFormField<ReceiptFormat>(
               initialValue: _format,
               decoration: InputDecoration(

@@ -671,4 +671,51 @@ begin
   raise notice 'ALL SCHEDULE CHECKS PASSED';
 end $$;
 
+-- ------------------------------ how to pay, handover, receipt language
+do $$
+declare
+  choir_a uuid;
+  mid uuid;
+begin
+  select id into choir_a from public.choirs where name = 'ZZ test choir';
+
+  mid := public.save_payment_method(choir_a, null, 'mobile', 'M-Pesa', '0755000111', 'ZZ Choir', 'ref = your name', true);
+  assert (select count(*) from public.payment_methods where choir_id = choir_a and active) = 1,
+    'the way to pay is saved and shown';
+  perform public.save_payment_method(choir_a, mid, 'mobile', 'M-Pesa', '0755000111', 'ZZ Choir', '', false);
+  assert (select count(*) from public.payment_methods where choir_id = choir_a and active) = 0,
+    'an entry can be switched off';
+  assert exists (select 1 from public.payment_methods where id = mid),
+    'switching off keeps the entry on record';
+
+  begin
+    perform public.save_payment_method(choir_a, null, 'mobile', 'M-Pesa', '', '', '', true);
+    assert false, 'a mobile entry needs a number';
+  exception when sqlstate '22023' then
+    raise notice 'ok  a mobile entry needs a number';
+  end;
+
+  perform public.record_handover(choir_a, 'handing over to the new treasurer');
+  assert exists (select 1 from public.contribution_audit
+                 where choir_id = choir_a and action = 'handover'),
+    'a handover must be in the audit trail';
+
+  perform public.save_receipt_assets(choir_a, null, null, null, null, 'sw');
+  assert (select language from public.receipt_assets where choir_id = choir_a and active) = 'sw',
+    'the receipt language is saved';
+  perform public.save_receipt_assets(choir_a, null, null, 'X', null);
+  assert (select language from public.receipt_assets where choir_id = choir_a and active) = 'sw',
+    'a language left out is kept';
+  perform public.save_receipt_assets(choir_a, null, null, null, null, '');
+  assert (select language from public.receipt_assets where choir_id = choir_a and active) is null,
+    'an empty language goes back to the app language';
+  begin
+    perform public.save_receipt_assets(choir_a, null, null, null, null, 'fr');
+    assert false, 'an unknown language must be refused';
+  exception when sqlstate '22023' then
+    raise notice 'ok  an unknown language is refused';
+  end;
+  raise notice 'ALL PAYMENT INFO CHECKS PASSED';
+end $$;
+
 rollback;

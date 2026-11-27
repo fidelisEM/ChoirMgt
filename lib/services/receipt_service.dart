@@ -140,6 +140,7 @@ class ReceiptService {
     bool removeStamp = false,
     String? name,
     String? title,
+    String? language,
   }) async {
     String? enc(Uint8List? b, bool remove) =>
         remove ? '' : (b == null ? null : base64Encode(b));
@@ -152,6 +153,7 @@ class ReceiptService {
           'p_stamp': enc(stamp, removeStamp),
           'p_name': name,
           'p_title': title,
+          'p_language': language,
         },
       );
       return null;

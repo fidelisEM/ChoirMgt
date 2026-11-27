@@ -9,6 +9,7 @@ class ReceiptAssets {
     this.stamp,
     this.signerName = '',
     this.signerTitle = '',
+    this.language,
   });
 
   factory ReceiptAssets.fromJson(Map<String, dynamic> j) {
@@ -27,6 +28,9 @@ class ReceiptAssets {
       stamp: image(j['stamp']),
       signerName: '${j['signer_name'] ?? ''}',
       signerTitle: '${j['signer_title'] ?? ''}',
+      language: j['language'] == 'en' || j['language'] == 'sw'
+          ? '${j['language']}'
+          : null,
     );
   }
 
@@ -35,9 +39,13 @@ class ReceiptAssets {
   final String signerName;
   final String signerTitle;
 
+  /// 'en' or 'sw' when the choir chose the language of its receipts.
+  final String? language;
+
   bool get isEmpty =>
       signature == null &&
       stamp == null &&
       signerName.isEmpty &&
-      signerTitle.isEmpty;
+      signerTitle.isEmpty &&
+      language == null;
 }

@@ -24,6 +24,7 @@ import 'create_contribution_screen.dart';
 import 'payment_review_screen.dart';
 import 'treasurer_report_screen.dart';
 import 'opening_balance_screen.dart';
+import 'payment_info_screen.dart';
 import 'receipt_setup_screen.dart';
 import 'schedules_screen.dart';
 import 'unit_cash_screen.dart';
@@ -401,6 +402,13 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
                               );
                               await _load();
                             },
+                          ),
+                          _MenuEntry(
+                            Icons.account_balance_wallet_outlined,
+                            context.tr('piTitle'),
+                            () => Get.to(
+                              () => PaymentInfoScreen(choir: widget.choir),
+                            ),
                           ),
                           _MenuEntry(
                             Icons.upload_file,

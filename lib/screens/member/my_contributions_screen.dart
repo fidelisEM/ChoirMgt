@@ -7,6 +7,7 @@ import '../../controllers/choir_controller.dart';
 import '../../models/contribution_model.dart';
 import '../../services/my_records_service.dart';
 import '../../services/receipt_service.dart';
+import '../../widgets/payment_info_card.dart';
 import '../payments/my_claims_screen.dart';
 import '../payments/receipt_actions.dart';
 import '../payments/year_statement_screen.dart';
@@ -183,6 +184,13 @@ class _MyContributionsScreenState extends State<MyContributionsScreen> {
                         ],
                       ),
                     ContributionStats(summary: summary, balance: owed),
+                    if (context.read<ChoirController>().selectedChoir != null)
+                      PaymentInfoCard(
+                        choirId: context
+                            .read<ChoirController>()
+                            .selectedChoir!
+                            .id,
+                      ),
                     const SizedBox(height: 8),
                     Align(
                       alignment: Alignment.centerLeft,

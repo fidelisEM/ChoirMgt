@@ -32,6 +32,7 @@ class _ReceiptSetupScreenState extends State<ReceiptSetupScreen> {
 
   Uint8List? _signature;
   Uint8List? _stamp;
+  String _language = '';
   bool _signatureChanged = false;
   bool _stampChanged = false;
   bool _loading = true;
@@ -62,6 +63,7 @@ class _ReceiptSetupScreenState extends State<ReceiptSetupScreen> {
       _stamp = current?.stamp;
       _name.text = current?.signerName ?? '';
       _title.text = current?.signerTitle ?? '';
+      _language = current?.language ?? '';
     });
   }
 
@@ -104,6 +106,7 @@ class _ReceiptSetupScreenState extends State<ReceiptSetupScreen> {
       removeStamp: _stampChanged && _stamp == null,
       name: _name.text,
       title: _title.text,
+      language: _language,
     );
     if (!mounted) return;
     setState(() => _saving = false);
@@ -214,6 +217,31 @@ class _ReceiptSetupScreenState extends State<ReceiptSetupScreen> {
                   ),
                   SkySection(
                     number: 2,
+                    title: context.tr('rsLanguage'),
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        SkyChip(
+                          label: context.tr('rsLanguageApp'),
+                          selected: _language.isEmpty,
+                          onTap: () => setState(() => _language = ''),
+                        ),
+                        SkyChip(
+                          label: 'English',
+                          selected: _language == 'en',
+                          onTap: () => setState(() => _language = 'en'),
+                        ),
+                        SkyChip(
+                          label: 'Kiswahili',
+                          selected: _language == 'sw',
+                          onTap: () => setState(() => _language = 'sw'),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SkySection(
+                    number: 3,
                     title: context.tr('rsSignature'),
                     child: _picture(
                       label: context.tr('rsNoSignature'),
@@ -222,7 +250,7 @@ class _ReceiptSetupScreenState extends State<ReceiptSetupScreen> {
                     ),
                   ),
                   SkySection(
-                    number: 3,
+                    number: 4,
                     title: context.tr('rsStamp'),
                     child: _picture(
                       label: context.tr('rsNoStamp'),

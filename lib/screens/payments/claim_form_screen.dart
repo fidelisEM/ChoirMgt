@@ -14,6 +14,7 @@ import '../../utils/member_summaries.dart';
 import '../../utils/receipt_image.dart';
 import '../../widgets/contribution_ui.dart';
 import '../../widgets/page_column.dart';
+import '../../widgets/payment_info_card.dart';
 
 /// A choir the person belongs to and their member id in it.
 class ClaimMembership {
@@ -187,6 +188,7 @@ class _ClaimFormScreenState extends State<ClaimFormScreen> {
               style: const TextStyle(color: Sky.mute, fontSize: 12),
             ),
             const SizedBox(height: 12),
+            PaymentInfoCard(choirId: _membership.choirId),
             if (widget.memberships.length > 1)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),

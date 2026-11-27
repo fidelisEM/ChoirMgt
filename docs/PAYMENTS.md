@@ -54,6 +54,13 @@ it; anything else is listed and left out, never guessed. It is saved as one
 contribution through the normal create function, due on the date given so the
 arrears report ages it correctly.
 
+## How to pay
+
+A choir lists the ways members can pay (`payment_methods`: mobile money number
+and registered name, bank account, cash). Members see them, with a copy
+button, where they report a payment and on "My contributions". Entries are
+switched off, never deleted.
+
 ## Payment reports from members
 
 A member can report a payment they made (amount, method, date, reference, the
@@ -71,7 +78,9 @@ Numbered official receipts (`payment_receipts`), A5/A4/thermal, with a QR link
 Reissue and void are recorded with a reason. A reversed payment voids its
 receipt. A choir's payments manager uploads the signature, stamp and the name
 and title of the signatory once (`receipt_assets`); each receipt keeps the set
-that was current when it was issued.
+that was current when it was issued. The same setup holds the choir's choice of
+receipt language (English or Kiswahili); whoever prints a receipt can still
+switch it.
 
 ## Money out and the cash book
 

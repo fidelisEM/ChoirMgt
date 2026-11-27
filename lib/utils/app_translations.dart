@@ -376,6 +376,33 @@ class AppTranslations {
       'ctVoided': 'voided',
       'ctLoadingUnit': 'Loading the choirs...',
       'ctDetails': 'Details',
+      'piTitle': 'How to pay',
+      'piHowToPay': 'How to pay',
+      'piHelp':
+          'List the ways members can pay your choir. Members see this when they report a payment, with a button that copies the number.',
+      'piNone':
+          'Nothing listed yet. Add your mobile money number or bank account.',
+      'piAdd': 'Add a way to pay',
+      'piEdit': 'Change',
+      'piKind_mobile': 'Mobile money',
+      'piKind_bank': 'Bank',
+      'piKind_cash': 'Cash',
+      'piKind_other': 'Other',
+      'piNetwork': 'Network (for example M-Pesa)',
+      'piBank': 'Bank',
+      'piPhoneNumber': 'Phone number',
+      'piAccountNumber': 'Account number',
+      'piRegisteredName': 'Name it is registered in',
+      'piNote': 'Note for members (optional)',
+      'piShow': 'Show this to members',
+      'piErrNeeds': 'Enter the name and the number.',
+      'piSaved': 'Saved.',
+      'piShown': 'Shown',
+      'piHidden': 'Hidden',
+      'piCopy': 'Copy the number',
+      'piCopied': 'Copied.',
+      'rsLanguage': 'Language of the receipts',
+      'rsLanguageApp': 'Same as the app',
       'obTitle': 'Import opening balances',
       'obHelp':
           'Bring in what members already owed when the choir started using the app, so arrears are right from the first day. You check everything before it is saved. Members are found by registration number, then by an unambiguous name; nobody is guessed.',
@@ -3263,6 +3290,33 @@ class AppTranslations {
       'ctVoided': 'imefutwa',
       'ctLoadingUnit': 'Inapakia kwaya...',
       'ctDetails': 'Maelezo',
+      'piTitle': 'Jinsi ya kulipa',
+      'piHowToPay': 'Jinsi ya kulipa',
+      'piHelp':
+          'Orodhesha njia ambazo wanachama wanaweza kulipa kwaya yako. Wanachama wanaziona wanaporipoti malipo, pamoja na kitufe cha kunakili namba.',
+      'piNone':
+          'Bado hakuna kilichoorodheshwa. Ongeza namba yako ya pesa ya simu au akaunti ya benki.',
+      'piAdd': 'Ongeza njia ya kulipa',
+      'piEdit': 'Badilisha',
+      'piKind_mobile': 'Pesa ya simu',
+      'piKind_bank': 'Benki',
+      'piKind_cash': 'Taslimu',
+      'piKind_other': 'Nyingine',
+      'piNetwork': 'Mtandao (kwa mfano M-Pesa)',
+      'piBank': 'Benki',
+      'piPhoneNumber': 'Namba ya simu',
+      'piAccountNumber': 'Namba ya akaunti',
+      'piRegisteredName': 'Jina ililosajiliwa',
+      'piNote': 'Ujumbe kwa wanachama (hiari)',
+      'piShow': 'Waonyeshe wanachama',
+      'piErrNeeds': 'Weka jina na namba.',
+      'piSaved': 'Imehifadhiwa.',
+      'piShown': 'Inaonekana',
+      'piHidden': 'Imefichwa',
+      'piCopy': 'Nakili namba',
+      'piCopied': 'Imenakiliwa.',
+      'rsLanguage': 'Lugha ya risiti',
+      'rsLanguageApp': 'Kama programu',
       'obTitle': 'Ingiza salio za kuanzia',
       'obHelp':
           'Ingiza kile wanachama walichokuwa wanadaiwa kwaya ilipoanza kutumia programu, ili madeni yawe sahihi tangu siku ya kwanza. Unakagua kila kitu kabla ya kuhifadhi. Wanachama hupatikana kwa namba ya usajili, kisha kwa jina lisilo na utata; hakuna anayekisiwa.',
@@ -5836,6 +5890,11 @@ class AppTranslations {
         _translations['en']?[key] ??
         key;
   }
+
+  /// A word in a chosen language ('en' or 'sw'), whatever language the app is
+  /// in: for things printed in a language the person chose, such as receipts.
+  static String lookup(String key, String languageCode) =>
+      _translations[languageCode]?[key] ?? _translations['en']?[key] ?? key;
 
   static String t(BuildContext context, String key) {
     return translate(context, key);
