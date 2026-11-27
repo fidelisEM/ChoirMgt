@@ -4,7 +4,10 @@ import 'package:provider/provider.dart';
 
 import '../../controllers/auth_controller.dart';
 import '../../controllers/choir_controller.dart';
+import '../../models/contribution_model.dart';
 import '../../services/my_records_service.dart';
+import '../../services/receipt_service.dart';
+import '../payments/receipt_actions.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/app_translations.dart';
 import '../../utils/member_summaries.dart';
@@ -16,10 +19,18 @@ import '../../widgets/request_dialog.dart';
 import '../../widgets/ui_kit.dart';
 
 class _Loaded {
-  const _Loaded(this.rows, this.balance);
+  const _Loaded(this.rows, this.balances, this.counted);
 
   final List<Map<String, dynamic>> rows;
-  final double balance;
+  final List<ContributionBalance> balances;
+
+  /// How much of each payment was counted towards a contribution, by id.
+  final Map<String, double> counted;
+
+  List<String> get currencies => {
+    for (final r in rows) (r['currency'] ?? 'TZS') as String,
+    for (final b in balances) b.currency,
+  }.toList()..sort();
 }
 
 /// A member's own money: what they have paid, what is pending or owed, and
@@ -33,6 +44,7 @@ class MyContributionsScreen extends StatefulWidget {
 
 class _MyContributionsScreenState extends State<MyContributionsScreen> {
   late Future<_Loaded> _data;
+  String? _currency;
 
   @override
   void initState() {
@@ -42,16 +54,32 @@ class _MyContributionsScreenState extends State<MyContributionsScreen> {
 
   Future<_Loaded> _load() async {
     final userId = context.read<AuthController>().currentUser?.id ?? '';
-    final choirId = context.read<ChoirController>().selectedChoir?.id;
     final service = MyRecordsService();
     final rows = await service.payments(userId);
-    final balance = await service.outstandingBalance(userId, choirId);
-    return _Loaded(rows, balance);
+    final balances = await service.myBalances(userId);
+    final counted = await service.countedByPayment([
+      for (final r in rows) r['id'] as String,
+    ]);
+    return _Loaded(rows, balances, counted);
+  }
+
+  Future<void> _openReceipt(Map<String, dynamic> row) async {
+    final id = row['id'] as String;
+    final existing = await ReceiptService().get(id, isChoir: false);
+    if (!mounted) return;
+    if (existing.data == null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.tr('myNoReceiptYet'))));
+      return;
+    }
+    await showReceiptSheet(context, paymentId: id, isChoir: false);
   }
 
   Future<void> _downloadStatement(
     _Loaded data,
     ContributionSummary summary,
+    double owed,
   ) async {
     final user = context.read<AuthController>().currentUser;
     final choir = context.read<ChoirController>().selectedChoir;
@@ -61,7 +89,7 @@ class _MyContributionsScreenState extends State<MyContributionsScreen> {
       currency: summary.currency,
       payments: data.rows,
       totalPaid: summary.totalPaid,
-      outstanding: data.balance,
+      outstanding: owed,
     );
     if (!mounted) return;
     if (saved == null)
@@ -87,24 +115,61 @@ class _MyContributionsScreenState extends State<MyContributionsScreen> {
               if (snapshot.connectionState != ConnectionState.done) {
                 return const Center(child: CircularProgressIndicator());
               }
-              final data = snapshot.data ?? const _Loaded([], 0);
-              final summary = ContributionSummary.fromRows(data.rows);
+              final data = snapshot.data ?? const _Loaded([], [], {});
+              final currencies = data.currencies;
+              final currency = currencies.contains(_currency)
+                  ? _currency!
+                  : (currencies.isEmpty ? 'TZS' : currencies.first);
+              final rows = [
+                for (final r in data.rows)
+                  if (((r['currency'] ?? 'TZS') as String) == currency) r,
+              ];
+              final mine = [
+                for (final b in data.balances)
+                  if (b.currency == currency && b.active) b,
+              ];
+              final owed = mine.fold<double>(0, (s, b) => s + b.outstanding);
+              final summary = ContributionSummary.fromRows(rows);
               return RefreshIndicator(
                 onRefresh: _refresh,
                 child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.all(16),
                   children: [
-                    ContributionStats(summary: summary, balance: data.balance),
+                    if (currencies.length > 1)
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          for (final c in currencies)
+                            ChoiceChip(
+                              label: Text(c),
+                              selected: c == currency,
+                              onSelected: (_) => setState(() => _currency = c),
+                            ),
+                        ],
+                      ),
+                    ContributionStats(summary: summary, balance: owed),
                     const SizedBox(height: 8),
                     Align(
                       alignment: Alignment.centerLeft,
                       child: TextButton.icon(
-                        onPressed: () => _downloadStatement(data, summary),
+                        onPressed: () =>
+                            _downloadStatement(data, summary, owed),
                         icon: const Icon(Icons.download, size: 18),
                         label: Text(context.tr('reqDownloadStatement')),
                       ),
                     ),
+                    if (data.balances.any((b) => b.active)) ...[
+                      const SizedBox(height: 20),
+                      _Title(context.tr('myAskedToPay')),
+                      const SizedBox(height: 8),
+                      if (mine.isEmpty)
+                        EmptyState(
+                          icon: Icons.check_circle_outline,
+                          text: context.tr('myNothingInCurrency'),
+                        ),
+                      for (final b in mine) _BalanceTile(balance: b),
+                    ],
                     if (summary.byType.isNotEmpty) ...[
                       const SizedBox(height: 20),
                       _Title(context.tr('portalContributionsByType')),
@@ -118,14 +183,16 @@ class _MyContributionsScreenState extends State<MyContributionsScreen> {
                     const SizedBox(height: 20),
                     _Title(context.tr('portalPaymentHistory')),
                     const SizedBox(height: 8),
-                    if (data.rows.isEmpty)
+                    if (rows.isEmpty)
                       EmptyState(
                         icon: Icons.receipt_long_outlined,
                         text: context.tr('portalContributionsNone'),
                       ),
-                    for (final row in data.rows)
+                    for (final row in rows)
                       _PaymentTile(
                         row: row,
+                        counted: data.counted[row['id']] ?? 0,
+                        onReceipt: () => _openReceipt(row),
                         onReport: () => showRequestDialog(
                           context,
                           title: context.tr('reqReportPayment'),
@@ -215,6 +282,89 @@ class ContributionStats extends StatelessWidget {
   }
 }
 
+/// One thing the member was asked to pay: how much is asked, how much has
+/// been counted, and whether it is overdue.
+class _BalanceTile extends StatelessWidget {
+  const _BalanceTile({required this.balance});
+
+  final ContributionBalance balance;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = balance;
+    final overdue = b.isOverdue(DateTime.now());
+    final done = b.state == PayState.paid;
+    final color = done
+        ? AppColors.success
+        : overdue
+        ? AppColors.error
+        : AppColors.warning;
+    final label = done
+        ? context.tr('myStatePaid')
+        : overdue
+        ? context.tr('myStateOverdue')
+        : b.state == PayState.partial
+        ? context.tr('myStatePartial')
+        : context.tr('myStateUnpaid');
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(14),
+      decoration: _cardDecoration(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  b.title,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.gray800,
+                  ),
+                ),
+              ),
+              Text(
+                label,
+                style: TextStyle(
+                  color: color,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: LinearProgressIndicator(
+              value: b.due <= 0 ? 1 : (b.paid / b.due).clamp(0, 1).toDouble(),
+              minHeight: 8,
+              color: color,
+              backgroundColor: AppColors.gray100,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            '${context.tr('myPaidOf')} ${formatMoney(b.paid, b.currency)} / ${formatMoney(b.due, b.currency)}'
+            '${b.dueDate == null ? '' : '  ·  ${context.tr('myDueOn')} ${DateFormat.yMMMd().format(b.dueDate!)}'}',
+            style: const TextStyle(color: AppColors.gray500, fontSize: 13),
+          ),
+          if (!done)
+            Text(
+              '${context.tr('portalOutstanding')}: ${formatMoney(b.outstanding, b.currency)}',
+              style: TextStyle(
+                color: color,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class _Title extends StatelessWidget {
   const _Title(this.text);
 
@@ -263,9 +413,16 @@ class _Line extends StatelessWidget {
 }
 
 class _PaymentTile extends StatelessWidget {
-  const _PaymentTile({required this.row, required this.onReport});
+  const _PaymentTile({
+    required this.row,
+    required this.counted,
+    required this.onReceipt,
+    required this.onReport,
+  });
 
   final Map<String, dynamic> row;
+  final double counted;
+  final VoidCallback onReceipt;
   final VoidCallback onReport;
 
   @override
@@ -313,6 +470,20 @@ class _PaymentTile extends StatelessWidget {
                     fontSize: 13,
                   ),
                 ),
+                if (status == 'completed' && amount > 0)
+                  Text(
+                    counted >= amount
+                        ? context.tr('myAllCounted')
+                        : counted > 0
+                        ? '${context.tr('myCounted')}: ${formatMoney(counted, currency)}'
+                        : context.tr('myNotCountedYet'),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: counted >= amount
+                          ? AppColors.success
+                          : AppColors.gray500,
+                    ),
+                  ),
               ],
             ),
           ),
@@ -337,6 +508,13 @@ class _PaymentTile extends StatelessWidget {
               ),
             ],
           ),
+          if (status == 'completed')
+            IconButton(
+              tooltip: context.tr('myReceipt'),
+              icon: const Icon(Icons.receipt_long_outlined, size: 20),
+              color: AppColors.primary,
+              onPressed: onReceipt,
+            ),
           IconButton(
             tooltip: context.tr('reqReportProblem'),
             icon: const Icon(Icons.flag_outlined, size: 20),

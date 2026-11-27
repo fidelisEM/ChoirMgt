@@ -53,6 +53,7 @@ import '../admin/account_roles_screen.dart';
 import '../../widgets/pending_choir_requests_card.dart';
 import '../choirs/choir_requests_screen.dart';
 import '../../widgets/choir_get_started_card.dart';
+import '../../widgets/treasurer_snapshot_card.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -610,6 +611,13 @@ class _DashboardScreenState extends State<DashboardScreen>
                             if (c.adminId == user.id || c.leaderId == user.id)
                               c,
                         ],
+                      ),
+                    if (_can(user, ChoirPermission.managePayments) &&
+                        context.watch<ChoirController>().selectedChoir != null)
+                      TreasurerSnapshotCard(
+                        choir: context.watch<ChoirController>().selectedChoir!,
+                        onRecordPayment: () =>
+                            setState(() => _selectedIndex = 5),
                       ),
                     if (_can(user, ChoirPermission.approveJoinRequests))
                       PendingRequestsCard(

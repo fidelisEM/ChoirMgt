@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../models/contribution_model.dart';
+
 /// A member's own records. Row level security already limits payments and
 /// attendance to the signed-in person; the user id filter makes that explicit.
 class MyRecordsService {
@@ -36,6 +38,58 @@ class MyRecordsService {
     } catch (e) {
       debugPrint('Could not load my payments: $e');
       return [];
+    }
+  }
+
+  /// Everything the person was asked to pay, in every choir they belong to,
+  /// with how much of each has been counted. Rows are limited to their own
+  /// memberships; the database also hides other people's.
+  Future<List<ContributionBalance>> myBalances(String userId) async {
+    try {
+      final members = await _supabase
+          .from('choir_members')
+          .select('id')
+          .eq('user_id', userId);
+      final ids = [for (final m in members) m['id'] as String];
+      if (ids.isEmpty) return [];
+      final rows = await _supabase
+          .from('contribution_balances')
+          .select()
+          .inFilter('member_id', ids);
+      return rows
+          .map<ContributionBalance>(ContributionBalance.fromJson)
+          .toList()
+        ..sort(
+          (a, b) => (a.dueDate ?? DateTime(2100)).compareTo(
+            b.dueDate ?? DateTime(2100),
+          ),
+        );
+    } catch (e) {
+      debugPrint('Could not load my contributions: $e');
+      return [];
+    }
+  }
+
+  /// How much of each payment was counted towards a contribution, by payment
+  /// id, in the currency the payment was made in.
+  Future<Map<String, double>> countedByPayment(List<String> paymentIds) async {
+    if (paymentIds.isEmpty) return {};
+    try {
+      final rows = await _supabase
+          .from('payment_allocations')
+          .select('payment_id, amount, payment_amount')
+          .inFilter('payment_id', paymentIds);
+      final out = <String, double>{};
+      for (final r in rows) {
+        final used = ((r['payment_amount'] ?? r['amount'] ?? 0) as num)
+            .toDouble();
+        final id = r['payment_id'] as String;
+        out[id] = (out[id] ?? 0) + used;
+      }
+      return out;
+    } catch (e) {
+      debugPrint('Could not load what my payments counted towards: $e');
+      return {};
     }
   }
 
