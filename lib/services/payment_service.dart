@@ -1,4 +1,5 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../utils/paged_query.dart';
 import '../models/models.dart';
 import '../utils/logger.dart';
 
@@ -153,8 +154,14 @@ class PaymentService {
         query = query.eq('type', _enumName(type));
       }
 
-      final response = await query.order('payment_date', ascending: false);
-      return List<Map<String, dynamic>>.from(response);
+      // Read in pages: the server hands out at most 1,000 rows at a time, and
+      // the totals on the payments screen are added up from this list.
+      return await fetchAllRows(
+        (from, to) => query
+            .order('payment_date', ascending: false)
+            .order('id')
+            .range(from, to),
+      );
     } catch (e) {
       Logger.error('Error fetching choir payments', e);
       return [];

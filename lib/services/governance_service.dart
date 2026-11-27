@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../utils/paged_query.dart';
 import '../models/models.dart';
 
 /// The board's records. Everything here is limited by the database to the
@@ -184,13 +185,17 @@ class GovernanceService {
   /// the sum is used; individual payments are not shown.
   Future<double> collectedThisYear(String choirId, int year) async {
     try {
-      final rows = await _supabase
-          .from('payments')
-          .select('amount')
-          .eq('choir_id', choirId)
-          .eq('status', 'completed')
-          .gte('payment_date', DateTime(year).toIso8601String())
-          .lt('payment_date', DateTime(year + 1).toIso8601String());
+      final rows = await fetchAllRows(
+        (from, to) => _supabase
+            .from('payments')
+            .select('id, amount')
+            .eq('choir_id', choirId)
+            .eq('status', 'completed')
+            .gte('payment_date', DateTime(year).toIso8601String())
+            .lt('payment_date', DateTime(year + 1).toIso8601String())
+            .order('id')
+            .range(from, to),
+      );
       return rows.fold<double>(
         0,
         (sum, r) => sum + ((r['amount'] as num?)?.toDouble() ?? 0),

@@ -1,4 +1,5 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../utils/paged_query.dart';
 import '../utils/logger.dart';
 
 class ReportService {
@@ -258,9 +259,12 @@ class ReportService {
         );
       }
 
-      final payments = await paymentsQuery.order(
-        'payment_date',
-        ascending: false,
+      // Read in pages so a long period is not cut at the server's row limit.
+      final payments = await fetchAllRows(
+        (from, to) => paymentsQuery
+            .order('payment_date', ascending: false)
+            .order('id')
+            .range(from, to),
       );
 
       // Calculate totals

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../utils/paged_query.dart';
 import '../models/activity_model.dart';
 import '../utils/member_summaries.dart';
 import 'attendance_service.dart';
@@ -149,13 +150,17 @@ class DashboardService {
 
   Future<Map<String, double>> _received(String choirId, DateTime now) async {
     final monthStart = DateTime(now.year, now.month, 1);
-    final rows = await _supabase
-        .from('payments')
-        .select('amount, currency')
-        .eq('choir_id', choirId)
-        .eq('status', 'completed')
-        .gte('payment_date', monthStart.toIso8601String())
-        .lte('payment_date', now.toIso8601String());
+    final rows = await fetchAllRows(
+      (from, to) => _supabase
+          .from('payments')
+          .select('id, amount, currency')
+          .eq('choir_id', choirId)
+          .eq('status', 'completed')
+          .gte('payment_date', monthStart.toIso8601String())
+          .lte('payment_date', now.toIso8601String())
+          .order('id')
+          .range(from, to),
+    );
     final byCurrency = <String, double>{};
     for (final r in rows) {
       final currency = ((r['currency'] ?? '') as String).isEmpty

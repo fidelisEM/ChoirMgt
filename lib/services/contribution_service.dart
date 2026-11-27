@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../utils/paged_query.dart';
 import '../models/waiver_model.dart';
 import '../models/contribution_schedule_model.dart';
 import '../models/reminder_status.dart';
@@ -178,10 +179,14 @@ class ContributionService {
   /// could not be loaded, so the screen can say so instead of showing zeros.
   Future<List<ContributionBalance>?> choirBalances(String choirId) async {
     try {
-      final rows = await _supabase
-          .from('contribution_balances')
-          .select()
-          .eq('choir_id', choirId);
+      final rows = await fetchAllRows(
+        (from, to) => _supabase
+            .from('contribution_balances')
+            .select()
+            .eq('choir_id', choirId)
+            .order('assignment_id')
+            .range(from, to),
+      );
       return rows
           .map<ContributionBalance>(ContributionBalance.fromJson)
           .toList();
@@ -223,12 +228,18 @@ class ContributionService {
 
   Future<List<ScopeChoir>> scopeChoirs(String anchorChoir, String level) async {
     try {
-      final rows = await _supabase.rpc(
-        'scope_choirs',
-        params: {'p_anchor': anchorChoir, 'p_level': level},
+      final rows = await fetchAllRows(
+        (from, to) => _supabase
+            .rpc(
+              'scope_choirs',
+              params: {'p_anchor': anchorChoir, 'p_level': level},
+            )
+            .order('name')
+            .order('id')
+            .range(from, to),
       );
       return [
-        for (final r in (rows as List))
+        for (final r in rows)
           ScopeChoir(
             id: r['id'] as String,
             name: '${r['name'] ?? ''}',
@@ -278,12 +289,19 @@ class ContributionService {
     String level,
   ) async {
     try {
-      final rows = await _supabase.rpc(
-        'scope_members',
-        params: {'p_anchor': anchorChoir, 'p_level': level},
+      final rows = await fetchAllRows(
+        (from, to) => _supabase
+            .rpc(
+              'scope_members',
+              params: {'p_anchor': anchorChoir, 'p_level': level},
+            )
+            .order('choir_name')
+            .order('full_name')
+            .order('member_id')
+            .range(from, to),
       );
       return [
-        for (final r in (rows as List))
+        for (final r in rows)
           ScopeMember(
             id: r['member_id'] as String,
             choirId: r['choir_id'] as String,
@@ -378,14 +396,22 @@ class ContributionService {
           .select()
           .eq('choir_id', choirId)
           .eq('scope_level', 'choir');
-      final members = await _supabase
-          .from('contribution_balances')
-          .select('contribution_id')
-          .eq('choir_id', choirId);
-      final choirs = await _supabase
-          .from('choir_contribution_balances')
-          .select('contribution_id')
-          .eq('choir_id', choirId);
+      final members = await fetchAllRows(
+        (from, to) => _supabase
+            .from('contribution_balances')
+            .select('contribution_id, assignment_id')
+            .eq('choir_id', choirId)
+            .order('assignment_id')
+            .range(from, to),
+      );
+      final choirs = await fetchAllRows(
+        (from, to) => _supabase
+            .from('choir_contribution_balances')
+            .select('contribution_id, assignment_id')
+            .eq('choir_id', choirId)
+            .order('assignment_id')
+            .range(from, to),
+      );
       for (final r in [...members, ...choirs]) {
         ids.add(r['contribution_id'] as String);
       }
@@ -438,10 +464,14 @@ class ContributionService {
   ) async {
     if (contributionIds.isEmpty) return [];
     try {
-      final rows = await _supabase
-          .from('contribution_balances')
-          .select()
-          .inFilter('contribution_id', contributionIds);
+      final rows = await fetchAllRows(
+        (from, to) => _supabase
+            .from('contribution_balances')
+            .select()
+            .inFilter('contribution_id', contributionIds)
+            .order('assignment_id')
+            .range(from, to),
+      );
       return rows
           .map<ContributionBalance>(ContributionBalance.fromJson)
           .toList();
@@ -457,10 +487,14 @@ class ContributionService {
   ) async {
     if (contributionIds.isEmpty) return [];
     try {
-      final rows = await _supabase
-          .from('choir_contribution_balances')
-          .select()
-          .inFilter('contribution_id', contributionIds);
+      final rows = await fetchAllRows(
+        (from, to) => _supabase
+            .from('choir_contribution_balances')
+            .select()
+            .inFilter('contribution_id', contributionIds)
+            .order('assignment_id')
+            .range(from, to),
+      );
       return rows
           .map<ChoirContributionBalance>(ChoirContributionBalance.fromJson)
           .toList();
@@ -473,10 +507,14 @@ class ContributionService {
   /// What one choir owes upward, across every contribution asked of it.
   Future<List<ChoirContributionBalance>?> choirOwes(String choirId) async {
     try {
-      final rows = await _supabase
-          .from('choir_contribution_balances')
-          .select()
-          .eq('choir_id', choirId);
+      final rows = await fetchAllRows(
+        (from, to) => _supabase
+            .from('choir_contribution_balances')
+            .select()
+            .eq('choir_id', choirId)
+            .order('assignment_id')
+            .range(from, to),
+      );
       return rows
           .map<ChoirContributionBalance>(ChoirContributionBalance.fromJson)
           .toList();
@@ -797,17 +835,21 @@ class ContributionService {
     try {
       final lines = <PaymentHistoryLine>[];
       if (contribution.target == ContributionTarget.choirs) {
-        final rows = await _supabase
-            .from('choir_payment_allocations')
-            .select(
-              'id, amount, payment_amount, created_at, payment_id, assignment_id, choir_id, '
-              'choir_contribution_payments(id, amount, currency, paid_on, method, reference, status, reversal_reason, choirs(name)), '
-              'contribution_choir_assignments!inner(contribution_id)',
-            )
-            .eq(
-              'contribution_choir_assignments.contribution_id',
-              contribution.id,
-            );
+        final rows = await fetchAllRows(
+          (from, to) => _supabase
+              .from('choir_payment_allocations')
+              .select(
+                'id, amount, payment_amount, created_at, payment_id, assignment_id, choir_id, '
+                'choir_contribution_payments(id, amount, currency, paid_on, method, reference, status, reversal_reason, choirs(name)), '
+                'contribution_choir_assignments!inner(contribution_id)',
+              )
+              .eq(
+                'contribution_choir_assignments.contribution_id',
+                contribution.id,
+              )
+              .order('id')
+              .range(from, to),
+        );
         for (final r in rows) {
           final p = (r['choir_contribution_payments'] as Map?) ?? {};
           lines.add(
@@ -831,14 +873,18 @@ class ContributionService {
           );
         }
       } else {
-        final rows = await _supabase
-            .from('payment_allocations')
-            .select(
-              'id, amount, payment_amount, created_at, payment_id, assignment_id, '
-              'payments(id, amount, currency, payment_date, method, reference, status, reversal_reason), '
-              'contribution_assignments!inner(member_id, contribution_id)',
-            )
-            .eq('contribution_assignments.contribution_id', contribution.id);
+        final rows = await fetchAllRows(
+          (from, to) => _supabase
+              .from('payment_allocations')
+              .select(
+                'id, amount, payment_amount, created_at, payment_id, assignment_id, '
+                'payments(id, amount, currency, payment_date, method, reference, status, reversal_reason), '
+                'contribution_assignments!inner(member_id, contribution_id)',
+              )
+              .eq('contribution_assignments.contribution_id', contribution.id)
+              .order('id')
+              .range(from, to),
+        );
         for (final r in rows) {
           final p = (r['payments'] as Map?) ?? {};
           final memberId =

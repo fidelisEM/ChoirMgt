@@ -155,6 +155,17 @@ Every change to contributions, allocations, payments (status), expenses and
 closings is written to `contribution_audit` by triggers or by the functions;
 nobody can write to it from the app.
 
+## Large lists
+
+Supabase gives at most 1,000 rows to one request, so any list that can grow
+(a choir's payments, every member's balance on every contribution, the members
+and choirs of a parish or jimbo, a contribution's allocations, the totals on the
+dashboard, the board overview and the financial report) is read a page at a
+time (`fetchAllRows`, 500 rows a page, in a stable order). The treasurer
+report, statements, arrears, cash book and backup are computed in the database
+and return a single answer, so they are not affected. The arrears screen lists
+at most the 1,000 latest-paying people, while its totals count everyone.
+
 ## Known limits
 
 * Receipts issued before a signature and stamp were uploaded stay unsigned; choir-to-unit receipts carry none.
