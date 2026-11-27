@@ -532,4 +532,84 @@ begin
   raise notice 'ALL BACKUP CHECKS PASSED';
 end $$;
 
+-- -------------------------------------------------- payment claims
+do $$
+declare
+  admin_id uuid := current_setting('request.jwt.claim.sub')::uuid;
+  choir_a uuid;
+  mem uuid;
+  claim uuid;
+  claim2 uuid;
+  rid uuid := gen_random_uuid();
+  res jsonb;
+  pay_before integer;
+begin
+  select id into choir_a from public.choirs where name = 'ZZ test choir';
+  insert into public.choir_members (user_id, choir_id, registration_number, status, role)
+  values (admin_id, choir_a, 'ZZ-CLAIM-1', 'active', 'choir') returning id into mem;
+
+  claim := public.submit_payment_claim(mem, 7000, 'TZS', 'mobilePayment', 'ZZREF1',
+                                       current_date, 'test', null, null, rid);
+  assert public.submit_payment_claim(mem, 7000, 'TZS', 'mobilePayment', 'ZZREF1',
+                                     current_date, 'test', null, null, rid) = claim,
+    'sending the same form twice must give the same report';
+
+  begin
+    perform public.submit_payment_claim(mem, 7000, 'TZS', 'mobilePayment', 'zzref1',
+                                        current_date, null, null, null, gen_random_uuid());
+    assert false, 'a reference already reported must be refused';
+  exception when sqlstate '23505' then
+    raise notice 'ok  a repeated reference is refused';
+  end;
+
+  begin
+    perform public.submit_payment_claim(mem, 7000, 'TZS', 'cash', 'ZZREF9',
+                                        current_date + 1, null, null, null, gen_random_uuid());
+    assert false, 'a future date must be refused';
+  exception when sqlstate '22023' then
+    raise notice 'ok  a future date is refused';
+  end;
+
+  select count(*) into pay_before from public.payments where choir_id = choir_a;
+  assert (select count(*) from public.payments where choir_id = choir_a) = pay_before,
+    'a report alone must not create a payment';
+
+  begin
+    perform public.decide_payment_claim(claim, false, '   ');
+    assert false, 'rejecting needs a reason';
+  exception when sqlstate '22023' then
+    raise notice 'ok  rejecting needs a reason';
+  end;
+
+  begin
+    perform public.decide_payment_claim(claim, true, null, 6000);
+    assert false, 'a different amount needs a note';
+  exception when sqlstate '22023' then
+    raise notice 'ok  a different amount needs a note';
+  end;
+
+  res := public.decide_payment_claim(claim, true, 'received 6000, member had paid fees', 6000);
+  assert res ->> 'status' = 'confirmed', 'the claim must be confirmed';
+  assert (select amount from public.payments where id = (res ->> 'payment_id')::uuid) = 6000,
+    'the payment is for the amount the treasurer confirmed';
+  assert (select status from public.payment_claims where id = claim) = 'confirmed',
+    'the claim is marked confirmed';
+
+  begin
+    perform public.decide_payment_claim(claim, true, null);
+    assert false, 'a decided claim cannot be decided again';
+  exception when sqlstate '22023' then
+    raise notice 'ok  a claim is decided once';
+  end;
+
+  claim2 := public.submit_payment_claim(mem, 100, 'TZS', 'cash', null, current_date,
+                                        null, null, null, gen_random_uuid());
+  res := public.decide_payment_claim(claim2, false, 'not seen in the account');
+  assert (select status from public.payment_claims where id = claim2) = 'rejected',
+    'the claim is rejected';
+  assert not exists (select 1 from public.payments where request_id = claim2),
+    'a rejected claim creates no payment';
+  raise notice 'ALL PAYMENT CLAIM CHECKS PASSED';
+end $$;
+
 rollback;

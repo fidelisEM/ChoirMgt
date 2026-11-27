@@ -35,6 +35,16 @@ normalised country, diocese (Jimbo), decania and parish of a choir.
 * **Choir payments** (`choir_contribution_payments`): a choir paying a wider
   unit. Kept apart from member payments and never spread over members.
 
+## Payment reports from members
+
+A member can report a payment they made (amount, method, date, reference, the
+contribution it is for, a picture of the message). It is only a report: the
+treasurer sees it in a queue and **confirms** it (an ordinary payment is
+recorded, counted towards the named contribution when the currency matches, and
+the receipt is issued) or **rejects** it with a reason the member is told. A
+reference that is already on a report or a payment is refused, and a member can
+have at most 10 waiting (`payment_claims`).
+
 ## Receipts
 
 Numbered official receipts (`payment_receipts`), A5/A4/thermal, with a QR link

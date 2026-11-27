@@ -13,6 +13,7 @@ management app.
   A5/A4/thermal, print and share, reissue and void with a reason, with the choir's signature and stamp.
 * **Reports**: treasurer report and dashboard card, year-end statements per
   member and per choir, member self-service ("My contributions"), Excel/CSV/PDF.
+* **Member payment reports**: members report a payment, the treasurer confirms or rejects it.
 * **Backup**: a ZIP of a choir's money records for safekeeping or handover.
 * **Cash**: expenses with receipt files, cash book with daily closing for a
   choir and for a wider unit.
@@ -24,14 +25,14 @@ See `docs/PAYMENTS.md` for the rules and the database design.
 
 ## Database
 
-Migrations 037 to 067 in `database/migrations/` (listed in order in
+Migrations 037 to 068 in `database/migrations/` (listed in order in
 `docs/TEST_CHECKLIST.md`). They must be run in order against Supabase before
 the app is deployed. `database/tests/payment_workflows_test.sql` checks the
 workflows and rolls everything back; put a global admin's id in it first.
 
 ## Test plan
 
-- [ ] Run migrations 045 to 067 in order; none errors
+- [ ] Run migrations 045 to 068 in order; none errors
 - [ ] Run `database/tests/payment_workflows_test.sql`; it prints
       `ALL ... CHECKS PASSED` for each section
 - [ ] Record a payment, allocate it, issue a receipt, scan its QR code

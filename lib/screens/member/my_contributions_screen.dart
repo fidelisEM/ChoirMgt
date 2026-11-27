@@ -7,6 +7,7 @@ import '../../controllers/choir_controller.dart';
 import '../../models/contribution_model.dart';
 import '../../services/my_records_service.dart';
 import '../../services/receipt_service.dart';
+import '../payments/my_claims_screen.dart';
 import '../payments/receipt_actions.dart';
 import '../payments/year_statement_screen.dart';
 import '../../theme/app_colors.dart';
@@ -62,6 +63,12 @@ class _MyContributionsScreenState extends State<MyContributionsScreen> {
       for (final r in rows) r['id'] as String,
     ]);
     return _Loaded(rows, balances, counted);
+  }
+
+  Future<void> _openClaims() async {
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const MyClaimsScreen()));
   }
 
   Future<void> _openStatement() async {
@@ -177,6 +184,14 @@ class _MyContributionsScreenState extends State<MyContributionsScreen> {
                       ),
                     ContributionStats(summary: summary, balance: owed),
                     const SizedBox(height: 8),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: _openClaims,
+                        icon: const Icon(Icons.send_outlined, size: 18),
+                        label: Text(context.tr('clMine')),
+                      ),
+                    ),
                     Align(
                       alignment: Alignment.centerLeft,
                       child: TextButton.icon(

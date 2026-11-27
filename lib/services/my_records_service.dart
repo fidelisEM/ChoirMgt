@@ -72,18 +72,18 @@ class MyRecordsService {
 
   /// The choirs the person belongs to, with their member id in each, for the
   /// statements they can see.
-  Future<List<({String memberId, String choirName})>> myMemberships(
-    String userId,
-  ) async {
+  Future<List<({String memberId, String choirId, String choirName})>>
+  myMemberships(String userId) async {
     try {
       final rows = await _supabase
           .from('choir_members')
-          .select('id, choirs!choir_members_choir_id_fkey(name)')
+          .select('id, choir_id, choirs!choir_members_choir_id_fkey(name)')
           .eq('user_id', userId);
       return [
         for (final r in rows)
           (
             memberId: r['id'] as String,
+            choirId: '${r['choir_id']}',
             choirName: '${(r['choirs'] as Map?)?['name'] ?? ''}',
           ),
       ];

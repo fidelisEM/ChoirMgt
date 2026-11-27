@@ -15,7 +15,9 @@ import 'allocate_payment_dialog.dart';
 import 'contribution_audit_screen.dart';
 import 'contribution_detail_screen.dart';
 import '../../widgets/reminder_status_card.dart';
+import '../../services/claim_service.dart';
 import 'arrears_screen.dart';
+import 'claims_queue_screen.dart';
 import 'backup_action.dart';
 import 'cash_book_screen.dart';
 import 'create_contribution_screen.dart';
@@ -65,6 +67,7 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
 
   /// Payments with money counted towards nothing, waiting for review.
   int _reviewCount = 0;
+  int _claimCount = 0;
   bool _loading = true;
   ContributionFilter _filter = ContributionFilter.all;
   _View _view = _View.contributions;
@@ -124,8 +127,10 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
     final review = levels.isEmpty
         ? <ReviewItem>[]
         : await _service.reviewItems();
+    final claims = levels.isEmpty ? 0 : await ClaimService().waitingCount();
     if (!mounted) return;
     setState(() {
+      _claimCount = claims;
       _levels = levels;
       _scope = scope;
       _reviewCount = review.length;
@@ -214,6 +219,34 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
                       onPressed: _create,
                       icon: Icons.add_circle_outline,
                       label: context.tr('ctNewContribution'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        await Get.to(() => const ClaimsQueueScreen());
+                        await _load();
+                      },
+                      icon: Badge(
+                        isLabelVisible: _claimCount > 0,
+                        label: Text('$_claimCount'),
+                        child: const Icon(
+                          Icons.mark_email_unread_outlined,
+                          size: 18,
+                        ),
+                      ),
+                      label: Text(context.tr('clQueue')),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: _claimCount > 0
+                            ? const Color(0xFFB45309)
+                            : Sky.deep,
+                        side: BorderSide(
+                          color: _claimCount > 0 ? AppColors.warning : Sky.line,
+                        ),
+                        shape: const StadiumBorder(),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 18,
+                          vertical: 13,
+                        ),
+                      ),
                     ),
                     OutlinedButton.icon(
                       onPressed: () async {
