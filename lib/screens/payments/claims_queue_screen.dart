@@ -11,6 +11,7 @@ import '../../utils/claim_rules.dart';
 import '../../utils/member_summaries.dart';
 import '../../widgets/contribution_ui.dart';
 import '../../widgets/page_column.dart';
+import 'statement_match_screen.dart';
 
 /// Payments members say they made, waiting for the treasurer. Confirming
 /// records an ordinary payment, counts it towards the contribution the member
@@ -201,6 +202,20 @@ class _ClaimsQueueScreenState extends State<ClaimsQueueScreen> {
         title: Text(context.tr('clQueue')),
         backgroundColor: Sky.strong,
         foregroundColor: Colors.white,
+        actions: [
+          IconButton(
+            tooltip: context.tr('smTitle'),
+            icon: const Icon(Icons.fact_check_outlined),
+            onPressed: () async {
+              await Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const StatementMatchScreen(),
+                ),
+              );
+              await _load();
+            },
+          ),
+        ],
       ),
       body: PageColumn(
         child: _loading
