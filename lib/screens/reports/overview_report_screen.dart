@@ -8,6 +8,7 @@ import '../../theme/app_colors.dart';
 import '../../utils/app_translations.dart';
 import '../../utils/member_summaries.dart';
 import '../../utils/report_period.dart';
+import '../../widgets/page_column.dart';
 import '../../widgets/report_ui.dart';
 import 'attendance_report_screen.dart';
 import 'financial_report_screen.dart';
@@ -141,20 +142,22 @@ class _OverviewReportScreenState extends State<OverviewReportScreen> {
         backgroundColor: RColors.navy,
         foregroundColor: Colors.white,
       ),
-      body: RefreshIndicator(
-        onRefresh: _load,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            _controls(),
-            const SizedBox(height: 12),
-            if (_loading)
-              const RLoadingState()
-            else if (_error != null)
-              RErrorState(message: _error!, onRetry: _load)
-            else
-              ..._content(),
-          ],
+      body: PageColumn(
+        child: RefreshIndicator(
+          onRefresh: _load,
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              _controls(),
+              const SizedBox(height: 12),
+              if (_loading)
+                const RLoadingState()
+              else if (_error != null)
+                RErrorState(message: _error!, onRetry: _load)
+              else
+                ..._content(),
+            ],
+          ),
         ),
       ),
     );

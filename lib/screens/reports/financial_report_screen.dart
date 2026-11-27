@@ -10,6 +10,7 @@ import '../../utils/financial_report_sheet.dart';
 import '../../utils/member_summaries.dart';
 import '../../utils/month_labels.dart';
 import '../../utils/report_period.dart';
+import '../../widgets/page_column.dart';
 import '../../widgets/report_ui.dart';
 
 /// How a choir's money looks for a period: what was recorded, by status, by
@@ -218,22 +219,24 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
             ),
         ],
       ),
-      body: RefreshIndicator(
-        onRefresh: _load,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            _controls(),
-            const SizedBox(height: 12),
-            if (_loading)
-              const RLoadingState()
-            else if (_error != null)
-              RErrorState(message: _error!, onRetry: _load)
-            else if (f == null || _byCurrency.isEmpty)
-              REmptyState(message: context.tr('reportNoPaymentDataFound'))
-            else
-              ..._content(f),
-          ],
+      body: PageColumn(
+        child: RefreshIndicator(
+          onRefresh: _load,
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              _controls(),
+              const SizedBox(height: 12),
+              if (_loading)
+                const RLoadingState()
+              else if (_error != null)
+                RErrorState(message: _error!, onRetry: _load)
+              else if (f == null || _byCurrency.isEmpty)
+                REmptyState(message: context.tr('reportNoPaymentDataFound'))
+              else
+                ..._content(f),
+            ],
+          ),
         ),
       ),
     );

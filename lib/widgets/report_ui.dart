@@ -34,11 +34,14 @@ class RColors {
     Color(0xFFE34948), // 8 red
   ];
 
+  // Both ends are dark on purpose: a hero card carries white text
+  // (RStat(onSurfaceDark: true)) wherever it sits in the card, including the
+  // right-hand items of a stat row, so no part of the gradient can be light
+  // enough to make that text hard to read.
   static const LinearGradient hero = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFFEFF2F6), navy],
-    stops: [0, 1.6],
+    colors: [navy, navyDeep],
   );
 
   static List<BoxShadow> get shadow => [
