@@ -14,6 +14,7 @@ import '../../widgets/contribution_ui.dart';
 import 'allocate_payment_dialog.dart';
 import 'contribution_audit_screen.dart';
 import 'contribution_detail_screen.dart';
+import 'cash_book_screen.dart';
 import 'create_contribution_screen.dart';
 import 'payment_review_screen.dart';
 import 'treasurer_report_screen.dart';
@@ -235,6 +236,22 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
                         ),
                       ),
                     ),
+                    if (_levels.contains('choir'))
+                      OutlinedButton.icon(
+                        onPressed: () =>
+                            Get.to(() => CashBookScreen(choir: widget.choir)),
+                        icon: const Icon(Icons.menu_book_outlined, size: 18),
+                        label: Text(context.tr('cbTitle')),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Sky.deep,
+                          side: const BorderSide(color: Sky.line),
+                          shape: const StadiumBorder(),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 13,
+                          ),
+                        ),
+                      ),
                     OutlinedButton.icon(
                       onPressed: () => Get.to(
                         () => TreasurerReportScreen(

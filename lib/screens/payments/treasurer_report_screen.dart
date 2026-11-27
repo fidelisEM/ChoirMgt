@@ -5,9 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
+import '../../models/finance_model.dart';
 import '../../models/models.dart';
 import '../../models/treasurer_report_model.dart';
 import '../../services/export_service.dart';
+import '../../services/finance_service.dart';
 import '../../services/treasurer_report_pdf.dart';
 import '../../services/treasurer_report_service.dart';
 import '../../theme/app_colors.dart';
@@ -52,6 +54,7 @@ class _TreasurerReportScreenState extends State<TreasurerReportScreen> {
   ReportPeriod _period = ReportPeriod.thisMonth;
   DateTimeRange? _custom;
   TreasurerReport? _report;
+  ExpenseTotals _spent = ExpenseTotals.empty;
   String _currency = 'TZS';
   bool _loading = true;
   String? _error;
@@ -82,9 +85,16 @@ class _TreasurerReportScreenState extends State<TreasurerReportScreen> {
       from: r.from,
       to: r.to,
     );
+    final spent = await FinanceService().totals(
+      anchorChoir: widget.choir.id,
+      level: _level,
+      from: r.from,
+      to: r.to,
+    );
     if (!mounted) return;
     setState(() {
       _loading = false;
+      _spent = spent;
       _report = result.report;
       _error = result.error;
       final report = result.report;
@@ -121,7 +131,7 @@ class _TreasurerReportScreenState extends State<TreasurerReportScreen> {
       '${context.tr('trTitle')}: ${scopeLevelLabel(context, _level)}';
 
   List<ReportSection> _sections(TreasurerReport r) =>
-      reportSections(r, _currency, context.tr);
+      reportSections(r, _currency, context.tr, spent: _spent);
 
   Future<void> _export(TreasurerReport r, String kind) async {
     final sections = _sections(r);
@@ -407,6 +417,41 @@ class _TreasurerReportScreenState extends State<TreasurerReportScreen> {
                   ),
                   stat(context.tr('trPayments'), '${c.payments}'),
                 ],
+              ),
+            ],
+          ),
+        ),
+      if ((_spent.byCurrency[_currency] ?? 0) > 0)
+        SkyCard(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                context.tr('trMoneyOut'),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: Sky.ink,
+                ),
+              ),
+              const SizedBox(height: 6),
+              SkyStat(
+                label: context.tr('trSpent'),
+                value: formatMoney(
+                  _spent.byCurrency[_currency] ?? 0,
+                  _currency,
+                ),
+                color: AppColors.error,
+                big: true,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                '${context.tr('trNet')}: ${formatMoney((m?.received ?? 0) - (_spent.byCurrency[_currency] ?? 0), _currency)}',
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              Text(
+                context.tr('trNetNote'),
+                style: const TextStyle(fontSize: 11, color: Sky.mute),
               ),
             ],
           ),

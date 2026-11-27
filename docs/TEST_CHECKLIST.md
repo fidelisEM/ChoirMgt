@@ -55,6 +55,7 @@ In the Supabase dashboard open **SQL Editor** and run these files from
 | 38 | `055_payment_workflows.sql` | overpayments kept, explicit currency allocation, no duplicate payments, audited reversals |
 | 39 | `056_official_receipts.sql` | numbered official receipts, public check, reissue and void |
 | 40 | `057_treasurer_report.sql` | the treasurer's financial report |
+| 41 | `058_expenses_and_cash_book.sql` | expenses, the cash book and daily closing |
 
 `019` is **not** on the list: it stops ordinary users creating choirs. Decide
 that separately.

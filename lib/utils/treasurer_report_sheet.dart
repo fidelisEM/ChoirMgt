@@ -1,5 +1,6 @@
 import 'package:intl/intl.dart';
 
+import '../models/finance_model.dart';
 import '../models/treasurer_report_model.dart';
 
 /// One table of the report, used for the screen's exports.
@@ -23,8 +24,9 @@ String _n(double v) => NumberFormat('#,##0.##').format(v);
 List<ReportSection> reportSections(
   TreasurerReport r,
   String currency,
-  String Function(String) t,
-) {
+  String Function(String) t, {
+  ExpenseTotals? spent,
+}) {
   bool mine(String c) => c == currency;
   final sections = <ReportSection>[];
   void add(String title, List<String> headers, List<List<String>> rows) {
@@ -60,6 +62,24 @@ List<ReportSection> reportSections(
     t('trCounted'),
     t('trNotCounted'),
   ], received);
+
+  if (spent != null) {
+    final out = spent.byCurrency[currency] ?? 0;
+    final received = r.memberReceived
+        .where((x) => mine(x.currency))
+        .fold<double>(0, (s, x) => s + x.received);
+    add(
+      t('trMoneyOut'),
+      [t('cbItem'), t('amount')],
+      [
+        if (out > 0 || received > 0) [t('trReceivedFromMembers'), _n(received)],
+        if (out > 0) [t('trSpent'), _n(out)],
+        if (out > 0 || received > 0) [t('trNet'), _n(received - out)],
+        for (final c in spent.byCategory)
+          if (mine(c.currency)) ['  ${t('exCat_${c.category}')}', _n(c.amount)],
+      ],
+    );
+  }
 
   add(
     t('trByMonth'),

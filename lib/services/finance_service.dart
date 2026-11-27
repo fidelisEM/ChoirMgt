@@ -1,0 +1,223 @@
+import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../models/finance_model.dart';
+
+/// Expenses, the cash book and daily closing (migration 058). The database
+/// checks permission, refuses changes to a closed day and records every
+/// action.
+class FinanceService {
+  SupabaseClient get _supabase => Supabase.instance.client;
+
+  String _day(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  String _message(Object e) {
+    if (e is PostgrestException && e.message.isNotEmpty) return e.message;
+    return e.toString();
+  }
+
+  Future<({CashBook? book, String? error})> cashBook({
+    required String choirId,
+    required String currency,
+    required DateTime from,
+    required DateTime to,
+  }) async {
+    try {
+      final result = await _supabase.rpc(
+        'cash_book',
+        params: {
+          'p_choir': choirId,
+          'p_currency': currency,
+          'p_from': _day(from),
+          'p_to': _day(to),
+        },
+      );
+      return (
+        book: CashBook.fromJson(Map<String, dynamic>.from(result as Map)),
+        error: null,
+      );
+    } catch (e) {
+      return (book: null, error: _message(e));
+    }
+  }
+
+  /// Records an expense. [requestId] makes a second submission of the same
+  /// form return the first. Returns an error message, or null.
+  Future<String?> recordExpense({
+    required String choirId,
+    required DateTime date,
+    required double amount,
+    required String currency,
+    required String category,
+    required String payee,
+    required String description,
+    required String method,
+    String? reference,
+    String? attachmentPath,
+    required String requestId,
+  }) async {
+    try {
+      await _supabase.rpc(
+        'record_expense',
+        params: {
+          'p_choir': choirId,
+          'p_date': _day(date),
+          'p_amount': amount,
+          'p_currency': currency,
+          'p_category': category,
+          'p_payee': payee,
+          'p_description': description,
+          'p_method': method,
+          'p_reference': reference,
+          'p_attachment': attachmentPath,
+          'p_request_id': requestId,
+        },
+      );
+      return null;
+    } catch (e) {
+      return _message(e);
+    }
+  }
+
+  Future<String?> voidExpense(String id, String reason) async {
+    try {
+      await _supabase.rpc(
+        'void_expense',
+        params: {'p_expense': id, 'p_reason': reason},
+      );
+      return null;
+    } catch (e) {
+      return _message(e);
+    }
+  }
+
+  Future<String?> setOpening({
+    required String choirId,
+    required String currency,
+    required DateTime asOf,
+    required double amount,
+  }) async {
+    try {
+      await _supabase.rpc(
+        'set_cash_opening',
+        params: {
+          'p_choir': choirId,
+          'p_currency': currency,
+          'p_as_of': _day(asOf),
+          'p_amount': amount,
+        },
+      );
+      return null;
+    } catch (e) {
+      return _message(e);
+    }
+  }
+
+  /// Closes a day. Returns the book balance, the cash counted and the
+  /// difference, or an error message.
+  Future<({Map<String, dynamic>? result, String? error})> closeDay({
+    required String choirId,
+    required String currency,
+    required DateTime date,
+    required double counted,
+    String? note,
+  }) async {
+    try {
+      final r = await _supabase.rpc(
+        'close_cash_day',
+        params: {
+          'p_choir': choirId,
+          'p_currency': currency,
+          'p_date': _day(date),
+          'p_counted': counted,
+          'p_note': note,
+        },
+      );
+      return (result: Map<String, dynamic>.from(r as Map), error: null);
+    } catch (e) {
+      return (result: null, error: _message(e));
+    }
+  }
+
+  Future<List<ExpenseRow>> expenses(
+    String choirId, {
+    required DateTime from,
+    required DateTime to,
+  }) async {
+    try {
+      final rows = await _supabase
+          .from('expenses')
+          .select()
+          .eq('choir_id', choirId)
+          .gte('expense_date', _day(from))
+          .lte('expense_date', _day(to))
+          .order('expense_date', ascending: false);
+      return rows.map<ExpenseRow>(ExpenseRow.fromJson).toList();
+    } catch (e) {
+      debugPrint('Could not load the expenses: $e');
+      return [];
+    }
+  }
+
+  Future<ExpenseTotals> totals({
+    required String anchorChoir,
+    required String level,
+    required DateTime from,
+    required DateTime to,
+  }) async {
+    try {
+      final r = await _supabase.rpc(
+        'treasurer_expenses',
+        params: {
+          'p_anchor': anchorChoir,
+          'p_level': level,
+          'p_from': _day(from),
+          'p_to': _day(to),
+        },
+      );
+      return ExpenseTotals.fromJson(Map<String, dynamic>.from(r as Map));
+    } catch (e) {
+      debugPrint('Could not load the expense totals: $e');
+      return ExpenseTotals.empty;
+    }
+  }
+
+  /// Uploads a receipt photo or PDF and returns its path, or null when it
+  /// could not be stored (the expense can still be recorded without it).
+  Future<String?> uploadAttachment({
+    required String choirId,
+    required String requestId,
+    required Uint8List bytes,
+    required String extension,
+  }) async {
+    try {
+      final path = '$choirId/$requestId.$extension';
+      await _supabase.storage
+          .from('expense-receipts')
+          .uploadBinary(
+            path,
+            bytes,
+            fileOptions: const FileOptions(upsert: true),
+          );
+      return path;
+    } catch (e) {
+      debugPrint('Could not upload the receipt file: $e');
+      return null;
+    }
+  }
+
+  /// A short-lived link to a stored receipt file.
+  Future<String?> attachmentUrl(String path) async {
+    try {
+      return await _supabase.storage
+          .from('expense-receipts')
+          .createSignedUrl(path, 3600);
+    } catch (e) {
+      debugPrint('Could not open the receipt file: $e');
+      return null;
+    }
+  }
+}
