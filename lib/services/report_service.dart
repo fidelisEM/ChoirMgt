@@ -37,19 +37,12 @@ class ReportService {
       if (membershipFilter != null && membershipFilter != 'all') {
         membersQuery = membersQuery.eq('status', membershipFilter);
       }
-      // The chosen date range is who JOINED in that period, matching the
-      // by-month growth chart below. Without this the date pickers on the
-      // Reports screen had no effect at all: every member was always
-      // included regardless of the range picked.
-      if (fromDate != null) {
-        membersQuery = membersQuery.gte(
-          'join_date',
-          fromDate.toIso8601String(),
-        );
-      }
-      if (toDate != null) {
-        membersQuery = membersQuery.lte('join_date', toDate.toIso8601String());
-      }
+      // Deliberately NOT filtered by fromDate/toDate: this is the choir's
+      // current roster, not a log of events in a period. A member who
+      // joined before the chosen period (or whose join date was never
+      // recorded) is still a member today and must still be counted —
+      // filtering this by join_date once made a choir with 4 members show
+      // only the 2 who happened to join within "this year".
 
       // Read in pages so a long-running choir is not cut at the server's
       // row limit.
