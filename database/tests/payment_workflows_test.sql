@@ -545,7 +545,9 @@ begin
   assert exists (select 1 from public.contribution_audit
                  where choir_id = choir_a and action = 'export'),
     'making a backup must be written to the audit trail';
-  assert not (b::text like '%signature%'),
+  -- The audit trail may say that a signature was set up; it must not hold the
+  -- picture itself (PNG and JPEG data in base64 start with these characters).
+  assert not (b::text like '%iVBORw0KGgo%' or b::text like '%"/9j/%'),
     'the backup must not carry the signature pictures';
   raise notice 'ALL BACKUP CHECKS PASSED';
 end $$;
