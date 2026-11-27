@@ -31,8 +31,8 @@ declare
   n integer;
 begin
   -- --------------------------------------------------------------- fixtures
-  insert into public.choirs (name, admin_id, leader_id, country, diocese, parish)
-  values ('ZZ test choir', admin_id, admin_id, 'Testland', 'Test diocese', 'Test parish')
+  insert into public.choirs (name, acronym, admin_id, leader_id, country, diocese, parish)
+  values ('ZZ test choir', 'ZZT', admin_id, admin_id, 'Testland', 'Test diocese', 'Test parish')
   returning id into choir_a;
 
   insert into public.choir_members (user_id, choir_id, registration_number, status, role)
@@ -189,6 +189,7 @@ do $$
 declare
   choir_a uuid;
   mem uuid;
+  reg text;
   pay uuid;
   bad uuid;
   r jsonb;
@@ -197,7 +198,10 @@ declare
   v record;
 begin
   select id into choir_a from public.choirs where name = 'ZZ test choir';
-  select id into mem from public.choir_members where choir_id = choir_a and registration_number = 'ZZ-T-1';
+  -- Registration numbers are issued by the database (migration 039), so the
+  -- first member is found by their number in the choir, not by a name we chose.
+  select id, registration_number into mem, reg
+  from public.choir_members where choir_id = choir_a order by member_number limit 1;
 
   insert into public.payments (choir_id, member_id, amount, type, method, description, currency, status)
   values (choir_a, mem, 3000, 'monthly', 'cash', 'receipt test', 'TZS', 'completed')
@@ -224,7 +228,7 @@ begin
   select * into v from public.verify_receipt(r ->> 'verify_code');
   assert v.receipt_no = r ->> 'receipt_no' and v.status = 'valid' and v.amount = 3000,
     'the public check must find the receipt';
-  assert v.payer not like '%ZZ-T-1%', 'the public check must not show private details';
+  assert v.payer not like '%' || reg || '%', 'the public check must not show private details';
   raise notice 'ok  the public check finds a valid receipt';
 
   begin
