@@ -141,12 +141,16 @@ begin
   end;
 
   -- --------------------------------------- payments cannot be deleted
+  -- Either the database refuses, or (no delete policy) it deletes nothing.
+  -- What matters is that the payment is still there afterwards.
   begin
     delete from public.payments where id = pay;
-    raise exception 'a payment was deleted';
   exception when insufficient_privilege then
-    raise notice 'ok  a payment cannot be deleted';
+    null;
   end;
+  assert exists (select 1 from public.payments where id = pay),
+    'a payment was deleted';
+  raise notice 'ok  a payment cannot be deleted';
 
   -- ------------------------------------------------------- choir level
   con_choirs := public.create_contribution(
