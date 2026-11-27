@@ -124,73 +124,114 @@ class _BasicPaymentsScreenState extends State<BasicPaymentsScreen> {
   }
 
   void _showChoirSwitcher(ChoirController choirController) {
+    var query = '';
     Get.bottomSheet(
-      Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-        ),
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.6,
-        ),
-        // The Container above paints its own background color, which
-        // hides ListTile's ink splashes unless the ListTiles get their
-        // own Material ancestor to paint against.
-        child: Material(
-          color: Colors.transparent,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 8,
-                ),
-                child: Text(
-                  context.tr('paySwitchChoirTitle'),
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-              Flexible(
-                child: ListView(
-                  shrinkWrap: true,
-                  children: choirController.choirs.map((choir) {
-                    final isSelected =
-                        choir.id == choirController.selectedChoir?.id;
-                    return ListTile(
-                      leading: Icon(
-                        Icons.group,
-                        color: isSelected ? AppColors.primary : Colors.grey,
+      StatefulBuilder(
+        builder: (context, setSheet) {
+          final all = choirController.choirs;
+          final shown = [
+            for (final c in all)
+              if (query.isEmpty ||
+                  c.name.toLowerCase().contains(query) ||
+                  (c.parish ?? '').toLowerCase().contains(query))
+                c,
+          ];
+          return Container(
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+            ),
+            padding: const EdgeInsets.only(top: 12),
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(context).size.height * 0.7,
+            ),
+            // The Container above paints its own background color, which
+            // hides ListTile's ink splashes unless the ListTiles get their
+            // own Material ancestor to paint against.
+            child: Material(
+              color: Colors.transparent,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 8,
+                    ),
+                    child: Text(
+                      context.tr('paySwitchChoirTitle'),
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
                       ),
-                      title: Text(choir.name),
-                      trailing: isSelected
-                          ? const Icon(Icons.check, color: AppColors.primary)
-                          : null,
-                      onTap: () {
-                        Get.back();
-                        if (!isSelected) _selectChoir(choir);
-                      },
-                    );
-                  }).toList(),
-                ),
+                    ),
+                  ),
+                  if (all.length > 6)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                      child: TextField(
+                        autofocus: true,
+                        decoration: InputDecoration(
+                          prefixIcon: const Icon(Icons.search),
+                          hintText: context.tr('search'),
+                          isDense: true,
+                          border: const OutlineInputBorder(),
+                        ),
+                        onChanged: (v) =>
+                            setSheet(() => query = v.trim().toLowerCase()),
+                      ),
+                    ),
+                  Flexible(
+                    child: ListView(
+                      shrinkWrap: true,
+                      children: [
+                        for (final choir in shown)
+                          ListTile(
+                            leading: Icon(
+                              Icons.group,
+                              color:
+                                  choir.id == choirController.selectedChoir?.id
+                                  ? AppColors.primary
+                                  : Colors.grey,
+                            ),
+                            title: Text(choir.name),
+                            subtitle: (choir.parish ?? '').isEmpty
+                                ? null
+                                : Text(choir.parish!),
+                            trailing:
+                                choir.id == choirController.selectedChoir?.id
+                                ? const Icon(
+                                    Icons.check,
+                                    color: AppColors.primary,
+                                  )
+                                : null,
+                            onTap: () {
+                              Get.back();
+                              if (choir.id !=
+                                  choirController.selectedChoir?.id) {
+                                _selectChoir(choir);
+                              }
+                            },
+                          ),
+                      ],
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.list),
+                    title: Text(context.tr('payBrowseAllChoirs')),
+                    onTap: () {
+                      Get.back();
+                      Get.to(() => const ChoirListScreen());
+                    },
+                  ),
+                ],
               ),
-              const Divider(height: 1),
-              ListTile(
-                leading: const Icon(Icons.list),
-                title: Text(context.tr('payBrowseAllChoirs')),
-                onTap: () {
-                  Get.back();
-                  Get.to(() => const ChoirListScreen());
-                },
-              ),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
+      isScrollControlled: true,
     );
   }
 
@@ -329,37 +370,21 @@ class _BasicPaymentsScreenState extends State<BasicPaymentsScreen> {
           child: SafeArea(
             child: Column(
               children: [
-                // Choir header + switcher -- payments always belong to a
-                // choir, but there was previously no way to see which one
-                // was active or change it without leaving this screen.
-                Container(
-                  width: double.infinity,
-                  padding: EdgeInsets.symmetric(
-                    horizontal: horizontalPadding,
-                    vertical: 2,
+                // The choir this screen is about; tap to change it.
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    horizontalPadding,
+                    6,
+                    horizontalPadding,
+                    4,
                   ),
-                  color: Colors.transparent,
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.group,
-                        size: 18,
-                        color: AppColors.primary,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          selectedChoir.name,
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      TextButton.icon(
-                        onPressed: () => _showChoirSwitcher(choirController),
-                        icon: const Icon(Icons.swap_horiz, size: 18),
-                        label: Text(context.tr('paySwitch')),
-                      ),
-                    ],
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: _ChoirPill(
+                      name: selectedChoir.name,
+                      canSwitch: choirController.choirs.length > 1,
+                      onTap: () => _showChoirSwitcher(choirController),
+                    ),
                   ),
                 ),
 
@@ -426,60 +451,39 @@ class _BasicPaymentsScreenState extends State<BasicPaymentsScreen> {
                         ),
                         const SizedBox(width: 16),
                         Expanded(
-                          child: GlassCard(
-                            onTap: () => _showPaymentHistory(status: 'pending'),
-                            child: Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: Column(
-                                children: [
-                                  const Icon(
-                                    Icons.pending,
-                                    color: AppColors.warning,
-                                    size: 32,
-                                  ),
-                                  const SizedBox(height: 8),
-                                  FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Text(
-                                      CurrencyUtils.formatAmount(
-                                        pendingAmount,
-                                        _selectedCurrency,
-                                      ),
-                                      style: const TextStyle(
-                                        fontSize: 20,
-                                        fontWeight: FontWeight.bold,
-                                        color: AppColors.warning,
-                                      ),
-                                    ),
-                                  ),
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Text(
-                                        context.tr('pending'),
-                                        style: const TextStyle(
-                                          color: AppColors.gray600,
-                                          fontSize: 12,
-                                        ),
-                                        textAlign: TextAlign.center,
-                                      ),
-                                      const SizedBox(width: 4),
-                                      const Icon(
-                                        Icons.arrow_forward_ios,
-                                        size: 12,
-                                        color: AppColors.gray400,
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
+                          child: _OwedTile(
+                            key: ValueKey(
+                              '${selectedChoir.id}|$_selectedCurrency',
                             ),
+                            choirId: selectedChoir.id,
+                            currency: _selectedCurrency,
+                            onTap: () => setState(() => _tab = 1),
                           ),
                         ),
                       ],
                     ),
                   ),
 
+                if (_tab == 0 && pendingAmount > 0)
+                  Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: horizontalPadding,
+                    ),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: () => _showPaymentHistory(status: 'pending'),
+                        icon: const Icon(
+                          Icons.pending_actions,
+                          size: 18,
+                          color: AppColors.warning,
+                        ),
+                        label: Text(
+                          '${context.tr('pending')}: ${CurrencyUtils.formatAmount(pendingAmount, _selectedCurrency)}',
+                        ),
+                      ),
+                    ),
+                  ),
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
                   child: SkyToggle<int>(
@@ -1273,5 +1277,143 @@ class _BasicPaymentsScreenState extends State<BasicPaymentsScreen> {
       default:
         return type;
     }
+  }
+}
+
+/// The choir this screen is about, as a pill. When the person has more than
+/// one choir the whole pill is tappable and shows a switch arrow.
+class _ChoirPill extends StatelessWidget {
+  const _ChoirPill({
+    required this.name,
+    required this.canSwitch,
+    required this.onTap,
+  });
+
+  final String name;
+  final bool canSwitch;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      shape: const StadiumBorder(side: BorderSide(color: Sky.line)),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: canSwitch ? onTap : null,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.groups_2_outlined, size: 18, color: Sky.deep),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  name,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: Sky.ink,
+                  ),
+                ),
+              ),
+              if (canSwitch) ...[
+                const SizedBox(width: 6),
+                const Icon(Icons.unfold_more, size: 18, color: Sky.deep),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// What members of the choir still owe on active contributions, in the
+/// currency shown. Tapping it opens the contributions.
+class _OwedTile extends StatefulWidget {
+  const _OwedTile({
+    super.key,
+    required this.choirId,
+    required this.currency,
+    required this.onTap,
+  });
+
+  final String choirId;
+  final String currency;
+  final VoidCallback onTap;
+
+  @override
+  State<_OwedTile> createState() => _OwedTileState();
+}
+
+class _OwedTileState extends State<_OwedTile> {
+  double? _owed;
+
+  @override
+  void initState() {
+    super.initState();
+    ContributionService().outstandingByCurrency(widget.choirId).then((m) {
+      if (mounted) setState(() => _owed = m[widget.currency] ?? 0);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final owed = _owed;
+    final color = owed == null || owed == 0
+        ? AppColors.success
+        : AppColors.error;
+    return GlassCard(
+      onTap: widget.onTap,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            Icon(
+              owed == 0 ? Icons.check_circle_outline : Icons.hourglass_bottom,
+              color: color,
+              size: 32,
+            ),
+            const SizedBox(height: 8),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                owed == null
+                    ? '…'
+                    : CurrencyUtils.formatAmount(owed, widget.currency),
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: color,
+                ),
+              ),
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Flexible(
+                  child: Text(
+                    context.tr('tdStillOwed'),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: AppColors.gray600,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                const Icon(
+                  Icons.arrow_forward_ios,
+                  size: 12,
+                  color: AppColors.gray400,
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

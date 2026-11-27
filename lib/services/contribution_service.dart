@@ -1034,6 +1034,29 @@ class ContributionService {
     }
   }
 
+  /// What members of a choir still owe on active contributions, by currency.
+  Future<Map<String, double>> outstandingByCurrency(String choirId) async {
+    try {
+      final rows = await _supabase
+          .from('contribution_balances')
+          .select('due, paid, currency, contribution_status')
+          .eq('choir_id', choirId);
+      final out = <String, double>{};
+      for (final r in rows) {
+        if (r['contribution_status'] != 'active') continue;
+        final left = ((r['due'] ?? 0) as num) - ((r['paid'] ?? 0) as num);
+        if (left > 0) {
+          final c = '${r['currency'] ?? 'TZS'}';
+          out[c] = (out[c] ?? 0) + left.toDouble();
+        }
+      }
+      return out;
+    } catch (e) {
+      debugPrint('Could not work out what is owed: $e');
+      return {};
+    }
+  }
+
   /// Whether the daily reminders are scheduled. Null when it cannot be read
   /// (migration 062 not run).
   Future<ReminderStatus?> reminderStatus() async {
