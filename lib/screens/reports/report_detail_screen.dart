@@ -1107,7 +1107,7 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
                 child: _buildSummaryMetric(
                   context.tr('reportTotalRevenueLabel'),
                   CurrencyUtils.formatAmount(
-                    financialData['total_payments'] ?? 0.0,
+                    financialData['completed_amount'] ?? 0.0,
                     'TZS',
                   ),
                   MusicLibraryColors.warning,
@@ -1138,7 +1138,7 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
 
     final avgAttendance = attendanceData['avg_attendance_rate'] ?? 0.0;
     final totalOutstanding = financialData['total_outstanding'] ?? 0.0;
-    final totalPaid = financialData['total_payments'] ?? 0.0;
+    final totalPaid = financialData['completed_amount'] ?? 0.0;
     final paymentRate = (totalPaid + totalOutstanding) > 0
         ? (totalPaid / (totalPaid + totalOutstanding) * 100)
         : 0.0;
@@ -1367,7 +1367,7 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
     final avgAttendance = attendanceData['avg_attendance_rate'] ?? 0.0;
     final attendanceScore = avgAttendance * 0.4; // 40% weight
 
-    final totalPaid = financialData['total_payments'] ?? 0.0;
+    final totalPaid = financialData['completed_amount'] ?? 0.0;
     final totalOutstanding = financialData['total_outstanding'] ?? 0.0;
     final financialScore = (totalPaid + totalOutstanding) > 0
         ? (totalPaid / (totalPaid + totalOutstanding) * 30)

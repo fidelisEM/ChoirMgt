@@ -1,6 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../utils/paged_query.dart';
 import '../utils/logger.dart';
+import '../utils/paged_query.dart';
 
 class ReportService {
   factory ReportService() => _instance;
@@ -35,9 +35,25 @@ class ReportService {
       if (membershipFilter != null && membershipFilter != 'all') {
         membersQuery = membersQuery.eq('status', membershipFilter);
       }
+      // The chosen date range is who JOINED in that period, matching the
+      // by-month growth chart below. Without this the date pickers on the
+      // Reports screen had no effect at all: every member was always
+      // included regardless of the range picked.
+      if (fromDate != null) {
+        membersQuery = membersQuery.gte(
+          'join_date',
+          fromDate.toIso8601String(),
+        );
+      }
+      if (toDate != null) {
+        membersQuery = membersQuery.lte('join_date', toDate.toIso8601String());
+      }
 
-      final membersResponse = await membersQuery;
-      final members = List<Map<String, dynamic>>.from(membersResponse);
+      // Read in pages so a long-running choir is not cut at the server's
+      // row limit.
+      final members = await fetchAllRows(
+        (from, to) => membersQuery.order('id').range(from, to),
+      );
 
       // Calculate statistics
       final totalMembers = members.length;
@@ -105,12 +121,29 @@ class ReportService {
       // Get attendance sessions
       Logger.debug('About to query attendance_sessions for choir_id: $choirId');
 
-      final sessionsQuery = _supabase
+      var sessionsQuery = _supabase
           .from('attendance_sessions')
           .select()
           .eq('choir_id', choirId);
 
-      final sessions = await sessionsQuery.order('date', ascending: false);
+      // Without this the date pickers on the Reports screen had no effect
+      // on the attendance report at all: every session ever recorded was
+      // always included regardless of the range picked.
+      if (fromDate != null) {
+        sessionsQuery = sessionsQuery.gte('date', fromDate.toIso8601String());
+      }
+      if (toDate != null) {
+        sessionsQuery = sessionsQuery.lte('date', toDate.toIso8601String());
+      }
+
+      // Read in pages so a long-running choir is not cut at the server's
+      // row limit.
+      final sessions = await fetchAllRows(
+        (from, to) => sessionsQuery
+            .order('date', ascending: false)
+            .order('id')
+            .range(from, to),
+      );
 
       // Debug: log what we're finding
       Logger.debug('Choir ID: $choirId');
@@ -311,12 +344,16 @@ class ReportService {
             (monthlyBreakdown[monthKey] ?? 0.0) + amount;
       }
 
-      // Get outstanding fees
-      final outstandingResponse = await _supabase
-          .from('choir_members')
-          .select('outstanding_fees')
-          .eq('choir_id', choirId)
-          .gt('outstanding_fees', 0);
+      // Get outstanding fees, read in pages for the same reason as above.
+      final outstandingResponse = await fetchAllRows(
+        (from, to) => _supabase
+            .from('choir_members')
+            .select('id, outstanding_fees')
+            .eq('choir_id', choirId)
+            .gt('outstanding_fees', 0)
+            .order('id')
+            .range(from, to),
+      );
 
       final totalOutstanding = outstandingResponse.fold<double>(
         0,
