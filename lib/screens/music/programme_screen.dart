@@ -812,7 +812,7 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
                 const SizedBox(height: 12),
                 Table(
                   columnWidths: const {0: FlexColumnWidth(2.2)},
-                  border: TableBorder(
+                  border: const TableBorder(
                     horizontalInside: BorderSide(color: AppColors.gray200),
                   ),
                   children: [
@@ -935,12 +935,12 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
             icon: const Icon(Icons.share_outlined),
             onSelected: _share,
             itemBuilder: (context) => [
-              PopupMenuItem(
+              const PopupMenuItem(
                 value: 'whatsapp',
                 child: ListTile(
                   dense: true,
-                  leading: const Icon(Icons.chat_outlined),
-                  title: const Text('WhatsApp'),
+                  leading: Icon(Icons.chat_outlined),
+                  title: Text('WhatsApp'),
                 ),
               ),
               PopupMenuItem(
@@ -1102,8 +1102,9 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
                                             firstDate: DateTime(2020),
                                             lastDate: DateTime(2100),
                                           );
-                                          if (d != null)
+                                          if (d != null) {
                                             setState(() => _date = d);
+                                          }
                                         },
                                 ),
                               ),
@@ -1130,8 +1131,9 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
                                                   minute: 0,
                                                 ),
                                           );
-                                          if (t != null)
+                                          if (t != null) {
                                             setState(() => _time = t);
+                                          }
                                         },
                                 ),
                               ),

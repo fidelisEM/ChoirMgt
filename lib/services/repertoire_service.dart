@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../utils/paged_query.dart';
 import '../models/models.dart';
 
 /// The choir's own song list and its service programmes. Who may change them
@@ -11,11 +12,15 @@ class RepertoireService {
   // ----------------------------------------------------------------- songs
   Future<List<ChoirSong>> songs(String choirId) async {
     try {
-      final rows = await _supabase
-          .from('choir_songs')
-          .select()
-          .eq('choir_id', choirId)
-          .order('title');
+      final rows = await fetchAllRows(
+        (from, to) => _supabase
+            .from('choir_songs')
+            .select()
+            .eq('choir_id', choirId)
+            .order('title')
+            .order('id')
+            .range(from, to),
+      );
       return rows.map<ChoirSong>(ChoirSong.fromJson).toList();
     } catch (e) {
       debugPrint('Could not load the song list: $e');

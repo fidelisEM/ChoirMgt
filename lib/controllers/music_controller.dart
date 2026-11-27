@@ -13,6 +13,9 @@ class MusicController extends ChangeNotifier {
   List<MusicModel> _featuredMusic = [];
   List<MusicModel> _popularMusic = [];
 
+  /// The songs the signed-in person has starred; each person has their own.
+  Set<String> _favoriteIds = {};
+
   bool _isLoading = false;
   bool _isSearching = false;
   String _searchQuery = '';
@@ -50,7 +53,9 @@ class MusicController extends ChangeNotifier {
   // Load all public music
   Future<void> loadPublicMusic() async {
     await _performAsyncOperation(() async {
-      _allMusic = await _musicService.getPublicMusic();
+      final music = await _musicService.getPublicMusic();
+      _favoriteIds = await _musicService.getFavoriteIds();
+      _allMusic = _withFavorites(music);
       _filteredMusic = List.from(_allMusic);
       Logger.info('Loaded ${_allMusic.length} public music tracks');
     });
@@ -59,7 +64,9 @@ class MusicController extends ChangeNotifier {
   // Load choir-specific music
   Future<void> loadChoirMusic(String choirId) async {
     await _performAsyncOperation(() async {
-      _allMusic = await _musicService.getChoirMusic(choirId);
+      final music = await _musicService.getChoirMusic(choirId);
+      _favoriteIds = await _musicService.getFavoriteIds();
+      _allMusic = _withFavorites(music);
       _filteredMusic = List.from(_allMusic);
       Logger.info('Loaded ${_allMusic.length} music tracks for choir $choirId');
     });
@@ -199,11 +206,22 @@ class MusicController extends ChangeNotifier {
     final newValue = !music.isFavorite;
     final success = await _musicService.setFavorite(music.id, newValue);
     if (success) {
+      if (newValue) {
+        _favoriteIds.add(music.id);
+      } else {
+        _favoriteIds.remove(music.id);
+      }
       _replaceInLists(music.copyWith(isFavorite: newValue));
       notifyListeners();
     }
     return success;
   }
+
+  /// Marks the songs this person has starred. The old shared flag on the song
+  /// itself is ignored.
+  List<MusicModel> _withFavorites(List<MusicModel> music) => [
+    for (final m in music) m.copyWith(isFavorite: _favoriteIds.contains(m.id)),
+  ];
 
   void _replaceInLists(MusicModel updated) {
     _allMusic = _allMusic.map((m) => m.id == updated.id ? updated : m).toList();

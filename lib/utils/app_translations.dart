@@ -376,6 +376,8 @@ class AppTranslations {
       'ctVoided': 'voided',
       'ctLoadingUnit': 'Loading the choirs...',
       'ctDetails': 'Details',
+      'musicLoadFailed':
+          'The music library could not be loaded. Check your connection and try again.',
       'woTitle': 'Write off',
       'woHelp':
           'Forgives all or part of what is still owed. Only what is owed can be written off, never what was paid. The reason is kept on record and the write-off can be undone.',
@@ -3367,6 +3369,8 @@ class AppTranslations {
       'ctVoided': 'imefutwa',
       'ctLoadingUnit': 'Inapakia kwaya...',
       'ctDetails': 'Maelezo',
+      'musicLoadFailed':
+          'Maktaba ya muziki haikuweza kupakiwa. Angalia mtandao wako kisha ujaribu tena.',
       'woTitle': 'Futa deni',
       'woHelp':
           'Inasamehe sehemu au deni lote lililobaki. Kinachodaiwa tu ndicho kinaweza kufutwa, si kilicholipwa. Sababu inabaki kwenye kumbukumbu na kufuta kunaweza kutenduliwa.',

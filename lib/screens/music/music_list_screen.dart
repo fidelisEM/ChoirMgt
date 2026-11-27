@@ -204,6 +204,9 @@ class _MusicListScreenState extends State<MusicListScreen> {
                     padding: EdgeInsets.symmetric(vertical: 60),
                     child: Center(child: CircularProgressIndicator()),
                   )
+                else if (controller.errorMessage != null &&
+                    controller.allMusic.isEmpty)
+                  _buildLoadError()
                 else if (filtered.isEmpty)
                   _buildEmptyState()
                 else ...[
@@ -630,6 +633,36 @@ class _MusicListScreenState extends State<MusicListScreen> {
           ),
         );
       }).toList(),
+    );
+  }
+
+  /// The library could not be loaded: say so, with a way to try again, rather
+  /// than showing an empty or made-up list.
+  Widget _buildLoadError() {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 60),
+      alignment: Alignment.center,
+      child: Column(
+        children: [
+          const Icon(
+            Icons.cloud_off,
+            size: 48,
+            color: MusicLibraryColors.textSecondary,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            context.tr('musicLoadFailed'),
+            textAlign: TextAlign.center,
+            style: mlText(size: 15, weight: FontWeight.w600),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: _loadData,
+            icon: const Icon(Icons.refresh, size: 18),
+            label: Text(context.tr('retry')),
+          ),
+        ],
+      ),
     );
   }
 

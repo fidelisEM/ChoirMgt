@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../utils/paged_query.dart';
 import '../models/music_model.dart';
 import '../models/web_music_search_result.dart';
 import '../utils/logger.dart';
@@ -14,38 +15,42 @@ class MusicService {
   static const _sheetMusicBucket = 'sheet-music';
 
   // Get all public music
+  /// The shared library. A failure is passed on, not hidden: the screen says
+  /// the library could not be loaded rather than showing made-up songs.
   Future<List<MusicModel>> getPublicMusic() async {
     try {
-      final response = await _supabase
-          .from('music')
-          .select()
-          .eq('is_public', true)
-          .order('created_at', ascending: false);
-
-      return (response as List)
-          .map((json) => MusicModel.fromJson(json))
-          .toList();
+      final rows = await fetchAllRows(
+        (from, to) => _supabase
+            .from('music')
+            .select()
+            .eq('is_public', true)
+            .order('created_at', ascending: false)
+            .order('id')
+            .range(from, to),
+      );
+      return rows.map(MusicModel.fromJson).toList();
     } catch (e) {
       Logger.error('Error fetching public music: $e');
-      return MusicModelSample.getAllSampleMusic();
+      rethrow;
     }
   }
 
   // Get music by choir ID
   Future<List<MusicModel>> getChoirMusic(String choirId) async {
     try {
-      final response = await _supabase
-          .from('music')
-          .select()
-          .or('choir_id.eq.$choirId,is_public.eq.true')
-          .order('created_at', ascending: false);
-
-      return (response as List)
-          .map((json) => MusicModel.fromJson(json))
-          .toList();
+      final rows = await fetchAllRows(
+        (from, to) => _supabase
+            .from('music')
+            .select()
+            .or('choir_id.eq.$choirId,is_public.eq.true')
+            .order('created_at', ascending: false)
+            .order('id')
+            .range(from, to),
+      );
+      return rows.map(MusicModel.fromJson).toList();
     } catch (e) {
       Logger.error('Error fetching choir music: $e');
-      return MusicModelSample.getAllSampleMusic();
+      rethrow;
     }
   }
 
@@ -168,13 +173,40 @@ class MusicService {
     }
   }
 
-  // Toggle a song's favorite flag
+  /// The songs the signed-in person has starred (migration 073).
+  Future<Set<String>> getFavoriteIds() async {
+    try {
+      final rows = await fetchAllRows(
+        (from, to) => _supabase
+            .from('music_favorites')
+            .select('music_id')
+            .order('music_id')
+            .range(from, to),
+      );
+      return {for (final r in rows) '${r['music_id']}'};
+    } catch (e) {
+      Logger.error('Error fetching favourites: $e');
+      return {};
+    }
+  }
+
+  /// Stars or un-stars a song for the signed-in person only.
   Future<bool> setFavorite(String musicId, bool isFavorite) async {
     try {
-      await _supabase
-          .from('music')
-          .update({'is_favorite': isFavorite})
-          .eq('id', musicId);
+      if (isFavorite) {
+        await _supabase
+            .from('music_favorites')
+            .upsert(
+              {'music_id': musicId},
+              onConflict: 'user_id,music_id',
+              ignoreDuplicates: true,
+            );
+      } else {
+        await _supabase
+            .from('music_favorites')
+            .delete()
+            .eq('music_id', musicId);
+      }
       return true;
     } catch (e) {
       Logger.error('Error updating favorite: $e');

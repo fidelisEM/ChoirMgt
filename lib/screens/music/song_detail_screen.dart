@@ -27,7 +27,7 @@ class SongDetailScreen extends StatefulWidget {
 }
 
 class _SongDetailScreenState extends State<SongDetailScreen> {
-  late ChoirSong _song = widget.song;
+  late final ChoirSong _song = widget.song;
   bool _changed = false;
 
   Future<void> _edit() async {
