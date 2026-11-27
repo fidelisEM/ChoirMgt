@@ -20,6 +20,7 @@ import 'create_contribution_screen.dart';
 import 'payment_review_screen.dart';
 import 'treasurer_report_screen.dart';
 import 'unit_cash_screen.dart';
+import 'year_statement_screen.dart';
 
 /// The Contributions part of the Payments screen: what has been asked for, who
 /// owes what, and (for Treasurers) creating contributions at their level.
@@ -281,6 +282,24 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
                           ),
                         ),
                       ),
+                    OutlinedButton.icon(
+                      onPressed: () => Get.to(
+                        () => YearStatementScreen.forTreasurer(
+                          choir: widget.choir,
+                        ),
+                      ),
+                      icon: const Icon(Icons.description_outlined, size: 18),
+                      label: Text(context.tr('ysTitle')),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Sky.deep,
+                        side: const BorderSide(color: Sky.line),
+                        shape: const StadiumBorder(),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 18,
+                          vertical: 13,
+                        ),
+                      ),
+                    ),
                     OutlinedButton.icon(
                       onPressed: () => Get.to(
                         () => TreasurerReportScreen(

@@ -60,6 +60,7 @@ In the Supabase dashboard open **SQL Editor** and run these files from
 | 43 | `060_unit_cash_summary.sql` | cash position of a parish, decania, jimbo or taifa |
 | 44 | `061_unit_expenses_and_ledger.sql` | expenses and a cash book for a parish, decania, jimbo or taifa |
 | 45 | `062_reminder_status.sql` | shows whether daily payment reminders are scheduled |
+| 46 | `063_year_statement.sql` | year-end statement per member and per choir |
 
 `019` is **not** on the list: it stops ordinary users creating choirs. Decide
 that separately.

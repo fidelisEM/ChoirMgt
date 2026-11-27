@@ -70,6 +70,29 @@ class MyRecordsService {
     }
   }
 
+  /// The choirs the person belongs to, with their member id in each, for the
+  /// statements they can see.
+  Future<List<({String memberId, String choirName})>> myMemberships(
+    String userId,
+  ) async {
+    try {
+      final rows = await _supabase
+          .from('choir_members')
+          .select('id, choirs!choir_members_choir_id_fkey(name)')
+          .eq('user_id', userId);
+      return [
+        for (final r in rows)
+          (
+            memberId: r['id'] as String,
+            choirName: '${(r['choirs'] as Map?)?['name'] ?? ''}',
+          ),
+      ];
+    } catch (e) {
+      debugPrint('Could not load my memberships: $e');
+      return [];
+    }
+  }
+
   /// How much of each payment was counted towards a contribution, by payment
   /// id, in the currency the payment was made in.
   Future<Map<String, double>> countedByPayment(List<String> paymentIds) async {

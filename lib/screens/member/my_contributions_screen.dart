@@ -8,6 +8,7 @@ import '../../models/contribution_model.dart';
 import '../../services/my_records_service.dart';
 import '../../services/receipt_service.dart';
 import '../payments/receipt_actions.dart';
+import '../payments/year_statement_screen.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/app_translations.dart';
 import '../../utils/member_summaries.dart';
@@ -61,6 +62,32 @@ class _MyContributionsScreenState extends State<MyContributionsScreen> {
       for (final r in rows) r['id'] as String,
     ]);
     return _Loaded(rows, balances, counted);
+  }
+
+  Future<void> _openStatement() async {
+    final userId = context.read<AuthController>().currentUser?.id ?? '';
+    final memberships = await MyRecordsService().myMemberships(userId);
+    if (!mounted) return;
+    if (memberships.isEmpty) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.tr('ysNoMembership'))));
+      return;
+    }
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => YearStatementScreen.mine(
+          fixed: [
+            for (final m in memberships)
+              StatementSubject(
+                kind: 'member',
+                id: m.memberId,
+                label: m.choirName,
+              ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _openReceipt(Map<String, dynamic> row) async {
@@ -150,6 +177,14 @@ class _MyContributionsScreenState extends State<MyContributionsScreen> {
                       ),
                     ContributionStats(summary: summary, balance: owed),
                     const SizedBox(height: 8),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: _openStatement,
+                        icon: const Icon(Icons.description_outlined, size: 18),
+                        label: Text(context.tr('ysTitle')),
+                      ),
+                    ),
                     Align(
                       alignment: Alignment.centerLeft,
                       child: TextButton.icon(

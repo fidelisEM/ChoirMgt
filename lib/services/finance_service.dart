@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/finance_model.dart';
+import '../models/year_statement_model.dart';
 
 /// Expenses, the cash book and daily closing (migration 058). The database
 /// checks permission, refuses changes to a closed day and records every
@@ -176,6 +177,27 @@ class FinanceService {
       );
     } catch (e) {
       return (summary: null, error: _message(e));
+    }
+  }
+
+  /// The year-end statement of a member ('member') or a choir as a payer
+  /// ('choir'), worked out from the actual records (migration 063).
+  Future<({YearStatement? statement, String? error})> yearStatement({
+    required String kind,
+    required String subjectId,
+    required int year,
+  }) async {
+    try {
+      final r = await _supabase.rpc(
+        'year_statement',
+        params: {'p_kind': kind, 'p_subject': subjectId, 'p_year': year},
+      );
+      return (
+        statement: YearStatement.fromJson(Map<String, dynamic>.from(r as Map)),
+        error: null,
+      );
+    } catch (e) {
+      return (statement: null, error: _message(e));
     }
   }
 

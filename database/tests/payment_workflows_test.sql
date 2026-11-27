@@ -359,4 +359,49 @@ begin
   raise notice 'ALL UNIT LEDGER CHECKS PASSED';
 end $$;
 
+-- ------------------------------------------------ year statement
+do $$
+declare
+  choir_a uuid;
+  mem uuid;
+  st jsonb;
+  expected numeric;
+  got numeric;
+begin
+  select id into choir_a from public.choirs where name = 'ZZ test choir';
+  select id into mem from public.choir_members where choir_id = choir_a limit 1;
+  if mem is null then
+    raise notice 'skipped  the test choir has no member';
+  else
+    st := public.year_statement('member', mem, extract(year from current_date)::integer);
+
+    select coalesce(sum(amount), 0) into expected
+    from public.payments
+    where member_id = mem and status = 'completed' and currency = 'TZS'
+      and extract(year from payment_date) = extract(year from current_date);
+    select coalesce(sum((t ->> 'received')::numeric), 0) into got
+    from jsonb_array_elements(st -> 'totals') t where t ->> 'currency' = 'TZS';
+    assert got = expected, 'the statement must add up the completed payments of the year';
+
+    assert not exists (
+      select 1 from jsonb_array_elements(st -> 'obligations') o
+      where (o ->> 'outstanding')::numeric < 0
+    ), 'nothing can be owed a negative amount';
+
+    assert not exists (
+      select 1 from jsonb_array_elements(st -> 'payments') x
+      where (x ->> 'counted')::numeric > (x ->> 'amount')::numeric
+    ), 'a payment cannot count for more than it was';
+
+    begin
+      perform public.year_statement('member', mem, 1900);
+      assert false, 'a silly year must be refused';
+    exception when sqlstate '22023' then
+      raise notice 'ok  a silly year is refused';
+    end;
+    raise notice 'ok  the year statement matches the payments';
+  end if;
+  raise notice 'ALL YEAR STATEMENT CHECKS PASSED';
+end $$;
+
 rollback;
