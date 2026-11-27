@@ -173,6 +173,75 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
     if (changed == true) await _load();
   }
 
+  ButtonStyle _pill({Color? color, Color? side}) => OutlinedButton.styleFrom(
+    foregroundColor: color ?? Sky.deep,
+    side: BorderSide(color: side ?? Sky.line),
+    shape: const StadiumBorder(),
+    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+  );
+
+  /// A button that shows how many things are waiting, in amber when any are.
+  Widget _badgeButton({
+    required IconData icon,
+    required String label,
+    required int count,
+    required VoidCallback onTap,
+  }) {
+    return OutlinedButton.icon(
+      onPressed: onTap,
+      icon: Badge(
+        isLabelVisible: count > 0,
+        label: Text('$count'),
+        child: Icon(icon, size: 18),
+      ),
+      label: Text(label),
+      style: _pill(
+        color: count > 0 ? const Color(0xFFB45309) : null,
+        side: count > 0 ? AppColors.warning : null,
+      ),
+    );
+  }
+
+  /// A button that opens a short menu of related screens.
+  Widget _menuButton({
+    required IconData icon,
+    required String label,
+    required List<_MenuEntry> entries,
+  }) {
+    if (entries.isEmpty) return const SizedBox.shrink();
+    return PopupMenuButton<int>(
+      tooltip: label,
+      onSelected: (i) => entries[i].onTap(),
+      itemBuilder: (_) => [
+        for (var i = 0; i < entries.length; i++)
+          PopupMenuItem<int>(
+            value: i,
+            child: Row(
+              children: [
+                Icon(entries[i].icon, size: 18, color: Sky.deep),
+                const SizedBox(width: 10),
+                Flexible(child: Text(entries[i].label)),
+              ],
+            ),
+          ),
+      ],
+      child: IgnorePointer(
+        child: OutlinedButton.icon(
+          onPressed: () {},
+          icon: Icon(icon, size: 18),
+          label: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(label),
+              const Icon(Icons.arrow_drop_down, size: 18),
+            ],
+          ),
+          style: _pill(),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_loading) return const Center(child: CircularProgressIndicator());
@@ -224,230 +293,128 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
                       icon: Icons.add_circle_outline,
                       label: context.tr('ctNewContribution'),
                     ),
-                    OutlinedButton.icon(
-                      onPressed: () async {
+                    _badgeButton(
+                      icon: Icons.mark_email_unread_outlined,
+                      label: context.tr('clQueue'),
+                      count: _claimCount,
+                      onTap: () async {
                         await Get.to(() => const ClaimsQueueScreen());
                         await _load();
                       },
-                      icon: Badge(
-                        isLabelVisible: _claimCount > 0,
-                        label: Text('$_claimCount'),
-                        child: const Icon(
-                          Icons.mark_email_unread_outlined,
-                          size: 18,
-                        ),
-                      ),
-                      label: Text(context.tr('clQueue')),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: _claimCount > 0
-                            ? const Color(0xFFB45309)
-                            : Sky.deep,
-                        side: BorderSide(
-                          color: _claimCount > 0 ? AppColors.warning : Sky.line,
-                        ),
-                        shape: const StadiumBorder(),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 18,
-                          vertical: 13,
-                        ),
-                      ),
                     ),
-                    OutlinedButton.icon(
-                      onPressed: () async {
+                    _badgeButton(
+                      icon: Icons.fact_check_outlined,
+                      label: context.tr('reviewTitle'),
+                      count: _reviewCount,
+                      onTap: () async {
                         await Get.to(() => const PaymentReviewScreen());
                         await _load();
                       },
-                      icon: Badge(
-                        isLabelVisible: _reviewCount > 0,
-                        label: Text('$_reviewCount'),
-                        child: const Icon(Icons.fact_check_outlined, size: 18),
-                      ),
-                      label: Text(context.tr('reviewTitle')),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: _reviewCount > 0
-                            ? const Color(0xFFB45309)
-                            : Sky.deep,
-                        side: BorderSide(
-                          color: _reviewCount > 0
-                              ? AppColors.warning
-                              : Sky.line,
-                        ),
-                        shape: const StadiumBorder(),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 18,
-                          vertical: 13,
-                        ),
-                      ),
                     ),
-                    if (_levels.any((l) => l != 'choir'))
-                      OutlinedButton.icon(
-                        onPressed: () => Get.to(
-                          () => UnitCashScreen(
-                            choir: widget.choir,
-                            levels: [
-                              for (final l in _levels)
-                                if (l != 'choir') l,
-                            ],
-                            initialLevel: _scope == 'choir' ? null : _scope,
+                    _menuButton(
+                      icon: Icons.account_balance_wallet_outlined,
+                      label: context.tr('tmMoney'),
+                      entries: [
+                        if (_levels.contains('choir'))
+                          _MenuEntry(
+                            Icons.menu_book_outlined,
+                            context.tr('cbTitle'),
+                            () => Get.to(
+                              () => CashBookScreen(choir: widget.choir),
+                            ),
+                          ),
+                        if (_levels.any((l) => l != 'choir'))
+                          _MenuEntry(
+                            Icons.account_balance_outlined,
+                            context.tr('ucTitle'),
+                            () => Get.to(
+                              () => UnitCashScreen(
+                                choir: widget.choir,
+                                levels: [
+                                  for (final l in _levels)
+                                    if (l != 'choir') l,
+                                ],
+                                initialLevel: _scope == 'choir' ? null : _scope,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    _menuButton(
+                      icon: Icons.assessment_outlined,
+                      label: context.tr('tmReports'),
+                      entries: [
+                        _MenuEntry(
+                          Icons.assessment_outlined,
+                          context.tr('trTitle'),
+                          () => Get.to(
+                            () => TreasurerReportScreen(
+                              choir: widget.choir,
+                              levels: _levels,
+                              initialLevel: _scope,
+                            ),
                           ),
                         ),
-                        icon: const Icon(
-                          Icons.account_balance_outlined,
-                          size: 18,
-                        ),
-                        label: Text(context.tr('ucTitle')),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Sky.deep,
-                          side: const BorderSide(color: Sky.line),
-                          shape: const StadiumBorder(),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 18,
-                            vertical: 13,
+                        _MenuEntry(
+                          Icons.hourglass_bottom,
+                          context.tr('arrTitle'),
+                          () => Get.to(
+                            () => ArrearsScreen(
+                              choir: widget.choir,
+                              levels: _levels,
+                              initialLevel: _scope,
+                            ),
                           ),
                         ),
-                      ),
+                        _MenuEntry(
+                          Icons.description_outlined,
+                          context.tr('ysTitle'),
+                          () => Get.to(
+                            () => YearStatementScreen.forTreasurer(
+                              choir: widget.choir,
+                            ),
+                          ),
+                        ),
+                        _MenuEntry(
+                          Icons.history,
+                          context.tr('ctHistory'),
+                          () => Get.to(
+                            () => ContributionAuditScreen(
+                              choirId: widget.choir.id,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                     if (_levels.contains('choir'))
-                      OutlinedButton.icon(
-                        onPressed: () async {
-                          await Get.to(
-                            () => SchedulesScreen(choir: widget.choir),
-                          );
-                          await _load();
-                        },
-                        icon: const Icon(Icons.autorenew, size: 18),
-                        label: Text(context.tr('scTitleScreen')),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Sky.deep,
-                          side: const BorderSide(color: Sky.line),
-                          shape: const StadiumBorder(),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 18,
-                            vertical: 13,
+                      _menuButton(
+                        icon: Icons.settings_outlined,
+                        label: context.tr('tmSetup'),
+                        entries: [
+                          _MenuEntry(
+                            Icons.autorenew,
+                            context.tr('scTitleScreen'),
+                            () async {
+                              await Get.to(
+                                () => SchedulesScreen(choir: widget.choir),
+                              );
+                              await _load();
+                            },
                           ),
-                        ),
-                      ),
-                    if (_levels.contains('choir'))
-                      OutlinedButton.icon(
-                        onPressed: () => runChoirBackup(context, widget.choir),
-                        icon: const Icon(Icons.inventory_2_outlined, size: 18),
-                        label: Text(context.tr('bkTitle')),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Sky.deep,
-                          side: const BorderSide(color: Sky.line),
-                          shape: const StadiumBorder(),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 18,
-                            vertical: 13,
+                          _MenuEntry(
+                            Icons.draw_outlined,
+                            context.tr('rsTitle'),
+                            () => Get.to(
+                              () => ReceiptSetupScreen(choir: widget.choir),
+                            ),
                           ),
-                        ),
-                      ),
-                    if (_levels.contains('choir'))
-                      OutlinedButton.icon(
-                        onPressed: () => Get.to(
-                          () => ReceiptSetupScreen(choir: widget.choir),
-                        ),
-                        icon: const Icon(Icons.draw_outlined, size: 18),
-                        label: Text(context.tr('rsTitle')),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Sky.deep,
-                          side: const BorderSide(color: Sky.line),
-                          shape: const StadiumBorder(),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 18,
-                            vertical: 13,
+                          _MenuEntry(
+                            Icons.inventory_2_outlined,
+                            context.tr('bkTitle'),
+                            () => runChoirBackup(context, widget.choir),
                           ),
-                        ),
+                        ],
                       ),
-                    if (_levels.contains('choir'))
-                      OutlinedButton.icon(
-                        onPressed: () =>
-                            Get.to(() => CashBookScreen(choir: widget.choir)),
-                        icon: const Icon(Icons.menu_book_outlined, size: 18),
-                        label: Text(context.tr('cbTitle')),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Sky.deep,
-                          side: const BorderSide(color: Sky.line),
-                          shape: const StadiumBorder(),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 18,
-                            vertical: 13,
-                          ),
-                        ),
-                      ),
-                    OutlinedButton.icon(
-                      onPressed: () => Get.to(
-                        () => ArrearsScreen(
-                          choir: widget.choir,
-                          levels: _levels,
-                          initialLevel: _scope,
-                        ),
-                      ),
-                      icon: const Icon(Icons.hourglass_bottom, size: 18),
-                      label: Text(context.tr('arrTitle')),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: Sky.deep,
-                        side: const BorderSide(color: Sky.line),
-                        shape: const StadiumBorder(),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 18,
-                          vertical: 13,
-                        ),
-                      ),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: () => Get.to(
-                        () => YearStatementScreen.forTreasurer(
-                          choir: widget.choir,
-                        ),
-                      ),
-                      icon: const Icon(Icons.description_outlined, size: 18),
-                      label: Text(context.tr('ysTitle')),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: Sky.deep,
-                        side: const BorderSide(color: Sky.line),
-                        shape: const StadiumBorder(),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 18,
-                          vertical: 13,
-                        ),
-                      ),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: () => Get.to(
-                        () => TreasurerReportScreen(
-                          choir: widget.choir,
-                          levels: _levels,
-                          initialLevel: _scope,
-                        ),
-                      ),
-                      icon: const Icon(Icons.assessment_outlined, size: 18),
-                      label: Text(context.tr('trTitle')),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: Sky.deep,
-                        side: const BorderSide(color: Sky.line),
-                        shape: const StadiumBorder(),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 18,
-                          vertical: 13,
-                        ),
-                      ),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: () => Get.to(
-                        () => ContributionAuditScreen(choirId: widget.choir.id),
-                      ),
-                      icon: const Icon(Icons.history, size: 18),
-                      label: Text(context.tr('ctHistory')),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: Sky.deep,
-                        side: const BorderSide(color: Sky.line),
-                        shape: const StadiumBorder(),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 18,
-                          vertical: 13,
-                        ),
-                      ),
-                    ),
                   ],
                 ),
               ),
@@ -1151,4 +1118,13 @@ class _TotalsCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// One line of a menu of treasurer screens.
+class _MenuEntry {
+  const _MenuEntry(this.icon, this.label, this.onTap);
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
 }

@@ -376,6 +376,9 @@ class AppTranslations {
       'ctVoided': 'voided',
       'ctLoadingUnit': 'Loading the choirs...',
       'ctDetails': 'Details',
+      'tmMoney': 'Money',
+      'tmReports': 'Reports',
+      'tmSetup': 'Setup',
       'scTitleScreen': 'Monthly schedule',
       'scNew': 'New monthly schedule',
       'scHelp':
@@ -3235,6 +3238,9 @@ class AppTranslations {
       'ctVoided': 'imefutwa',
       'ctLoadingUnit': 'Inapakia kwaya...',
       'ctDetails': 'Maelezo',
+      'tmMoney': 'Fedha',
+      'tmReports': 'Ripoti',
+      'tmSetup': 'Mipangilio',
       'scTitleScreen': 'Ratiba ya kila mwezi',
       'scNew': 'Ratiba mpya ya kila mwezi',
       'scHelp':
