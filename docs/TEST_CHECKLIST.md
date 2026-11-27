@@ -66,6 +66,7 @@ In the Supabase dashboard open **SQL Editor** and run these files from
 | 49 | `066_arrears.sql` | arrears report by how late, with reminders per group |
 | 50 | `067_choir_backup.sql` | download a complete copy of a choir's money records |
 | 51 | `068_payment_claims.sql` | members report payments; the treasurer confirms or rejects |
+| 52 | `069_contribution_schedules.sql` | monthly contributions that create themselves |
 
 `019` is **not** on the list: it stops ordinary users creating choirs. Decide
 that separately.

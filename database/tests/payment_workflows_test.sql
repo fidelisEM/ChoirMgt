@@ -612,4 +612,43 @@ begin
   raise notice 'ALL PAYMENT CLAIM CHECKS PASSED';
 end $$;
 
+-- ------------------------------------------- monthly schedules
+do $$
+declare
+  choir_a uuid;
+  sid uuid;
+  made integer;
+  members integer;
+begin
+  select id into choir_a from public.choirs where name = 'ZZ test choir';
+  select count(*) into members from public.choir_members
+  where choir_id = choir_a and status = 'active';
+
+  assert public.schedule_title('Dues {month} {year}', date '2026-12-01') = 'Dues December 2026',
+    'the title takes the month and year';
+  assert public.schedule_title('Dues', date '2026-03-01') = 'Dues March 2026',
+    'a title without placeholders gets the month and year';
+
+  sid := public.save_contribution_schedule(
+    choir_a, 'ZZ schedule', 1500, 'TZS', 5, (date_trunc('month', current_date) - interval '3 months')::date);
+
+  made := public.run_contribution_schedules(choir_a);
+  assert made = 4, 'three past months and this one must be created, got ' || made;
+  assert public.run_contribution_schedules(choir_a) = 0, 'running again must create nothing';
+  assert (select count(*) from public.contributions where schedule_id = sid) = 4,
+    'one contribution for each month';
+  assert (select count(distinct title) from public.contributions where schedule_id = sid) = 4,
+    'every month has its own title';
+  assert (select count(*) from public.contribution_assignments a
+          join public.contributions c on c.id = a.contribution_id
+          where c.schedule_id = sid) = 4 * members,
+    'every active member owes each month';
+
+  perform public.set_schedule_active(sid, false);
+  assert public.run_contribution_schedules(choir_a) = 0, 'a stopped schedule creates nothing';
+  assert (select count(*) from public.contributions where schedule_id = sid) = 4,
+    'stopping keeps the contributions already made';
+  raise notice 'ALL SCHEDULE CHECKS PASSED';
+end $$;
+
 rollback;

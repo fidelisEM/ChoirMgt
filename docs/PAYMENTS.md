@@ -35,6 +35,16 @@ normalised country, diocese (Jimbo), decania and parish of a choir.
 * **Choir payments** (`choir_contribution_payments`): a choir paying a wider
   unit. Kept apart from member payments and never spread over members.
 
+## Monthly schedules
+
+A choir's payments manager sets up a monthly schedule once (title, amount, due
+day, first month). Each month's contribution is then created by itself with an
+obligation for every active member (`contribution_schedules`): when a
+treasurer opens Contributions, and every morning when `pg_cron` is on. A month
+is never created twice, a month the treasurer already created by hand with the
+same title is left alone, missed months are caught up (at most 12), and
+stopping a schedule never changes contributions already made.
+
 ## Payment reports from members
 
 A member can report a payment they made (amount, method, date, reference, the

@@ -24,6 +24,7 @@ import 'create_contribution_screen.dart';
 import 'payment_review_screen.dart';
 import 'treasurer_report_screen.dart';
 import 'receipt_setup_screen.dart';
+import 'schedules_screen.dart';
 import 'unit_cash_screen.dart';
 import 'year_statement_screen.dart';
 
@@ -93,6 +94,9 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
     setState(() => _loading = true);
     final levels = await _service.scopeLevelsFor(widget.choir.id);
     final scope = levels.contains(_scope) ? _scope : 'choir';
+    // Months that are due for a monthly schedule are created first, so they
+    // are in the list below.
+    if (levels.contains('choir')) await _service.runSchedules(widget.choir.id);
     final names = <String, String>{};
     List<Contribution> contributions;
     List<ContributionBalance>? members;
@@ -292,6 +296,26 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
                           size: 18,
                         ),
                         label: Text(context.tr('ucTitle')),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Sky.deep,
+                          side: const BorderSide(color: Sky.line),
+                          shape: const StadiumBorder(),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 13,
+                          ),
+                        ),
+                      ),
+                    if (_levels.contains('choir'))
+                      OutlinedButton.icon(
+                        onPressed: () async {
+                          await Get.to(
+                            () => SchedulesScreen(choir: widget.choir),
+                          );
+                          await _load();
+                        },
+                        icon: const Icon(Icons.autorenew, size: 18),
+                        label: Text(context.tr('scTitleScreen')),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: Sky.deep,
                           side: const BorderSide(color: Sky.line),

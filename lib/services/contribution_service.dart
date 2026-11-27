@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../models/contribution_schedule_model.dart';
 import '../models/reminder_status.dart';
 import '../models/contribution_model.dart';
 
@@ -1054,6 +1055,77 @@ class ContributionService {
     } catch (e) {
       debugPrint('Could not work out what is owed: $e');
       return {};
+    }
+  }
+
+  /// The monthly schedules of a choir, newest first.
+  Future<List<ContributionSchedule>> schedules(String choirId) async {
+    try {
+      final rows = await _supabase
+          .from('contribution_schedules')
+          .select()
+          .eq('choir_id', choirId)
+          .order('created_at', ascending: false);
+      return rows
+          .map<ContributionSchedule>(ContributionSchedule.fromJson)
+          .toList();
+    } catch (e) {
+      debugPrint('Could not load the schedules: $e');
+      return [];
+    }
+  }
+
+  Future<String?> saveSchedule({
+    required String choirId,
+    required String title,
+    required double amount,
+    required String currency,
+    required int dueDay,
+    required DateTime start,
+  }) async {
+    try {
+      await _supabase.rpc(
+        'save_contribution_schedule',
+        params: {
+          'p_choir': choirId,
+          'p_title': title,
+          'p_amount': amount,
+          'p_currency': currency,
+          'p_due_day': dueDay,
+          'p_start':
+              '${start.year.toString().padLeft(4, '0')}-${start.month.toString().padLeft(2, '0')}-01',
+        },
+      );
+      return null;
+    } catch (e) {
+      return _message(e);
+    }
+  }
+
+  Future<String?> setScheduleActive(String id, bool active) async {
+    try {
+      await _supabase.rpc(
+        'set_schedule_active',
+        params: {'p_schedule': id, 'p_active': active},
+      );
+      return null;
+    } catch (e) {
+      return _message(e);
+    }
+  }
+
+  /// Creates the months that are due. Safe to call often; returns how many
+  /// contributions were made (0 when the schedules are not set up).
+  Future<int> runSchedules(String choirId) async {
+    try {
+      final n = await _supabase.rpc(
+        'run_contribution_schedules',
+        params: {'p_choir': choirId},
+      );
+      return (n as num?)?.toInt() ?? 0;
+    } catch (e) {
+      debugPrint('Could not run the schedules: $e');
+      return 0;
     }
   }
 
