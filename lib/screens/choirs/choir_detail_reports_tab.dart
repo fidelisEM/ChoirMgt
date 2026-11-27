@@ -283,12 +283,20 @@ extension _ChoirDetailReports on _ChoirDetailScreenState {
       Get.back();
 
       if (reportController.hasReportData) {
-        Get.to(
-          () => ReportDetailScreen(
-            reportType: actualReportType,
-            reportData: reportController.currentReport,
-          ),
-        );
+        // Each report screen fetches and formats its own figures (and keeps
+        // them currency-correct); it does not need the data this method
+        // just generated only to show it.
+        switch (actualReportType) {
+          case 'membership':
+          case 'trends':
+            Get.to(() => MembershipReportScreen(choir: widget.choir));
+          case 'attendance':
+            Get.to(() => AttendanceReportScreen(choir: widget.choir));
+          case 'financial':
+            Get.to(() => FinancialReportScreen(choir: widget.choir));
+          default:
+            Get.to(() => OverviewReportScreen(choir: widget.choir));
+        }
       } else {
         Get.snackbar(
           context.tr('choirNoDataTitle'),
