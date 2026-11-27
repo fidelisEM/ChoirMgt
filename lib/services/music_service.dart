@@ -334,8 +334,10 @@ class MusicService {
           )
           .toList();
     } catch (e) {
+      // Passed on, so the screen can say the search is unavailable instead of
+      // claiming there are no results.
       Logger.error('Error searching Swahili music web: $e');
-      return [];
+      rethrow;
     }
   }
 

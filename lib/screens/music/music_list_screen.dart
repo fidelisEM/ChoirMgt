@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../config/feature_flags.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/music_controller.dart';
 import '../../models/music_model.dart';
@@ -299,8 +300,10 @@ class _MusicListScreenState extends State<MusicListScreen> {
           const SizedBox(height: 16),
           Row(
             children: [
-              Expanded(child: searchWebButton),
-              const SizedBox(width: 12),
+              if (musicWebSearchEnabled) ...[
+                Expanded(child: searchWebButton),
+                const SizedBox(width: 12),
+              ],
               Expanded(child: addButton),
             ],
           ),
@@ -310,8 +313,10 @@ class _MusicListScreenState extends State<MusicListScreen> {
     return Row(
       children: [
         Expanded(child: title),
-        searchWebButton,
-        const SizedBox(width: 12),
+        if (musicWebSearchEnabled) ...[
+          searchWebButton,
+          const SizedBox(width: 12),
+        ],
         addButton,
       ],
     );

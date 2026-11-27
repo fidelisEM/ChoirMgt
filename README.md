@@ -184,3 +184,13 @@ the address the app is served from, for example `https://choirs.example.org`:
 
 On the web, an empty `PUBLIC_URL` falls back to the address the page was
 opened from. The Android app has no such address, so it needs the variable.
+
+## Music: searching the web
+
+"Search the web" in the music library finds songs on swahilimusicnotes.com
+through two Supabase Edge Functions (`search-swahili-music` and
+`fetch-music-file`, in `supabase/functions`). It is **off by default**: the
+button is hidden unless the build is given `MUSIC_WEB_SEARCH=true` (in
+`env/development.json`, or as a `--dart-define`). Turn it on only after the two
+functions are deployed to your Supabase project. When it is on and the search
+fails, the screen says it is not available instead of "no results".

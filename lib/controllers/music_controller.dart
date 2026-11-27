@@ -259,7 +259,8 @@ class MusicController extends ChangeNotifier {
         _webSearchError = 'No results found for "$query"';
       }
     } catch (e) {
-      _webSearchError = 'Search failed. Please try again.';
+      _webSearchError =
+          'Web search is not available right now. Please try again later.';
       Logger.error('Web search failed: $e');
     } finally {
       _isWebSearching = false;
