@@ -1,6 +1,8 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../utils/financial_report_calc.dart';
 import '../utils/logger.dart';
 import '../utils/paged_query.dart';
+import 'contribution_service.dart';
 
 class ReportService {
   factory ReportService() => _instance;
@@ -76,6 +78,27 @@ class ReportService {
         (sum, m) => sum + (m['total_paid'] ?? 0.0),
       );
 
+      // What members actually owe, worked out per currency from their
+      // contributions (the same figures the Treasurer Report uses), never
+      // the stored `outstanding_fees`/`total_paid` columns above: those have
+      // no currency of their own and go stale the moment a payment is
+      // reversed, corrected or reallocated. Kept separate from 'summary'
+      // (which existing exports still read) so nothing else changes.
+      final balances = await ContributionService().balanceTotalsByCurrency(
+        choirId,
+      );
+      final byCurrency = {
+        for (final entry in balances.entries)
+          entry.key: {
+            'due': entry.value.due,
+            'paid': entry.value.paid,
+            'outstanding': entry.value.outstanding,
+            'collection_rate': entry.value.due > 0
+                ? (entry.value.paid / entry.value.due) * 100
+                : 0.0,
+          },
+      };
+
       // Group by join date (monthly)
       final membersByMonth = <String, int>{};
       for (final member in members) {
@@ -104,6 +127,8 @@ class ReportService {
         },
         'growth_data': membersByMonth,
         'members': members,
+        'currencies': byCurrency.keys.toList()..sort(),
+        'by_currency': byCurrency,
       };
     } catch (e) {
       Logger.error('Error generating membership report', e);
@@ -373,6 +398,18 @@ class ReportService {
       final topPayers = memberPayments.entries.toList()
         ..sort((a, b) => b.value.compareTo(a.value));
 
+      // The figures above add every payment together regardless of its
+      // currency, which is only correct for a choir that has only ever used
+      // one. Group the same payments by currency as well, so a choir that
+      // has taken more than one is never shown a single mixed total. Kept
+      // apart from 'summary'/'breakdowns'/'top_payers' above (which existing
+      // exports still read) so nothing else changes; the Reports screens
+      // read this instead.
+      final balances = await ContributionService().balanceTotalsByCurrency(
+        choirId,
+      );
+      final byCurrency = financialsByCurrency(payments, balances);
+
       return {
         'report_type': 'financial',
         'choir_id': choirId,
@@ -396,6 +433,8 @@ class ReportService {
         },
         'top_payers': topPayers.take(10).toList(),
         'payments': payments,
+        'currencies': byCurrency.keys.toList()..sort(),
+        'by_currency': byCurrency,
       };
     } catch (e) {
       Logger.error('Error generating financial report', e);
@@ -450,6 +489,10 @@ class ReportService {
         'membership': membershipData['summary'],
         'attendance': attendanceData['summary'],
         'financial': financialData['summary'],
+        'currencies': {
+          ...(membershipData['currencies'] as List? ?? const []),
+          ...(financialData['currencies'] as List? ?? const []),
+        }.toList()..sort(),
         'detailed_data': {
           'membership': membershipData,
           'attendance': attendanceData,

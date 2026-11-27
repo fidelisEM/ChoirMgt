@@ -1105,6 +1105,44 @@ class ContributionService {
     }
   }
 
+  /// What members of a choir were asked for, paid, and still owe on active
+  /// contributions, by currency. The same computation [outstandingByCurrency]
+  /// uses, with the asked and paid totals kept too (for a collection rate);
+  /// the Reports module uses this instead of the old stored
+  /// `choir_members.outstanding_fees`/`total_paid` columns, which have no
+  /// currency of their own and go stale as soon as a payment is reversed or
+  /// reallocated.
+  Future<Map<String, ({double due, double paid, double outstanding})>>
+  balanceTotalsByCurrency(String choirId) async {
+    try {
+      final rows = await _supabase
+          .from('contribution_balances')
+          .select('due, paid, currency, contribution_status')
+          .eq('choir_id', choirId);
+      final due = <String, double>{};
+      final paid = <String, double>{};
+      for (final r in rows) {
+        if (r['contribution_status'] != 'active') continue;
+        final c = '${r['currency'] ?? 'TZS'}';
+        due[c] = (due[c] ?? 0) + ((r['due'] ?? 0) as num).toDouble();
+        paid[c] = (paid[c] ?? 0) + ((r['paid'] ?? 0) as num).toDouble();
+      }
+      return {
+        for (final c in due.keys)
+          c: (
+            due: due[c] ?? 0,
+            paid: paid[c] ?? 0,
+            outstanding: (due[c] ?? 0) - (paid[c] ?? 0) > 0
+                ? (due[c] ?? 0) - (paid[c] ?? 0)
+                : 0,
+          ),
+      };
+    } catch (e) {
+      debugPrint('Could not work out the balances: $e');
+      return {};
+    }
+  }
+
   /// Debts written off for a contribution, newest first (migration 072).
   Future<List<Waiver>> waivers(String contributionId) async {
     try {
