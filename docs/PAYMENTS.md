@@ -62,6 +62,9 @@ that was current when it was issued.
   apart), counted vs not counted, still owed and by whom, reversals, review
   queue, by month, method and choir; Excel, CSV, PDF.
 * **Treasurer dashboard card** on the home screen.
+* **Arrears** (`arrears_report`): who owes, grouped by how late (not late, 1 to
+  30, 31 to 90, over 90 days, counted from the oldest unpaid due date), with an
+  in-app reminder per group that skips anyone told in the last 7 days.
 * **Year-end statement** (`year_statement`) per member or per choir: asked,
   paid, receipted, owed on 31 December, reversals.
 * Amounts are never added across currencies. Balances are always computed from

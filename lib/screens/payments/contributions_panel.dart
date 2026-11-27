@@ -15,6 +15,7 @@ import 'allocate_payment_dialog.dart';
 import 'contribution_audit_screen.dart';
 import 'contribution_detail_screen.dart';
 import '../../widgets/reminder_status_card.dart';
+import 'arrears_screen.dart';
 import 'cash_book_screen.dart';
 import 'create_contribution_screen.dart';
 import 'payment_review_screen.dart';
@@ -300,6 +301,26 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
                           ),
                         ),
                       ),
+                    OutlinedButton.icon(
+                      onPressed: () => Get.to(
+                        () => ArrearsScreen(
+                          choir: widget.choir,
+                          levels: _levels,
+                          initialLevel: _scope,
+                        ),
+                      ),
+                      icon: const Icon(Icons.hourglass_bottom, size: 18),
+                      label: Text(context.tr('arrTitle')),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Sky.deep,
+                        side: const BorderSide(color: Sky.line),
+                        shape: const StadiumBorder(),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 18,
+                          vertical: 13,
+                        ),
+                      ),
+                    ),
                     OutlinedButton.icon(
                       onPressed: () => Get.to(
                         () => YearStatementScreen.forTreasurer(

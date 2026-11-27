@@ -63,6 +63,7 @@ In the Supabase dashboard open **SQL Editor** and run these files from
 | 46 | `063_year_statement.sql` | year-end statement per member and per choir |
 | 47 | `064_protect_records.sql` | money records can only change through audited workflows |
 | 48 | `065_receipt_signature_stamp.sql` | signature and stamp on official receipts |
+| 49 | `066_arrears.sql` | arrears report by how late, with reminders per group |
 
 `019` is **not** on the list: it stops ordinary users creating choirs. Decide
 that separately.

@@ -469,4 +469,43 @@ begin
   raise notice 'ALL RECEIPT SETUP CHECKS PASSED';
 end $$;
 
+-- ------------------------------------------------------- arrears
+do $$
+declare
+  choir_a uuid;
+  r jsonb;
+  from_buckets numeric;
+  from_rows numeric;
+  out jsonb;
+begin
+  select id into choir_a from public.choirs where name = 'ZZ test choir';
+
+  assert public.arrears_bucket(null, current_date) = 'current', 'no due date is not late';
+  assert public.arrears_bucket(current_date, current_date) = 'current', 'due today is not late';
+  assert public.arrears_bucket(current_date - 1, current_date) = 'd1_30', '1 day late';
+  assert public.arrears_bucket(current_date - 30, current_date) = 'd1_30', '30 days late';
+  assert public.arrears_bucket(current_date - 31, current_date) = 'd31_90', '31 days late';
+  assert public.arrears_bucket(current_date - 90, current_date) = 'd31_90', '90 days late';
+  assert public.arrears_bucket(current_date - 91, current_date) = 'd91', '91 days late';
+
+  r := public.arrears_report(choir_a, 'choir', 'TZS');
+  select coalesce(sum((b ->> 'member_amount')::numeric), 0) into from_buckets
+  from jsonb_array_elements(r -> 'buckets') b;
+  select coalesce(sum((m ->> 'owed')::numeric), 0) into from_rows
+  from jsonb_array_elements(r -> 'members') m;
+  assert from_buckets = from_rows, 'the groups must add up to the people listed';
+
+  begin
+    perform public.remind_arrears(choir_a, 'choir', 'TZS', 'current');
+    assert false, 'a group that is not late cannot be reminded';
+  exception when sqlstate '22023' then
+    raise notice 'ok  a group that is not late is not reminded';
+  end;
+
+  out := public.remind_arrears(choir_a, 'choir', 'TZS', 'd91');
+  out := public.remind_arrears(choir_a, 'choir', 'TZS', 'd91');
+  assert (out ->> 'sent')::integer = 0, 'nobody is told twice within 7 days';
+  raise notice 'ALL ARREARS CHECKS PASSED';
+end $$;
+
 rollback;
