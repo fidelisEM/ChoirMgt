@@ -15,6 +15,7 @@ management app.
   member and per choir, member self-service ("My contributions"), Excel/CSV/PDF.
 * **Member payment reports**: members report a payment, the treasurer confirms or rejects it.
 * **Monthly schedules**: monthly contributions that create themselves.
+* **Opening balances**: import what members already owed from a spreadsheet.
 * **Backup**: a ZIP of a choir's money records for safekeeping or handover.
 * **Cash**: expenses with receipt files, cash book with daily closing for a
   choir and for a wider unit.

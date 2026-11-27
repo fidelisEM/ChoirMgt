@@ -23,6 +23,7 @@ import 'cash_book_screen.dart';
 import 'create_contribution_screen.dart';
 import 'payment_review_screen.dart';
 import 'treasurer_report_screen.dart';
+import 'opening_balance_screen.dart';
 import 'receipt_setup_screen.dart';
 import 'schedules_screen.dart';
 import 'unit_cash_screen.dart';
@@ -397,6 +398,16 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
                             () async {
                               await Get.to(
                                 () => SchedulesScreen(choir: widget.choir),
+                              );
+                              await _load();
+                            },
+                          ),
+                          _MenuEntry(
+                            Icons.upload_file,
+                            context.tr('obTitle'),
+                            () async {
+                              await Get.to(
+                                () => OpeningBalanceScreen(choir: widget.choir),
                               );
                               await _load();
                             },

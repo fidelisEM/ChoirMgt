@@ -45,6 +45,15 @@ is never created twice, a month the treasurer already created by hand with the
 same title is left alone, missed months are caught up (at most 12), and
 stopping a schedule never changes contributions already made.
 
+## Opening balances
+
+What members already owed when the choir started can be imported from a CSV or
+Excel sheet (a template with every member is offered). Rows are matched to
+members by registration number, then by a name only when exactly one member has
+it; anything else is listed and left out, never guessed. It is saved as one
+contribution through the normal create function, due on the date given so the
+arrears report ages it correctly.
+
 ## Payment reports from members
 
 A member can report a payment they made (amount, method, date, reference, the
