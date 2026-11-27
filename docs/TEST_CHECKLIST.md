@@ -67,6 +67,7 @@ In the Supabase dashboard open **SQL Editor** and run these files from
 | 50 | `067_choir_backup.sql` | download a complete copy of a choir's money records |
 | 51 | `068_payment_claims.sql` | members report payments; the treasurer confirms or rejects |
 | 52 | `069_contribution_schedules.sql` | monthly contributions that create themselves |
+| 53 | `070_fix_file_storage_rules.sql` | fixes who can add and read payment proof and expense receipt files |
 
 `019` is **not** on the list: it stops ordinary users creating choirs. Decide
 that separately.

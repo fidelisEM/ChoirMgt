@@ -137,14 +137,15 @@ class ClaimService {
   }) async {
     try {
       final path = '$choirId/$requestId.png';
-      await _supabase.storage
-          .from('payment-proofs')
-          .uploadBinary(
-            path,
-            bytes,
-            fileOptions: const FileOptions(upsert: true),
-          );
+      await _supabase.storage.from('payment-proofs').uploadBinary(path, bytes);
       return path;
+    } on StorageException catch (e) {
+      // The same form sent again after the picture was already stored.
+      if (e.statusCode == '409' || e.message.toLowerCase().contains('exists')) {
+        return '$choirId/$requestId.png';
+      }
+      debugPrint('Could not upload the proof picture: $e');
+      return null;
     } catch (e) {
       debugPrint('Could not upload the proof picture: $e');
       return null;

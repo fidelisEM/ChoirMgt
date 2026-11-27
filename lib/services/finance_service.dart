@@ -277,12 +277,15 @@ class FinanceService {
       final path = '$choirId/$requestId.$extension';
       await _supabase.storage
           .from('expense-receipts')
-          .uploadBinary(
-            path,
-            bytes,
-            fileOptions: const FileOptions(upsert: true),
-          );
+          .uploadBinary(path, bytes);
       return path;
+    } on StorageException catch (e) {
+      // The same form sent again after the file was already stored.
+      if (e.statusCode == '409' || e.message.toLowerCase().contains('exists')) {
+        return '$choirId/$requestId.$extension';
+      }
+      debugPrint('Could not upload the receipt file: $e');
+      return null;
     } catch (e) {
       debugPrint('Could not upload the receipt file: $e');
       return null;
