@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 
 import '../models/models.dart';
 import '../utils/event_helpers.dart';
+import '../utils/paged_query.dart';
 import 'attendance_service.dart';
 
 /// Events, categories and responses. Who may do what is decided by the
@@ -64,11 +65,19 @@ class EventService {
 
   Future<List<EventModel>> events(String choirId) async {
     try {
-      final rows = await _supabase
-          .from('events')
-          .select(_eventSelect)
-          .eq('choir_id', choirId)
-          .order('starts_at');
+      // Read in pages, ordered by a unique column too: ascending by
+      // starts_at alone, a choir that has built up past the server's
+      // 1,000-row cap would have every future event silently cut off,
+      // since the oldest rows sort first.
+      final rows = await fetchAllRows(
+        (from, to) => _supabase
+            .from('events')
+            .select(_eventSelect)
+            .eq('choir_id', choirId)
+            .order('starts_at')
+            .order('id')
+            .range(from, to),
+      );
       return rows.map<EventModel>(EventModel.fromJson).toList();
     } catch (e) {
       debugPrint('Could not load events: $e');

@@ -53,7 +53,14 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
   Future<void> _send() async {
     if (_message.text.trim().isEmpty || _sending) return;
     final userId = context.read<AuthController>().currentUser?.id ?? '';
-    final choirId = context.read<ChoirController>().selectedChoir?.id;
+    // selectedChoir is only ever set by leader-only screens, so a plain
+    // member who opens this straight from the dashboard has none; fall
+    // back to their own membership, or the request is saved with no choir
+    // and no leader can ever see it to act on it.
+    final choirs = context.read<ChoirController>();
+    final choirId =
+        choirs.selectedChoir?.id ??
+        (choirs.choirs.isEmpty ? null : choirs.choirs.first.id);
     setState(() => _sending = true);
     final ok = await MemberRequestService().create(
       choirId: choirId,

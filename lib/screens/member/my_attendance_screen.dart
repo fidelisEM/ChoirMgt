@@ -56,6 +56,13 @@ class _MyAttendanceScreenState extends State<MyAttendanceScreen> {
               }
               final rows = snapshot.data ?? const [];
               final summary = AttendanceSummary.fromRows(rows);
+              // selectedChoir is only set by leader-only screens; fall back
+              // to the member's own choir so a reported-attendance request
+              // isn't saved with no choir and left unanswerable.
+              final choirs = context.read<ChoirController>();
+              final choirId =
+                  choirs.selectedChoir?.id ??
+                  (choirs.choirs.isEmpty ? null : choirs.choirs.first.id);
               return RefreshIndicator(
                 onRefresh: _refresh,
                 child: ListView(
@@ -85,10 +92,7 @@ class _MyAttendanceScreenState extends State<MyAttendanceScreen> {
                           title: context.tr('reqReportAttendance'),
                           hint: context.tr('reqReportAttendanceHint'),
                           type: MemberRequestType.attendanceCorrection,
-                          choirId: context
-                              .read<ChoirController>()
-                              .selectedChoir
-                              ?.id,
+                          choirId: choirId,
                           refId: row['id'] as String?,
                           subject:
                               ((row['attendance_sessions'] as Map?)?['title'] ??

@@ -1143,6 +1143,47 @@ class ContributionService {
     }
   }
 
+  /// Each member's own due/paid/outstanding on active contributions, in
+  /// [currency]. Same source and the same "never add currencies together"
+  /// rule as [balanceTotalsByCurrency], just kept per member instead of
+  /// totalled for the whole choir — for the members list, which (like its
+  /// chip's currency label) shows one figure per member in one currency.
+  Future<Map<String, ({double due, double paid, double outstanding})>>
+  memberBalanceTotals(String choirId, {required String currency}) async {
+    try {
+      final rows = await fetchAllRows(
+        (from, to) => _supabase
+            .from('contribution_balances')
+            .select('member_id, due, paid, currency, contribution_status')
+            .eq('choir_id', choirId)
+            .order('assignment_id')
+            .range(from, to),
+      );
+      final due = <String, double>{};
+      final paid = <String, double>{};
+      for (final r in rows) {
+        if (r['contribution_status'] != 'active') continue;
+        if ('${r['currency'] ?? 'TZS'}' != currency) continue;
+        final id = r['member_id'] as String;
+        due[id] = (due[id] ?? 0) + ((r['due'] ?? 0) as num).toDouble();
+        paid[id] = (paid[id] ?? 0) + ((r['paid'] ?? 0) as num).toDouble();
+      }
+      return {
+        for (final id in due.keys)
+          id: (
+            due: due[id] ?? 0,
+            paid: paid[id] ?? 0,
+            outstanding: (due[id] ?? 0) - (paid[id] ?? 0) > 0
+                ? (due[id] ?? 0) - (paid[id] ?? 0)
+                : 0,
+          ),
+      };
+    } catch (e) {
+      debugPrint('Could not work out member balances: $e');
+      return {};
+    }
+  }
+
   /// Debts written off for a contribution, newest first (migration 072).
   Future<List<Waiver>> waivers(String contributionId) async {
     try {

@@ -47,7 +47,7 @@ class _UpcomingEventsCardState extends State<UpcomingEventsCard> {
     setState(() {
       _mine = mine;
       _events = events
-          .where((e) => !e.isDraft && !e.isPast(now))
+          .where((e) => !e.isDraft && !e.isCancelled && !e.isPast(now))
           .take(3)
           .toList();
     });

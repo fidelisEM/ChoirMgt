@@ -289,7 +289,11 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final color = projectStatusColor(_project.status);
-    final progress = projectProgress(_project, _tasks);
+    // _tasks is every task for a leader, but row-level security limits a
+    // plain member to only the tasks assigned to them - using that partial
+    // list here would show their own completion rate as the whole
+    // project's, disagreeing with the percentage the project list shows.
+    final progress = projectProgress(_project, _canSeeMoney ? _tasks : []);
     final budget = _project.budget == null
         ? null
         : BudgetSummary.from(_project.budget!, _expenses);
@@ -414,7 +418,11 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                           ],
                         ),
                       ),
-                      if (canVolunteer && !_canManage) ...[
+                      // Stepping back is always allowed once volunteered
+                      // (the database's delete policy doesn't check project
+                      // status either); only taking on a new project is
+                      // limited to planned/active.
+                      if ((_isVolunteer || canVolunteer) && !_canManage) ...[
                         const SizedBox(height: 12),
                         FilledButton.icon(
                           onPressed: _toggleVolunteer,

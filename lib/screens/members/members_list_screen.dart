@@ -6,6 +6,7 @@ import '../../controllers/auth_controller.dart';
 import '../../controllers/choir_controller.dart';
 import '../../controllers/member_controller.dart';
 import '../../models/models.dart';
+import '../../services/contribution_service.dart';
 import '../../services/export_service.dart';
 import '../../utils/app_translations.dart';
 import '../../utils/currency_utils.dart';
@@ -29,6 +30,12 @@ class _MembersListScreenState extends State<MembersListScreen> {
   List<Map<String, dynamic>> _filteredMembers = [];
   String? _selectedChoirId;
   bool _isLoadingChoirs = false;
+  // Each member's due/paid/outstanding from contribution_balances, by
+  // choir_members.id - not the old choir_members.outstanding_fees/total_paid
+  // columns, which migration 045 stopped trusting: they go stale as soon as
+  // a payment is reversed or reallocated and disagree with member_detail_
+  // screen.dart, which already uses this same computed source.
+  Map<String, ({double due, double paid, double outstanding})> _balances = {};
 
   @override
   void initState() {
@@ -100,6 +107,15 @@ class _MembersListScreenState extends State<MembersListScreen> {
           _filteredMembers = List.from(memberController.membersWithUserInfo);
         });
       });
+      ContributionService()
+          .memberBalanceTotals(
+            _selectedChoirId!,
+            currency: CurrencyUtils.getDefaultCurrency(),
+          )
+          .then((balances) {
+            if (!mounted) return;
+            setState(() => _balances = balances);
+          });
     }
   }
 
@@ -524,7 +540,7 @@ class _MembersListScreenState extends State<MembersListScreen> {
     final status = member['status'] ?? 'active';
     final joinDate =
         DateTime.tryParse(member['join_date'] ?? '') ?? DateTime.now();
-    final outstandingFees = member['outstanding_fees'] ?? 0.0;
+    final outstandingFees = _balances[member['id']]?.outstanding ?? 0.0;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -994,14 +1010,16 @@ class _MembersListScreenState extends State<MembersListScreen> {
     );
 
     try {
-      // Transform member data for export
+      // Transform member data for export, from the same computed balances
+      // the member cards show - not the stale outstanding_fees/total_paid
+      // columns on choir_members.
       final totalOutstanding = members.fold(
         0.0,
-        (sum, m) => sum + (m['outstanding_fees'] ?? 0.0),
+        (sum, m) => sum + (_balances[m['id']]?.outstanding ?? 0.0),
       );
       final totalPaid = members.fold(
         0.0,
-        (sum, m) => sum + (m['total_paid'] ?? 0.0),
+        (sum, m) => sum + (_balances[m['id']]?.paid ?? 0.0),
       );
       final totalAmount = totalPaid + totalOutstanding;
       final collectionRate = totalAmount > 0

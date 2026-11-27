@@ -116,12 +116,15 @@ class MyRecordsService {
     }
   }
 
-  /// What the member still owes in [choirId]: what they were asked for in
-  /// contributions minus the payments allocated to them. The old stored
-  /// balance on the member record is not used. Null when it cannot be worked
-  /// out.
-  Future<double> outstandingBalance(String userId, String? choirId) async {
-    if (choirId == null) return 0;
+  /// What the member still owes in [choirId], per currency: what they were
+  /// asked for in contributions minus the payments allocated to them. The
+  /// old stored balance on the member record is not used. Amounts in
+  /// different currencies are kept apart, never added together.
+  Future<Map<String, double>> outstandingBalanceByCurrency(
+    String userId,
+    String? choirId,
+  ) async {
+    if (choirId == null) return {};
     try {
       final member = await _supabase
           .from('choir_members')
@@ -129,21 +132,24 @@ class MyRecordsService {
           .eq('user_id', userId)
           .eq('choir_id', choirId)
           .maybeSingle();
-      if (member == null) return 0;
+      if (member == null) return {};
       final rows = await _supabase
           .from('contribution_balances')
-          .select('due, paid, contribution_status')
+          .select('due, paid, currency, contribution_status')
           .eq('member_id', member['id'] as String);
-      var owed = 0.0;
+      final owed = <String, double>{};
       for (final r in rows) {
         if (r['contribution_status'] != 'active') continue;
         final left = ((r['due'] ?? 0) as num) - ((r['paid'] ?? 0) as num);
-        if (left > 0) owed += left.toDouble();
+        if (left > 0) {
+          final currency = (r['currency'] as String?) ?? 'TZS';
+          owed[currency] = (owed[currency] ?? 0) + left.toDouble();
+        }
       }
       return owed;
     } catch (e) {
       debugPrint('Could not load my balance: $e');
-      return 0;
+      return {};
     }
   }
 }

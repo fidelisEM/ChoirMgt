@@ -179,12 +179,14 @@ class _EventsScreenState extends State<EventsScreen> {
 
   Widget _hero(BuildContext context) {
     final now = DateTime.now();
-    final upcoming = _events.where((e) => !e.isDraft && !e.isPast(now));
+    final upcoming = _events.where(
+      (e) => !e.isDraft && !e.isCancelled && !e.isPast(now),
+    );
     final soon = upcoming.where(
       (e) => e.startsAt.isBefore(now.add(const Duration(days: 7))),
     );
     final waiting = upcoming.where(
-      (e) => e.registrationRequired && !e.isCancelled && _mine[e.id] == null,
+      (e) => e.registrationRequired && _mine[e.id] == null,
     );
     return HeroHeader(
       icon: Icons.event_rounded,

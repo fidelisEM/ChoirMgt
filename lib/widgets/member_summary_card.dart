@@ -35,13 +35,26 @@ class _MemberSummaryCardState extends State<MemberSummaryCard> {
     final choirId = context.read<ChoirController>().selectedChoir?.id;
     final service = MyRecordsService();
     final attendance = await service.attendance(userId);
-    final payments = await service.payments(userId);
-    final balance = await service.outstandingBalance(userId, choirId);
+    final allPayments = await service.payments(userId);
+    // A member can belong to more than one choir, possibly billing in
+    // different currencies; keep this card to the currently selected choir
+    // so totalPaid is never a meaningless sum across currencies.
+    final payments = choirId == null
+        ? allPayments
+        : [
+            for (final p in allPayments)
+              if (p['choir_id'] == choirId) p,
+          ];
+    final balanceByCurrency = await service.outstandingBalanceByCurrency(
+      userId,
+      choirId,
+    );
     if (!mounted) return;
+    final contributions = ContributionSummary.fromRows(payments);
     setState(() {
       _attendance = AttendanceSummary.fromRows(attendance);
-      _contributions = ContributionSummary.fromRows(payments);
-      _balance = balance;
+      _contributions = contributions;
+      _balance = balanceByCurrency[contributions.currency] ?? 0;
     });
   }
 

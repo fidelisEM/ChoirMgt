@@ -238,6 +238,32 @@ class AttendanceService {
     List<AttendanceModel> updatedRecords,
   ) async {
     try {
+      // Write to the database first: getChoirAttendance() reads straight
+      // from the database whenever it has rows for the choir, so an edit
+      // saved only to SharedPreferences here would be silently discarded
+      // the next time this session's data is reloaded.
+      final rows = [
+        for (final attendance in updatedRecords)
+          {
+            'id': attendance.id.isNotEmpty ? attendance.id : _uuid.v4(),
+            'session_id': sessionId,
+            'member_id': attendance.memberId,
+            'user_id': _uuidOrNull(attendance.userId),
+            'status': attendance.status.toString().split('.').last,
+            'check_in_time':
+                attendance.status == AttendanceStatus.present ||
+                    attendance.status == AttendanceStatus.late
+                ? attendance.recordedAt.toIso8601String()
+                : null,
+            'notes': attendance.notes,
+            'recorded_at': attendance.recordedAt.toIso8601String(),
+            'recorded_by': _uuidOrNull(attendance.recordedBy),
+          },
+      ];
+      await _supabase
+          .from('attendance_records')
+          .upsert(rows, onConflict: 'session_id,member_id');
+
       final existingAttendance = await getChoirAttendance(choirId);
 
       // Remove old records for this session
@@ -256,6 +282,7 @@ class AttendanceService {
 
       return true;
     } catch (e) {
+      Logger.error('AttendanceService - Error updating session attendance', e);
       return false;
     }
   }
@@ -319,8 +346,10 @@ class AttendanceService {
     if (attendance.isEmpty) {
       return {
         'overall_percentage': 0.0,
+        'attendance_rate': 0.0,
         'recent_percentage': 0.0,
         'total_sessions': 0.0,
+        'total_records': 0.0,
         'present_count': 0.0,
         'late_count': 0.0,
         'absent_count': 0.0,
@@ -353,14 +382,19 @@ class AttendanceService {
     // Get unique session count
     final uniqueSessions = attendance.map((a) => a.sessionId).toSet().length;
 
+    final overallPercentage = totalRecords > 0
+        ? ((presentRecords + lateRecords) / totalRecords) * 100
+        : 0.0;
+
     return {
-      'overall_percentage': totalRecords > 0
-          ? ((presentRecords + lateRecords) / totalRecords) * 100
-          : 0.0,
+      'overall_percentage': overallPercentage,
+      // Same figure under the name attendance_list_screen.dart reads.
+      'attendance_rate': overallPercentage,
       'recent_percentage': recentAttendance.isNotEmpty
           ? (recentPresent / recentAttendance.length) * 100
           : 0.0,
       'total_sessions': uniqueSessions.toDouble(),
+      'total_records': totalRecords.toDouble(),
       'present_count': presentRecords.toDouble(),
       'late_count': lateRecords.toDouble(),
       'absent_count': absentRecords.toDouble(),
