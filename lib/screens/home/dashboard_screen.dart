@@ -84,7 +84,8 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   List<NavItem> _getNavItems(BuildContext context) => [
     NavItem(icon: Icons.dashboard_rounded, label: context.tr('dashboard')),
-    NavItem(icon: Icons.music_note_rounded, label: context.tr('choirs')),
+    // Was a music note, easy to mistake for the Music tab at a glance.
+    NavItem(icon: Icons.church_rounded, label: context.tr('choirs')),
     NavItem(icon: Icons.people_rounded, label: context.tr('members')),
     NavItem(icon: Icons.library_music_rounded, label: context.tr('dashMusic')),
     NavItem(icon: Icons.check_circle_rounded, label: context.tr('attendance')),
@@ -97,7 +98,8 @@ class _DashboardScreenState extends State<DashboardScreen>
     NavItem(icon: Icons.event_rounded, label: context.tr('evEvents')),
     NavItem(icon: Icons.assignment_rounded, label: context.tr('pjProjects')),
     NavItem(icon: Icons.gavel_rounded, label: context.tr('gvGovernance')),
-    NavItem(icon: Icons.groups_rounded, label: context.tr('cmCommunity')),
+    // Was a two-person icon, too close to Members' people icon at a glance.
+    NavItem(icon: Icons.diversity_3_rounded, label: context.tr('cmCommunity')),
   ];
 
   static const int _tabCount = 12;
@@ -109,20 +111,55 @@ class _DashboardScreenState extends State<DashboardScreen>
       if (_canAccessTab(user, i)) i,
   ];
 
-  /// The menu entries for [user]: attendance and payments read as "My ..."
-  /// for people who only see their own records.
-  List<NavItem> _navItemsFor(UserModel user) {
+  /// The menu entry for tab [i], for [user]: attendance and payments read as
+  /// "My ..." for people who only see their own records.
+  NavItem _navItemForIndex(UserModel user, int i) {
     final all = _getNavItems(context);
-    final ownAttendance = !_can(user, ChoirPermission.takeAttendance);
-    final ownPayments = !_can(user, ChoirPermission.managePayments);
+    if (i == 4 && !_can(user, ChoirPermission.takeAttendance)) {
+      return NavItem(
+        icon: all[i].icon,
+        label: context.tr('portalMyAttendance'),
+      );
+    }
+    if (i == 5 && !_can(user, ChoirPermission.managePayments)) {
+      return NavItem(
+        icon: all[i].icon,
+        label: context.tr('portalMyContributions'),
+      );
+    }
+    return all[i];
+  }
+
+  /// The menu entries for [user], in menu order (see [_navItemForIndex]).
+  List<NavItem> _navItemsFor(UserModel user) => [
+    for (final i in _visibleTabs(user)) _navItemForIndex(user, i),
+  ];
+
+  /// Which tabs sit in the phone bar's fixed slots, before "More": the ones
+  /// used daily by most roles (attendance, payments) rather than strictly
+  /// menu order - Choirs/Members/Reports/etc. are no less reachable, just a
+  /// tap away under More instead of occupying a primary slot.
+  static const List<int> _bottomNavPriority = [
+    0, // Dashboard
+    4, // Attendance
+    5, // Payments
+    3, // Music
+    1, // Choirs
+    2, // Members
+    6, // Reports
+    7, // Announcements
+    8, // Events
+    9, // Projects
+    10, // Governance
+    11, // Community
+  ];
+
+  /// [_visibleTabs], reordered for the phone bar by [_bottomNavPriority].
+  List<int> _bottomNavTabs(UserModel user) {
+    final visible = _visibleTabs(user).toSet();
     return [
-      for (final i in _visibleTabs(user))
-        if (i == 4 && ownAttendance)
-          NavItem(icon: all[i].icon, label: context.tr('portalMyAttendance'))
-        else if (i == 5 && ownPayments)
-          NavItem(icon: all[i].icon, label: context.tr('portalMyContributions'))
-        else
-          all[i],
+      for (final i in _bottomNavPriority)
+        if (visible.contains(i)) i,
     ];
   }
 
@@ -1150,8 +1187,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   static const int _bottomSlots = 5;
 
   void _showMoreSheet(UserModel user, int firstHidden) {
-    final tabs = _visibleTabs(user);
-    final items = _navItemsFor(user);
+    final tabs = _bottomNavTabs(user);
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -1184,14 +1220,14 @@ class _DashboardScreenState extends State<DashboardScreen>
                     child: Column(
                       children: [
                         Icon(
-                          items[i].icon,
+                          _navItemForIndex(user, tabs[i]).icon,
                           color: tabs[i] == _selectedIndex
                               ? AppColors.primary
                               : AppColors.gray600,
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          items[i].label,
+                          _navItemForIndex(user, tabs[i]).label,
                           textAlign: TextAlign.center,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
@@ -1209,8 +1245,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   Widget _buildBottomNav(UserModel user) {
-    final tabs = _visibleTabs(user);
-    final items = _navItemsFor(user);
+    final tabs = _bottomNavTabs(user);
     final overflow = tabs.length > _bottomSlots;
     final shownCount = overflow ? _bottomSlots - 1 : tabs.length;
     final position = tabs.indexOf(_selectedIndex);
@@ -1265,7 +1300,11 @@ class _DashboardScreenState extends State<DashboardScreen>
           selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600),
           items: [
             for (var i = 0; i < shownCount; i++)
-              entry(items[i].icon, items[i].label, tabs[i] == _selectedIndex),
+              entry(
+                _navItemForIndex(user, tabs[i]).icon,
+                _navItemForIndex(user, tabs[i]).label,
+                tabs[i] == _selectedIndex,
+              ),
             if (overflow)
               entry(Icons.apps_rounded, context.tr('navMore'), inMore),
           ],
