@@ -83,23 +83,68 @@ class _DashboardScreenState extends State<DashboardScreen>
   bool _isDashboardLoading = true;
 
   List<NavItem> _getNavItems(BuildContext context) => [
-    NavItem(icon: Icons.dashboard_rounded, label: context.tr('dashboard')),
+    NavItem(
+      icon: Icons.dashboard_rounded,
+      label: context.tr('dashboard'),
+      color: AppColors.primary,
+    ),
     // Was a music note, easy to mistake for the Music tab at a glance.
-    NavItem(icon: Icons.church_rounded, label: context.tr('choirs')),
-    NavItem(icon: Icons.people_rounded, label: context.tr('members')),
-    NavItem(icon: Icons.library_music_rounded, label: context.tr('dashMusic')),
-    NavItem(icon: Icons.check_circle_rounded, label: context.tr('attendance')),
-    NavItem(icon: Icons.payment_rounded, label: context.tr('payments')),
-    NavItem(icon: Icons.analytics_rounded, label: context.tr('reports')),
+    NavItem(
+      icon: Icons.church_rounded,
+      label: context.tr('choirs'),
+      color: Colors.deepOrange,
+    ),
+    NavItem(
+      icon: Icons.people_rounded,
+      label: context.tr('members'),
+      color: Colors.blue,
+    ),
+    NavItem(
+      icon: Icons.library_music_rounded,
+      label: context.tr('dashMusic'),
+      color: Colors.purple,
+    ),
+    NavItem(
+      icon: Icons.check_circle_rounded,
+      label: context.tr('attendance'),
+      color: Colors.green,
+    ),
+    NavItem(
+      icon: Icons.payment_rounded,
+      label: context.tr('payments'),
+      color: Colors.amber.shade800,
+    ),
+    NavItem(
+      icon: Icons.analytics_rounded,
+      label: context.tr('reports'),
+      color: Colors.teal,
+    ),
     NavItem(
       icon: Icons.campaign_rounded,
       label: context.tr('portalAnnouncements'),
+      color: Colors.pink,
     ),
-    NavItem(icon: Icons.event_rounded, label: context.tr('evEvents')),
-    NavItem(icon: Icons.assignment_rounded, label: context.tr('pjProjects')),
-    NavItem(icon: Icons.gavel_rounded, label: context.tr('gvGovernance')),
+    NavItem(
+      icon: Icons.event_rounded,
+      label: context.tr('evEvents'),
+      color: Colors.red,
+    ),
+    NavItem(
+      icon: Icons.assignment_rounded,
+      label: context.tr('pjProjects'),
+      color: Colors.brown,
+    ),
+    NavItem(
+      icon: Icons.gavel_rounded,
+      label: context.tr('gvGovernance'),
+      color: Colors.deepPurple,
+    ),
     // Was a two-person icon, too close to Members' people icon at a glance.
-    NavItem(icon: Icons.diversity_3_rounded, label: context.tr('cmCommunity')),
+    NavItem(
+      icon: Icons.diversity_3_rounded,
+      label: context.tr('cmCommunity'),
+      color: Colors.lightGreen.shade700,
+    ),
   ];
 
   static const int _tabCount = 12;
@@ -119,12 +164,14 @@ class _DashboardScreenState extends State<DashboardScreen>
       return NavItem(
         icon: all[i].icon,
         label: context.tr('portalMyAttendance'),
+        color: all[i].color,
       );
     }
     if (i == 5 && !_can(user, ChoirPermission.managePayments)) {
       return NavItem(
         icon: all[i].icon,
         label: context.tr('portalMyContributions'),
+        color: all[i].color,
       );
     }
     return all[i];
@@ -1213,17 +1260,23 @@ class _DashboardScreenState extends State<DashboardScreen>
                     ),
                     decoration: BoxDecoration(
                       color: tabs[i] == _selectedIndex
-                          ? AppColors.primary.withValues(alpha: 0.12)
+                          ? _navItemForIndex(
+                              user,
+                              tabs[i],
+                            ).color.withValues(alpha: 0.12)
                           : AppColors.gray100,
                       borderRadius: BorderRadius.circular(16),
+                      border: tabs[i] == _selectedIndex
+                          ? Border.all(
+                              color: _navItemForIndex(user, tabs[i]).color,
+                            )
+                          : null,
                     ),
                     child: Column(
                       children: [
                         Icon(
                           _navItemForIndex(user, tabs[i]).icon,
-                          color: tabs[i] == _selectedIndex
-                              ? AppColors.primary
-                              : AppColors.gray600,
+                          color: _navItemForIndex(user, tabs[i]).color,
                         ),
                         const SizedBox(height: 6),
                         Text(
@@ -1252,17 +1305,22 @@ class _DashboardScreenState extends State<DashboardScreen>
     final inMore = overflow && position >= shownCount;
     final current = inMore ? shownCount : (position < 0 ? 0 : position);
 
-    BottomNavigationBarItem entry(IconData icon, String label, bool selected) {
+    BottomNavigationBarItem entry(
+      IconData icon,
+      String label,
+      Color color,
+      bool selected,
+    ) {
       return BottomNavigationBarItem(
         icon: Container(
           padding: const EdgeInsets.all(8),
           decoration: selected
               ? BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.1),
+                  color: color.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(12),
                 )
               : null,
-          child: Icon(icon),
+          child: Icon(icon, color: color),
         ),
         label: label,
       );
@@ -1295,7 +1353,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           },
           backgroundColor: Colors.transparent,
           elevation: 0,
-          selectedItemColor: AppColors.primary,
+          selectedItemColor: AppColors.gray800,
           unselectedItemColor: AppColors.gray400,
           selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600),
           items: [
@@ -1303,10 +1361,16 @@ class _DashboardScreenState extends State<DashboardScreen>
               entry(
                 _navItemForIndex(user, tabs[i]).icon,
                 _navItemForIndex(user, tabs[i]).label,
+                _navItemForIndex(user, tabs[i]).color,
                 tabs[i] == _selectedIndex,
               ),
             if (overflow)
-              entry(Icons.apps_rounded, context.tr('navMore'), inMore),
+              entry(
+                Icons.apps_rounded,
+                context.tr('navMore'),
+                AppColors.gray600,
+                inMore,
+              ),
           ],
         ),
       ),
@@ -1835,9 +1899,10 @@ class _DashboardScreenState extends State<DashboardScreen>
 }
 
 class NavItem {
-  NavItem({required this.icon, required this.label});
+  NavItem({required this.icon, required this.label, required this.color});
   final IconData icon;
   final String label;
+  final Color color;
 }
 
 class QuickAction {
