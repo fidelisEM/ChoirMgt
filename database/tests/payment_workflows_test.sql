@@ -6,11 +6,17 @@
 -- Every check that passes prints a NOTICE; the first that fails stops the run
 -- with an error that says which one.
 --
--- Before running, put the id of a global admin account below.
+-- It acts as a global admin account, which it finds by itself.
 
 begin;
 
-select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000000', true);  -- <- REPLACE with a global admin's users.id
+-- The test acts as a global admin. It finds one by itself; to use a particular
+-- account instead, replace the subquery with that account's users.id in quotes.
+select set_config(
+  'request.jwt.claim.sub',
+  coalesce((select id::text from public.users where role in ('admin', 'superAdmin') limit 1),
+           '00000000-0000-0000-0000-000000000000'),
+  true);
 set local role authenticated;
 
 do $$
@@ -30,6 +36,10 @@ declare
   s numeric;
   n integer;
 begin
+  if not exists (select 1 from public.users where id = admin_id) then
+    raise exception 'No global admin account was found. Make one account an administrator first, or put its users.id in the set_config line at the top.';
+  end if;
+
   -- --------------------------------------------------------------- fixtures
   insert into public.choirs (name, acronym, admin_id, leader_id, country, diocese, parish)
   values ('ZZ test choir', 'ZZT', admin_id, admin_id, 'Testland', 'Test diocese', 'Test parish')

@@ -30,7 +30,7 @@ See `docs/PAYMENTS.md` for the rules and the database design.
 Migrations 037 to 069 in `database/migrations/` (listed in order in
 `docs/TEST_CHECKLIST.md`). They must be run in order against Supabase before
 the app is deployed. `database/tests/payment_workflows_test.sql` checks the
-workflows and rolls everything back; put a global admin's id in it first.
+workflows and rolls everything back; it finds a global admin by itself.
 
 ## Test plan
 
