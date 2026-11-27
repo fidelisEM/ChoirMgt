@@ -85,6 +85,8 @@ List<ReportSection> unitCashSections(
         [t('trSpent'), _n(u.spent)],
         [t('ucHeld'), _n(u.held)],
         [t('ucCollected'), _n(u.collectedTotal)],
+        [t('ucUnitSpent'), _n(u.unitSpent)],
+        if (u.unitBalance != null) [t('ucUnitBalance'), _n(u.unitBalance!)],
       ],
     ),
     ReportSection(

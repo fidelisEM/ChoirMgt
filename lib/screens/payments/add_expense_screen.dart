@@ -23,10 +23,14 @@ class AddExpenseScreen extends StatefulWidget {
     super.key,
     required this.choir,
     required this.currency,
+    this.level = 'choir',
   });
 
   final ChoirModel choir;
   final String currency;
+
+  /// 'choir' for the choir's own book, or the wider unit whose book it is.
+  final String level;
 
   @override
   State<AddExpenseScreen> createState() => _AddExpenseScreenState();
@@ -113,6 +117,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
       reference: _reference.text.trim().isEmpty ? null : _reference.text.trim(),
       attachmentPath: path,
       requestId: _requestId,
+      level: widget.level,
     );
     if (!mounted) return;
     if (error != null) {

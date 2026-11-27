@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
 import '../../models/finance_model.dart';
@@ -19,6 +20,7 @@ import '../../utils/spreadsheet_io.dart';
 import '../../utils/treasurer_report_sheet.dart';
 import '../../widgets/contribution_ui.dart';
 import '../../widgets/page_column.dart';
+import 'cash_book_screen.dart';
 import 'create_contribution_screen.dart' show scopeLevelLabel;
 
 /// The cash position of a parish, decania, jimbo or taifa: every choir's
@@ -356,10 +358,50 @@ class _UnitCashScreenState extends State<UnitCashScreen> {
       ),
       SkyCard(
         accent: Sky.strong,
-        child: SkyStat(
-          label: context.tr('ucCollected'),
-          value: formatMoney(u.collectedTotal, u.currency),
-          big: true,
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '${context.tr('ucUnitBook')}: ${scopeLevelLabel(context, _level)}',
+              style: const TextStyle(
+                fontWeight: FontWeight.w800,
+                color: Sky.ink,
+              ),
+            ),
+            const SizedBox(height: 8),
+            SkyStatRow(
+              stats: [
+                SkyStat(
+                  label: context.tr('ucCollected'),
+                  value: formatMoney(u.collectedTotal, u.currency),
+                  color: AppColors.success,
+                ),
+                SkyStat(
+                  label: context.tr('ucUnitSpent'),
+                  value: formatMoney(u.unitSpent, u.currency),
+                  color: AppColors.error,
+                ),
+                if (u.unitBalance != null)
+                  SkyStat(
+                    label: context.tr('cbClosingBalance'),
+                    value: formatMoney(u.unitBalance!, u.currency),
+                    big: true,
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: () async {
+                await Get.to(
+                  () => CashBookScreen(choir: widget.choir, level: _level),
+                );
+                if (mounted) _load();
+              },
+              icon: const Icon(Icons.menu_book_outlined, size: 18),
+              label: Text(context.tr('ucOpenBook')),
+            ),
+          ],
         ),
       ),
       if (u.choirs.isEmpty)

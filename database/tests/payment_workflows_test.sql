@@ -324,4 +324,39 @@ begin
   raise notice 'ALL UNIT CASH CHECKS PASSED';
 end $$;
 
+-- ------------------------------------------------- unit ledger
+do $$
+declare
+  choir_a uuid;
+  acct text;
+  eid uuid;
+  choir_book jsonb;
+  unit_book jsonb;
+begin
+  select id into choir_a from public.choirs where name = 'ZZ test choir';
+  acct := public.cash_account(choir_a, 'parish');
+
+  if acct is not null then
+    eid := public.record_expense(choir_a, current_date, 777, 'TZS', 'other', 'Unit test',
+                                 'unit expense', 'cash', null, null, gen_random_uuid(), 'parish');
+    unit_book := public.cash_book(choir_a, 'TZS', current_date - 1, current_date + 1, 'parish');
+    choir_book := public.cash_book(choir_a, 'TZS', current_date - 1, current_date + 1, 'choir');
+    assert exists (select 1 from jsonb_array_elements(unit_book -> 'entries') x
+                   where x ->> 'id' = eid::text),
+      'the unit expense must be in the unit book';
+    assert not exists (select 1 from jsonb_array_elements(choir_book -> 'entries') x
+                       where x ->> 'id' = eid::text),
+      'a unit expense must not appear in the choir book';
+    perform public.void_expense(eid, 'test');
+    unit_book := public.cash_book(choir_a, 'TZS', current_date - 1, current_date + 1, 'parish');
+    assert not exists (select 1 from jsonb_array_elements(unit_book -> 'entries') x
+                       where x ->> 'id' = eid::text),
+      'a voided unit expense must leave the unit book';
+    raise notice 'ok  unit expenses are kept apart from the choir book';
+  else
+    raise notice 'skipped  the test choir has no parish details';
+  end if;
+  raise notice 'ALL UNIT LEDGER CHECKS PASSED';
+end $$;
+
 rollback;

@@ -22,6 +22,7 @@ import '../../utils/treasurer_report_sheet.dart';
 import '../../widgets/contribution_ui.dart';
 import '../../widgets/page_column.dart';
 import 'add_expense_screen.dart';
+import 'create_contribution_screen.dart' show scopeLevelLabel;
 import 'reason_dialog.dart';
 
 /// A choir's cash book: every receipt from members, every payment to a wider
@@ -30,9 +31,12 @@ import 'reason_dialog.dart';
 /// each day by counting the cash: the book's balance, the count and the
 /// difference are kept, and a closed day can no longer be changed.
 class CashBookScreen extends StatefulWidget {
-  const CashBookScreen({super.key, required this.choir});
+  const CashBookScreen({super.key, required this.choir, this.level = 'choir'});
 
   final ChoirModel choir;
+
+  /// 'choir' for the choir's own book, or the wider unit whose book it is.
+  final String level;
 
   @override
   State<CashBookScreen> createState() => _CashBookScreenState();
@@ -79,11 +83,13 @@ class _CashBookScreenState extends State<CashBookScreen> {
       currency: _currency,
       from: r.from,
       to: r.to,
+      level: widget.level,
     );
     final expenses = await _service.expenses(
       widget.choir.id,
       from: r.from,
       to: r.to,
+      level: widget.level,
     );
     if (!mounted) return;
     setState(() {
@@ -121,7 +127,11 @@ class _CashBookScreenState extends State<CashBookScreen> {
 
   Future<void> _addExpense() async {
     final saved = await Get.to<bool>(
-      () => AddExpenseScreen(choir: widget.choir, currency: _currency),
+      () => AddExpenseScreen(
+        choir: widget.choir,
+        currency: _currency,
+        level: widget.level,
+      ),
     );
     if (saved == true) await _load();
   }
@@ -185,6 +195,7 @@ class _CashBookScreenState extends State<CashBookScreen> {
       currency: _currency,
       asOf: asOf,
       amount: value,
+      level: widget.level,
     );
     if (mounted) _toast(error, 'cbOpeningSaved');
   }
@@ -289,6 +300,7 @@ class _CashBookScreenState extends State<CashBookScreen> {
       date: date,
       counted: value,
       note: text,
+      level: widget.level,
     );
     if (mounted) _toast(result.error, 'cbClosed');
   }
@@ -375,7 +387,7 @@ class _CashBookScreenState extends State<CashBookScreen> {
       sections: sections,
     );
     final name =
-        'cash_book_${DateFormat('yyyyMMdd').format(_range.from)}_$_currency';
+        'cash_book_${widget.level}_${DateFormat('yyyyMMdd').format(_range.from)}_$_currency';
     final export = ExportService();
     String? saved;
     if (kind == 'pdf') {
@@ -419,13 +431,14 @@ class _CashBookScreenState extends State<CashBookScreen> {
   }
 
   IconData _icon(String kind) => switch (kind) {
-    'receipt' => Icons.south_west,
+    'receipt' || 'collected' => Icons.south_west,
     'remittance' => Icons.north_east,
     _ => Icons.arrow_upward,
   };
 
-  Color _color(String kind) =>
-      kind == 'receipt' ? AppColors.success : AppColors.error;
+  Color _color(String kind) => (kind == 'receipt' || kind == 'collected')
+      ? AppColors.success
+      : AppColors.error;
 
   @override
   Widget build(BuildContext context) {
@@ -433,7 +446,11 @@ class _CashBookScreenState extends State<CashBookScreen> {
     return Scaffold(
       backgroundColor: Sky.bg,
       appBar: AppBar(
-        title: Text(context.tr('cbTitle')),
+        title: Text(
+          widget.level == 'choir'
+              ? context.tr('cbTitle')
+              : '${context.tr('cbTitle')}: ${scopeLevelLabel(context, widget.level)}',
+        ),
         backgroundColor: Sky.strong,
         foregroundColor: Colors.white,
         actions: [

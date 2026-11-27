@@ -298,6 +298,8 @@ class UnitCashSummary {
     required this.held,
     required this.collectedTotal,
     required this.collected,
+    this.unitSpent = 0,
+    this.unitBalance,
   });
 
   factory UnitCashSummary.fromJson(Map<String, dynamic> j) {
@@ -319,6 +321,8 @@ class UnitCashSummary {
         for (final c in (j['collected'] as List? ?? const []))
           UnitCollection.fromJson(Map<String, dynamic>.from(c as Map)),
       ],
+      unitSpent: _n(j['unit_spent']),
+      unitBalance: j['unit_balance'] == null ? null : _n(j['unit_balance']),
     );
   }
 
@@ -332,4 +336,9 @@ class UnitCashSummary {
   final double held;
   final double collectedTotal;
   final List<UnitCollection> collected;
+
+  /// What the unit itself spent in the period, and the balance of its own
+  /// cash book at the end of it.
+  final double unitSpent;
+  final double? unitBalance;
 }

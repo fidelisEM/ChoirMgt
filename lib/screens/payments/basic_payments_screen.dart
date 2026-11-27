@@ -334,11 +334,11 @@ class _BasicPaymentsScreenState extends State<BasicPaymentsScreen> {
                 // was active or change it without leaving this screen.
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 32,
-                    vertical: 12,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: horizontalPadding,
+                    vertical: 2,
                   ),
-                  color: Colors.white,
+                  color: Colors.transparent,
                   child: Row(
                     children: [
                       const Icon(
@@ -363,120 +363,122 @@ class _BasicPaymentsScreenState extends State<BasicPaymentsScreen> {
                   ),
                 ),
 
-                // Financial Summary
-                Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: horizontalPadding,
-                    vertical: 16,
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: GlassCard(
-                          onTap: () => _showPaymentHistory(),
-                          child: Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Column(
-                              children: [
-                                const Icon(
-                                  Icons.attach_money,
-                                  color: AppColors.success,
-                                  size: 32,
-                                ),
-                                const SizedBox(height: 8),
-                                FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    CurrencyUtils.formatAmount(
-                                      totalRevenue,
-                                      _selectedCurrency,
-                                    ),
-                                    style: const TextStyle(
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.bold,
-                                      color: AppColors.success,
+                // Financial summary: only for the payments list; the
+                // contributions tab has its own figures.
+                if (_tab == 0)
+                  Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: horizontalPadding,
+                      vertical: 16,
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: GlassCard(
+                            onTap: () => _showPaymentHistory(),
+                            child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Column(
+                                children: [
+                                  const Icon(
+                                    Icons.attach_money,
+                                    color: AppColors.success,
+                                    size: 32,
+                                  ),
+                                  const SizedBox(height: 8),
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      CurrencyUtils.formatAmount(
+                                        totalRevenue,
+                                        _selectedCurrency,
+                                      ),
+                                      style: const TextStyle(
+                                        fontSize: 20,
+                                        fontWeight: FontWeight.bold,
+                                        color: AppColors.success,
+                                      ),
                                     ),
                                   ),
-                                ),
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Text(
-                                      context.tr('payTotalRevenue'),
-                                      style: const TextStyle(
-                                        color: AppColors.gray600,
-                                        fontSize: 12,
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Text(
+                                        context.tr('payTotalRevenue'),
+                                        style: const TextStyle(
+                                          color: AppColors.gray600,
+                                          fontSize: 12,
+                                        ),
+                                        textAlign: TextAlign.center,
                                       ),
-                                      textAlign: TextAlign.center,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    const Icon(
-                                      Icons.arrow_forward_ios,
-                                      size: 12,
-                                      color: AppColors.gray400,
-                                    ),
-                                  ],
-                                ),
-                              ],
+                                      const SizedBox(width: 4),
+                                      const Icon(
+                                        Icons.arrow_forward_ios,
+                                        size: 12,
+                                        color: AppColors.gray400,
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: GlassCard(
-                          onTap: () => _showPaymentHistory(status: 'pending'),
-                          child: Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Column(
-                              children: [
-                                const Icon(
-                                  Icons.pending,
-                                  color: AppColors.warning,
-                                  size: 32,
-                                ),
-                                const SizedBox(height: 8),
-                                FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    CurrencyUtils.formatAmount(
-                                      pendingAmount,
-                                      _selectedCurrency,
-                                    ),
-                                    style: const TextStyle(
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.bold,
-                                      color: AppColors.warning,
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: GlassCard(
+                            onTap: () => _showPaymentHistory(status: 'pending'),
+                            child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Column(
+                                children: [
+                                  const Icon(
+                                    Icons.pending,
+                                    color: AppColors.warning,
+                                    size: 32,
+                                  ),
+                                  const SizedBox(height: 8),
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      CurrencyUtils.formatAmount(
+                                        pendingAmount,
+                                        _selectedCurrency,
+                                      ),
+                                      style: const TextStyle(
+                                        fontSize: 20,
+                                        fontWeight: FontWeight.bold,
+                                        color: AppColors.warning,
+                                      ),
                                     ),
                                   ),
-                                ),
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Text(
-                                      context.tr('pending'),
-                                      style: const TextStyle(
-                                        color: AppColors.gray600,
-                                        fontSize: 12,
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Text(
+                                        context.tr('pending'),
+                                        style: const TextStyle(
+                                          color: AppColors.gray600,
+                                          fontSize: 12,
+                                        ),
+                                        textAlign: TextAlign.center,
                                       ),
-                                      textAlign: TextAlign.center,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    const Icon(
-                                      Icons.arrow_forward_ios,
-                                      size: 12,
-                                      color: AppColors.gray400,
-                                    ),
-                                  ],
-                                ),
-                              ],
+                                      const SizedBox(width: 4),
+                                      const Icon(
+                                        Icons.arrow_forward_ios,
+                                        size: 12,
+                                        color: AppColors.gray400,
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
 
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: horizontalPadding),

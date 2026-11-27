@@ -24,6 +24,7 @@ class FinanceService {
     required String currency,
     required DateTime from,
     required DateTime to,
+    String level = 'choir',
   }) async {
     try {
       final result = await _supabase.rpc(
@@ -33,6 +34,7 @@ class FinanceService {
           'p_currency': currency,
           'p_from': _day(from),
           'p_to': _day(to),
+          'p_level': level,
         },
       );
       return (
@@ -58,6 +60,7 @@ class FinanceService {
     String? reference,
     String? attachmentPath,
     required String requestId,
+    String level = 'choir',
   }) async {
     try {
       await _supabase.rpc(
@@ -74,6 +77,7 @@ class FinanceService {
           'p_reference': reference,
           'p_attachment': attachmentPath,
           'p_request_id': requestId,
+          'p_level': level,
         },
       );
       return null;
@@ -99,6 +103,7 @@ class FinanceService {
     required String currency,
     required DateTime asOf,
     required double amount,
+    String level = 'choir',
   }) async {
     try {
       await _supabase.rpc(
@@ -108,6 +113,7 @@ class FinanceService {
           'p_currency': currency,
           'p_as_of': _day(asOf),
           'p_amount': amount,
+          'p_level': level,
         },
       );
       return null;
@@ -124,6 +130,7 @@ class FinanceService {
     required DateTime date,
     required double counted,
     String? note,
+    String level = 'choir',
   }) async {
     try {
       final r = await _supabase.rpc(
@@ -134,6 +141,7 @@ class FinanceService {
           'p_date': _day(date),
           'p_counted': counted,
           'p_note': note,
+          'p_level': level,
         },
       );
       return (result: Map<String, dynamic>.from(r as Map), error: null);
@@ -175,16 +183,22 @@ class FinanceService {
     String choirId, {
     required DateTime from,
     required DateTime to,
+    String level = 'choir',
   }) async {
     try {
-      final rows = await _supabase
-          .from('expenses')
-          .select()
-          .eq('choir_id', choirId)
-          .gte('expense_date', _day(from))
-          .lte('expense_date', _day(to))
-          .order('expense_date', ascending: false);
-      return rows.map<ExpenseRow>(ExpenseRow.fromJson).toList();
+      final rows = await _supabase.rpc(
+        'list_expenses',
+        params: {
+          'p_anchor': choirId,
+          'p_level': level,
+          'p_from': _day(from),
+          'p_to': _day(to),
+        },
+      );
+      return [
+        for (final r in (rows as List))
+          ExpenseRow.fromJson(Map<String, dynamic>.from(r as Map)),
+      ];
     } catch (e) {
       debugPrint('Could not load the expenses: $e');
       return [];

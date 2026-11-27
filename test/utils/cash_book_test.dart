@@ -158,6 +158,8 @@ void unitTests() {
       'held': 80000,
     },
     'collected_total': 20000,
+    'unit_spent': 5000,
+    'unit_balance': 15000,
     'collected': [
       {
         'day': '2026-11-09',
@@ -195,6 +197,18 @@ void unitTests() {
       '20,000',
       '20,000',
     ]);
+  });
+
+  test('the unit sheet shows what the unit itself spent and its balance', () {
+    final totals = unitCashSections(unit(), t).first;
+    expect(
+      totals.rows.any((r) => r[0] == 'ucUnitSpent' && r[1] == '5,000'),
+      isTrue,
+    );
+    expect(
+      totals.rows.any((r) => r[0] == 'ucUnitBalance' && r[1] == '15,000'),
+      isTrue,
+    );
   });
 
   test('a unit that collected nothing has no collected table', () {
