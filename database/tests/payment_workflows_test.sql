@@ -294,4 +294,34 @@ begin
   raise notice 'ALL REPORT CHECKS PASSED';
 end $$;
 
+-- -------------------------------------------------------- unit cash
+do $$
+declare
+  choir_a uuid;
+  u jsonb;
+  sum_held numeric;
+begin
+  select id into choir_a from public.choirs where name = 'ZZ test choir';
+
+  begin
+    perform public.unit_cash_summary(choir_a, 'choir', 'TZS', current_date - 1, current_date + 1);
+    assert false, 'a choir must be refused: it has its own cash book';
+  exception when sqlstate '22023' then
+    raise notice 'ok  a choir is sent to its own cash book';
+  end;
+
+  u := public.unit_cash_summary(choir_a, 'parish', 'TZS', current_date - 1, current_date + 1);
+  select coalesce(sum((x ->> 'held')::numeric), 0) into sum_held
+  from jsonb_array_elements(u -> 'choirs') x;
+  assert sum_held = (u -> 'totals' ->> 'held')::numeric,
+    'the unit total must equal the sum of its choirs';
+  assert (u -> 'totals' ->> 'held')::numeric
+       = (u -> 'totals' ->> 'received')::numeric
+       - (u -> 'totals' ->> 'remitted')::numeric
+       - (u -> 'totals' ->> 'spent')::numeric,
+    'held must be received minus paid up minus spent';
+  raise notice 'ok  unit totals add up';
+  raise notice 'ALL UNIT CASH CHECKS PASSED';
+end $$;
+
 rollback;

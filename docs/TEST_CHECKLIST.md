@@ -56,6 +56,8 @@ In the Supabase dashboard open **SQL Editor** and run these files from
 | 39 | `056_official_receipts.sql` | numbered official receipts, public check, reissue and void |
 | 40 | `057_treasurer_report.sql` | the treasurer's financial report |
 | 41 | `058_expenses_and_cash_book.sql` | expenses, the cash book and daily closing |
+| 42 | `059_payment_notifications.sql` | notifications for payments, receipts and contributions |
+| 43 | `060_unit_cash_summary.sql` | cash position of a parish, decania, jimbo or taifa |
 
 `019` is **not** on the list: it stops ordinary users creating choirs. Decide
 that separately.

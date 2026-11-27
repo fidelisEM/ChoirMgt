@@ -126,24 +126,25 @@ class _TreasurerSnapshotCardState extends State<TreasurerSnapshotCard> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Expanded(child: title('${context.tr('tdTitle')} · $month')),
-                    if (s.currencies.length > 1)
+                title('${context.tr('tdTitle')} · $month'),
+                if (s.currencies.length > 1) ...[
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
                       for (final c in s.currencies)
-                        Padding(
-                          padding: const EdgeInsets.only(left: 6),
-                          child: SkyChip(
-                            label: c,
-                            selected: c == cur,
-                            onTap: () {
-                              setState(() => _currency = c);
-                              _load();
-                            },
-                          ),
+                        SkyChip(
+                          label: c,
+                          selected: c == cur,
+                          onTap: () {
+                            setState(() => _currency = c);
+                            _load();
+                          },
                         ),
-                  ],
-                ),
+                    ],
+                  ),
+                ],
                 const SizedBox(height: 10),
                 Wrap(
                   spacing: 24,

@@ -540,10 +540,14 @@ class _CashBookScreenState extends State<CashBookScreen> {
               _load();
             },
           ),
-          const Spacer(),
-          Text(
-            _periodText,
-            style: const TextStyle(fontSize: 12, color: Sky.mute),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              _periodText,
+              textAlign: TextAlign.end,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12, color: Sky.mute),
+            ),
           ),
         ],
       ),
@@ -565,27 +569,21 @@ class _CashBookScreenState extends State<CashBookScreen> {
               big: true,
             ),
             const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: SkyStat(
-                    label: context.tr('cbBroughtForward'),
-                    value: formatMoney(b.broughtForward, b.currency),
-                  ),
+            SkyStatRow(
+              stats: [
+                SkyStat(
+                  label: context.tr('cbBroughtForward'),
+                  value: formatMoney(b.broughtForward, b.currency),
                 ),
-                Expanded(
-                  child: SkyStat(
-                    label: context.tr('cbMoneyIn'),
-                    value: formatMoney(b.totalIn, b.currency),
-                    color: AppColors.success,
-                  ),
+                SkyStat(
+                  label: context.tr('cbMoneyIn'),
+                  value: formatMoney(b.totalIn, b.currency),
+                  color: AppColors.success,
                 ),
-                Expanded(
-                  child: SkyStat(
-                    label: context.tr('cbMoneyOut'),
-                    value: formatMoney(b.totalOut, b.currency),
-                    color: AppColors.error,
-                  ),
+                SkyStat(
+                  label: context.tr('cbMoneyOut'),
+                  value: formatMoney(b.totalOut, b.currency),
+                  color: AppColors.error,
                 ),
               ],
             ),

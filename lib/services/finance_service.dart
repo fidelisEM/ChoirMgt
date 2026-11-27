@@ -142,6 +142,35 @@ class FinanceService {
     }
   }
 
+  /// The consolidated cash position of a wider unit the person is Treasurer
+  /// of.
+  Future<({UnitCashSummary? summary, String? error})> unitCash({
+    required String anchorChoir,
+    required String level,
+    required String currency,
+    required DateTime from,
+    required DateTime to,
+  }) async {
+    try {
+      final r = await _supabase.rpc(
+        'unit_cash_summary',
+        params: {
+          'p_anchor': anchorChoir,
+          'p_level': level,
+          'p_currency': currency,
+          'p_from': _day(from),
+          'p_to': _day(to),
+        },
+      );
+      return (
+        summary: UnitCashSummary.fromJson(Map<String, dynamic>.from(r as Map)),
+        error: null,
+      );
+    } catch (e) {
+      return (summary: null, error: _message(e));
+    }
+  }
+
   Future<List<ExpenseRow>> expenses(
     String choirId, {
     required DateTime from,

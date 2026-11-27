@@ -69,3 +69,60 @@ List<ReportSection> cashBookSections(CashBook b, String Function(String) t) {
       ),
   ];
 }
+
+/// A wider unit's cash position as tables for the exports.
+List<ReportSection> unitCashSections(
+  UnitCashSummary u,
+  String Function(String) t,
+) {
+  return [
+    ReportSection(
+      title: t('ucTotals'),
+      headers: [t('cbItem'), t('amount')],
+      rows: [
+        [t('ucReceived'), _n(u.received)],
+        [t('ucRemitted'), _n(u.remitted)],
+        [t('trSpent'), _n(u.spent)],
+        [t('ucHeld'), _n(u.held)],
+        [t('ucCollected'), _n(u.collectedTotal)],
+      ],
+    ),
+    ReportSection(
+      title: t('ucByChoir'),
+      headers: [
+        t('choir'),
+        t('ucReceived'),
+        t('ucRemitted'),
+        t('trSpent'),
+        t('ucHeld'),
+      ],
+      rows: [
+        for (final c in u.choirs)
+          [c.choir, _n(c.received), _n(c.remitted), _n(c.spent), _n(c.held)],
+      ],
+    ),
+    if (u.collected.isNotEmpty)
+      ReportSection(
+        title: t('ucCollectedLines'),
+        headers: [
+          t('date'),
+          t('choir'),
+          t('ctContribution'),
+          t('ctReference'),
+          t('amount'),
+          t('cbBalance'),
+        ],
+        rows: [
+          for (final c in u.collected)
+            [
+              _d(c.date),
+              c.choir,
+              c.title,
+              c.reference,
+              _n(c.amount),
+              _n(c.running),
+            ],
+        ],
+      ),
+  ];
+}

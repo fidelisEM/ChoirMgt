@@ -19,6 +19,10 @@ const notificationKinds = [
   'choir_request_rejected',
   'message',
   'contribution',
+  'contribution_asked',
+  'payment_recorded',
+  'payment_reversed',
+  'receipt_issued',
 ];
 
 /// The translation key for a notification's heading.
@@ -47,7 +51,14 @@ IconData notificationIcon(String kind) {
     case 'message':
       return Icons.chat_bubble_outline;
     case 'contribution':
+    case 'contribution_asked':
       return Icons.volunteer_activism;
+    case 'payment_recorded':
+      return Icons.payments_outlined;
+    case 'payment_reversed':
+      return Icons.undo;
+    case 'receipt_issued':
+      return Icons.receipt_long_outlined;
     case 'choir_request':
     case 'choir_request_approved':
     case 'choir_request_rejected':
@@ -81,6 +92,10 @@ int? notificationTab(String kind) {
     case 'programme':
       return 3;
     case 'contribution':
+    case 'contribution_asked':
+    case 'payment_recorded':
+    case 'payment_reversed':
+    case 'receipt_issued':
       return 5;
     default:
       return null;

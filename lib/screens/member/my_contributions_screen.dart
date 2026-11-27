@@ -168,7 +168,7 @@ class _MyContributionsScreenState extends State<MyContributionsScreen> {
                           icon: Icons.check_circle_outline,
                           text: context.tr('myNothingInCurrency'),
                         ),
-                      for (final b in mine) _BalanceTile(balance: b),
+                      for (final b in mine) BalanceTile(balance: b),
                     ],
                     if (summary.byType.isNotEmpty) ...[
                       const SizedBox(height: 20),
@@ -284,8 +284,8 @@ class ContributionStats extends StatelessWidget {
 
 /// One thing the member was asked to pay: how much is asked, how much has
 /// been counted, and whether it is overdue.
-class _BalanceTile extends StatelessWidget {
-  const _BalanceTile({required this.balance});
+class BalanceTile extends StatelessWidget {
+  const BalanceTile({required this.balance});
 
   final ContributionBalance balance;
 

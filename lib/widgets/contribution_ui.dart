@@ -315,12 +315,16 @@ class SkyChip extends StatelessWidget {
                   ),
                   const SizedBox(width: 6),
                 ],
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: selected ? Colors.white : Sky.ink,
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: selected ? Colors.white : Sky.ink,
+                    ),
                   ),
                 ),
               ],
@@ -372,12 +376,16 @@ class SkyButton extends StatelessWidget {
                   Icon(icon, size: 19, color: Colors.white),
                   const SizedBox(width: 8),
                 ],
-                Text(
-                  label,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 14,
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
+                    ),
                   ),
                 ),
               ],
@@ -421,6 +429,35 @@ class SkyStat extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Figures side by side that move onto the next line on a narrow screen
+/// instead of squeezing: each takes at least [minWidth] and at most an equal
+/// share of the row.
+class SkyStatRow extends StatelessWidget {
+  const SkyStatRow({super.key, required this.stats, this.minWidth = 110});
+
+  final List<Widget> stats;
+  final double minWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, box) {
+        const gap = 12.0;
+        final fit = ((box.maxWidth + gap) / (minWidth + gap)).floor().clamp(
+          1,
+          stats.length,
+        );
+        final width = (box.maxWidth - gap * (fit - 1)) / fit;
+        return Wrap(
+          spacing: gap,
+          runSpacing: 10,
+          children: [for (final s in stats) SizedBox(width: width, child: s)],
+        );
+      },
     );
   }
 }

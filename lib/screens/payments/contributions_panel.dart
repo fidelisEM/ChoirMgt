@@ -18,6 +18,7 @@ import 'cash_book_screen.dart';
 import 'create_contribution_screen.dart';
 import 'payment_review_screen.dart';
 import 'treasurer_report_screen.dart';
+import 'unit_cash_screen.dart';
 
 /// The Contributions part of the Payments screen: what has been asked for, who
 /// owes what, and (for Treasurers) creating contributions at their level.
@@ -236,6 +237,33 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
                         ),
                       ),
                     ),
+                    if (_levels.any((l) => l != 'choir'))
+                      OutlinedButton.icon(
+                        onPressed: () => Get.to(
+                          () => UnitCashScreen(
+                            choir: widget.choir,
+                            levels: [
+                              for (final l in _levels)
+                                if (l != 'choir') l,
+                            ],
+                            initialLevel: _scope == 'choir' ? null : _scope,
+                          ),
+                        ),
+                        icon: const Icon(
+                          Icons.account_balance_outlined,
+                          size: 18,
+                        ),
+                        label: Text(context.tr('ucTitle')),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Sky.deep,
+                          side: const BorderSide(color: Sky.line),
+                          shape: const StadiumBorder(),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 13,
+                          ),
+                        ),
+                      ),
                     if (_levels.contains('choir'))
                       OutlinedButton.icon(
                         onPressed: () =>

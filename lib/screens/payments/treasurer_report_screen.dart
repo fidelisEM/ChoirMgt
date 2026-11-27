@@ -342,9 +342,8 @@ class _TreasurerReportScreenState extends State<TreasurerReportScreen> {
         .toList();
     final top = months.fold<double>(0, (s, x) => x.amount > s ? x.amount : s);
 
-    Widget stat(String label, String value, {Color? color}) => Expanded(
-      child: SkyStat(label: label, value: value, color: color ?? Sky.ink),
-    );
+    Widget statBox(String label, String value, {Color? color}) =>
+        SkyStat(label: label, value: value, color: color ?? Sky.ink);
 
     return [
       SkyCard(
@@ -367,18 +366,18 @@ class _TreasurerReportScreenState extends State<TreasurerReportScreen> {
               big: true,
             ),
             const SizedBox(height: 10),
-            Row(
-              children: [
-                stat(
+            SkyStatRow(
+              stats: [
+                statBox(
                   context.tr('trCounted'),
                   formatMoney(m?.counted ?? 0, _currency),
                   color: AppColors.success,
                 ),
-                stat(
+                statBox(
                   context.tr('trNotCounted'),
                   formatMoney(m?.notCounted ?? 0, _currency),
                 ),
-                stat(context.tr('trPayments'), '${m?.payments ?? 0}'),
+                statBox(context.tr('trPayments'), '${m?.payments ?? 0}'),
               ],
             ),
           ],
@@ -404,18 +403,18 @@ class _TreasurerReportScreenState extends State<TreasurerReportScreen> {
                 big: true,
               ),
               const SizedBox(height: 10),
-              Row(
-                children: [
-                  stat(
+              SkyStatRow(
+                stats: [
+                  statBox(
                     context.tr('trCounted'),
                     formatMoney(c.counted, _currency),
                     color: AppColors.success,
                   ),
-                  stat(
+                  statBox(
                     context.tr('trNotCounted'),
                     formatMoney(c.notCounted, _currency),
                   ),
-                  stat(context.tr('trPayments'), '${c.payments}'),
+                  statBox(context.tr('trPayments'), '${c.payments}'),
                 ],
               ),
             ],

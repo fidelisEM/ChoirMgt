@@ -224,3 +224,112 @@ class ExpenseTotals {
   final Map<String, double> byCurrency;
   final List<({String currency, String category, double amount})> byCategory;
 }
+
+/// One choir's money in a period, inside a wider unit's cash summary.
+class UnitChoirCash {
+  const UnitChoirCash({
+    required this.choir,
+    required this.received,
+    required this.remitted,
+    required this.spent,
+    required this.held,
+  });
+
+  factory UnitChoirCash.fromJson(Map<String, dynamic> j) => UnitChoirCash(
+    choir: '${j['choir']}',
+    received: _n(j['received']),
+    remitted: _n(j['remitted']),
+    spent: _n(j['spent']),
+    held: _n(j['held']),
+  );
+
+  final String choir;
+
+  /// From its members.
+  final double received;
+
+  /// Paid up to a wider unit.
+  final double remitted;
+  final double spent;
+
+  /// Received minus paid up minus spent.
+  final double held;
+}
+
+/// What a wider unit itself collected from a choir.
+class UnitCollection {
+  const UnitCollection({
+    required this.date,
+    required this.choir,
+    required this.title,
+    required this.reference,
+    required this.amount,
+    required this.running,
+  });
+
+  factory UnitCollection.fromJson(Map<String, dynamic> j) => UnitCollection(
+    date: DateTime.parse('${j['day']}'),
+    choir: '${j['choir']}',
+    title: '${j['title'] ?? ''}',
+    reference: '${j['reference'] ?? ''}',
+    amount: _n(j['amount']),
+    running: _n(j['running']),
+  );
+
+  final DateTime date;
+  final String choir;
+  final String title;
+  final String reference;
+  final double amount;
+  final double running;
+}
+
+/// The cash position of a parish, decania, jimbo or taifa for one currency:
+/// each choir's figures, their totals, and what the unit collected itself.
+class UnitCashSummary {
+  const UnitCashSummary({
+    required this.currency,
+    required this.from,
+    required this.to,
+    required this.choirs,
+    required this.received,
+    required this.remitted,
+    required this.spent,
+    required this.held,
+    required this.collectedTotal,
+    required this.collected,
+  });
+
+  factory UnitCashSummary.fromJson(Map<String, dynamic> j) {
+    final t = Map<String, dynamic>.from((j['totals'] ?? const {}) as Map);
+    return UnitCashSummary(
+      currency: '${j['currency']}',
+      from: DateTime.parse('${j['from']}'),
+      to: DateTime.parse('${j['to']}'),
+      choirs: [
+        for (final c in (j['choirs'] as List? ?? const []))
+          UnitChoirCash.fromJson(Map<String, dynamic>.from(c as Map)),
+      ],
+      received: _n(t['received']),
+      remitted: _n(t['remitted']),
+      spent: _n(t['spent']),
+      held: _n(t['held']),
+      collectedTotal: _n(j['collected_total']),
+      collected: [
+        for (final c in (j['collected'] as List? ?? const []))
+          UnitCollection.fromJson(Map<String, dynamic>.from(c as Map)),
+      ],
+    );
+  }
+
+  final String currency;
+  final DateTime from;
+  final DateTime to;
+  final List<UnitChoirCash> choirs;
+  final double received;
+  final double remitted;
+  final double spent;
+  final double held;
+  final double collectedTotal;
+  final List<UnitCollection> collected;
+}
