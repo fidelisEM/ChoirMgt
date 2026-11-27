@@ -71,6 +71,25 @@ the receipt is issued) or **rejects** it with a reason the member is told. A
 reference that is already on a report or a payment is refused, and a member can
 have at most 10 waiting (`payment_claims`).
 
+## Checking reports against a statement
+
+From the payment reports queue a treasurer can upload a mobile money or bank
+statement (CSV or Excel). Money-in lines are paired with waiting reports by
+reference. Only a pair whose reference, amount, currency (when the statement
+gives one) and date (within a week) all agree is offered for confirming in one
+tap; anything else is shown for the treasurer to look at, a reference that fits
+more than one line or report is never paired, and lines nobody reported are
+listed. Confirming uses the normal decision function, so the checks and the
+audit trail are the same as confirming by hand. A statement whose columns are
+not recognised is refused rather than guessed.
+
+## Treasurer handover
+
+A guided screen (Setup menu) shows what is still open before handing over
+(reports waiting, payments to review, a cash book not closed to yesterday), who
+holds the treasurer position, a backup, a one-page handover sheet, and records
+that the handover happened in the audit trail. It changes nothing by itself.
+
 ## Receipts
 
 Numbered official receipts (`payment_receipts`), A5/A4/thermal, with a QR link

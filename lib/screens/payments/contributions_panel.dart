@@ -19,6 +19,7 @@ import '../../services/claim_service.dart';
 import 'arrears_screen.dart';
 import 'claims_queue_screen.dart';
 import 'backup_action.dart';
+import 'handover_screen.dart';
 import 'cash_book_screen.dart';
 import 'create_contribution_screen.dart';
 import 'payment_review_screen.dart';
@@ -431,6 +432,13 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
                             Icons.inventory_2_outlined,
                             context.tr('bkTitle'),
                             () => runChoirBackup(context, widget.choir),
+                          ),
+                          _MenuEntry(
+                            Icons.handshake_outlined,
+                            context.tr('hoTitle'),
+                            () => Get.to(
+                              () => HandoverScreen(choir: widget.choir),
+                            ),
                           ),
                         ],
                       ),

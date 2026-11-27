@@ -180,6 +180,19 @@ class FinanceService {
     }
   }
 
+  /// Writes a handover note into the choir's audit trail (migration 071).
+  Future<String?> recordHandover(String choirId, String note) async {
+    try {
+      await _supabase.rpc(
+        'record_handover',
+        params: {'p_choir': choirId, 'p_note': note},
+      );
+      return null;
+    } catch (e) {
+      return _message(e);
+    }
+  }
+
   /// Every money record of a choir, for safekeeping (migration 067).
   Future<({Map<String, dynamic>? backup, String? error})> choirBackup(
     String choirId,
