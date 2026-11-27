@@ -376,6 +376,10 @@ class AppTranslations {
       'ctVoided': 'voided',
       'ctLoadingUnit': 'Loading the choirs...',
       'ctDetails': 'Details',
+      'olArchiveHint':
+          'Deleting cannot be undone. Archiving keeps a song on record, out of the way, and it can be brought back.',
+      'olArchiveInstead': 'Archive instead',
+      'olArchivedCount': 'songs archived.',
       'musicLoadFailed':
           'The music library could not be loaded. Check your connection and try again.',
       'woTitle': 'Write off',
@@ -3369,6 +3373,10 @@ class AppTranslations {
       'ctVoided': 'imefutwa',
       'ctLoadingUnit': 'Inapakia kwaya...',
       'ctDetails': 'Maelezo',
+      'olArchiveHint':
+          'Kufuta hakutenduliki. Kuhifadhi kunaweka wimbo kwenye kumbukumbu, nje ya orodha, na unaweza kurudishwa.',
+      'olArchiveInstead': 'Hifadhi badala yake',
+      'olArchivedCount': 'nyimbo zimehifadhiwa.',
       'musicLoadFailed':
           'Maktaba ya muziki haikuweza kupakiwa. Angalia mtandao wako kisha ujaribu tena.',
       'woTitle': 'Futa deni',

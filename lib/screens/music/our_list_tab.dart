@@ -129,25 +129,42 @@ class _OurListTabState extends State<OurListTab> {
 
   Future<void> _deletePicked() async {
     final count = _picked.length;
-    final sure = await showDialog<bool>(
+    final choice = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(context.tr('olDeleteTitle')),
-        content: Text('$count ${context.tr('olDeleteBody')}'),
+        content: Text(
+          '$count ${context.tr('olDeleteBody')}\n\n${context.tr('olArchiveHint')}',
+        ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
+            onPressed: () => Navigator.pop(dialogContext),
             child: Text(context.tr('cancel')),
+          ),
+          OutlinedButton(
+            onPressed: () => Navigator.pop(dialogContext, 'archive'),
+            child: Text(context.tr('olArchiveInstead')),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.error),
-            onPressed: () => Navigator.pop(dialogContext, true),
+            onPressed: () => Navigator.pop(dialogContext, 'delete'),
             child: Text(context.tr('olDelete')),
           ),
         ],
       ),
     );
-    if (sure != true) return;
+    if (choice == null) return;
+    if (choice == 'archive') {
+      final archived = await _service.archiveSongs(_picked.toList());
+      if (!mounted) return;
+      Helpers.showSuccessSnackbar('$archived ${context.tr('olArchivedCount')}');
+      setState(() {
+        _selecting = false;
+        _picked.clear();
+      });
+      await _load();
+      return;
+    }
     final removed = await _service.deleteSongs(_picked.toList());
     if (!mounted) return;
     if (removed == count) {

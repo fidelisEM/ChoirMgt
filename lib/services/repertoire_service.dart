@@ -92,6 +92,25 @@ class RepertoireService {
     }
   }
 
+  /// Archives several songs at once: they leave the active list but stay on
+  /// record and in the programmes that use them. Returns how many were archived.
+  Future<int> archiveSongs(List<String> ids) async {
+    var done = 0;
+    try {
+      for (var i = 0; i < ids.length; i += 100) {
+        final rows = await _supabase
+            .from('choir_songs')
+            .update({'archived': true})
+            .inFilter('id', ids.skip(i).take(100).toList())
+            .select('id');
+        done += rows.length;
+      }
+    } catch (e) {
+      debugPrint('Could not archive the songs: $e');
+    }
+    return done;
+  }
+
   /// Deletes several songs at once. Returns how many were removed.
   Future<int> deleteSongs(List<String> ids) async {
     var removed = 0;

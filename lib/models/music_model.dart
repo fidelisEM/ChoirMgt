@@ -40,6 +40,7 @@ class MusicModel {
     this.voicePart,
     this.author,
     this.isFavorite = false,
+    this.createdBy,
   });
 
   factory MusicModel.fromJson(Map<String, dynamic> json) {
@@ -81,6 +82,7 @@ class MusicModel {
       voicePart: json['voice_part'] ?? json['voicePart'],
       author: json['author'],
       isFavorite: json['is_favorite'] ?? json['isFavorite'] ?? false,
+      createdBy: json['created_by'] as String?,
     );
   }
   final String id;
@@ -110,6 +112,9 @@ class MusicModel {
   final String? voicePart;
   final String? author;
   final bool isFavorite;
+
+  /// Who added the song; null for songs added before this was recorded.
+  final String? createdBy;
 
   Map<String, dynamic> toJson() {
     return {
@@ -171,6 +176,7 @@ class MusicModel {
     String? voicePart,
     String? author,
     bool? isFavorite,
+    String? createdBy,
   }) {
     return MusicModel(
       id: id ?? this.id,
@@ -200,6 +206,7 @@ class MusicModel {
       voicePart: voicePart ?? this.voicePart,
       author: author ?? this.author,
       isFavorite: isFavorite ?? this.isFavorite,
+      createdBy: createdBy ?? this.createdBy,
     );
   }
 

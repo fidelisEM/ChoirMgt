@@ -1037,7 +1037,7 @@ class _MusicListScreenState extends State<MusicListScreen> {
           ),
           onPressed: () => _toggleFavorite(music),
         ),
-        if (_isSuperAdmin(context)) ...[
+        if (_canChange(context, music)) ...[
           IconButton(
             tooltip: context.tr('edit'),
             icon: const Icon(
@@ -1067,8 +1067,12 @@ class _MusicListScreenState extends State<MusicListScreen> {
     );
   }
 
-  bool _isSuperAdmin(BuildContext context) {
-    return Provider.of<AuthController>(context, listen: false).isSuperAdmin;
+  /// A super admin may change any public song; the person who added a song
+  /// may change their own.
+  bool _canChange(BuildContext context, MusicModel music) {
+    final auth = Provider.of<AuthController>(context, listen: false);
+    return auth.isSuperAdmin ||
+        (music.createdBy != null && music.createdBy == auth.currentUser?.id);
   }
 
   void _confirmDelete(MusicModel music, MusicController controller) {
