@@ -14,6 +14,7 @@ import '../../widgets/contribution_ui.dart';
 import 'allocate_payment_dialog.dart';
 import 'contribution_audit_screen.dart';
 import 'contribution_detail_screen.dart';
+import '../../widgets/reminder_status_card.dart';
 import 'cash_book_screen.dart';
 import 'create_contribution_screen.dart';
 import 'payment_review_screen.dart';
@@ -320,6 +321,7 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
                 ),
               ),
             ),
+          if (_isTreasurer) const ReminderStatusCard(),
           if (_levels.length > 1) ...[
             Wrap(
               spacing: 8,

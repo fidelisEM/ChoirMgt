@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../models/reminder_status.dart';
 import '../models/contribution_model.dart';
 
 /// A payment that still has money not yet allocated to any contribution.
@@ -1030,6 +1031,29 @@ class ContributionService {
       return (sent: (n as num?)?.toInt() ?? 0, error: null);
     } catch (e) {
       return (sent: null, error: _message(e));
+    }
+  }
+
+  /// Whether the daily reminders are scheduled. Null when it cannot be read
+  /// (migration 062 not run).
+  Future<ReminderStatus?> reminderStatus() async {
+    try {
+      final r = await _supabase.rpc('reminder_status');
+      return ReminderStatus.fromJson(Map<String, dynamic>.from(r as Map));
+    } catch (e) {
+      debugPrint('Could not read the reminder status: $e');
+      return null;
+    }
+  }
+
+  /// Switches the daily reminders on or off (a global admin, with pg_cron).
+  /// Returns an error message, or null.
+  Future<String?> setReminderSchedule(bool on) async {
+    try {
+      await _supabase.rpc('set_reminder_schedule', params: {'p_on': on});
+      return null;
+    } catch (e) {
+      return _message(e);
     }
   }
 
