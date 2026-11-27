@@ -18,6 +18,8 @@ import '../../widgets/page_column.dart';
 import '../../controllers/my_choir_permissions.dart';
 import '../../utils/choir_permissions.dart';
 
+enum _SortBy { name, joinDateNewest, outstandingHighest }
+
 class MembersListScreen extends StatefulWidget {
   const MembersListScreen({super.key});
 
@@ -36,6 +38,11 @@ class _MembersListScreenState extends State<MembersListScreen> {
   // a payment is reversed or reallocated and disagree with member_detail_
   // screen.dart, which already uses this same computed source.
   Map<String, ({double due, double paid, double outstanding})> _balances = {};
+  String _searchQuery = '';
+  // Tapping a statistics tile (Total/Active/Inactive/Suspended) filters the
+  // list to it; tapping the same one again clears it.
+  String? _statusFilter;
+  _SortBy _sortBy = _SortBy.name;
 
   @override
   void initState() {
@@ -102,10 +109,8 @@ class _MembersListScreenState extends State<MembersListScreen> {
     if (choirController.selectedChoir != null) {
       _selectedChoirId = choirController.selectedChoir!.id;
       memberController.loadChoirMembers(_selectedChoirId!).then((_) {
-        // Initialize filtered members after data loads
-        setState(() {
-          _filteredMembers = List.from(memberController.membersWithUserInfo);
-        });
+        if (!mounted) return;
+        _applyFilters();
       });
       ContributionService()
           .memberBalanceTotals(
@@ -114,39 +119,75 @@ class _MembersListScreenState extends State<MembersListScreen> {
           )
           .then((balances) {
             if (!mounted) return;
-            setState(() => _balances = balances);
+            _balances = balances;
+            _applyFilters();
           });
     }
   }
 
   void _filterMembers(String query) {
+    _searchQuery = query;
+    _applyFilters();
+  }
+
+  /// Tapping a stat tile filters to that status; tapping it again, or the
+  /// clear chip, shows everyone again. Combines with the search box.
+  void _toggleStatusFilter(String status) {
+    _statusFilter = _statusFilter == status ? null : status;
+    _applyFilters();
+  }
+
+  void _setSort(_SortBy sortBy) {
+    _sortBy = sortBy;
+    _applyFilters();
+  }
+
+  void _applyFilters() {
     final memberController = Provider.of<MemberController>(
       context,
       listen: false,
     );
     final allMembers = memberController.membersWithUserInfo;
+    final query = _searchQuery.toLowerCase();
+    final statusFilter = _statusFilter;
 
-    if (query.isEmpty) {
-      setState(() {
-        _filteredMembers = List.from(allMembers);
-      });
-    } else {
-      setState(() {
-        _filteredMembers = allMembers.where((member) {
-          final userData = member['users'];
-          if (userData == null) return false;
+    final filtered = allMembers.where((member) {
+      if (statusFilter != null && member['status'] != statusFilter) {
+        return false;
+      }
+      if (query.isEmpty) return true;
+      final userData = member['users'];
+      if (userData == null) return false;
 
-          final name = userData['full_name']?.toString().toLowerCase() ?? '';
-          final email = userData['email']?.toString().toLowerCase() ?? '';
-          final regNumber =
-              member['registration_number']?.toString().toLowerCase() ?? '';
+      final name = userData['full_name']?.toString().toLowerCase() ?? '';
+      final email = userData['email']?.toString().toLowerCase() ?? '';
+      final regNumber =
+          member['registration_number']?.toString().toLowerCase() ?? '';
 
-          return name.contains(query.toLowerCase()) ||
-              email.contains(query.toLowerCase()) ||
-              regNumber.contains(query.toLowerCase());
-        }).toList();
-      });
-    }
+      return name.contains(query) ||
+          email.contains(query) ||
+          regNumber.contains(query);
+    }).toList();
+
+    filtered.sort((a, b) {
+      switch (_sortBy) {
+        case _SortBy.name:
+          final nameA = '${a['users']?['full_name'] ?? ''}'.toLowerCase();
+          final nameB = '${b['users']?['full_name'] ?? ''}'.toLowerCase();
+          return nameA.compareTo(nameB);
+        case _SortBy.joinDateNewest:
+          final dateA = DateTime.tryParse('${a['join_date']}');
+          final dateB = DateTime.tryParse('${b['join_date']}');
+          if (dateA == null || dateB == null) return 0;
+          return dateB.compareTo(dateA);
+        case _SortBy.outstandingHighest:
+          final owedA = _balances[a['id']]?.outstanding ?? 0;
+          final owedB = _balances[b['id']]?.outstanding ?? 0;
+          return owedB.compareTo(owedA);
+      }
+    });
+
+    setState(() => _filteredMembers = filtered);
   }
 
   Widget _buildChoirSelection(ChoirController choirController) {
@@ -278,16 +319,55 @@ class _MembersListScreenState extends State<MembersListScreen> {
                     const SizedBox(height: 16),
                     // Search field (only show if choir is selected)
                     if (choirController.selectedChoir != null)
-                      TextField(
-                        controller: _searchController,
-                        decoration: InputDecoration(
-                          hintText: context.tr('memberSearchHint'),
-                          prefixIcon: const Icon(Icons.search),
-                          border: const OutlineInputBorder(),
-                          filled: true,
-                          fillColor: Colors.white,
-                        ),
-                        onChanged: _filterMembers,
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _searchController,
+                              decoration: InputDecoration(
+                                hintText: context.tr('memberSearchHint'),
+                                prefixIcon: const Icon(Icons.search),
+                                border: const OutlineInputBorder(),
+                                filled: true,
+                                fillColor: Colors.white,
+                              ),
+                              onChanged: _filterMembers,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              border: Border.all(color: Colors.grey[400]!),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: PopupMenuButton<_SortBy>(
+                              tooltip: context.tr('sort'),
+                              icon: const Icon(Icons.sort),
+                              onSelected: _setSort,
+                              itemBuilder: (context) => [
+                                CheckedPopupMenuItem(
+                                  value: _SortBy.name,
+                                  checked: _sortBy == _SortBy.name,
+                                  child: Text(context.tr('name')),
+                                ),
+                                CheckedPopupMenuItem(
+                                  value: _SortBy.joinDateNewest,
+                                  checked: _sortBy == _SortBy.joinDateNewest,
+                                  child: Text(
+                                    '${context.tr('memberJoinedLabel')} (${context.tr('date')})',
+                                  ),
+                                ),
+                                CheckedPopupMenuItem(
+                                  value: _SortBy.outstandingHighest,
+                                  checked:
+                                      _sortBy == _SortBy.outstandingHighest,
+                                  child: Text(context.tr('ctOutstanding')),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                   ],
                 ),
@@ -480,6 +560,11 @@ class _MembersListScreenState extends State<MembersListScreen> {
             context.tr('memberTotal'),
             stats['total_members']?.toString() ?? '0',
             Colors.blue,
+            selected: _statusFilter == null,
+            onTap: () {
+              _statusFilter = null;
+              _applyFilters();
+            },
           ),
         ),
         Expanded(
@@ -487,6 +572,8 @@ class _MembersListScreenState extends State<MembersListScreen> {
             context.tr('active'),
             stats['active_members']?.toString() ?? '0',
             Colors.green,
+            selected: _statusFilter == 'active',
+            onTap: () => _toggleStatusFilter('active'),
           ),
         ),
         Expanded(
@@ -494,6 +581,8 @@ class _MembersListScreenState extends State<MembersListScreen> {
             context.tr('inactive'),
             stats['inactive_members']?.toString() ?? '0',
             Colors.orange,
+            selected: _statusFilter == 'inactive',
+            onTap: () => _toggleStatusFilter('inactive'),
           ),
         ),
         Expanded(
@@ -501,30 +590,50 @@ class _MembersListScreenState extends State<MembersListScreen> {
             context.tr('memberSuspended'),
             stats['suspended_members']?.toString() ?? '0',
             Colors.red,
+            selected: _statusFilter == 'suspended',
+            onTap: () => _toggleStatusFilter('suspended'),
           ),
         ),
       ],
     );
   }
 
-  Widget _buildStatItem(String label, String value, Color color) {
-    return Column(
-      children: [
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-            color: color,
-          ),
+  Widget _buildStatItem(
+    String label,
+    String value,
+    Color color, {
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        decoration: BoxDecoration(
+          color: selected ? color.withValues(alpha: 0.12) : null,
+          borderRadius: BorderRadius.circular(8),
+          border: selected ? Border.all(color: color) : null,
         ),
-        Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+        child: Column(
+          children: [
+            Text(
+              value,
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: color,
+              ),
+            ),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 
