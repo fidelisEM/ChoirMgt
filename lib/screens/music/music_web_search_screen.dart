@@ -54,6 +54,9 @@ class _MusicWebSearchScreenState extends State<MusicWebSearchScreen> {
   final FocusNode _queryFocusNode = FocusNode();
   final Set<String> _savingUrls = {};
   final Set<String> _downloadingUrls = {};
+  bool _bulkDownloading = false;
+  int _bulkDone = 0;
+  int _bulkTotal = 0;
 
   @override
   void initState() {
@@ -183,6 +186,48 @@ class _MusicWebSearchScreenState extends State<MusicWebSearchScreen> {
     }
   }
 
+  /// Saves every result that has a PDF into the library, one at a time (the
+  /// server only handles one request well; firing them all at once is what
+  /// made the old 913-song catalog page time out in testing).
+  Future<void> _downloadAll(List<WebMusicSearchResult> results) async {
+    final toSave = results.where((r) => r.hasPdf).toList();
+    if (toSave.isEmpty || _bulkDownloading) return;
+
+    setState(() {
+      _bulkDownloading = true;
+      _bulkDone = 0;
+      _bulkTotal = toSave.length;
+    });
+
+    final musicController = Provider.of<MusicController>(
+      context,
+      listen: false,
+    );
+    var savedCount = 0;
+    for (final result in toSave) {
+      final saved = await musicController.saveWebSearchResult(result);
+      if (saved != null) savedCount++;
+      if (!mounted) return;
+      setState(() => _bulkDone++);
+    }
+
+    if (!mounted) return;
+    setState(() => _bulkDownloading = false);
+    final failed = toSave.length - savedCount;
+    Get.snackbar(
+      context.tr('musicSavedToLibrary'),
+      failed == 0
+          ? '$savedCount/${toSave.length} ${context.tr('musicDownloadAllSavedSuffix')}'
+          : '$savedCount/${toSave.length} ${context.tr('musicDownloadAllSavedSuffix')} '
+                '($failed ${context.tr('musicDownloadAllFailedSuffix')})',
+      backgroundColor: failed == 0
+          ? MusicLibraryColors.success
+          : MusicLibraryColors.warning,
+      colorText: Colors.white,
+      duration: const Duration(seconds: 4),
+    );
+  }
+
   String _safeFileName(String title) {
     final base = title
         .toLowerCase()
@@ -253,8 +298,7 @@ class _MusicWebSearchScreenState extends State<MusicWebSearchScreen> {
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                     itemCount: results.length + 1,
                     itemBuilder: (context, index) {
-                      if (index == 0)
-                        return _buildResultsHeader(results.length);
+                      if (index == 0) return _buildResultsHeader(results);
                       return _buildResultCard(results[index - 1]);
                     },
                   );
@@ -336,18 +380,43 @@ class _MusicWebSearchScreenState extends State<MusicWebSearchScreen> {
     );
   }
 
-  Widget _buildResultsHeader(int count) {
+  Widget _buildResultsHeader(List<WebMusicSearchResult> results) {
+    final count = results.length;
+    final downloadable = results.where((r) => r.hasPdf).length;
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 4, 4, 12),
-      child: Text(
-        count == 1
-            ? '1 ${context.tr('musicSongFoundSingular')}'
-            : '$count ${context.tr('musicSongsFoundPlural')}',
-        style: mlText(
-          size: 13,
-          weight: FontWeight.w600,
-          color: MusicLibraryColors.textSecondary,
-        ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              count == 1
+                  ? '1 ${context.tr('musicSongFoundSingular')}'
+                  : '$count ${context.tr('musicSongsFoundPlural')}',
+              style: mlText(
+                size: 13,
+                weight: FontWeight.w600,
+                color: MusicLibraryColors.textSecondary,
+              ),
+            ),
+          ),
+          if (downloadable > 1)
+            _bulkDownloading
+                ? Text(
+                    '${context.tr('musicDownloadAllInProgress')} '
+                    '$_bulkDone/$_bulkTotal',
+                    style: mlText(
+                      size: 12,
+                      color: MusicLibraryColors.textSecondary,
+                    ),
+                  )
+                : TextButton.icon(
+                    onPressed: () => _downloadAll(results),
+                    icon: const Icon(Icons.download_for_offline, size: 18),
+                    label: Text(
+                      '${context.tr('musicDownloadAll')} ($downloadable)',
+                    ),
+                  ),
+        ],
       ),
     );
   }
