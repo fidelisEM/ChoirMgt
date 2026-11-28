@@ -1,13 +1,20 @@
-// Proxies a single file download from swahilimusicnotes.com so the Flutter
-// web app can fetch PDF/MIDI bytes without hitting the browser's CORS
-// block (confirmed: direct `http.get`/`fetch` calls to that site fail with
-// "No 'Access-Control-Allow-Origin' header is present").
+// Proxies a single file download from one of the music web search sources
+// so the Flutter web app can fetch PDF/MIDI bytes without hitting the
+// browser's CORS block (confirmed: direct `http.get`/`fetch` calls to
+// these sites fail with "No 'Access-Control-Allow-Origin' header is
+// present").
 //
-// Locked down to that one host and to /song/download/... paths only, so
-// this can't be used as an open proxy for arbitrary URLs.
-
-const ALLOWED_HOST = "www.swahilimusicnotes.com";
-const ALLOWED_PATH_PREFIX = "/song/download/";
+// Locked down to these specific (host, path prefix) pairs, so this can't
+// be used as an open proxy for arbitrary URLs. IMSLP isn't listed here on
+// purpose: its results are marked `downloadable: false` in
+// search-swahili-music and the app never calls this for them.
+const ALLOWED_SOURCES: { host: string; pathPrefix: string }[] = [
+  { host: "www.swahilimusicnotes.com", pathPrefix: "/song/download/" },
+  {
+    host: "catholic-music-nota-14aa4fe.ingress-bonde.ewp.live",
+    pathPrefix: "/wp-content/uploads/",
+  },
+];
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -50,10 +57,10 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    if (
-      parsed.host !== ALLOWED_HOST ||
-      !parsed.pathname.startsWith(ALLOWED_PATH_PREFIX)
-    ) {
+    const isAllowed = ALLOWED_SOURCES.some(
+      (s) => parsed.host === s.host && parsed.pathname.startsWith(s.pathPrefix),
+    );
+    if (!isAllowed) {
       return new Response(
         JSON.stringify({ error: "url is not an allowed download link" }),
         {
