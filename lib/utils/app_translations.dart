@@ -909,8 +909,9 @@ class AppTranslations {
       'musicCouldNotSave': 'Could not save',
       'musicPdfCouldNotBeDownloadedSaved':
           'The PDF could not be downloaded or saved. Try again in a moment.',
-      'musicSearchingSite': 'Searching swahilimusicnotes.com…',
-      'musicSearchSitePrompt': 'Search swahilimusicnotes.com for a song title',
+      'musicSearchingSite': 'Searching swahilimusicnotes.com and IMSLP…',
+      'musicSearchSitePrompt':
+          'Search swahilimusicnotes.com and IMSLP for a song title',
       'musicSearchSiteSubMessage':
           'Find sheet music PDFs and MIDI files, then save them straight into your library.',
       'musicSearchSongTitleHint': 'Search a song title…',
@@ -921,6 +922,7 @@ class AppTranslations {
       'musicDownloadAllInProgress': 'Saving',
       'musicDownloadAllSavedSuffix': 'saved to library',
       'musicDownloadAllFailedSuffix': 'failed',
+      'musicOpensOnSourceSite': 'Opens on the source site to download',
       'musicOpenPdf': 'Open PDF',
       'musicDownloadPdfOnly': 'Download PDF only',
       'musicSaveToLibrary': 'Save to Library',
@@ -2401,9 +2403,9 @@ class AppTranslations {
       'musicCouldNotSave': 'Imeshindwa kuhifadhi',
       'musicPdfCouldNotBeDownloadedSaved':
           'PDF haikuweza kupakuliwa au kuhifadhiwa. Tafadhali jaribu tena baada ya muda mfupi.',
-      'musicSearchingSite': 'Inatafuta kwenye swahilimusicnotes.com…',
+      'musicSearchingSite': 'Inatafuta kwenye swahilimusicnotes.com na IMSLP…',
       'musicSearchSitePrompt':
-          'Tafuta jina la wimbo kwenye swahilimusicnotes.com',
+          'Tafuta jina la wimbo kwenye swahilimusicnotes.com na IMSLP',
       'musicSearchSiteSubMessage':
           'Pata PDF za alama za muziki na faili za MIDI, kisha uzihifadhi moja kwa moja kwenye maktaba yako.',
       'musicSearchSongTitleHint': 'Tafuta jina la wimbo…',
@@ -2414,6 +2416,7 @@ class AppTranslations {
       'musicDownloadAllInProgress': 'Inahifadhi',
       'musicDownloadAllSavedSuffix': 'zimehifadhiwa kwenye maktaba',
       'musicDownloadAllFailedSuffix': 'zimeshindwa',
+      'musicOpensOnSourceSite': 'Inafunguka kwenye tovuti chanzi kupakua',
       'musicOpenPdf': 'Fungua PDF',
       'musicDownloadPdfOnly': 'Pakua PDF pekee',
       'musicSaveToLibrary': 'Hifadhi kwenye Maktaba',

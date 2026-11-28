@@ -1,10 +1,19 @@
-// Searches swahilimusicnotes.com server-side and returns matching songs
-// with their PDF/MIDI download links as clean JSON.
+// Searches swahilimusicnotes.com and IMSLP server-side and returns matching
+// songs with their PDF/MIDI download links as clean JSON.
 //
-// This exists because the site sends no CORS headers, so the Flutter web
-// build can never call it directly from the browser (confirmed: requests
+// This exists because neither site sends CORS headers, so the Flutter web
+// build can never call them directly from the browser (confirmed: requests
 // from the running app failed with "Failed to fetch"). Running the fetch
 // here, server-to-server, sidesteps that entirely.
+//
+// IMSLP results are flagged `downloadable: false`. IMSLP deliberately gates
+// every file behind a copyright-disclaimer page the person must accept
+// themselves (confirmed: fetching a resolved file URL server-side returns
+// that HTML disclaimer, not the PDF bytes, even with a normal browser
+// User-Agent) -- its copyright status varies by country, so the site
+// requires a human to confirm it before downloading. The app only opens
+// IMSLP results in the browser for the person to accept that themselves;
+// it never fetches or stores the bytes on their behalf.
 //
 // Site structure (confirmed by fetching the live site directly):
 //   song page: https://www.swahilimusicnotes.com/wimbo/{slug}/{id}
@@ -72,6 +81,10 @@ interface SongResult {
   composer: string | null;
   pdfUrl: string | null;
   midiUrl: string | null;
+  source: "swahilimusicnotes" | "imslp";
+  // false only for IMSLP (see the file header); the app must not try to
+  // fetch and store these bytes itself.
+  downloadable: boolean;
 }
 
 function decodeHtmlEntities(text: string): string {
@@ -168,10 +181,121 @@ async function fetchSongDetails(
       composer: extractComposer(html),
       pdfUrl,
       midiUrl,
+      source: "swahilimusicnotes",
+      downloadable: true,
     };
   } catch (_error) {
     // Skip songs whose detail page failed to load; the rest still return.
     return null;
+  }
+}
+
+// ----------------------------------------------------------------- IMSLP --
+//
+// IMSLP runs on MediaWiki. Its Special:Search HTML page is behind a
+// Cloudflare bot check, but api.php is not (confirmed live) -- it's the
+// officially supported programmatic interface, not a scrape of the HTML.
+//
+// A work's file(s) aren't in the search result itself: resolving one takes
+// two more calls per candidate --
+//   1. action=parse&prop=wikitext on the work page, to read the
+//      `|File Name 1=...` entries the {{#fte:imslpfile}} template embeds
+//      (confirmed shape by fetching a real work page's wikitext).
+//   2. action=query&prop=imageinfo on that File: title, to resolve the
+//      actual file URL (confirmed: this returns a real
+//      //imslp.org/images/.../*.pdf URL; the title alone doesn't give one).
+// Kept to a small candidate count since that's two extra requests each.
+
+const IMSLP_API = "https://imslp.org/api.php";
+const IMSLP_CANDIDATE_LIMIT = 8;
+
+interface ImslpSearchHit {
+  title: string;
+}
+
+async function imslpApi(params: Record<string, string>): Promise<any> {
+  const url = new URL(IMSLP_API);
+  for (const [key, value] of Object.entries(params)) {
+    url.searchParams.set(key, value);
+  }
+  const text = await fetchText(url.toString());
+  return JSON.parse(text);
+}
+
+// IMSLP work titles are consistently "Work Title (Composer Name)"; no
+// extra fetch is needed just to split them.
+function splitImslpTitle(title: string): { work: string; composer: string | null } {
+  const match = title.match(/^(.*)\s\(([^()]+)\)$/);
+  if (!match) return { work: title, composer: null };
+  return { work: match[1].trim(), composer: match[2].trim() };
+}
+
+async function fetchImslpFileUrl(fileName: string): Promise<string | null> {
+  try {
+    const data = await imslpApi({
+      action: "query",
+      titles: `File:${fileName}`,
+      prop: "imageinfo",
+      iiprop: "url",
+      format: "json",
+    });
+    const pages = data?.query?.pages ?? {};
+    const page = Object.values(pages)[0] as any;
+    const url = page?.imageinfo?.[0]?.url;
+    return typeof url === "string" ? new URL(url, IMSLP_API).toString() : null;
+  } catch (_error) {
+    return null;
+  }
+}
+
+async function fetchImslpResult(hit: ImslpSearchHit): Promise<SongResult | null> {
+  try {
+    const data = await imslpApi({
+      action: "parse",
+      page: hit.title,
+      prop: "wikitext",
+      format: "json",
+    });
+    const wikitext: string = data?.parse?.wikitext?.["*"] ?? "";
+    // The first `File Name N=...pdf` under the FILES section is the main
+    // score; later numbered entries are usually parts, engraving sources
+    // or other formats, which this doesn't need.
+    const fileMatch = wikitext.match(/File Name \d*\s*=\s*([^\n|]+\.pdf)/i);
+    if (!fileMatch) return null;
+
+    const pdfUrl = await fetchImslpFileUrl(fileMatch[1].trim());
+    if (!pdfUrl) return null;
+
+    const { work, composer } = splitImslpTitle(hit.title);
+    return {
+      title: work,
+      sourceUrl: `https://imslp.org/wiki/${encodeURIComponent(hit.title.replace(/ /g, "_"))}`,
+      composer,
+      pdfUrl,
+      midiUrl: null,
+      source: "imslp",
+      downloadable: false,
+    };
+  } catch (_error) {
+    return null;
+  }
+}
+
+async function searchImslp(query: string): Promise<SongResult[]> {
+  try {
+    const data = await imslpApi({
+      action: "query",
+      list: "search",
+      srsearch: query,
+      srlimit: String(IMSLP_CANDIDATE_LIMIT),
+      format: "json",
+    });
+    const hits: ImslpSearchHit[] = data?.query?.search ?? [];
+    const results = await Promise.all(hits.map(fetchImslpResult));
+    return results.filter((r): r is SongResult => r !== null);
+  } catch (_error) {
+    // IMSLP being unreachable shouldn't take the other source down with it.
+    return [];
   }
 }
 
@@ -211,13 +335,23 @@ Deno.serve(async (req: Request) => {
       )
       .slice(0, CANDIDATE_LIMIT);
 
-    const detailResults = await Promise.all(
-      candidates.map((candidate) => fetchSongDetails(candidate)),
-    );
+    // Both sources run together, and neither's failure holds up the other
+    // (searchImslp and fetchSongDetails already swallow their own errors).
+    const [swahiliResults, imslpResults] = await Promise.all([
+      Promise.all(candidates.map((candidate) => fetchSongDetails(candidate))),
+      searchImslp(trimmedQuery),
+    ]);
 
-    const results = detailResults
-      .filter((r): r is SongResult => r !== null)
-      .slice(0, MAX_RESULTS);
+    // Capped separately, not after merging: a popular Swahili term alone
+    // can fill MAX_RESULTS (confirmed up to 89 matches for one word), which
+    // would otherwise push every IMSLP result out before it's even seen.
+    const results = [
+      ...swahiliResults.filter((r): r is SongResult => r !== null).slice(
+        0,
+        MAX_RESULTS,
+      ),
+      ...imslpResults,
+    ];
 
     return new Response(JSON.stringify({ query: trimmedQuery, results }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },

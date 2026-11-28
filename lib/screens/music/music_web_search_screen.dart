@@ -190,7 +190,7 @@ class _MusicWebSearchScreenState extends State<MusicWebSearchScreen> {
   /// server only handles one request well; firing them all at once is what
   /// made the old 913-song catalog page time out in testing).
   Future<void> _downloadAll(List<WebMusicSearchResult> results) async {
-    final toSave = results.where((r) => r.hasPdf).toList();
+    final toSave = results.where((r) => r.hasPdf && r.downloadable).toList();
     if (toSave.isEmpty || _bulkDownloading) return;
 
     setState(() {
@@ -254,7 +254,7 @@ class _MusicWebSearchScreenState extends State<MusicWebSearchScreen> {
           child: Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(
-              'swahilimusicnotes.com',
+              'swahilimusicnotes.com · IMSLP',
               style: mlText(size: 12, color: MusicLibraryColors.textSecondary),
             ),
           ),
@@ -382,7 +382,9 @@ class _MusicWebSearchScreenState extends State<MusicWebSearchScreen> {
 
   Widget _buildResultsHeader(List<WebMusicSearchResult> results) {
     final count = results.length;
-    final downloadable = results.where((r) => r.hasPdf).length;
+    final downloadable = results
+        .where((r) => r.hasPdf && r.downloadable)
+        .length;
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 4, 4, 12),
       child: Row(
@@ -505,9 +507,9 @@ class _MusicWebSearchScreenState extends State<MusicWebSearchScreen> {
                   style: mlText(size: 15, weight: FontWeight.w700),
                 ),
                 const SizedBox(height: 4),
-                Row(
-                  children: [
-                    if (result.composer != null) ...[
+                if (result.composer != null)
+                  Row(
+                    children: [
                       const Icon(
                         Icons.person_outline,
                         size: 13,
@@ -524,14 +526,21 @@ class _MusicWebSearchScreenState extends State<MusicWebSearchScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
                     ],
+                  ),
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
                     if (result.hasPdf)
                       _buildBadge('PDF', MusicLibraryColors.success),
-                    if (result.hasMidi) ...[
-                      const SizedBox(width: 6),
+                    if (result.hasMidi)
                       _buildBadge('MIDI', MusicLibraryColors.midiAccent),
-                    ],
+                    _buildBadge(
+                      result.sourceLabel,
+                      MusicLibraryColors.textSecondary,
+                    ),
                   ],
                 ),
                 const SizedBox(height: 12),
@@ -543,55 +552,69 @@ class _MusicWebSearchScreenState extends State<MusicWebSearchScreen> {
                       onPressed: result.hasPdf ? () => _openPdf(result) : null,
                     ),
                     const SizedBox(width: 4),
-                    _buildIconAction(
-                      icon: Icons.download_outlined,
-                      tooltip: context.tr('musicDownloadPdfOnly'),
-                      isLoading: isDownloading,
-                      onPressed: result.hasPdf && !isDownloading
-                          ? () => _downloadPdf(result)
-                          : null,
-                    ),
+                    if (result.downloadable)
+                      _buildIconAction(
+                        icon: Icons.download_outlined,
+                        tooltip: context.tr('musicDownloadPdfOnly'),
+                        isLoading: isDownloading,
+                        onPressed: result.hasPdf && !isDownloading
+                            ? () => _downloadPdf(result)
+                            : null,
+                      ),
                     const SizedBox(width: 8),
-                    Expanded(
-                      child: SizedBox(
-                        height: 38,
-                        child: ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: MusicLibraryColors.primary,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
+                    if (result.downloadable)
+                      Expanded(
+                        child: SizedBox(
+                          height: 38,
+                          child: ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: MusicLibraryColors.primary,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
                             ),
-                          ),
-                          onPressed:
-                              (result.hasPdf || result.hasMidi) && !isSaving
-                              ? () => _downloadAndSave(result)
-                              : null,
-                          icon: isSaving
-                              ? const SizedBox(
-                                  width: 14,
-                                  height: 14,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    valueColor: AlwaysStoppedAnimation<Color>(
-                                      Colors.white,
+                            onPressed:
+                                (result.hasPdf || result.hasMidi) && !isSaving
+                                ? () => _downloadAndSave(result)
+                                : null,
+                            icon: isSaving
+                                ? const SizedBox(
+                                    width: 14,
+                                    height: 14,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      valueColor: AlwaysStoppedAnimation<Color>(
+                                        Colors.white,
+                                      ),
                                     ),
-                                  ),
-                                )
-                              : const Icon(Icons.save_alt, size: 16),
-                          label: Text(
-                            context.tr('musicSaveToLibrary'),
-                            overflow: TextOverflow.ellipsis,
-                            style: mlText(
-                              size: 13,
-                              color: Colors.white,
-                              weight: FontWeight.w600,
+                                  )
+                                : const Icon(Icons.save_alt, size: 16),
+                            label: Text(
+                              context.tr('musicSaveToLibrary'),
+                              overflow: TextOverflow.ellipsis,
+                              style: mlText(
+                                size: 13,
+                                color: Colors.white,
+                                weight: FontWeight.w600,
+                              ),
                             ),
                           ),
                         ),
+                      )
+                    else
+                      Expanded(
+                        child: Text(
+                          context.tr('musicOpensOnSourceSite'),
+                          style: mlText(
+                            size: 12,
+                            color: MusicLibraryColors.textSecondary,
+                          ),
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ],
