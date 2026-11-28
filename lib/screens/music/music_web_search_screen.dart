@@ -254,8 +254,10 @@ class _MusicWebSearchScreenState extends State<MusicWebSearchScreen> {
           child: Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(
-              'swahilimusicnotes.com · IMSLP',
-              style: mlText(size: 12, color: MusicLibraryColors.textSecondary),
+              'swahilimusicnotes.com · IMSLP · Katoliki Muziki Nota',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: mlText(size: 11, color: MusicLibraryColors.textSecondary),
             ),
           ),
         ),

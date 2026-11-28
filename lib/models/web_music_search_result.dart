@@ -45,6 +45,9 @@ class WebMusicSearchResult {
 
   bool get hasPdf => pdfUrl?.isNotEmpty == true;
   bool get hasMidi => midiUrl?.isNotEmpty == true;
-  String get sourceLabel =>
-      source == 'imslp' ? 'IMSLP' : 'swahilimusicnotes.com';
+  String get sourceLabel => switch (source) {
+    'imslp' => 'IMSLP',
+    'kmn' => 'Katoliki Muziki Nota',
+    _ => 'swahilimusicnotes.com',
+  };
 }

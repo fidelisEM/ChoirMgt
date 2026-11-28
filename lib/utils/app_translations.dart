@@ -909,9 +909,10 @@ class AppTranslations {
       'musicCouldNotSave': 'Could not save',
       'musicPdfCouldNotBeDownloadedSaved':
           'The PDF could not be downloaded or saved. Try again in a moment.',
-      'musicSearchingSite': 'Searching swahilimusicnotes.com and IMSLP…',
+      'musicSearchingSite':
+          'Searching swahilimusicnotes.com, IMSLP and Katoliki Muziki Nota…',
       'musicSearchSitePrompt':
-          'Search swahilimusicnotes.com and IMSLP for a song title',
+          'Search swahilimusicnotes.com, IMSLP and Katoliki Muziki Nota for a song title',
       'musicSearchSiteSubMessage':
           'Find sheet music PDFs and MIDI files, then save them straight into your library.',
       'musicSearchSongTitleHint': 'Search a song title…',
@@ -2403,9 +2404,10 @@ class AppTranslations {
       'musicCouldNotSave': 'Imeshindwa kuhifadhi',
       'musicPdfCouldNotBeDownloadedSaved':
           'PDF haikuweza kupakuliwa au kuhifadhiwa. Tafadhali jaribu tena baada ya muda mfupi.',
-      'musicSearchingSite': 'Inatafuta kwenye swahilimusicnotes.com na IMSLP…',
+      'musicSearchingSite':
+          'Inatafuta kwenye swahilimusicnotes.com, IMSLP na Katoliki Muziki Nota…',
       'musicSearchSitePrompt':
-          'Tafuta jina la wimbo kwenye swahilimusicnotes.com na IMSLP',
+          'Tafuta jina la wimbo kwenye swahilimusicnotes.com, IMSLP na Katoliki Muziki Nota',
       'musicSearchSiteSubMessage':
           'Pata PDF za alama za muziki na faili za MIDI, kisha uzihifadhi moja kwa moja kwenye maktaba yako.',
       'musicSearchSongTitleHint': 'Tafuta jina la wimbo…',

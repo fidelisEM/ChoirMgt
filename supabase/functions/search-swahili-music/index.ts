@@ -1,5 +1,6 @@
-// Searches swahilimusicnotes.com and IMSLP server-side and returns matching
-// songs with their PDF/MIDI download links as clean JSON.
+// Searches swahilimusicnotes.com, IMSLP and KATOLIKI MUZIKI NOTA (KMN)
+// server-side and returns matching songs with their PDF/MIDI download
+// links as clean JSON.
 //
 // This exists because neither site sends CORS headers, so the Flutter web
 // build can never call them directly from the browser (confirmed: requests
@@ -81,7 +82,7 @@ interface SongResult {
   composer: string | null;
   pdfUrl: string | null;
   midiUrl: string | null;
-  source: "swahilimusicnotes" | "imslp";
+  source: "swahilimusicnotes" | "imslp" | "kmn";
   // false only for IMSLP (see the file header); the app must not try to
   // fetch and store these bytes itself.
   downloadable: boolean;
@@ -299,6 +300,94 @@ async function searchImslp(query: string): Promise<SongResult[]> {
   }
 }
 
+// ------------------------------------------------------------------ KMN --
+//
+// KATOLIKI MUZIKI NOTA: a Swahili Catholic sheet-music site. Third-party,
+// not ours. Its WordPress search (`?s=`) genuinely filters server-side
+// (confirmed: different queries return different byte counts and
+// matching song links, unlike swahilimusicnotes' search page) and its PDFs
+// are plain `/wp-content/uploads/...` files with no auth or bot-check in
+// front of them (confirmed with a direct fetch).
+//
+// NOTE: this was found at a WP Engine staging address
+// (ingress-bonde.ewp.live), not the site's own domain. That kind of URL is
+// usually temporary -- if searches here start failing, check whether the
+// site has moved to a real domain and update KMN_BASE_URL.
+//
+// Each song page embeds a MusicComposition JSON-LD block
+// (<script type="application/ld+json" class="rank-math-schema">) with
+// structured name/composer/file fields -- far steadier to read than
+// scraping visible HTML, so that's the only thing parsed from the page.
+
+const KMN_BASE_URL = "https://catholic-music-nota-14aa4fe.ingress-bonde.ewp.live";
+const KMN_CANDIDATE_LIMIT = 15;
+
+function extractJsonLd(html: string): any[] {
+  const out: any[] = [];
+  const pattern =
+    /<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi;
+  for (const match of html.matchAll(pattern)) {
+    try {
+      const parsed = JSON.parse(match[1]);
+      const graph = Array.isArray(parsed?.["@graph"])
+        ? parsed["@graph"]
+        : [parsed];
+      out.push(...graph);
+    } catch (_error) {
+      // Some blocks on this site aren't valid JSON on their own; skip them.
+    }
+  }
+  return out;
+}
+
+async function fetchKmnResult(href: string): Promise<SongResult | null> {
+  try {
+    const html = await fetchText(href);
+    const graph = extractJsonLd(html);
+    const entry = graph.find((n) => n?.["@type"] === "MusicComposition");
+    const pdfUrl = entry?.associatedMedia?.contentUrl;
+    if (typeof pdfUrl !== "string" || !pdfUrl.endsWith(".pdf")) return null;
+
+    return {
+      title: typeof entry.name === "string" ? entry.name : href,
+      sourceUrl: href,
+      composer: typeof entry.composer?.name === "string"
+        ? entry.composer.name
+        : null,
+      pdfUrl,
+      midiUrl: null,
+      source: "kmn",
+      downloadable: true,
+    };
+  } catch (_error) {
+    return null;
+  }
+}
+
+async function searchKmn(query: string): Promise<SongResult[]> {
+  try {
+    const url = `${KMN_BASE_URL}/?s=${encodeURIComponent(query)}`;
+    const html = await fetchText(url);
+    // The '.' in KMN_BASE_URL must be escaped, or it matches any character
+    // in the regex instead of a literal dot.
+    const escapedBase = KMN_BASE_URL.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const hrefPattern = new RegExp(
+      `href="(${escapedBase}/nota/[a-z0-9-]+/)"`,
+      "gi",
+    );
+    const seen = new Set<string>();
+    for (const match of html.matchAll(hrefPattern)) {
+      seen.add(match[1]);
+    }
+    const candidates = Array.from(seen).slice(0, KMN_CANDIDATE_LIMIT);
+    const results = await Promise.all(candidates.map(fetchKmnResult));
+    return results.filter((r): r is SongResult => r !== null);
+  } catch (_error) {
+    // KMN being unreachable shouldn't take the other sources down with it.
+    return [];
+  }
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -335,22 +424,25 @@ Deno.serve(async (req: Request) => {
       )
       .slice(0, CANDIDATE_LIMIT);
 
-    // Both sources run together, and neither's failure holds up the other
-    // (searchImslp and fetchSongDetails already swallow their own errors).
-    const [swahiliResults, imslpResults] = await Promise.all([
+    // All three sources run together, and none's failure holds up the
+    // others (searchImslp, searchKmn and fetchSongDetails already swallow
+    // their own errors).
+    const [swahiliResults, imslpResults, kmnResults] = await Promise.all([
       Promise.all(candidates.map((candidate) => fetchSongDetails(candidate))),
       searchImslp(trimmedQuery),
+      searchKmn(trimmedQuery),
     ]);
 
     // Capped separately, not after merging: a popular Swahili term alone
     // can fill MAX_RESULTS (confirmed up to 89 matches for one word), which
-    // would otherwise push every IMSLP result out before it's even seen.
+    // would otherwise push every IMSLP/KMN result out before it's even seen.
     const results = [
       ...swahiliResults.filter((r): r is SongResult => r !== null).slice(
         0,
         MAX_RESULTS,
       ),
       ...imslpResults,
+      ...kmnResults,
     ];
 
     return new Response(JSON.stringify({ query: trimmedQuery, results }), {
