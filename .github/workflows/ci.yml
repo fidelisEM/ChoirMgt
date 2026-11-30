@@ -111,6 +111,26 @@ jobs:
     - name: Get dependencies
       run: flutter pub get
 
+    - name: Set up Android release signing
+      env:
+        ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      run: |
+        for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+          if [ -z "${!name}" ]; then
+            echo "::error::Secret $name is not set. See docs/ANDROID_RELEASE.md."
+            exit 1
+          fi
+        done
+        echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/upload-keystore.jks
+        printf '%s\n' \
+          "storeFile=upload-keystore.jks" \
+          "storePassword=$ANDROID_KEYSTORE_PASSWORD" \
+          "keyAlias=$ANDROID_KEY_ALIAS" \
+          "keyPassword=$ANDROID_KEY_PASSWORD" > android/key.properties
+
     - name: Build APK
       env:
         SUPABASE_URL: ${{ secrets.SUPABASE_URL_PROD }}

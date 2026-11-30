@@ -1,4 +1,4 @@
-package com.example.choir_management_system
+package com.choirmanagement.app
 
 import io.flutter.embedding.android.FlutterActivity
 

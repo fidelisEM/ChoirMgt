@@ -2637,7 +2637,7 @@ class AppTranslations {
       'profileUpdatedSuccess': 'Profile updated successfully',
       'profileUpdateFailed': 'Failed to update profile',
       'profileDeleteAccountConfirm':
-          'Are you absolutely sure you want to delete your account? This action cannot be undone and all your data will be permanently lost.',
+          'Are you absolutely sure you want to delete your account? This cannot be undone. Your sign-in and personal details are removed and you leave your choirs. Choirs keep their attendance and payment records, without your name.',
       'profileTypeDeleteToConfirm': 'Please type',
       'profileToConfirmAccountDeletionSuffix': 'to confirm account deletion:',
       'profileTypeDeleteLabel': 'Type DELETE to confirm',
@@ -2645,6 +2645,10 @@ class AppTranslations {
       'profileAccountDeleteFailedRetry':
           'Failed to delete account. Please try again.',
       'profileAccountDeleteFailed': 'Failed to delete account',
+      'profileDeleteLastAdmin':
+          'You are the only Admin of a choir. Appoint another Admin first, then delete your account.',
+      'profileDeleteLastSuperAdmin':
+          'You are the only Super Admin. Make another person a Super Admin first.',
 
       'qrInvalidFormat': 'Invalid QR code format',
       'qrDifferentChoir': 'QR code is for a different choir',
@@ -5685,7 +5689,7 @@ class AppTranslations {
       'profileUpdatedSuccess': 'Wasifu umesasishwa kwa mafanikio',
       'profileUpdateFailed': 'Imeshindikana kusasisha wasifu',
       'profileDeleteAccountConfirm':
-          'Una uhakika kabisa unataka kufuta akaunti yako? Kitendo hiki hakiwezi kutenduliwa na taarifa zako zote zitapotea kabisa.',
+          'Una uhakika kabisa unataka kufuta akaunti yako? Kitendo hiki hakiwezi kutenduliwa. Hutaweza kuingia tena, taarifa zako binafsi zitaondolewa na utaondoka kwenye kwaya zako. Kwaya zitabaki na kumbukumbu za mahudhurio na malipo, bila jina lako.',
       'profileTypeDeleteToConfirm': 'Tafadhali andika',
       'profileToConfirmAccountDeletionSuffix':
           'kuthibitisha ufutaji wa akaunti:',
@@ -5694,6 +5698,10 @@ class AppTranslations {
       'profileAccountDeleteFailedRetry':
           'Imeshindikana kufuta akaunti. Tafadhali jaribu tena.',
       'profileAccountDeleteFailed': 'Imeshindikana kufuta akaunti',
+      'profileDeleteLastAdmin':
+          'Wewe ndiye Msimamizi pekee wa kwaya. Teua Msimamizi mwingine kwanza, kisha futa akaunti yako.',
+      'profileDeleteLastSuperAdmin':
+          'Wewe ndiye Msimamizi Mkuu pekee. Mfanye mtu mwingine kuwa Msimamizi Mkuu kwanza.',
 
       'qrInvalidFormat': 'Muundo wa msimbo wa QR si sahihi',
       'qrDifferentChoir': 'Msimbo wa QR ni wa kwaya nyingine',

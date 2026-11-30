@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/models.dart';
+import '../utils/account_deletion.dart';
 import '../utils/logger.dart';
 
 class AuthService {
@@ -582,28 +583,25 @@ class AuthService {
     }
   }
 
+  /// Deletes the signed-in person's account. The work is done by the
+  /// delete-account Edge Function, because it needs rights the app must not
+  /// have. Throws [AccountDeletionException] and changes nothing on a refusal.
   Future<void> deleteAccount() async {
+    if (currentUser == null) throw Exception('No user logged in');
     try {
-      final user = currentUser;
-      if (user == null) throw Exception('No user logged in');
+      await _supabase.functions.invoke('delete-account');
+    } on FunctionException catch (e) {
+      Logger.error('Error deleting account: ${e.status} ${e.details}');
+      throw AccountDeletionException.fromDetails(e.details);
+    }
 
-      // First deactivate the user in the database
-      await _supabase
-          .from('users')
-          .update({
-            'is_active': false,
-            'deleted_at': DateTime.now().toIso8601String(),
-          })
-          .eq('id', user.id);
-
-      // Then delete the auth user (this will automatically sign them out)
-      await _supabase.auth.admin.deleteUser(user.id);
-
-      // Sign out the user locally
+    // The account is gone, so a failed server sign-out must not report that
+    // the deletion failed. The local session is cleared either way.
+    try {
       await signOut();
     } catch (e) {
-      Logger.error('Error deleting account: $e');
-      rethrow;
+      Logger.warning('Sign out after account deletion failed: $e');
+      _cachedRole = null;
     }
   }
 

@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/models.dart';
 import '../services/auth_service.dart';
+import '../utils/account_deletion.dart';
 import '../utils/logger.dart';
 
 class AuthController extends ChangeNotifier {
@@ -251,7 +252,12 @@ class AuthController extends ChangeNotifier {
     return await _authService.hasPermission(requiredRole);
   }
 
+  /// The translation key explaining why the last [deleteAccount] failed.
+  String _deletionFailureKey = 'profileAccountDeleteFailedRetry';
+  String get deletionFailureKey => _deletionFailureKey;
+
   Future<bool> deleteAccount() async {
+    _deletionFailureKey = 'profileAccountDeleteFailedRetry';
     try {
       _setLoading(true);
       _clearError();
@@ -262,6 +268,7 @@ class AuthController extends ChangeNotifier {
       _setLoading(false);
       return true;
     } catch (e) {
+      if (e is AccountDeletionException) _deletionFailureKey = e.messageKey;
       _setError(e.toString());
       _setLoading(false);
       return false;

@@ -158,3 +158,6 @@ Written without a Swahili speaker checking it. Please read each line and correct
 | `paySecDetails` | Details | Maelezo |
 | `paySecPayment` | The payment | Malipo |
 | `paySecWho` | Who is paying | Nani analipa |
+| `profileDeleteAccountConfirm` | Are you absolutely sure you want to delete your account? This cannot be undone. Your sign-in and personal details are removed and you leave your choirs. Choirs keep their attendance and payment records, without your name. | Una uhakika kabisa unataka kufuta akaunti yako? Kitendo hiki hakiwezi kutenduliwa. Hutaweza kuingia tena, taarifa zako binafsi zitaondolewa na utaondoka kwenye kwaya zako. Kwaya zitabaki na kumbukumbu za mahudhurio na malipo, bila jina lako. |
+| `profileDeleteLastAdmin` | You are the only Admin of a choir. Appoint another Admin first, then delete your account. | Wewe ndiye Msimamizi pekee wa kwaya. Teua Msimamizi mwingine kwanza, kisha futa akaunti yako. |
+| `profileDeleteLastSuperAdmin` | You are the only Super Admin. Make another person a Super Admin first. | Wewe ndiye Msimamizi Mkuu pekee. Mfanye mtu mwingine kuwa Msimamizi Mkuu kwanza. |

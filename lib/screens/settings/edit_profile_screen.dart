@@ -593,7 +593,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     // Resolved before any await: the account is gone either way, so the
     // navigation below must not depend on this screen still being mounted.
     final deletedMsg = context.tr('profileAccountDeletedSuccess');
-    final deleteRetryMsg = context.tr('profileAccountDeleteFailedRetry');
+    final failureMessages = {
+      for (final key in [
+        'profileAccountDeleteFailedRetry',
+        'profileDeleteLastAdmin',
+        'profileDeleteLastSuperAdmin',
+      ])
+        key: context.tr(key),
+    };
     final deleteFailedMsg = context.tr('profileAccountDeleteFailed');
 
     try {
@@ -618,7 +625,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         // Navigate to login screen
         Get.offAllNamed('/login');
       } else {
-        Helpers.showErrorSnackbar(deleteRetryMsg);
+        Helpers.showErrorSnackbar(
+          failureMessages[authController.deletionFailureKey]!,
+        );
       }
     } catch (e) {
       // Hide loading if still showing
