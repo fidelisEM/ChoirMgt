@@ -22,10 +22,14 @@ A fully-featured Flutter application for comprehensive choir management includin
 - Attendance history and analytics
 
 ### 💰 Payment Management
-- Flexible fee structures (weekly, monthly, quarterly, annual)
-- Payment recording with multiple methods
-- Outstanding fees tracking
-- Payment history and reports
+- Payments, contributions (monthly, special) for members or choirs, and
+  multi-level Treasurers (choir, parish, decania, jimbo, taifa)
+- Numbered, QR-verifiable official receipts; reversals and corrections with a
+  reason, never deletion
+- Expenses, a cash book with daily closing, treasurer report and year-end
+  statements
+- See [docs/PAYMENTS.md](docs/PAYMENTS.md) for the rules and the database
+  design
 
 ### 🤖 Automation
 - Automatic member status updates based on attendance and payments
@@ -166,3 +170,27 @@ A fully-featured Flutter application for comprehensive choir management includin
 applied in Supabase before deployment. The browser application does not create
 or migrate database tables at startup. Build credentials are supplied with
 `--dart-define` or `--dart-define-from-file`; never commit real credentials.
+
+
+## Public address (certificate QR codes)
+
+Certificate QR codes link to `<PUBLIC_URL>/?verify=<code>`. Set `PUBLIC_URL` to
+the address the app is served from, for example `https://choirs.example.org`:
+
+- **Local run:** `PUBLIC_URL` in `env/development.json` (see the example file).
+- **Release builds:** a repository variable named `PUBLIC_URL` (Settings >
+  Secrets and variables > Actions > Variables); `release.yml` passes it to the
+  web, APK and app bundle builds.
+
+On the web, an empty `PUBLIC_URL` falls back to the address the page was
+opened from. The Android app has no such address, so it needs the variable.
+
+## Music: searching the web
+
+"Search the web" in the music library finds songs on swahilimusicnotes.com
+through two Supabase Edge Functions (`search-swahili-music` and
+`fetch-music-file`, in `supabase/functions`). It is **off by default**: the
+button is hidden unless the build is given `MUSIC_WEB_SEARCH=true` (in
+`env/development.json`, or as a `--dart-define`). Turn it on only after the two
+functions are deployed to your Supabase project. When it is on and the search
+fails, the screen says it is not available instead of "no results".

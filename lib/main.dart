@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'config/app_config.dart';
 import 'config/env_config.dart';
+import 'controllers/notification_controller.dart';
 import 'controllers/attendance_controller.dart';
 import 'controllers/auth_controller.dart';
 import 'controllers/choir_controller.dart';
@@ -24,6 +25,10 @@ import 'screens/home/dashboard_screen.dart';
 import 'screens/splash_screen.dart';
 import 'utils/logger.dart';
 import 'widgets/error_boundary.dart';
+import 'controllers/my_choir_permissions.dart';
+import 'screens/community/verify_certificate_screen.dart';
+import 'screens/payments/verify_receipt_screen.dart';
+import 'utils/certificate_verify.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -116,7 +121,9 @@ class ChoirManagementApp extends StatelessWidget {
       child: MultiProvider(
         providers: [
           ChangeNotifierProvider(create: (_) => AuthController()),
+          ChangeNotifierProvider(create: (_) => NotificationController()),
           ChangeNotifierProvider(create: (_) => ChoirController()),
+          ChangeNotifierProvider(create: (_) => MyChoirPermissions()),
           ChangeNotifierProvider(create: (_) => MemberController()),
           ChangeNotifierProvider(create: (_) => AttendanceController()),
           ChangeNotifierProvider(create: (_) => FeeController()),
@@ -214,7 +221,11 @@ class ChoirManagementApp extends StatelessWidget {
                 fontFamily: 'Inter',
                 scaffoldBackgroundColor: const Color(0xFF0F172A),
               ),
-              home: const SplashScreen(),
+              home: receiptCodeFromUri(Uri.base) != null
+                  ? VerifyReceiptScreen(code: receiptCodeFromUri(Uri.base)!)
+                  : verifyCodeFromUri(Uri.base) != null
+                  ? VerifyCertificateScreen(code: verifyCodeFromUri(Uri.base)!)
+                  : const SplashScreen(),
               getPages: [
                 GetPage(name: '/', page: () => const SplashScreen()),
                 GetPage(name: '/login', page: () => const LoginScreen()),

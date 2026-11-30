@@ -10,6 +10,7 @@ import '../../services/music_service.dart';
 import '../../theme/music_library_theme.dart';
 import '../../utils/app_translations.dart';
 import '../../utils/responsive_utils.dart';
+import '../../widgets/page_column.dart';
 
 /// Opens the web search screen: a centered modal on wide screens (so the
 /// sidebar/header stay visible behind it, matching the Music Library's
@@ -266,48 +267,50 @@ class _MusicWebSearchScreenState extends State<MusicWebSearchScreen> {
         decoration: const BoxDecoration(
           gradient: MusicLibraryColors.backgroundGradient,
         ),
-        child: Column(
-          children: [
-            _buildSearchBar(),
-            Expanded(
-              child: Consumer<MusicController>(
-                builder: (context, controller, child) {
-                  if (controller.isWebSearching) {
-                    return _buildMessageState(
-                      icon: null,
-                      loading: true,
-                      message: context.tr('musicSearchingSite'),
-                    );
-                  }
+        child: PageColumn(
+          child: Column(
+            children: [
+              _buildSearchBar(),
+              Expanded(
+                child: Consumer<MusicController>(
+                  builder: (context, controller, child) {
+                    if (controller.isWebSearching) {
+                      return _buildMessageState(
+                        icon: null,
+                        loading: true,
+                        message: context.tr('musicSearchingSite'),
+                      );
+                    }
 
-                  if (controller.webSearchError != null) {
-                    return _buildMessageState(
-                      icon: Icons.search_off,
-                      message: controller.webSearchError!,
-                    );
-                  }
+                    if (controller.webSearchError != null) {
+                      return _buildMessageState(
+                        icon: Icons.search_off,
+                        message: controller.webSearchError!,
+                      );
+                    }
 
-                  if (controller.webSearchResults.isEmpty) {
-                    return _buildMessageState(
-                      icon: Icons.travel_explore,
-                      message: context.tr('musicSearchSitePrompt'),
-                      subMessage: context.tr('musicSearchSiteSubMessage'),
-                    );
-                  }
+                    if (controller.webSearchResults.isEmpty) {
+                      return _buildMessageState(
+                        icon: Icons.travel_explore,
+                        message: context.tr('musicSearchSitePrompt'),
+                        subMessage: context.tr('musicSearchSiteSubMessage'),
+                      );
+                    }
 
-                  final results = controller.webSearchResults;
-                  return ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                    itemCount: results.length + 1,
-                    itemBuilder: (context, index) {
-                      if (index == 0) return _buildResultsHeader(results);
-                      return _buildResultCard(results[index - 1]);
-                    },
-                  );
-                },
+                    final results = controller.webSearchResults;
+                    return ListView.builder(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                      itemCount: results.length + 1,
+                      itemBuilder: (context, index) {
+                        if (index == 0) return _buildResultsHeader(results);
+                        return _buildResultCard(results[index - 1]);
+                      },
+                    );
+                  },
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

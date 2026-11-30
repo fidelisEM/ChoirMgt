@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/choir_controller.dart';
 import '../../models/models.dart';
+import '../../services/join_request_service.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/app_translations.dart';
 import '../../utils/responsive_utils.dart';
@@ -155,6 +156,20 @@ class _RegisterScreenState extends State<RegisterScreen>
       );
 
       if (success) {
+        final newUserId = authController.currentUser?.id;
+        if (selectedChoir != null && newUserId != null) {
+          final sent = await JoinRequestService().createRequest(
+            choirId: selectedChoir.id,
+            userId: newUserId,
+          );
+          if (mounted) {
+            Get.snackbar(
+              context.tr(sent ? 'joinRequestSent' : 'joinRequestNotSent'),
+              selectedChoir.name,
+              snackPosition: SnackPosition.TOP,
+            );
+          }
+        }
         Get.offAllNamed('/dashboard');
       } else {
         if (mounted) {

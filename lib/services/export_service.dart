@@ -5,12 +5,16 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+
+import 'pdf_fonts.dart';
 import '../utils/logger.dart';
 
 // Platform-specific imports
 import 'export_service_web.dart'
     if (dart.library.io) 'export_service_io.dart'
     as platform;
+import 'certificate_pdf.dart';
+import '../utils/certificate_signatories.dart';
 
 class ExportService {
   factory ExportService() => _instance;
@@ -20,7 +24,7 @@ class ExportService {
   // Export membership report to PDF
   Future<String?> exportMembershipToPDF(Map<String, dynamic> reportData) async {
     try {
-      final pdf = pw.Document();
+      final pdf = pw.Document(theme: (await PdfFonts.load()).theme);
       final members =
           reportData['members'] as List<Map<String, dynamic>>? ?? [];
       final summary = reportData['summary'] as Map<String, dynamic>? ?? {};
@@ -202,7 +206,7 @@ class ExportService {
   // Export attendance report to PDF
   Future<String?> exportAttendanceToPDF(Map<String, dynamic> reportData) async {
     try {
-      final pdf = pw.Document();
+      final pdf = pw.Document(theme: (await PdfFonts.load()).theme);
       final memberAttendance =
           reportData['member_attendance'] as Map<String, dynamic>? ?? {};
       final summary = reportData['summary'] as Map<String, dynamic>? ?? {};
@@ -405,7 +409,7 @@ class ExportService {
   // Export financial report to PDF
   Future<String?> exportFinancialToPDF(Map<String, dynamic> reportData) async {
     try {
-      final pdf = pw.Document();
+      final pdf = pw.Document(theme: (await PdfFonts.load()).theme);
       final payments =
           reportData['payments'] as List<Map<String, dynamic>>? ?? [];
       final summary = reportData['summary'] as Map<String, dynamic>? ?? {};
@@ -869,7 +873,7 @@ class ExportService {
   // Export choir overview report to PDF
   Future<String?> exportOverviewToPDF(Map<String, dynamic> reportData) async {
     try {
-      final pdf = pw.Document();
+      final pdf = pw.Document(theme: (await PdfFonts.load()).theme);
       final choirInfo = reportData['choir_info'] ?? {};
       final membership = reportData['membership'] ?? {};
       final attendance = reportData['attendance'] ?? {};
@@ -1152,7 +1156,7 @@ class ExportService {
     required String choirName,
   }) async {
     try {
-      final pdf = pw.Document();
+      final pdf = pw.Document(theme: (await PdfFonts.load()).theme);
 
       // Split members into groups of 6 per page (2x3 grid)
       const membersPerPage = 6;
@@ -1474,7 +1478,7 @@ class ExportService {
     Map<String, dynamic> sessionData,
   ) async {
     try {
-      final pdf = pw.Document();
+      final pdf = pw.Document(theme: (await PdfFonts.load()).theme);
       final session = sessionData['session'] as Map<String, dynamic>;
       final attendance = sessionData['attendance'] as List<dynamic>;
       final statistics = sessionData['statistics'] as Map<String, dynamic>;
@@ -1842,6 +1846,170 @@ class ExportService {
     }
   }
 
+  /// A member's own payment statement as a PDF. [payments] are rows from the
+  /// payments table; only completed ones are counted in the total.
+  Future<String?> exportMemberStatement({
+    required String memberName,
+    required String choirName,
+    required String currency,
+    required List<Map<String, dynamic>> payments,
+    required double totalPaid,
+    required double outstanding,
+  }) async {
+    try {
+      final pdf = pw.Document(theme: (await PdfFonts.load()).theme);
+      String money(num value) => '$currency ${value.round()}';
+      final rows = [
+        for (final p in payments)
+          [
+            ((p['payment_date'] ?? '') as String).split('T').first,
+            ((p['description'] ?? '') as String).isEmpty
+                ? ((p['type'] ?? '') as String)
+                : (p['description'] as String),
+            ((p['reference'] ?? '') as String),
+            money((p['amount'] as num?) ?? 0),
+            ((p['status'] ?? '') as String),
+          ],
+      ];
+
+      pdf.addPage(
+        pw.MultiPage(
+          pageFormat: PdfPageFormat.a4,
+          margin: const pw.EdgeInsets.all(32),
+          build: (context) => [
+            pw.Header(
+              level: 0,
+              child: pw.Text(
+                'Contribution statement',
+                style: pw.TextStyle(
+                  fontSize: 24,
+                  fontWeight: pw.FontWeight.bold,
+                ),
+              ),
+            ),
+            pw.Text('Member: $memberName'),
+            pw.Text('Choir: $choirName'),
+            pw.Text('Generated on: ${DateTime.now().toString().split('.')[0]}'),
+            pw.SizedBox(height: 16),
+            pw.Container(
+              padding: const pw.EdgeInsets.all(12),
+              decoration: pw.BoxDecoration(border: pw.Border.all()),
+              child: pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Text('Total paid: ${money(totalPaid)}'),
+                  pw.Text('Outstanding balance: ${money(outstanding)}'),
+                ],
+              ),
+            ),
+            pw.SizedBox(height: 16),
+            if (rows.isEmpty)
+              pw.Text('No payments recorded.')
+            else
+              pw.TableHelper.fromTextArray(
+                headers: [
+                  'Date',
+                  'Description',
+                  'Reference',
+                  'Amount',
+                  'Status',
+                ],
+                data: rows,
+                headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+                cellAlignment: pw.Alignment.centerLeft,
+              ),
+          ],
+        ),
+      );
+
+      final bytes = await pdf.save();
+      final fileName =
+          'statement_${memberName.replaceAll(' ', '_')}_${DateTime.now().millisecondsSinceEpoch}.pdf';
+
+      if (kIsWeb) {
+        _downloadFileOnWeb(bytes, fileName);
+        return fileName;
+      }
+      final directory = await getApplicationDocumentsDirectory();
+      final file = File('${directory.path}/$fileName');
+      await file.writeAsBytes(bytes);
+      return file.path;
+    } catch (e, stackTrace) {
+      Logger.error('Error exporting member statement', e, stackTrace);
+      return null;
+    }
+  }
+
+  /// A single certificate as a landscape PDF: a double border, the choir
+  /// name, the wording, the recipient, two signature lines and a seal.
+  Future<String?> exportCertificate({
+    required String holderName,
+    required String choirName,
+    required String title,
+    required String note,
+    required String certificateNo,
+    required DateTime issuedOn,
+    String presentedTo = 'This certificate is proudly presented to',
+    Uint8List? logo,
+    String? verifyUrl,
+    SignatoryNames signatories = const SignatoryNames(),
+    String issuedLabel = 'Date of issue',
+    String numberLabel = 'Certificate No.',
+    String verifyCaption = 'Scan to verify',
+    String memberId = '',
+    String memberIdLabel = 'Member ID',
+  }) async {
+    try {
+      final bytes = await buildCertificatePdf(
+        holderName: holderName,
+        choirName: choirName,
+        title: title,
+        note: note,
+        certificateNo: certificateNo,
+        issuedOn: issuedOn,
+        presentedTo: presentedTo,
+        logo: logo,
+        verifyUrl: verifyUrl,
+        signatories: signatories,
+        issuedLabel: issuedLabel,
+        numberLabel: numberLabel,
+        verifyCaption: verifyCaption,
+        memberId: memberId,
+        memberIdLabel: memberIdLabel,
+      );
+      final fileName = 'certificate_$certificateNo.pdf';
+      if (kIsWeb) {
+        _downloadFileOnWeb(bytes, fileName);
+        return fileName;
+      }
+      final directory = await getApplicationDocumentsDirectory();
+      final file = File('${directory.path}/$fileName');
+      await file.writeAsBytes(bytes);
+      return file.path;
+    } catch (e, stackTrace) {
+      Logger.error('Error exporting certificate', e, stackTrace);
+      return null;
+    }
+  }
+
+  /// Saves a file: downloads it in the browser, or writes it to the
+  /// documents folder. Returns the file name or path, or null on failure.
+  Future<String?> saveBytes(Uint8List bytes, String fileName) async {
+    try {
+      if (kIsWeb) {
+        _downloadFileOnWeb(bytes, fileName);
+        return fileName;
+      }
+      final directory = await getApplicationDocumentsDirectory();
+      final file = File('${directory.path}/$fileName');
+      await file.writeAsBytes(bytes);
+      return file.path;
+    } catch (e, stackTrace) {
+      Logger.error('Error saving $fileName', e, stackTrace);
+      return null;
+    }
+  }
+
   // Platform-specific download function
   void _downloadFileOnWeb(Uint8List bytes, String fileName) {
     if (kIsWeb) {
@@ -1849,6 +2017,8 @@ class ExportService {
       final base64Data = base64Encode(bytes);
       final mimeType = fileName.endsWith('.pdf')
           ? 'application/pdf'
+          : fileName.endsWith('.zip')
+          ? 'application/zip'
           : fileName.endsWith('.xlsx')
           ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
           : 'text/csv';

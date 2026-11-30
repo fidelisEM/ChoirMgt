@@ -5,7 +5,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/models.dart';
 import '../services/choir_service.dart';
+import '../services/member_service.dart';
 import '../utils/logger.dart';
+import '../utils/choir_codes.dart';
 
 class ChoirController extends ChangeNotifier {
   final ChoirService _choirService = ChoirService();
@@ -41,33 +43,57 @@ class ChoirController extends ChangeNotifier {
   }
 
   // Load all choirs
+  Future<List<ChoirModel>> _fetchChoirs(String? userId, bool adminView) async {
+    if (adminView) return _choirService.getAllChoirs();
+    if (userId == null) return _choirService.getAllChoirs();
+    // Choirs the user runs (admin or leader) plus the ones they belong to
+    // as a member; without the last, a plain member would see no choir.
+    final adminChoirs = await _choirService.getChoirsByAdmin(userId);
+    final leaderChoirs = await _choirService.getChoirsByLeader(userId);
+    final memberChoirs = await _choirService.getChoirsByMember(userId);
+
+    // Combine and remove duplicates
+    final allChoirs = [...adminChoirs, ...leaderChoirs, ...memberChoirs];
+    final uniqueChoirs = <String, ChoirModel>{};
+    for (final choir in allChoirs) {
+      uniqueChoirs[choir.id] = choir;
+    }
+    return uniqueChoirs.values.toList();
+  }
+
   Future<void> loadChoirs({String? userId, bool adminView = false}) async {
     try {
       _setLoading(true);
       _clearError();
-
-      if (adminView) {
-        _choirs = await _choirService.getAllChoirs();
-      } else if (userId != null) {
-        // Load choirs where user is admin or leader
-        final adminChoirs = await _choirService.getChoirsByAdmin(userId);
-        final leaderChoirs = await _choirService.getChoirsByLeader(userId);
-
-        // Combine and remove duplicates
-        final allChoirs = [...adminChoirs, ...leaderChoirs];
-        final uniqueChoirs = <String, ChoirModel>{};
-        for (final choir in allChoirs) {
-          uniqueChoirs[choir.id] = choir;
-        }
-        _choirs = uniqueChoirs.values.toList();
-      } else {
-        _choirs = await _choirService.getAllChoirs();
-      }
-
+      _choirs = await _fetchChoirs(userId, adminView);
       _setLoading(false);
     } catch (e) {
       _setError('Failed to load choirs: $e');
       _setLoading(false);
+    }
+  }
+
+  /// Reads the choirs again without a loading state, so a screen does not
+  /// flicker. Returns true when who runs a choir (its admin or leader) or the
+  /// list itself changed, which is when permissions need working out again.
+  Future<bool> refreshChoirsQuietly({
+    String? userId,
+    bool adminView = false,
+  }) async {
+    try {
+      final fresh = await _fetchChoirs(userId, adminView);
+      String signature(List<ChoirModel> list) =>
+          (list.map((c) => '${c.id}|${c.adminId}|${c.leaderId}').toList()
+                ..sort())
+              .join(',');
+      final changed = signature(fresh) != signature(_choirs);
+      if (changed) {
+        _choirs = fresh;
+        notifyListeners();
+      }
+      return changed;
+    } catch (_) {
+      return false;
     }
   }
 
@@ -81,6 +107,8 @@ class ChoirController extends ChangeNotifier {
     String? country,
     String? diocese,
     String? parish,
+    String? decania,
+    required String acronym,
   }) async {
     try {
       _setLoading(true);
@@ -97,9 +125,34 @@ class ChoirController extends ChangeNotifier {
         country: country,
         diocese: diocese,
         parish: parish,
+        decania: decania,
+        acronym: normaliseAcronym(acronym),
       );
 
-      await _choirService.createChoir(choir);
+      final choirId = await _choirService.createChoir(choir);
+
+      // Whoever runs the choir is its first member too, so the choir does not
+      // start out empty and they get the first member ID. If this fails the
+      // choir still exists; they can add themselves.
+      try {
+        final members = MemberService();
+        final already = await members.isUserAlreadyMember(
+          userId: adminId,
+          choirId: choirId,
+        );
+        if (!already) {
+          await members.addMemberToChoir(
+            userId: adminId,
+            choirId: choirId,
+            registrationNumber: await members.generateRegistrationNumber(
+              choirId,
+            ),
+            role: MemberRole.admin,
+          );
+        }
+      } catch (e) {
+        Logger.error('Could not add the admin as the first member: $e');
+      }
 
       // Reload choirs to get the updated list
       await loadChoirs(userId: adminId, adminView: true);
@@ -137,6 +190,9 @@ class ChoirController extends ChangeNotifier {
   }
 
   // Update choir information
+  Future<bool> setChoirAdmin(String choirId, String userId) =>
+      _choirService.setChoirAdmin(choirId, userId);
+
   Future<bool> updateChoir(ChoirModel choir) async {
     try {
       Logger.debug('ChoirController: Starting updateChoir for ID: ${choir.id}');
@@ -179,6 +235,22 @@ class ChoirController extends ChangeNotifier {
   }
 
   // Delete choir
+  /// Makes a choir active or inactive, keeping everything else as it is.
+  Future<bool> setChoirActive(String choirId, bool active) async {
+    final ok = await _choirService.setActive(choirId, active);
+    if (ok) {
+      final index = _choirs.indexWhere((c) => c.id == choirId);
+      if (index != -1) {
+        _choirs[index] = _choirs[index].copyWith(isActive: active);
+      }
+      if (_selectedChoir?.id == choirId) {
+        _selectedChoir = _selectedChoir!.copyWith(isActive: active);
+      }
+      notifyListeners();
+    }
+    return ok;
+  }
+
   Future<bool> deleteChoir(String choirId) async {
     try {
       _setLoading(true);

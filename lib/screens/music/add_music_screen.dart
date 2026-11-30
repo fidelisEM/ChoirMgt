@@ -9,7 +9,9 @@ import '../../models/music_model.dart';
 import '../../services/music_service.dart';
 import '../../theme/music_library_theme.dart';
 import '../../utils/app_translations.dart';
+import '../../utils/helpers.dart';
 import '../../utils/responsive_utils.dart';
+import '../../widgets/page_column.dart';
 
 /// Opens the add/edit song form: a centered modal on wide screens (so the
 /// sidebar/header stay visible behind it, matching the rest of the Music
@@ -183,26 +185,28 @@ class _AddMusicScreenState extends State<AddMusicScreen> {
             ),
         ],
       ),
-      body: Form(
-        key: _formKey,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildBasicInfoSection(),
-              const SizedBox(height: 16),
-              _buildMusicalDetailsSection(),
-              const SizedBox(height: 16),
-              _buildCategorySection(),
-              const SizedBox(height: 16),
-              _buildContentSection(),
-              const SizedBox(height: 16),
-              _buildMediaSection(),
-              const SizedBox(height: 16),
-              _buildSettingsSection(),
-              const SizedBox(height: 32),
-            ],
+      body: PageColumn(
+        child: Form(
+          key: _formKey,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildBasicInfoSection(),
+                const SizedBox(height: 16),
+                _buildMusicalDetailsSection(),
+                const SizedBox(height: 16),
+                _buildCategorySection(),
+                const SizedBox(height: 16),
+                _buildContentSection(),
+                const SizedBox(height: 16),
+                _buildMediaSection(),
+                const SizedBox(height: 16),
+                _buildSettingsSection(),
+                const SizedBox(height: 32),
+              ],
+            ),
           ),
         ),
       ),
@@ -637,6 +641,20 @@ class _AddMusicScreenState extends State<AddMusicScreen> {
     });
 
     try {
+      final duplicate = await MusicService().findDuplicate(
+        _titleController.text,
+        _composerController.text.trim().isEmpty
+            ? _artistController.text
+            : _composerController.text,
+        excludeId: widget.music?.id,
+      );
+      if (duplicate != null) {
+        if (!mounted) return;
+        setState(() => _isLoading = false);
+        Helpers.showErrorSnackbar(context.tr('musicDuplicate'));
+        return;
+      }
+
       var sheetMusicUrl = _sheetMusicUrlController.text.trim().isEmpty
           ? null
           : _sheetMusicUrlController.text.trim();

@@ -13,6 +13,7 @@ import '../../widgets/custom_widgets.dart';
 import 'profile_image_web.dart'
     if (dart.library.io) 'profile_image_io.dart'
     as image_picker;
+import '../../widgets/page_column.dart';
 
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key, required this.user});
@@ -71,193 +72,195 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 ),
             ],
           ),
-          body: Form(
-            key: _formKey,
-            child: ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                // Profile Picture Section
-                Center(
-                  child: Stack(
-                    children: [
-                      GestureDetector(
-                        onTap: () => _viewProfileImage(),
-                        child: CircleAvatar(
-                          radius: 50,
-                          backgroundColor: Colors.grey[300],
-                          backgroundImage: _selectedImageBytes != null
-                              ? MemoryImage(_selectedImageBytes!)
-                              : (currentUser?.profileImageUrl != null &&
-                                    currentUser!.profileImageUrl!.isNotEmpty)
-                              ? NetworkImage(currentUser!.profileImageUrl!)
-                              : null,
-                          child:
-                              (_selectedImageBytes == null &&
-                                  (currentUser?.profileImageUrl?.isEmpty ??
-                                      true))
-                              ? Text(
-                                  currentUser?.fullName
-                                          ?.substring(0, 1)
-                                          .toUpperCase() ??
-                                      'U',
-                                  style: const TextStyle(
-                                    fontSize: 32,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.white,
-                                  ),
-                                )
-                              : null,
-                        ),
-                      ),
-                      Positioned(
-                        bottom: 0,
-                        right: 0,
-                        child: GestureDetector(
-                          onTap: _changeProfilePicture,
-                          child: Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).primaryColor,
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              Icons.camera_alt,
-                              color: Colors.white,
-                              size: 16,
-                            ),
+          body: PageColumn(
+            child: Form(
+              key: _formKey,
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  // Profile Picture Section
+                  Center(
+                    child: Stack(
+                      children: [
+                        GestureDetector(
+                          onTap: () => _viewProfileImage(),
+                          child: CircleAvatar(
+                            radius: 50,
+                            backgroundColor: Colors.grey[300],
+                            backgroundImage: _selectedImageBytes != null
+                                ? MemoryImage(_selectedImageBytes!)
+                                : (currentUser?.profileImageUrl != null &&
+                                      currentUser!.profileImageUrl!.isNotEmpty)
+                                ? NetworkImage(currentUser!.profileImageUrl!)
+                                : null,
+                            child:
+                                (_selectedImageBytes == null &&
+                                    (currentUser?.profileImageUrl?.isEmpty ??
+                                        true))
+                                ? Text(
+                                    currentUser?.fullName
+                                            ?.substring(0, 1)
+                                            .toUpperCase() ??
+                                        'U',
+                                    style: const TextStyle(
+                                      fontSize: 32,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : null,
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 8),
-                Text(
-                  context.tr('profileTapPhotoHint'),
-                  style: TextStyle(fontSize: 12, color: Colors.grey[600]),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 24),
-
-                // Form Fields
-                CustomTextField(
-                  controller: _fullNameController,
-                  label: context.tr('fullName'),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return context.tr('profileFullNameRequired');
-                    }
-                    return null;
-                  },
-                ),
-
-                const SizedBox(height: 16),
-
-                CustomTextField(
-                  controller: _emailController,
-                  label: context.tr('emailAddress'),
-                  keyboardType: TextInputType.emailAddress,
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return context.tr('profileEmailRequired');
-                    }
-                    if (!GetUtils.isEmail(value)) {
-                      return context.tr('profileEnterValidEmail');
-                    }
-                    return null;
-                  },
-                ),
-
-                const SizedBox(height: 16),
-
-                CustomTextField(
-                  controller: _phoneController,
-                  label: context.tr('phoneNumber'),
-                  keyboardType: TextInputType.phone,
-                  validator: (value) {
-                    if (value != null &&
-                        value.isNotEmpty &&
-                        !GetUtils.isPhoneNumber(value)) {
-                      return context.tr('profileEnterValidPhone');
-                    }
-                    return null;
-                  },
-                ),
-
-                const SizedBox(height: 32),
-
-                // Save Profile Button
-                SizedBox(
-                  width: double.infinity,
-                  height: 50,
-                  child: ElevatedButton.icon(
-                    onPressed: _isLoading ? null : _saveProfile,
-                    icon: _isLoading
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                Colors.white,
+                        Positioned(
+                          bottom: 0,
+                          right: 0,
+                          child: GestureDetector(
+                            onTap: _changeProfilePicture,
+                            child: Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: Theme.of(context).primaryColor,
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.camera_alt,
+                                color: Colors.white,
+                                size: 16,
                               ),
                             ),
-                          )
-                        : const Icon(Icons.save),
-                    label: Text(
-                      _isLoading
-                          ? context.tr('profileSaving')
-                          : context.tr('profileSaveProfile'),
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Theme.of(context).primaryColor,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 32),
-
-                // Delete Account Section
-                Card(
-                  color: Colors.red[50],
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          context.tr('profileDangerZone'),
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.red,
                           ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(context.tr('profileDeleteAccountWarning')),
-                        const SizedBox(height: 16),
-                        ElevatedButton(
-                          onPressed: _deleteAccount,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.red,
-                            foregroundColor: Colors.white,
-                          ),
-                          child: Text(context.tr('profileDeleteAccount')),
                         ),
                       ],
                     ),
                   ),
-                ),
-              ],
+
+                  const SizedBox(height: 8),
+                  Text(
+                    context.tr('profileTapPhotoHint'),
+                    style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 24),
+
+                  // Form Fields
+                  CustomTextField(
+                    controller: _fullNameController,
+                    label: context.tr('fullName'),
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return context.tr('profileFullNameRequired');
+                      }
+                      return null;
+                    },
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  CustomTextField(
+                    controller: _emailController,
+                    label: context.tr('emailAddress'),
+                    keyboardType: TextInputType.emailAddress,
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return context.tr('profileEmailRequired');
+                      }
+                      if (!GetUtils.isEmail(value)) {
+                        return context.tr('profileEnterValidEmail');
+                      }
+                      return null;
+                    },
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  CustomTextField(
+                    controller: _phoneController,
+                    label: context.tr('phoneNumber'),
+                    keyboardType: TextInputType.phone,
+                    validator: (value) {
+                      if (value != null &&
+                          value.isNotEmpty &&
+                          !GetUtils.isPhoneNumber(value)) {
+                        return context.tr('profileEnterValidPhone');
+                      }
+                      return null;
+                    },
+                  ),
+
+                  const SizedBox(height: 32),
+
+                  // Save Profile Button
+                  SizedBox(
+                    width: double.infinity,
+                    height: 50,
+                    child: ElevatedButton.icon(
+                      onPressed: _isLoading ? null : _saveProfile,
+                      icon: _isLoading
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                  Colors.white,
+                                ),
+                              ),
+                            )
+                          : const Icon(Icons.save),
+                      label: Text(
+                        _isLoading
+                            ? context.tr('profileSaving')
+                            : context.tr('profileSaveProfile'),
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Theme.of(context).primaryColor,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 32),
+
+                  // Delete Account Section
+                  Card(
+                    color: Colors.red[50],
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            context.tr('profileDangerZone'),
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.red,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(context.tr('profileDeleteAccountWarning')),
+                          const SizedBox(height: 16),
+                          ElevatedButton(
+                            onPressed: _deleteAccount,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.red,
+                              foregroundColor: Colors.white,
+                            ),
+                            child: Text(context.tr('profileDeleteAccount')),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         );

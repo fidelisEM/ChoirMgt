@@ -4,6 +4,7 @@ import '../../services/storage_service.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/helpers.dart';
 import '../../widgets/custom_widgets.dart';
+import '../../widgets/page_column.dart';
 
 class StorageSetupScreen extends StatefulWidget {
   const StorageSetupScreen({super.key});
@@ -27,22 +28,24 @@ class _StorageSetupScreenState extends State<StorageSetupScreen> {
       ),
       body: Container(
         decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
-        child: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _buildHeader(),
-                const SizedBox(height: 24),
-                _buildStatusSection(),
-                const SizedBox(height: 16),
-                _buildActionSection(),
-                const SizedBox(height: 16),
-                _buildLogsSection(),
-                const SizedBox(height: 16),
-                _buildManualInstructions(),
-              ],
+        child: PageColumn(
+          child: SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _buildHeader(),
+                  const SizedBox(height: 24),
+                  _buildStatusSection(),
+                  const SizedBox(height: 16),
+                  _buildActionSection(),
+                  const SizedBox(height: 16),
+                  _buildLogsSection(),
+                  const SizedBox(height: 16),
+                  _buildManualInstructions(),
+                ],
+              ),
             ),
           ),
         ),

@@ -1,11 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:provider/provider.dart';
 
 import '../../controllers/choir_controller.dart';
 import '../../models/models.dart';
+import '../../services/inapp_notification_service.dart';
+import '../../services/user_service.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/app_translations.dart';
+import '../../widgets/page_column.dart';
 
+/// Writes an in-app message to one member or to chosen members of a choir.
+/// It arrives in each person's notifications (the bell); nothing goes out by
+/// SMS or email.
 class MessageScreen extends StatefulWidget {
   const MessageScreen({super.key, this.member, required this.choir});
   final ChoirMemberModel? member;
@@ -16,19 +23,17 @@ class MessageScreen extends StatefulWidget {
 }
 
 class _MessageScreenState extends State<MessageScreen> {
-  final TextEditingController _messageController = TextEditingController();
-  final TextEditingController _subjectController = TextEditingController();
-  final FocusNode _messageFocusNode = FocusNode();
-  final FocusNode _subjectFocusNode = FocusNode();
+  final _messageController = TextEditingController();
+  final _subjectController = TextEditingController();
 
   List<ChoirMemberModel> _selectedMembers = [];
-  String _messageType = 'sms';
   bool _isUrgent = false;
-  bool _scheduleMessage = false;
-  DateTime? _scheduledDate;
-  TimeOfDay? _scheduledTime;
+  bool _sending = false;
 
-  List<String> get _predefinedMessages => [
+  /// Names by user id, for the recipient list.
+  final Map<String, String> _names = {};
+
+  List<String> get _templates => [
     context.tr('msgTemplateReminder'),
     context.tr('msgTemplateSundayService'),
     context.tr('msgTemplateCongrats'),
@@ -39,297 +44,207 @@ class _MessageScreenState extends State<MessageScreen> {
   @override
   void initState() {
     super.initState();
-    if (widget.member != null) {
-      _selectedMembers = [widget.member!];
-    }
+    if (widget.member != null) _selectedMembers = [widget.member!];
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadNames());
   }
 
   @override
   void dispose() {
     _messageController.dispose();
     _subjectController.dispose();
-    _messageFocusNode.dispose();
-    _subjectFocusNode.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadNames() async {
+    final members = context.read<ChoirController>().choirMembers;
+    final users = await UserService().getUsersByIds([
+      for (final m in members) m.userId,
+    ]);
+    if (!mounted) return;
+    setState(() {
+      for (final u in users) {
+        _names[u.id] = u.fullName;
+      }
+    });
+  }
+
+  String _nameOf(ChoirMemberModel m) {
+    final name = _names[m.userId];
+    return name == null || name.isEmpty ? m.registrationNumber : name;
+  }
+
+  Future<void> _pickRecipients() async {
+    final members = context.read<ChoirController>().choirMembers;
+    final chosen = await showModalBottomSheet<List<ChoirMemberModel>>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => _RecipientSheet(
+        members: members,
+        selected: _selectedMembers,
+        nameOf: _nameOf,
+      ),
+    );
+    if (chosen != null) setState(() => _selectedMembers = chosen);
+  }
+
+  void _warn(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), backgroundColor: Colors.red),
+    );
+  }
+
+  Future<void> _send() async {
+    if (_sending) return;
+    if (_messageController.text.trim().isEmpty) {
+      return _warn(context.tr('msgEnterMessageError'));
+    }
+    if (_selectedMembers.isEmpty) {
+      return _warn(context.tr('msgSelectRecipientError'));
+    }
+    final userIds = [
+      for (final m in _selectedMembers)
+        if (m.userId.isNotEmpty) m.userId,
+    ];
+    if (userIds.isEmpty) return _warn(context.tr('msgNoOneToSend'));
+
+    final subject = _subjectController.text.trim();
+    final heading = _isUrgent
+        ? '${context.tr('msgUrgentPrefix')}${subject.isEmpty ? '' : ': $subject'}'
+        : subject;
+
+    setState(() => _sending = true);
+    final sent = await InAppNotificationService().sendMessage(
+      choirId: widget.choir.id,
+      userIds: userIds,
+      subject: heading,
+      body: _messageController.text.trim(),
+    );
+    if (!mounted) return;
+    setState(() => _sending = false);
+
+    if (sent == null) return _warn(context.tr('msgSendFailed'));
+    if (sent == 0) return _warn(context.tr('msgNoOneToSend'));
+
+    Get.back();
+    Get.snackbar(
+      context.tr('choirSuccessTitle'),
+      '${context.tr('msgSentToPrefix')} $sent ${context.tr('msgMembersSuffix')}',
+      backgroundColor: AppColors.primary,
+      colorText: Colors.white,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final single = widget.member != null;
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          widget.member != null
-              ? '${context.tr('msgMessageToPrefix')} ${_getMemberName(widget.member!)}'
+          single
+              ? '${context.tr('msgMessageToPrefix')} ${_nameOf(widget.member!)}'
               : context.tr('msgSendMessage'),
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
         elevation: 0,
-        actions: [
-          IconButton(
-            onPressed: _sendMessage,
-            icon: const Icon(Icons.send),
-            tooltip: context.tr('msgSendMessage'),
-          ),
-        ],
       ),
-      body: Column(
-        children: [
-          // Header Section
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [AppColors.primary, AppColors.primary.withAlpha(200)],
-              ),
-            ),
-            child: Column(
-              children: [
-                // Message Type Selection
-                Row(
+      body: PageColumn(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withAlpha(20),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
                   children: [
-                    Expanded(
-                      child: _buildMessageTypeCard(
-                        context.tr('msgSms'),
-                        Icons.sms,
-                        'sms',
-                      ),
+                    const Icon(
+                      Icons.notifications_active,
+                      color: AppColors.primary,
+                      size: 20,
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _buildMessageTypeCard(
-                        context.tr('email'),
-                        Icons.email,
-                        'email',
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _buildMessageTypeCard(
-                        context.tr('msgPush'),
-                        Icons.notifications,
-                        'push',
-                      ),
-                    ),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(context.tr('msgInAppNote'))),
                   ],
                 ),
-                const SizedBox(height: 16),
-                // Recipients Summary
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withAlpha(40),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.people,
-                        color: Colors.white.withAlpha(200),
-                        size: 20,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        widget.member != null
-                            ? context.tr('msgOneRecipientSelected')
-                            : '${_selectedMembers.length} ${context.tr('msgRecipientsSelectedSuffix')}',
-                        style: TextStyle(
-                          color: Colors.white.withAlpha(200),
-                          fontSize: 14,
-                        ),
-                      ),
-                      const Spacer(),
-                      if (widget.member == null)
-                        TextButton(
-                          onPressed: _selectRecipients,
-                          child: Text(
-                            context.tr('msgSelectRecipients'),
-                            style: TextStyle(
-                              color: Colors.white.withAlpha(240),
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // Message Content
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              ),
+              const SizedBox(height: 16),
+              _recipientsSummary(single),
+              const SizedBox(height: 20),
+              Text(
+                context.tr('msgQuickMessages'),
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
                 children: [
-                  // Quick Message Templates
-                  if (_predefinedMessages.isNotEmpty) ...[
-                    _buildSectionHeader(
-                      context.tr('msgQuickMessages'),
-                      Icons.flash_on,
+                  for (final t in _templates)
+                    ActionChip(
+                      label: Text(t, overflow: TextOverflow.ellipsis),
+                      onPressed: () =>
+                          setState(() => _messageController.text = t),
                     ),
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      height: 120,
-                      child: ListView.builder(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: _predefinedMessages.length,
-                        itemBuilder: (context, index) {
-                          return _buildQuickMessageCard(
-                            _predefinedMessages[index],
-                          );
-                        },
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                  ],
-
-                  // Subject (for email)
-                  if (_messageType == 'email') ...[
-                    _buildSectionHeader(
-                      context.tr('msgSubject'),
-                      Icons.subject,
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: _subjectController,
-                      focusNode: _subjectFocusNode,
-                      decoration: InputDecoration(
-                        hintText: context.tr('msgEnterSubjectHint'),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        prefixIcon: const Icon(
-                          Icons.title,
-                          color: AppColors.primary,
-                        ),
-                        filled: true,
-                        fillColor: Colors.grey[50],
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                  ],
-
-                  // Message Content
-                  _buildSectionHeader(context.tr('msgMessage'), Icons.message),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _messageController,
-                    focusNode: _messageFocusNode,
-                    maxLines: _messageType == 'sms' ? 3 : 8,
-                    decoration: InputDecoration(
-                      hintText: _getMessageHint(),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      prefixIcon: const Padding(
-                        padding: EdgeInsets.only(bottom: 60),
-                        child: Icon(Icons.edit, color: AppColors.primary),
-                      ),
-                      filled: true,
-                      fillColor: Colors.grey[50],
-                      counterText: _messageType == 'sms'
-                          ? '${_messageController.text.length}/160'
-                          : null,
-                    ),
-                    onChanged: (text) {
-                      if (_messageType == 'sms') {
-                        setState(() {}); // Update character counter
-                      }
-                    },
-                  ),
-
-                  const SizedBox(height: 24),
-
-                  // Message Options
-                  _buildSectionHeader(context.tr('msgOptions'), Icons.tune),
-                  const SizedBox(height: 12),
-
-                  // Priority Toggle
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.grey[50],
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.grey.withAlpha(60)),
-                    ),
-                    child: Material(
-                      color: Colors.transparent,
-                      child: Column(
-                        children: [
-                          SwitchListTile(
-                            title: Text(context.tr('msgMarkAsUrgent')),
-                            subtitle: Text(
-                              context.tr('msgUrgentSubtitle'),
-                              style: TextStyle(color: Colors.grey[600]),
-                            ),
-                            value: _isUrgent,
-                            onChanged: (value) =>
-                                setState(() => _isUrgent = value),
-                            activeThumbColor: AppColors.primary,
-                            secondary: Icon(
-                              Icons.priority_high,
-                              color: _isUrgent
-                                  ? AppColors.primary
-                                  : Colors.grey,
-                            ),
-                          ),
-
-                          const Divider(),
-
-                          // Schedule Message
-                          SwitchListTile(
-                            title: Text(context.tr('msgScheduleMessage')),
-                            subtitle: Text(
-                              _scheduledDate != null && _scheduledTime != null
-                                  ? '${context.tr('msgScheduledForPrefix')} ${_formatScheduledDateTime()}'
-                                  : context.tr('msgScheduleSubtitle'),
-                              style: TextStyle(color: Colors.grey[600]),
-                            ),
-                            value: _scheduleMessage,
-                            onChanged: (value) {
-                              setState(() => _scheduleMessage = value);
-                              if (value) {
-                                _selectScheduleTime();
-                              }
-                            },
-                            activeThumbColor: AppColors.primary,
-                            secondary: Icon(
-                              Icons.schedule,
-                              color: _scheduleMessage
-                                  ? AppColors.primary
-                                  : Colors.grey,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 97), // Space for FAB
                 ],
               ),
-            ),
+              const SizedBox(height: 20),
+              TextField(
+                controller: _subjectController,
+                decoration: InputDecoration(
+                  labelText: context.tr('msgSubject'),
+                  hintText: context.tr('msgEnterSubjectHint'),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _messageController,
+                maxLines: 8,
+                decoration: InputDecoration(
+                  labelText: context.tr('msgMessage'),
+                  hintText: context.tr('msgDefaultHint'),
+                  alignLabelWithHint: true,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(context.tr('msgMarkAsUrgent')),
+                subtitle: Text(context.tr('msgUrgentSubtitle')),
+                value: _isUrgent,
+                activeThumbColor: AppColors.primary,
+                onChanged: (v) => setState(() => _isUrgent = v),
+              ),
+              const SizedBox(height: 80),
+            ],
           ),
-        ],
-      ),
-
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _sendMessage,
-        backgroundColor: AppColors.primary,
-        icon: Icon(
-          _scheduleMessage ? Icons.schedule_send : Icons.send,
-          color: Colors.white,
         ),
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _sending ? null : _send,
+        backgroundColor: AppColors.primary,
+        icon: _sending
+            ? const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Colors.white,
+                ),
+              )
+            : const Icon(Icons.send, color: Colors.white),
         label: Text(
-          _scheduleMessage
-              ? context.tr('msgSchedule')
-              : context.tr('msgSendNow'),
+          context.tr('msgSendNow'),
           style: const TextStyle(
             color: Colors.white,
             fontWeight: FontWeight.w600,
@@ -339,422 +254,145 @@ class _MessageScreenState extends State<MessageScreen> {
     );
   }
 
-  Widget _buildMessageTypeCard(String title, IconData icon, String type) {
-    final isSelected = _messageType == type;
-    return GestureDetector(
-      onTap: () => setState(() => _messageType = type),
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? Colors.white.withAlpha(60)
-              : Colors.white.withAlpha(20),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isSelected
-                ? Colors.white.withAlpha(120)
-                : Colors.white.withAlpha(40),
-            width: isSelected ? 2 : 1,
-          ),
-        ),
-        child: Column(
-          children: [
-            Icon(icon, color: Colors.white, size: isSelected ? 24 : 20),
-            const SizedBox(height: 8),
-            Text(
-              title,
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: isSelected ? 14 : 12,
-                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSectionHeader(String title, IconData icon) {
-    return Row(
-      children: [
-        Icon(icon, color: AppColors.primary, size: 20),
-        const SizedBox(width: 8),
-        Text(
-          title,
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-            color: Colors.grey[700],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildQuickMessageCard(String message) {
+  Widget _recipientsSummary(bool single) {
     return Container(
-      width: 200,
-      margin: const EdgeInsets.only(right: 12),
-      child: InkWell(
-        onTap: () {
-          _messageController.text = message;
-          _messageFocusNode.requestFocus();
-        },
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        border: Border.all(color: Colors.grey.withAlpha(80)),
         borderRadius: BorderRadius.circular(12),
-        child: Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                AppColors.primary.withAlpha(40),
-                AppColors.primary.withAlpha(20),
-              ],
-            ),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.primary.withAlpha(80)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Icon(Icons.touch_app, color: AppColors.primary, size: 16),
-              const SizedBox(height: 6),
-              Text(
-                message,
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                ),
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-              ),
-              const Spacer(),
-              Text(
-                context.tr('msgTapToUse'),
-                style: TextStyle(fontSize: 10, color: Colors.grey[600]),
-              ),
-            ],
-          ),
-        ),
       ),
-    );
-  }
-
-  String _getMemberName(ChoirMemberModel member) {
-    // This would typically get the actual name from user data
-    return '${context.tr('msgMemberPrefix')} ${member.registrationNumber}';
-  }
-
-  String _getMessageHint() {
-    switch (_messageType) {
-      case 'sms':
-        return context.tr('msgSmsHint');
-      case 'email':
-        return context.tr('msgEmailHint');
-      case 'push':
-        return context.tr('msgPushHint');
-      default:
-        return context.tr('msgDefaultHint');
-    }
-  }
-
-  String _formatScheduledDateTime() {
-    if (_scheduledDate == null || _scheduledTime == null) return '';
-    return '${_scheduledDate!.day}/${_scheduledDate!.month}/${_scheduledDate!.year} at ${_scheduledTime!.format(context)}';
-  }
-
-  void _selectRecipients() {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(20),
-          topRight: Radius.circular(20),
-        ),
-      ),
-      builder: (context) => RecipientSelectionSheet(
-        choir: widget.choir,
-        selectedMembers: _selectedMembers,
-        onSelectionChanged: (members) {
-          setState(() => _selectedMembers = members);
-        },
-      ),
-    );
-  }
-
-  void _selectScheduleTime() async {
-    final date = await showDatePicker(
-      context: context,
-      initialDate: DateTime.now(),
-      firstDate: DateTime.now(),
-      lastDate: DateTime.now().add(const Duration(days: 30)),
-    );
-
-    if (date != null) {
-      if (!mounted) return;
-      final time = await showTimePicker(
-        context: context,
-        initialTime: TimeOfDay.now(),
-      );
-
-      if (time != null) {
-        if (!mounted) return;
-        setState(() {
-          _scheduledDate = date;
-          _scheduledTime = time;
-        });
-      }
-    }
-  }
-
-  void _sendMessage() {
-    if (_messageController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(context.tr('msgEnterMessageError')),
-          backgroundColor: Colors.red,
-        ),
-      );
-      return;
-    }
-
-    if (_selectedMembers.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(context.tr('msgSelectRecipientError')),
-          backgroundColor: Colors.red,
-        ),
-      );
-      return;
-    }
-
-    // Simulate sending message
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const CircularProgressIndicator(color: AppColors.primary),
-            const SizedBox(height: 16),
-            Text(
-              _scheduleMessage
-                  ? context.tr('msgSchedulingInProgress')
-                  : context.tr('msgSendingInProgress'),
-            ),
-          ],
-        ),
-      ),
-    );
-
-    // Simulate API call delay
-    Future.delayed(const Duration(seconds: 2), () {
-      if (!mounted) return;
-      Navigator.of(context).pop(); // Close loading dialog
-      Navigator.of(context).pop(); // Close message screen
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            _scheduleMessage
-                ? context.tr('msgScheduledSuccess')
-                : '${context.tr('msgSentToPrefix')} ${_selectedMembers.length} ${context.tr('msgMembersSuffix')}',
-          ),
-          backgroundColor: AppColors.primary,
-        ),
-      );
-    });
-  }
-}
-
-// Recipient Selection Sheet
-class RecipientSelectionSheet extends StatefulWidget {
-  const RecipientSelectionSheet({
-    super.key,
-    required this.choir,
-    required this.selectedMembers,
-    required this.onSelectionChanged,
-  });
-  final ChoirModel choir;
-  final List<ChoirMemberModel> selectedMembers;
-  final Function(List<ChoirMemberModel>) onSelectionChanged;
-
-  @override
-  State<RecipientSelectionSheet> createState() =>
-      _RecipientSelectionSheetState();
-}
-
-class _RecipientSelectionSheetState extends State<RecipientSelectionSheet> {
-  List<ChoirMemberModel> _tempSelectedMembers = [];
-  String _searchQuery = '';
-
-  @override
-  void initState() {
-    super.initState();
-    _tempSelectedMembers = List.from(widget.selectedMembers);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: MediaQuery.of(context).size.height * 0.8,
-      padding: const EdgeInsets.all(20),
-      child: Column(
+      child: Row(
         children: [
-          // Header
-          Row(
-            children: [
-              Text(
-                context.tr('msgSelectRecipients'),
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.grey[800],
-                ),
-              ),
-              const Spacer(),
-              IconButton(
-                onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.close),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 16),
-
-          // Search
-          TextField(
-            onChanged: (value) => setState(() => _searchQuery = value),
-            decoration: InputDecoration(
-              hintText: context.tr('msgSearchMembersHint'),
-              prefixIcon: const Icon(Icons.search, color: AppColors.primary),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-          ),
-
-          const SizedBox(height: 16),
-
-          // Quick Actions
-          Row(
-            children: [
-              TextButton.icon(
-                onPressed: _selectAll,
-                icon: const Icon(Icons.select_all),
-                label: Text(context.tr('msgSelectAll')),
-              ),
-              TextButton.icon(
-                onPressed: _clearSelection,
-                icon: const Icon(Icons.clear),
-                label: Text(context.tr('msgClearAll')),
-              ),
-            ],
-          ),
-
-          // Members List
+          const Icon(Icons.people, color: AppColors.primary, size: 20),
+          const SizedBox(width: 8),
           Expanded(
-            child: Consumer<ChoirController>(
-              builder: (context, controller, child) {
-                final filteredMembers = _getFilteredMembers(
-                  controller.choirMembers,
-                );
-
-                return ListView.builder(
-                  itemCount: filteredMembers.length,
-                  itemBuilder: (context, index) {
-                    final member = filteredMembers[index];
-                    final isSelected = _tempSelectedMembers.any(
-                      (m) => m.id == member.id,
-                    );
-
-                    return CheckboxListTile(
-                      value: isSelected,
-                      onChanged: (selected) {
-                        setState(() {
-                          if (selected == true) {
-                            _tempSelectedMembers.add(member);
-                          } else {
-                            _tempSelectedMembers.removeWhere(
-                              (m) => m.id == member.id,
-                            );
-                          }
-                        });
-                      },
-                      title: Text(
-                        '${context.tr('msgMemberPrefix')} ${member.registrationNumber}',
-                      ),
-                      subtitle: Text(
-                        '${context.tr('msgIdLabel')}: ${member.registrationNumber}',
-                      ),
-                      activeColor: AppColors.primary,
-                    );
-                  },
-                );
-              },
+            child: Text(
+              single
+                  ? _nameOf(widget.member!)
+                  : '${_selectedMembers.length} ${context.tr('msgRecipientsSelectedSuffix')}',
+              overflow: TextOverflow.ellipsis,
             ),
           ),
-
-          // Action Buttons
-          Padding(
-            padding: const EdgeInsets.only(top: 16),
-            child: Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: Text(context.tr('cancel')),
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: ElevatedButton(
-                    onPressed: () {
-                      widget.onSelectionChanged(_tempSelectedMembers);
-                      Navigator.pop(context);
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      foregroundColor: Colors.white,
-                    ),
-                    child: Text(
-                      '${context.tr('select')} ${_tempSelectedMembers.length}',
-                    ),
-                  ),
-                ),
-              ],
+          if (!single)
+            TextButton(
+              onPressed: _pickRecipients,
+              child: Text(context.tr('msgSelectRecipients')),
             ),
-          ),
         ],
       ),
     );
   }
+}
 
-  List<ChoirMemberModel> _getFilteredMembers(List<ChoirMemberModel> members) {
-    if (_searchQuery.isEmpty) return members;
+class _RecipientSheet extends StatefulWidget {
+  const _RecipientSheet({
+    required this.members,
+    required this.selected,
+    required this.nameOf,
+  });
+  final List<ChoirMemberModel> members;
+  final List<ChoirMemberModel> selected;
+  final String Function(ChoirMemberModel) nameOf;
 
-    return members.where((member) {
-      return member.registrationNumber.toLowerCase().contains(
-        _searchQuery.toLowerCase(),
-      );
-    }).toList();
-  }
+  @override
+  State<_RecipientSheet> createState() => _RecipientSheetState();
+}
 
-  void _selectAll() {
-    final choirController = Provider.of<ChoirController>(
-      context,
-      listen: false,
+class _RecipientSheetState extends State<_RecipientSheet> {
+  late final Set<String> _chosen = {for (final m in widget.selected) m.id};
+  String _query = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final q = _query.toLowerCase();
+    final shown =
+        [
+          for (final m in widget.members)
+            if (q.isEmpty ||
+                widget.nameOf(m).toLowerCase().contains(q) ||
+                m.registrationNumber.toLowerCase().contains(q))
+              m,
+        ]..sort(
+          (a, b) => widget
+              .nameOf(a)
+              .toLowerCase()
+              .compareTo(widget.nameOf(b).toLowerCase()),
+        );
+
+    return SizedBox(
+      height: MediaQuery.of(context).size.height * 0.8,
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          children: [
+            Text(
+              context.tr('msgSelectRecipients'),
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              decoration: InputDecoration(
+                hintText: context.tr('msgSearchMembersHint'),
+                prefixIcon: const Icon(Icons.search),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              onChanged: (v) => setState(() => _query = v),
+            ),
+            Row(
+              children: [
+                TextButton(
+                  onPressed: () => setState(
+                    () => _chosen.addAll(widget.members.map((m) => m.id)),
+                  ),
+                  child: Text(context.tr('msgSelectAll')),
+                ),
+                TextButton(
+                  onPressed: () => setState(_chosen.clear),
+                  child: Text(context.tr('msgClearAll')),
+                ),
+              ],
+            ),
+            Expanded(
+              child: ListView.builder(
+                itemCount: shown.length,
+                itemBuilder: (context, i) {
+                  final m = shown[i];
+                  return CheckboxListTile(
+                    value: _chosen.contains(m.id),
+                    activeColor: AppColors.primary,
+                    title: Text(widget.nameOf(m)),
+                    subtitle: Text(m.registrationNumber),
+                    onChanged: (on) => setState(() {
+                      on == true ? _chosen.add(m.id) : _chosen.remove(m.id);
+                    }),
+                  );
+                },
+              ),
+            ),
+            Row(
+              children: [
+                Expanded(
+                  child: TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: Text(context.tr('cancel')),
+                  ),
+                ),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: () => Navigator.pop(context, [
+                      for (final m in widget.members)
+                        if (_chosen.contains(m.id)) m,
+                    ]),
+                    child: Text('${context.tr('select')} ${_chosen.length}'),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
-    setState(() {
-      _tempSelectedMembers = List.from(choirController.choirMembers);
-    });
-  }
-
-  void _clearSelection() {
-    setState(() {
-      _tempSelectedMembers.clear();
-    });
   }
 }

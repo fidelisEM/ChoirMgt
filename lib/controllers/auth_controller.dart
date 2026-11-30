@@ -29,11 +29,13 @@ class AuthController extends ChangeNotifier {
           _currentUser = await _authService.getCurrentUserProfile();
         } else {
           _currentUser = null;
+          _runsAChoir = false;
         }
         _clearError();
       } catch (e) {
         Logger.error('AuthController: Error in auth state change', e);
         _currentUser = null;
+        _runsAChoir = false;
         _setError('Authentication error: $e');
       }
       notifyListeners();
@@ -142,6 +144,7 @@ class AuthController extends ChangeNotifier {
       _setLoading(true);
       await _authService.signOut();
       _currentUser = null;
+      _runsAChoir = false;
       _setLoading(false);
     } catch (e) {
       _setError(e.toString());
@@ -255,6 +258,7 @@ class AuthController extends ChangeNotifier {
 
       await _authService.deleteAccount();
       _currentUser = null;
+      _runsAChoir = false;
       _setLoading(false);
       return true;
     } catch (e) {
@@ -268,7 +272,19 @@ class AuthController extends ChangeNotifier {
   bool get isAdmin => _currentUser?.isAdmin ?? false;
   bool get isChoirLeader =>
       (_currentUser?.isAdmin ?? false) ||
-      _currentUser?.role == UserRole.choirLeader;
+      _currentUser?.role == UserRole.choirLeader ||
+      _runsAChoir;
+
+  /// Set once the choirs are loaded: true when this person is the admin or
+  /// leader of at least one choir, whatever their account role says.
+  bool _runsAChoir = false;
+
+  void setRunsAChoir(bool value) {
+    if (value == _runsAChoir) return;
+    _runsAChoir = value;
+    notifyListeners();
+  }
+
   bool get isChoirMember => _currentUser?.role == UserRole.choirMember;
 
   void _setLoading(bool loading) {
@@ -288,6 +304,20 @@ class AuthController extends ChangeNotifier {
 
   void clearError() {
     _clearError();
+  }
+
+  /// Reads the account role again without a loading state. Returns true when
+  /// it changed, so the caller can work out what the person may do again.
+  Future<bool> refreshRoleQuietly() async {
+    try {
+      final fresh = await _authService.getCurrentUserProfile();
+      if (fresh == null || fresh.role == _currentUser?.role) return false;
+      _currentUser = fresh;
+      notifyListeners();
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<void> refreshCurrentUser() async {

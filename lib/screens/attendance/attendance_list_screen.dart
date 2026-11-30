@@ -8,6 +8,9 @@ import '../../controllers/choir_controller.dart';
 import '../../models/models.dart';
 import 'create_session_screen.dart';
 import 'session_detail_screen.dart';
+import '../../widgets/page_column.dart';
+import '../../controllers/my_choir_permissions.dart';
+import '../../utils/choir_permissions.dart';
 
 class AttendanceListScreen extends StatefulWidget {
   const AttendanceListScreen({super.key});
@@ -53,165 +56,172 @@ class _AttendanceListScreenState extends State<AttendanceListScreen> {
           ),
         ],
       ),
-      body: Consumer3<AttendanceController, AuthController, ChoirController>(
-        builder:
-            (
-              context,
-              attendanceController,
-              authController,
-              choirController,
-              child,
-            ) {
-              final selectedChoir = choirController.selectedChoir;
+      body: PageColumn(
+        child: Consumer3<AttendanceController, AuthController, ChoirController>(
+          builder:
+              (
+                context,
+                attendanceController,
+                authController,
+                choirController,
+                child,
+              ) {
+                final selectedChoir = choirController.selectedChoir;
 
-              if (selectedChoir == null) {
-                return const Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.info_outline, size: 64, color: Colors.grey),
-                      SizedBox(height: 16),
-                      Text('No Choir Selected'),
-                      Text('Please select a choir from the Choirs tab first'),
-                    ],
-                  ),
-                );
-              }
-
-              if (attendanceController.isLoading) {
-                return const Center(child: CircularProgressIndicator());
-              }
-
-              if (attendanceController.errorMessage != null) {
-                return Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.error_outline,
-                        size: 64,
-                        color: Colors.red[300],
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'Error loading attendance',
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        attendanceController.errorMessage!,
-                        style: TextStyle(color: Colors.grey[600]),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 16),
-                      ElevatedButton(
-                        onPressed: () {
-                          attendanceController.clearError();
-                          _loadAttendanceSessions();
-                        },
-                        child: const Text('Retry'),
-                      ),
-                    ],
-                  ),
-                );
-              }
-
-              final sessions = attendanceController.sessions;
-              final stats = attendanceController.attendanceStats;
-
-              return Column(
-                children: [
-                  // Statistics Bar
-                  if (stats.isNotEmpty)
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      color: Theme.of(context).colorScheme.surface,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceAround,
-                        children: [
-                          _buildStatItem(
-                            'Sessions',
-                            stats['total_sessions']?.toString() ?? '0',
-                            Colors.blue,
-                          ),
-                          _buildStatItem(
-                            'Present',
-                            stats['present_count']?.toString() ?? '0',
-                            Colors.green,
-                          ),
-                          _buildStatItem(
-                            'Absent',
-                            stats['absent_count']?.toString() ?? '0',
-                            Colors.red,
-                          ),
-                          _buildStatItem(
-                            'Rate',
-                            '${(stats['attendance_rate'] ?? 0.0).toStringAsFixed(1)}%',
-                            Colors.orange,
-                          ),
-                        ],
-                      ),
+                if (selectedChoir == null) {
+                  return const Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.info_outline, size: 64, color: Colors.grey),
+                        SizedBox(height: 16),
+                        Text('No Choir Selected'),
+                        Text('Please select a choir from the Choirs tab first'),
+                      ],
                     ),
+                  );
+                }
 
-                  // Sessions List
-                  Expanded(
-                    child: sessions.isEmpty
-                        ? Center(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  Icons.event_note_outlined,
-                                  size: 64,
-                                  color: Colors.grey[400],
-                                ),
-                                const SizedBox(height: 16),
-                                Text(
-                                  'No attendance sessions',
-                                  style: Theme.of(context).textTheme.titleLarge
-                                      ?.copyWith(color: Colors.grey[600]),
-                                ),
-                                const SizedBox(height: 8),
-                                const Text(
-                                  'Create your first attendance session',
-                                  style: TextStyle(color: Colors.grey),
-                                ),
-                                if (authController.isChoirLeader) ...[
-                                  const SizedBox(height: 16),
-                                  ElevatedButton.icon(
-                                    onPressed: () => _createAttendanceSession(
-                                      selectedChoir.id,
-                                    ),
-                                    icon: const Icon(Icons.add),
-                                    label: const Text('Create Session'),
+                if (attendanceController.isLoading) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+
+                if (attendanceController.errorMessage != null) {
+                  return Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.error_outline,
+                          size: 64,
+                          color: Colors.red[300],
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'Error loading attendance',
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          attendanceController.errorMessage!,
+                          style: TextStyle(color: Colors.grey[600]),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 16),
+                        ElevatedButton(
+                          onPressed: () {
+                            attendanceController.clearError();
+                            _loadAttendanceSessions();
+                          },
+                          child: const Text('Retry'),
+                        ),
+                      ],
+                    ),
+                  );
+                }
+
+                final sessions = attendanceController.sessions;
+                final stats = attendanceController.attendanceStats;
+
+                return Column(
+                  children: [
+                    // Statistics Bar
+                    if (stats.isNotEmpty)
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        color: Theme.of(context).colorScheme.surface,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceAround,
+                          children: [
+                            _buildStatItem(
+                              'Sessions',
+                              stats['total_sessions']?.toString() ?? '0',
+                              Colors.blue,
+                            ),
+                            _buildStatItem(
+                              'Present',
+                              stats['present_count']?.toString() ?? '0',
+                              Colors.green,
+                            ),
+                            _buildStatItem(
+                              'Absent',
+                              stats['absent_count']?.toString() ?? '0',
+                              Colors.red,
+                            ),
+                            _buildStatItem(
+                              'Rate',
+                              '${(stats['attendance_rate'] ?? 0.0).toStringAsFixed(1)}%',
+                              Colors.orange,
+                            ),
+                          ],
+                        ),
+                      ),
+
+                    // Sessions List
+                    Expanded(
+                      child: sessions.isEmpty
+                          ? Center(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.event_note_outlined,
+                                    size: 64,
+                                    color: Colors.grey[400],
                                   ),
+                                  const SizedBox(height: 16),
+                                  Text(
+                                    'No attendance sessions',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleLarge
+                                        ?.copyWith(color: Colors.grey[600]),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  const Text(
+                                    'Create your first attendance session',
+                                    style: TextStyle(color: Colors.grey),
+                                  ),
+                                  if (context.can(
+                                    ChoirPermission.takeAttendance,
+                                  )) ...[
+                                    const SizedBox(height: 16),
+                                    ElevatedButton.icon(
+                                      onPressed: () => _createAttendanceSession(
+                                        selectedChoir.id,
+                                      ),
+                                      icon: const Icon(Icons.add),
+                                      label: const Text('Create Session'),
+                                    ),
+                                  ],
                                 ],
-                              ],
+                              ),
+                            )
+                          : RefreshIndicator(
+                              onRefresh: () async => _loadAttendanceSessions(),
+                              child: ListView.builder(
+                                padding: const EdgeInsets.all(16),
+                                itemCount: sessions.length,
+                                itemBuilder: (context, index) {
+                                  final session = sessions[index];
+                                  return _buildSessionCard(
+                                    session,
+                                    authController,
+                                  );
+                                },
+                              ),
                             ),
-                          )
-                        : RefreshIndicator(
-                            onRefresh: () async => _loadAttendanceSessions(),
-                            child: ListView.builder(
-                              padding: const EdgeInsets.all(16),
-                              itemCount: sessions.length,
-                              itemBuilder: (context, index) {
-                                final session = sessions[index];
-                                return _buildSessionCard(
-                                  session,
-                                  authController,
-                                );
-                              },
-                            ),
-                          ),
-                  ),
-                ],
-              );
-            },
+                    ),
+                  ],
+                );
+              },
+        ),
       ),
       floatingActionButton: Consumer2<AuthController, ChoirController>(
         builder: (context, authController, choirController, child) {
           final selectedChoir = choirController.selectedChoir;
-          if (selectedChoir == null || !authController.isChoirLeader) {
+          if (selectedChoir == null ||
+              !context.can(ChoirPermission.takeAttendance)) {
             return const SizedBox.shrink();
           }
 
@@ -343,7 +353,8 @@ class _AttendanceListScreenState extends State<AttendanceListScreen> {
                     color: Colors.blue,
                   ),
                   const Spacer(),
-                  if (authController.isChoirLeader && session.isActive)
+                  if (context.can(ChoirPermission.takeAttendance) &&
+                      session.isActive)
                     TextButton.icon(
                       onPressed: () => _endSession(session),
                       icon: const Icon(Icons.stop, size: 16),

@@ -12,6 +12,7 @@ import '../../utils/app_translations.dart';
 import '../../utils/helpers.dart';
 import '../../utils/validators.dart';
 import '../../widgets/custom_widgets.dart';
+import '../../widgets/page_column.dart';
 
 class ComposeMessageScreen extends StatefulWidget {
   const ComposeMessageScreen({
@@ -200,26 +201,28 @@ class _ComposeMessageScreenState extends State<ComposeMessageScreen> {
       ),
       body: Container(
         decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
-        child: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _buildHeader(isEditing),
-                  const SizedBox(height: 24),
-                  _buildRecipientSelection(),
-                  const SizedBox(height: 16),
-                  _buildMessageTypeSelection(),
-                  const SizedBox(height: 16),
-                  _buildSubjectField(),
-                  const SizedBox(height: 16),
-                  _buildContentField(),
-                  const SizedBox(height: 32),
-                  _buildActionButtons(isEditing, isReplying, isForwarding),
-                ],
+        child: PageColumn(
+          child: SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _buildHeader(isEditing),
+                    const SizedBox(height: 24),
+                    _buildRecipientSelection(),
+                    const SizedBox(height: 16),
+                    _buildMessageTypeSelection(),
+                    const SizedBox(height: 16),
+                    _buildSubjectField(),
+                    const SizedBox(height: 16),
+                    _buildContentField(),
+                    const SizedBox(height: 32),
+                    _buildActionButtons(isEditing, isReplying, isForwarding),
+                  ],
+                ),
               ),
             ),
           ),

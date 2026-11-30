@@ -132,6 +132,11 @@ class AuthService {
       final response = await _supabase.auth.signUp(
         email: email,
         password: password,
+        data: {
+          'full_name': fullName,
+          'phone_number': phoneNumber,
+          'suggested_choir': suggestedChoir,
+        },
       );
 
       if (response.user != null) {

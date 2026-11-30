@@ -11,6 +11,7 @@ import '../../utils/app_translations.dart';
 import '../../utils/helpers.dart';
 import '../../widgets/custom_widgets.dart';
 import 'member_roles_screen.dart';
+import '../../widgets/page_column.dart';
 
 class ChoirSettingsScreen extends StatefulWidget {
   const ChoirSettingsScreen({super.key, required this.choir});
@@ -80,222 +81,226 @@ class _ChoirSettingsScreenState extends State<ChoirSettingsScreen> {
           ),
         ],
       ),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            // Basic Information
-            _buildSectionHeader(context.tr('settingsBasicInformation')),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
+      body: PageColumn(
+        child: Form(
+          key: _formKey,
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              // Basic Information
+              _buildSectionHeader(context.tr('settingsBasicInformation')),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    children: [
+                      CustomTextField(
+                        controller: _nameController,
+                        label: context.tr('settingsChoirName'),
+                        validator: (value) {
+                          if (value == null || value.trim().isEmpty) {
+                            return context.tr('settingsChoirNameRequired');
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 16),
+                      CustomTextField(
+                        controller: _descriptionController,
+                        label: context.tr('description'),
+                        maxLines: 3,
+                      ),
+                      const SizedBox(height: 16),
+                      CustomTextField(
+                        controller: _locationController,
+                        label: context.tr('settingsLocation'),
+                      ),
+                      const SizedBox(height: 16),
+                      CustomTextField(
+                        controller: _contactController,
+                        label: context.tr('settingsContactInformation'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              // Privacy Settings
+              _buildSectionHeader(context.tr('settingsPrivacyAccess')),
+              Card(
                 child: Column(
                   children: [
-                    CustomTextField(
-                      controller: _nameController,
-                      label: context.tr('settingsChoirName'),
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return context.tr('settingsChoirNameRequired');
-                        }
-                        return null;
+                    SwitchListTile(
+                      title: Text(context.tr('settingsPublicChoir')),
+                      subtitle: Text(context.tr('settingsPublicChoirDesc')),
+                      value: _isPublic,
+                      onChanged: (value) {
+                        setState(() => _isPublic = value);
                       },
                     ),
-                    const SizedBox(height: 16),
-                    CustomTextField(
-                      controller: _descriptionController,
-                      label: context.tr('description'),
-                      maxLines: 3,
+                    const Divider(height: 1),
+                    SwitchListTile(
+                      title: Text(context.tr('settingsAllowSelfRegistration')),
+                      subtitle: Text(
+                        context.tr('settingsAllowSelfRegistrationDesc'),
+                      ),
+                      value: _allowSelfRegistration,
+                      onChanged: (value) {
+                        setState(() => _allowSelfRegistration = value);
+                      },
                     ),
-                    const SizedBox(height: 16),
-                    CustomTextField(
-                      controller: _locationController,
-                      label: context.tr('settingsLocation'),
-                    ),
-                    const SizedBox(height: 16),
-                    CustomTextField(
-                      controller: _contactController,
-                      label: context.tr('settingsContactInformation'),
+                    const Divider(height: 1),
+                    SwitchListTile(
+                      title: Text(context.tr('settingsRequireLeaderApproval')),
+                      subtitle: Text(
+                        context.tr('settingsRequireLeaderApprovalDesc'),
+                      ),
+                      value: _requireApproval,
+                      onChanged: _allowSelfRegistration
+                          ? (value) {
+                              setState(() => _requireApproval = value);
+                            }
+                          : null,
                     ),
                   ],
                 ),
               ),
-            ),
 
-            // Privacy Settings
-            _buildSectionHeader(context.tr('settingsPrivacyAccess')),
-            Card(
-              child: Column(
-                children: [
-                  SwitchListTile(
-                    title: Text(context.tr('settingsPublicChoir')),
-                    subtitle: Text(context.tr('settingsPublicChoirDesc')),
-                    value: _isPublic,
-                    onChanged: (value) {
-                      setState(() => _isPublic = value);
-                    },
-                  ),
-                  const Divider(height: 1),
-                  SwitchListTile(
-                    title: Text(context.tr('settingsAllowSelfRegistration')),
-                    subtitle: Text(
-                      context.tr('settingsAllowSelfRegistrationDesc'),
-                    ),
-                    value: _allowSelfRegistration,
-                    onChanged: (value) {
-                      setState(() => _allowSelfRegistration = value);
-                    },
-                  ),
-                  const Divider(height: 1),
-                  SwitchListTile(
-                    title: Text(context.tr('settingsRequireLeaderApproval')),
-                    subtitle: Text(
-                      context.tr('settingsRequireLeaderApprovalDesc'),
-                    ),
-                    value: _requireApproval,
-                    onChanged: _allowSelfRegistration
-                        ? (value) {
-                            setState(() => _requireApproval = value);
-                          }
-                        : null,
-                  ),
-                ],
-              ),
-            ),
-
-            // Notification Settings
-            _buildSectionHeader(context.tr('settingsNotifications')),
-            Card(
-              child: Column(
-                children: [
-                  SwitchListTile(
-                    title: Text(context.tr('settingsAutomaticReminders')),
-                    subtitle: Text(
-                      context.tr('settingsAutomaticRemindersDesc'),
-                    ),
-                    value: _autoReminders,
-                    onChanged: (value) {
-                      setState(() => _autoReminders = value);
-                    },
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    title: Text(context.tr('settingsReminderSchedule')),
-                    subtitle: Text(context.tr('settingsReminderScheduleDesc')),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => _configureReminders(),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    title: Text(context.tr('settingsNotificationTemplates')),
-                    subtitle: Text(
-                      context.tr('settingsNotificationTemplatesDesc'),
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => _configureTemplates(),
-                  ),
-                ],
-              ),
-            ),
-
-            // Member Management
-            _buildSectionHeader(context.tr('settingsMemberManagement')),
-            Card(
-              child: Column(
-                children: [
-                  ListTile(
-                    title: Text(context.tr('settingsMemberRoles')),
-                    subtitle: Text(context.tr('settingsMemberRolesDesc')),
-                    leading: const Icon(Icons.people),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => _manageMemberRoles(),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    title: Text(context.tr('settingsAttendanceTracking')),
-                    subtitle: Text(
-                      context.tr('settingsAttendanceTrackingDesc'),
-                    ),
-                    leading: const Icon(Icons.check_circle),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => _configureAttendance(),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    title: Text(context.tr('settingsPaymentSettings')),
-                    subtitle: Text(context.tr('settingsPaymentSettingsDesc')),
-                    leading: const Icon(Icons.payment),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => _configurePayments(),
-                  ),
-                ],
-              ),
-            ),
-
-            // Data & Export
-            _buildSectionHeader(context.tr('settingsDataManagement')),
-            Card(
-              child: Column(
-                children: [
-                  ListTile(
-                    title: Text(context.tr('settingsExportChoirData')),
-                    subtitle: Text(context.tr('settingsExportChoirDataDesc')),
-                    leading: const Icon(Icons.download),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => _exportChoirData(),
-                  ),
-                ],
-              ),
-            ),
-
-            // Danger Zone
-            Consumer<AuthController>(
-              builder: (context, authController, child) {
-                if (authController.currentUser?.id != widget.choir.leaderId) {
-                  return const SizedBox.shrink();
-                }
-
-                return Column(
+              // Notification Settings
+              _buildSectionHeader(context.tr('settingsNotifications')),
+              Card(
+                child: Column(
                   children: [
-                    _buildSectionHeader(context.tr('settingsDangerZone')),
-                    Card(
-                      color: Colors.red[50],
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              context.tr('settingsDeleteChoir'),
-                              style: const TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.red,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(context.tr('settingsDeleteChoirWarning')),
-                            const SizedBox(height: 16),
-                            ElevatedButton(
-                              onPressed: _deleteChoir,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.red,
-                                foregroundColor: Colors.white,
-                              ),
-                              child: Text(context.tr('settingsDeleteChoir')),
-                            ),
-                          ],
-                        ),
+                    SwitchListTile(
+                      title: Text(context.tr('settingsAutomaticReminders')),
+                      subtitle: Text(
+                        context.tr('settingsAutomaticRemindersDesc'),
                       ),
+                      value: _autoReminders,
+                      onChanged: (value) {
+                        setState(() => _autoReminders = value);
+                      },
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      title: Text(context.tr('settingsReminderSchedule')),
+                      subtitle: Text(
+                        context.tr('settingsReminderScheduleDesc'),
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => _configureReminders(),
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      title: Text(context.tr('settingsNotificationTemplates')),
+                      subtitle: Text(
+                        context.tr('settingsNotificationTemplatesDesc'),
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => _configureTemplates(),
                     ),
                   ],
-                );
-              },
-            ),
+                ),
+              ),
 
-            const SizedBox(height: 32),
-          ],
+              // Member Management
+              _buildSectionHeader(context.tr('settingsMemberManagement')),
+              Card(
+                child: Column(
+                  children: [
+                    ListTile(
+                      title: Text(context.tr('settingsMemberRoles')),
+                      subtitle: Text(context.tr('settingsMemberRolesDesc')),
+                      leading: const Icon(Icons.people),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => _manageMemberRoles(),
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      title: Text(context.tr('settingsAttendanceTracking')),
+                      subtitle: Text(
+                        context.tr('settingsAttendanceTrackingDesc'),
+                      ),
+                      leading: const Icon(Icons.check_circle),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => _configureAttendance(),
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      title: Text(context.tr('settingsPaymentSettings')),
+                      subtitle: Text(context.tr('settingsPaymentSettingsDesc')),
+                      leading: const Icon(Icons.payment),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => _configurePayments(),
+                    ),
+                  ],
+                ),
+              ),
+
+              // Data & Export
+              _buildSectionHeader(context.tr('settingsDataManagement')),
+              Card(
+                child: Column(
+                  children: [
+                    ListTile(
+                      title: Text(context.tr('settingsExportChoirData')),
+                      subtitle: Text(context.tr('settingsExportChoirDataDesc')),
+                      leading: const Icon(Icons.download),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => _exportChoirData(),
+                    ),
+                  ],
+                ),
+              ),
+
+              // Danger Zone
+              Consumer<AuthController>(
+                builder: (context, authController, child) {
+                  if (authController.currentUser?.id != widget.choir.leaderId) {
+                    return const SizedBox.shrink();
+                  }
+
+                  return Column(
+                    children: [
+                      _buildSectionHeader(context.tr('settingsDangerZone')),
+                      Card(
+                        color: Colors.red[50],
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                context.tr('settingsDeleteChoir'),
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.red,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(context.tr('settingsDeleteChoirWarning')),
+                              const SizedBox(height: 16),
+                              ElevatedButton(
+                                onPressed: _deleteChoir,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.red,
+                                  foregroundColor: Colors.white,
+                                ),
+                                child: Text(context.tr('settingsDeleteChoir')),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+
+              const SizedBox(height: 32),
+            ],
+          ),
         ),
       ),
     );

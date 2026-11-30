@@ -9,6 +9,9 @@ import '../../models/models.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/app_translations.dart';
 import '../../utils/helpers.dart';
+import '../../widgets/page_column.dart';
+import '../../controllers/my_choir_permissions.dart';
+import '../../utils/choir_permissions.dart';
 
 class MemberRolesScreen extends StatefulWidget {
   const MemberRolesScreen({super.key, required this.choir});
@@ -21,7 +24,23 @@ class MemberRolesScreen extends StatefulWidget {
 class _MemberRolesScreenState extends State<MemberRolesScreen> {
   bool _isLoading = false;
 
+  /// Starts as the choir's admin and follows changes made on this screen.
+  late String _adminId = widget.choir.adminId;
+
   final List<Map<String, dynamic>> _roleDefinitions = [
+    {
+      'role': 'admin',
+      'titleKey': 'rolesAdminTitle',
+      'descriptionKey': 'rolesAdminDescription',
+      'permissionKeys': [
+        'rolesPermManageMembers',
+        'rolesPermEditSettings',
+        'rolesPermManagePayments',
+        'viewReports',
+      ],
+      'color': Colors.deepPurple,
+      'icon': Icons.verified_user,
+    },
     {
       'role': 'leader',
       'titleKey': 'rolesLeaderTitle',
@@ -123,31 +142,33 @@ class _MemberRolesScreenState extends State<MemberRolesScreen> {
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
       ),
-      body: Consumer3<MemberController, ChoirController, AuthController>(
-        builder:
-            (
-              context,
-              memberController,
-              choirController,
-              authController,
-              child,
-            ) {
-              if (_isLoading) {
-                return const Center(child: CircularProgressIndicator());
-              }
+      body: PageColumn(
+        child: Consumer3<MemberController, ChoirController, AuthController>(
+          builder:
+              (
+                context,
+                memberController,
+                choirController,
+                authController,
+                child,
+              ) {
+                if (_isLoading) {
+                  return const Center(child: CircularProgressIndicator());
+                }
 
-              return SingleChildScrollView(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildRoleDefinitions(),
-                    const SizedBox(height: 24),
-                    _buildMembersList(memberController, authController),
-                  ],
-                ),
-              );
-            },
+                return SingleChildScrollView(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildRoleDefinitions(),
+                      const SizedBox(height: 24),
+                      _buildMembersList(memberController, authController),
+                    ],
+                  ),
+                );
+              },
+        ),
       ),
     );
   }
@@ -319,12 +340,28 @@ class _MemberRolesScreenState extends State<MemberRolesScreen> {
     final userData = member['users'] ?? {};
     final fullName = userData['full_name'] ?? context.tr('rolesUnknownMember');
     final email = userData['email'] ?? '';
-    final currentRole = member['role'] ?? 'member';
+    final memberUserId = member['user_id'] ?? '';
+    final isChoirAdmin = memberUserId == _adminId;
+    final currentRole = isChoirAdmin ? 'admin' : (member['role'] ?? 'member');
 
-    // Don't allow changing the leader's role
-    final isLeader = member['id'] == widget.choir.leaderId;
-    final canEdit =
-        authController.currentUser?.id == widget.choir.leaderId && !isLeader;
+    // The leader and the choir admin keep their role from here; an admin can
+    // still hand the choir admin role to someone else.
+    final isLeader = memberUserId == widget.choir.leaderId;
+    final me = authController.currentUser;
+    final canManage =
+        me != null &&
+        (me.isAdmin ||
+            me.id == widget.choir.leaderId ||
+            me.id == _adminId ||
+            context.read<MyChoirPermissions>().can(
+              ChoirPermission.assignRoles,
+              widget.choir.id,
+            ));
+    final canEdit = canManage && !isLeader && !isChoirAdmin;
+    final canAssignAdmin = context.read<MyChoirPermissions>().can(
+      ChoirPermission.assignRoles,
+      widget.choir.id,
+    );
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -408,8 +445,10 @@ class _MemberRolesScreenState extends State<MemberRolesScreen> {
                 onSelected: (role) => _changeRole(member, role),
                 itemBuilder: (context) => _roleDefinitions
                     .where(
-                      (role) => role['role'] != 'leader',
-                    ) // Can't assign leader role
+                      (role) =>
+                          role['role'] != 'leader' &&
+                          (role['role'] != 'admin' || canAssignAdmin),
+                    ) // Can't assign leader; only an admin assigns the choir admin
                     .map(
                       (role) => PopupMenuItem<String>(
                         value: role['role'] as String,
@@ -496,12 +535,21 @@ class _MemberRolesScreenState extends State<MemberRolesScreen> {
           listen: false,
         );
 
-        // Update member role (this would need to be implemented in the controller)
-        final success = await memberController.updateMemberRole(
-          memberId: member['id'],
-          choirId: widget.choir.id,
-          newRole: newRole,
-        );
+        final bool success;
+        if (newRole == 'admin') {
+          // The choir's admin is a column on the choir, not a member role.
+          success = await Provider.of<ChoirController>(
+            context,
+            listen: false,
+          ).setChoirAdmin(widget.choir.id, member['user_id'] ?? '');
+          if (success) _adminId = member['user_id'] ?? '';
+        } else {
+          success = await memberController.updateMemberRole(
+            memberId: member['id'],
+            choirId: widget.choir.id,
+            newRole: newRole,
+          );
+        }
 
         if (!mounted) return;
         if (success) {

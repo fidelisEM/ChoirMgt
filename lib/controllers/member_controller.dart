@@ -195,12 +195,6 @@ class MemberController extends ChangeNotifier {
     required String query,
   }) async {
     try {
-      if (query.trim().isEmpty) {
-        _availableUsers = [];
-        notifyListeners();
-        return;
-      }
-
       _setLoading(true);
       _clearError();
 

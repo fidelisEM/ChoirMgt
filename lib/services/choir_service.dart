@@ -1,4 +1,6 @@
 import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/models.dart';
@@ -23,6 +25,49 @@ class ChoirService {
     } catch (e) {
       Logger.error('Error creating choir: $e');
       rethrow;
+    }
+  }
+
+  /// Gives a choir that has no acronym its acronym. The database issues the
+  /// choir number at that moment, and neither can be changed afterwards.
+  /// Returns the choir with its new code, or null when it failed.
+  Future<ChoirModel?> setAcronym(String choirId, String acronym) async {
+    try {
+      final rows = await _supabase
+          .from('choirs')
+          .update({'acronym': acronym})
+          .eq('id', choirId)
+          .select();
+      if (rows.isEmpty) return null;
+      return ChoirModel.fromJson(rows.first);
+    } catch (e) {
+      Logger.error('Error setting the choir acronym: $e');
+      return null;
+    }
+  }
+
+  /// Changes one spelling of a place name to another on every choir that uses
+  /// it. [field] is country, diocese, decania or parish. Returns how many
+  /// choirs changed, or null when it could not be done.
+  Future<int?> setLocationValue({
+    required String field,
+    required List<String> from,
+    required String to,
+  }) async {
+    const allowed = {'country', 'diocese', 'decania', 'parish'};
+    if (!allowed.contains(field) || from.isEmpty || to.trim().isEmpty) {
+      return null;
+    }
+    try {
+      // Done by the database: admins only, and each change is recorded.
+      final changed = await _supabase.rpc(
+        'unify_place_names',
+        params: {'p_field': field, 'p_from': from, 'p_to': to.trim()},
+      );
+      return (changed as num?)?.toInt();
+    } catch (e) {
+      Logger.error('Error unifying place names: $e');
+      return null;
     }
   }
 
@@ -84,6 +129,32 @@ class ChoirService {
       Logger.error('Error getting choirs by leader: $e');
       return [];
     }
+  }
+
+  /// Choirs the person belongs to as an ordinary member.
+  Future<List<ChoirModel>> getChoirsByMember(String userId) async {
+    try {
+      final response = await _supabase
+          .from('choir_members')
+          .select('choirs(*)')
+          .eq('user_id', userId);
+
+      return choirsFromMemberRows(response);
+    } catch (e) {
+      Logger.error('Error getting choirs by member: $e');
+      return [];
+    }
+  }
+
+  /// Turns `choir_members` rows joined with `choirs(*)` into choirs. A row
+  /// whose choir is missing (hidden by access rules) is skipped.
+  @visibleForTesting
+  static List<ChoirModel> choirsFromMemberRows(List<dynamic> rows) {
+    return [
+      for (final row in rows)
+        if (row is Map && row['choirs'] is Map)
+          ChoirModel.fromJson(Map<String, dynamic>.from(row['choirs'] as Map)),
+    ];
   }
 
   Future<List<ChoirModel>> searchChoirs(String query) async {
@@ -241,6 +312,22 @@ class ChoirService {
     }
   }
 
+  /// Makes [userId] the administrator of the choir. Returns false when
+  /// nothing changed, which is what a row level security refusal looks like.
+  Future<bool> setChoirAdmin(String choirId, String userId) async {
+    try {
+      final rows = await _supabase
+          .from('choirs')
+          .update({'admin_id': userId})
+          .eq('id', choirId)
+          .select('id');
+      return rows.isNotEmpty;
+    } catch (e) {
+      Logger.error('Error setting choir admin: $e');
+      return false;
+    }
+  }
+
   Future<bool> updateChoir(ChoirModel choir) async {
     try {
       Logger.debug('Updating choir in database...');
@@ -268,15 +355,65 @@ class ChoirService {
     }
   }
 
+  /// Deletes a choir for good. Returns false when nothing was deleted, which
+  /// includes the database refusing (the person may not delete choirs).
   Future<bool> deleteChoir(String choirId) async {
     try {
-      await _supabase.from('choirs').delete().eq('id', choirId);
-
-      return true;
+      final rows = await _supabase
+          .from('choirs')
+          .delete()
+          .eq('id', choirId)
+          .select('id');
+      return rows.isNotEmpty;
     } catch (e) {
       Logger.error('Error deleting choir: $e');
       return false;
     }
+  }
+
+  /// Switches a choir between active and inactive without touching anything
+  /// else. Returns false when nothing was changed.
+  Future<bool> setActive(String choirId, bool active) async {
+    try {
+      final rows = await _supabase
+          .from('choirs')
+          .update({'is_active': active})
+          .eq('id', choirId)
+          .select('id');
+      return rows.isNotEmpty;
+    } catch (e) {
+      Logger.error('Error changing whether the choir is active: $e');
+      return false;
+    }
+  }
+
+  /// What deleting a choir would take with it: a count for each kind of
+  /// record, in the order they should be listed. Kinds that cannot be counted
+  /// (for example a table that is not installed) are left out.
+  Future<Map<String, int>> deletionImpact(String choirId) async {
+    const tables = {
+      'members': 'choir_members',
+      'attendance': 'attendance_sessions',
+      'payments': 'payments',
+      'events': 'events',
+      'programmes': 'service_programmes',
+      'songs': 'choir_songs',
+      'certificates': 'certificates',
+      'requests': 'member_requests',
+    };
+    final counts = <String, int>{};
+    for (final entry in tables.entries) {
+      try {
+        final rows = await _supabase
+            .from(entry.value)
+            .select('id')
+            .eq('choir_id', choirId);
+        if (rows.isNotEmpty) counts[entry.key] = rows.length;
+      } catch (_) {
+        // Not countable here; leave it out rather than guess.
+      }
+    }
+    return counts;
   }
 
   Future<List<ChoirMemberModel>> getChoirMembers(String choirId) async {
@@ -305,7 +442,7 @@ class ChoirService {
 
   Future<bool> addMemberToChoir(ChoirMemberModel member) async {
     try {
-      await _supabase.from('choir_members').insert(member.toJson());
+      await _supabase.from('choir_members').insert(member.toInsertJson());
 
       return true;
     } catch (e) {
@@ -316,13 +453,14 @@ class ChoirService {
 
   Future<bool> removeMemberFromChoir(String memberId, String choirId) async {
     try {
-      await _supabase
+      final rows = await _supabase
           .from('choir_members')
           .delete()
           .eq('id', memberId)
-          .eq('choir_id', choirId);
+          .eq('choir_id', choirId)
+          .select('id');
 
-      return true;
+      return rows.isNotEmpty;
     } catch (e) {
       Logger.error('Error removing member from choir: $e');
       return false;

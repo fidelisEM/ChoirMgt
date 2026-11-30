@@ -1,5 +1,8 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../utils/financial_report_calc.dart';
 import '../utils/logger.dart';
+import '../utils/paged_query.dart';
+import 'contribution_service.dart';
 
 class ReportService {
   factory ReportService() => _instance;
@@ -34,9 +37,18 @@ class ReportService {
       if (membershipFilter != null && membershipFilter != 'all') {
         membersQuery = membersQuery.eq('status', membershipFilter);
       }
+      // Deliberately NOT filtered by fromDate/toDate: this is the choir's
+      // current roster, not a log of events in a period. A member who
+      // joined before the chosen period (or whose join date was never
+      // recorded) is still a member today and must still be counted —
+      // filtering this by join_date once made a choir with 4 members show
+      // only the 2 who happened to join within "this year".
 
-      final membersResponse = await membersQuery;
-      final members = List<Map<String, dynamic>>.from(membersResponse);
+      // Read in pages so a long-running choir is not cut at the server's
+      // row limit.
+      final members = await fetchAllRows(
+        (from, to) => membersQuery.order('id').range(from, to),
+      );
 
       // Calculate statistics
       final totalMembers = members.length;
@@ -58,6 +70,27 @@ class ReportService {
         0,
         (sum, m) => sum + (m['total_paid'] ?? 0.0),
       );
+
+      // What members actually owe, worked out per currency from their
+      // contributions (the same figures the Treasurer Report uses), never
+      // the stored `outstanding_fees`/`total_paid` columns above: those have
+      // no currency of their own and go stale the moment a payment is
+      // reversed, corrected or reallocated. Kept separate from 'summary'
+      // (which existing exports still read) so nothing else changes.
+      final balances = await ContributionService().balanceTotalsByCurrency(
+        choirId,
+      );
+      final byCurrency = {
+        for (final entry in balances.entries)
+          entry.key: {
+            'due': entry.value.due,
+            'paid': entry.value.paid,
+            'outstanding': entry.value.outstanding,
+            'collection_rate': entry.value.due > 0
+                ? (entry.value.paid / entry.value.due) * 100
+                : 0.0,
+          },
+      };
 
       // Group by join date (monthly)
       final membersByMonth = <String, int>{};
@@ -87,6 +120,8 @@ class ReportService {
         },
         'growth_data': membersByMonth,
         'members': members,
+        'currencies': byCurrency.keys.toList()..sort(),
+        'by_currency': byCurrency,
       };
     } catch (e) {
       Logger.error('Error generating membership report', e);
@@ -104,18 +139,29 @@ class ReportService {
       // Get attendance sessions
       Logger.debug('About to query attendance_sessions for choir_id: $choirId');
 
-      // First try to get ANY attendance sessions to test connection
-      final allSessions = await _supabase.from('attendance_sessions').select();
-      Logger.debug(
-        'Total attendance sessions in database: ${allSessions.length}',
-      );
-
-      final sessionsQuery = _supabase
+      var sessionsQuery = _supabase
           .from('attendance_sessions')
           .select()
           .eq('choir_id', choirId);
 
-      final sessions = await sessionsQuery.order('date', ascending: false);
+      // Without this the date pickers on the Reports screen had no effect
+      // on the attendance report at all: every session ever recorded was
+      // always included regardless of the range picked.
+      if (fromDate != null) {
+        sessionsQuery = sessionsQuery.gte('date', fromDate.toIso8601String());
+      }
+      if (toDate != null) {
+        sessionsQuery = sessionsQuery.lte('date', toDate.toIso8601String());
+      }
+
+      // Read in pages so a long-running choir is not cut at the server's
+      // row limit.
+      final sessions = await fetchAllRows(
+        (from, to) => sessionsQuery
+            .order('date', ascending: false)
+            .order('id')
+            .range(from, to),
+      );
 
       // Debug: log what we're finding
       Logger.debug('Choir ID: $choirId');
@@ -264,9 +310,12 @@ class ReportService {
         );
       }
 
-      final payments = await paymentsQuery.order(
-        'payment_date',
-        ascending: false,
+      // Read in pages so a long period is not cut at the server's row limit.
+      final payments = await fetchAllRows(
+        (from, to) => paymentsQuery
+            .order('payment_date', ascending: false)
+            .order('id')
+            .range(from, to),
       );
 
       // Calculate totals
@@ -313,12 +362,16 @@ class ReportService {
             (monthlyBreakdown[monthKey] ?? 0.0) + amount;
       }
 
-      // Get outstanding fees
-      final outstandingResponse = await _supabase
-          .from('choir_members')
-          .select('outstanding_fees')
-          .eq('choir_id', choirId)
-          .gt('outstanding_fees', 0);
+      // Get outstanding fees, read in pages for the same reason as above.
+      final outstandingResponse = await fetchAllRows(
+        (from, to) => _supabase
+            .from('choir_members')
+            .select('id, outstanding_fees')
+            .eq('choir_id', choirId)
+            .gt('outstanding_fees', 0)
+            .order('id')
+            .range(from, to),
+      );
 
       final totalOutstanding = outstandingResponse.fold<double>(
         0,
@@ -337,6 +390,18 @@ class ReportService {
 
       final topPayers = memberPayments.entries.toList()
         ..sort((a, b) => b.value.compareTo(a.value));
+
+      // The figures above add every payment together regardless of its
+      // currency, which is only correct for a choir that has only ever used
+      // one. Group the same payments by currency as well, so a choir that
+      // has taken more than one is never shown a single mixed total. Kept
+      // apart from 'summary'/'breakdowns'/'top_payers' above (which existing
+      // exports still read) so nothing else changes; the Reports screens
+      // read this instead.
+      final balances = await ContributionService().balanceTotalsByCurrency(
+        choirId,
+      );
+      final byCurrency = financialsByCurrency(payments, balances);
 
       return {
         'report_type': 'financial',
@@ -361,6 +426,8 @@ class ReportService {
         },
         'top_payers': topPayers.take(10).toList(),
         'payments': payments,
+        'currencies': byCurrency.keys.toList()..sort(),
+        'by_currency': byCurrency,
       };
     } catch (e) {
       Logger.error('Error generating financial report', e);
@@ -415,6 +482,10 @@ class ReportService {
         'membership': membershipData['summary'],
         'attendance': attendanceData['summary'],
         'financial': financialData['summary'],
+        'currencies': {
+          ...(membershipData['currencies'] as List? ?? const []),
+          ...(financialData['currencies'] as List? ?? const []),
+        }.toList()..sort(),
         'detailed_data': {
           'membership': membershipData,
           'attendance': attendanceData,

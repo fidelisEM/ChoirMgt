@@ -11,6 +11,12 @@ import '../../services/loading_service.dart';
 import '../../utils/app_translations.dart';
 import '../../utils/logger.dart';
 import '../../widgets/form_widgets.dart';
+import '../../widgets/page_column.dart';
+import '../../controllers/choir_controller.dart';
+import '../../controllers/my_choir_permissions.dart';
+import '../../utils/choir_permissions.dart';
+import '../../services/member_service.dart';
+import '../../theme/app_colors.dart';
 
 class AddMemberScreen extends StatefulWidget {
   const AddMemberScreen({
@@ -37,9 +43,17 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _generateRegistrationNumber();
+      // A choir with an acronym gets the ID from the database; only an older
+      // choir without one still suggests a number here.
+      if (!_idIsAutomatic) _generateRegistrationNumber();
+      _searchUsers('');
     });
   }
+
+  /// Whether this choir has an acronym, so the database issues member IDs.
+  bool get _idIsAutomatic => context.read<ChoirController>().choirs.any(
+    (c) => c.id == widget.choirId && c.code != null,
+  );
 
   void _generateRegistrationNumber() async {
     final memberController = Provider.of<MemberController>(
@@ -66,6 +80,14 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
       query: query,
     );
   }
+
+  /// Only an admin can make someone the choir admin.
+  bool _canPickRole(MemberRole role) =>
+      role != MemberRole.admin ||
+      context.read<MyChoirPermissions>().can(
+        ChoirPermission.assignRoles,
+        widget.choirId,
+      );
 
   void _selectUser(UserModel user) {
     setState(() {
@@ -128,6 +150,16 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
               memberController.errorMessage ?? context.tr('memberAddFailed'),
             );
           }
+
+          // The choir's admin is a column on the choir, not just a member role.
+          if (_selectedRole == MemberRole.admin) {
+            final adminSet = await context
+                .read<ChoirController>()
+                .setChoirAdmin(widget.choirId, _selectedUser!.id);
+            if (!adminSet) {
+              throw Exception(context.tr('memberAdminAssignFailed'));
+            }
+          }
         },
         loadingMessage:
             '${context.tr('memberAddingPrefix')} ${_selectedUser!.fullName} ${context.tr('memberAddingSuffix')}',
@@ -135,8 +167,21 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
             '${_selectedUser!.fullName} ${context.tr('memberAddedSuccessSuffix')}',
       );
 
-      // Success - navigate back
+      // Success - tell them the ID the new member was given, then go back.
       if (!mounted) return;
+      final issued = await MemberService().registrationNumberOf(
+        userId: _selectedUser!.id,
+        choirId: widget.choirId,
+      );
+      if (issued != null && mounted) {
+        Get.snackbar(
+          context.tr('memberIdIs'),
+          '${_selectedUser!.fullName}: $issued',
+          backgroundColor: AppColors.success,
+          colorText: Colors.white,
+          duration: const Duration(seconds: 6),
+        );
+      }
       Get.back(result: true);
     } on AppError catch (e) {
       if (!mounted) return;
@@ -178,7 +223,7 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
           child: Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: MemberRole.values.map((role) {
+            children: MemberRole.values.where(_canPickRole).map((role) {
               final isSelected = _selectedRole == role;
               return FilterChip(
                 selected: isSelected,
@@ -243,6 +288,8 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
 
   String _getRoleDisplayName(MemberRole role) {
     switch (role) {
+      case MemberRole.admin:
+        return context.tr('memberRoleAdmin');
       case MemberRole.leader:
         return context.tr('memberRoleLeader');
       case MemberRole.committee:
@@ -260,6 +307,8 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
 
   IconData _getRoleIcon(MemberRole role) {
     switch (role) {
+      case MemberRole.admin:
+        return Icons.verified_user;
       case MemberRole.leader:
         return Icons.admin_panel_settings;
       case MemberRole.committee:
@@ -277,6 +326,8 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
 
   Color _getRoleColor(MemberRole role) {
     switch (role) {
+      case MemberRole.admin:
+        return Colors.deepPurple;
       case MemberRole.leader:
         return Colors.red.shade600;
       case MemberRole.committee:
@@ -294,6 +345,8 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
 
   String _getRoleDescription(MemberRole role) {
     switch (role) {
+      case MemberRole.admin:
+        return context.tr('memberRoleDescAdmin');
       case MemberRole.leader:
         return context.tr('memberRoleDescLeader');
       case MemberRole.committee:
@@ -396,6 +449,8 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
         return context.tr('memberLevelNational');
       case MemberLevel.diocese:
         return context.tr('memberLevelDiocese');
+      case MemberLevel.decania:
+        return context.tr('memberLevelDecania');
       case MemberLevel.parish:
         return context.tr('memberLevelParish');
       case MemberLevel.choir:
@@ -409,6 +464,8 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
         return Icons.flag;
       case MemberLevel.diocese:
         return Icons.account_balance;
+      case MemberLevel.decania:
+        return Icons.holiday_village;
       case MemberLevel.parish:
         return Icons.church;
       case MemberLevel.choir:
@@ -422,6 +479,8 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
         return Colors.red;
       case MemberLevel.diocese:
         return Colors.purple;
+      case MemberLevel.decania:
+        return Colors.teal;
       case MemberLevel.parish:
         return Colors.blue;
       case MemberLevel.choir:
@@ -435,6 +494,8 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
         return context.tr('memberLevelDescNational');
       case MemberLevel.diocese:
         return context.tr('memberLevelDescDiocese');
+      case MemberLevel.decania:
+        return context.tr('memberLevelDescDecania');
       case MemberLevel.parish:
         return context.tr('memberLevelDescParish');
       case MemberLevel.choir:
@@ -477,466 +538,467 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
           ),
         ],
       ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Search section
-            Container(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    context.tr('memberSearchUserLabel'),
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
+      body: PageColumn(
+        child: SafeArea(
+          child: Column(
+            children: [
+              // Search section
+              Container(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      context.tr('memberSearchUserLabel'),
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: _searchController,
-                    decoration: InputDecoration(
-                      hintText: context.tr('memberSearchByNameEmailHint'),
-                      prefixIcon: const Icon(Icons.search),
-                      suffixIcon: _searchController.text.isNotEmpty
-                          ? IconButton(
-                              icon: const Icon(Icons.clear),
-                              onPressed: () {
-                                _searchController.clear();
-                                _searchUsers('');
-                                setState(() {
-                                  _selectedUser = null;
-                                });
-                              },
-                            )
-                          : null,
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _searchController,
+                      decoration: InputDecoration(
+                        hintText: context.tr('memberSearchByNameEmailHint'),
+                        prefixIcon: const Icon(Icons.search),
+                        suffixIcon: _searchController.text.isNotEmpty
+                            ? IconButton(
+                                icon: const Icon(Icons.clear),
+                                onPressed: () {
+                                  _searchController.clear();
+                                  _searchUsers('');
+                                  setState(() {
+                                    _selectedUser = null;
+                                  });
+                                },
+                              )
+                            : null,
+                      ),
+                      onChanged: _searchUsers,
                     ),
-                    onChanged: _searchUsers,
-                  ),
-                ],
-              ),
-            ),
-
-            // Search results
-            if (_searchQuery.isNotEmpty && _selectedUser == null)
-              Expanded(
-                flex: 2,
-                child: Consumer<MemberController>(
-                  builder: (context, memberController, child) {
-                    if (memberController.isLoading) {
-                      return const Center(child: CircularProgressIndicator());
-                    }
-
-                    final users = memberController.availableUsers;
-
-                    if (users.isEmpty) {
-                      return Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(
-                              Icons.search_off,
-                              size: 64,
-                              color: Colors.grey,
-                            ),
-                            const SizedBox(height: 16),
-                            Text(context.tr('memberNoUsersFound')),
-                            Text(context.tr('memberTryDifferentSearch')),
-                          ],
-                        ),
-                      );
-                    }
-
-                    return ListView.builder(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      itemCount: users.length,
-                      itemBuilder: (context, index) {
-                        final user = users[index];
-                        return Card(
-                          margin: const EdgeInsets.only(bottom: 8),
-                          child: ListTile(
-                            leading: CircleAvatar(
-                              backgroundColor: Theme.of(context).primaryColor,
-                              child: Text(
-                                user.fullName.isNotEmpty
-                                    ? user.fullName[0].toUpperCase()
-                                    : 'U',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                            title: Text(
-                              user.fullName,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            subtitle: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(user.email),
-                                if (user.phoneNumber.isNotEmpty)
-                                  Text(
-                                    user.phoneNumber,
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: Colors.grey[600],
-                                    ),
-                                  ),
-                              ],
-                            ),
-                            trailing: ElevatedButton(
-                              onPressed: () => _selectUser(user),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Theme.of(context).primaryColor,
-                                foregroundColor: Colors.white,
-                              ),
-                              child: Text(context.tr('select')),
-                            ),
-                          ),
-                        );
-                      },
-                    );
-                  },
+                  ],
                 ),
               ),
 
-            // Selected user info and form
-            if (_selectedUser != null)
-              Expanded(
-                flex: 3,
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Selected user card
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Row(
+              // Search results
+              if (_selectedUser == null)
+                Expanded(
+                  flex: 2,
+                  child: Consumer<MemberController>(
+                    builder: (context, memberController, child) {
+                      if (memberController.isLoading) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
+
+                      final users = memberController.availableUsers;
+
+                      if (users.isEmpty) {
+                        return Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              CircleAvatar(
-                                radius: 24,
+                              const Icon(
+                                Icons.search_off,
+                                size: 64,
+                                color: Colors.grey,
+                              ),
+                              const SizedBox(height: 16),
+                              Text(context.tr('memberNoUsersFound')),
+                              Text(context.tr('memberTryDifferentSearch')),
+                            ],
+                          ),
+                        );
+                      }
+
+                      return ListView.builder(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        itemCount: users.length,
+                        itemBuilder: (context, index) {
+                          final user = users[index];
+                          return Card(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            child: ListTile(
+                              leading: CircleAvatar(
+                                backgroundColor: Theme.of(context).primaryColor,
                                 child: Text(
-                                  _selectedUser!.fullName.isNotEmpty
-                                      ? _selectedUser!.fullName[0].toUpperCase()
+                                  user.fullName.isNotEmpty
+                                      ? user.fullName[0].toUpperCase()
                                       : 'U',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
                               ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
+                              title: Text(
+                                user.fullName,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              subtitle: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(user.email),
+                                  if (user.phoneNumber.isNotEmpty)
                                     Text(
-                                      _selectedUser!.fullName,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 16,
+                                      user.phoneNumber,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.grey[600],
                                       ),
                                     ),
-                                    Text(
-                                      _selectedUser!.email,
-                                      style: TextStyle(color: Colors.grey[600]),
-                                    ),
-                                    if (_selectedUser!.phoneNumber.isNotEmpty)
+                                ],
+                              ),
+                              trailing: ElevatedButton(
+                                onPressed: () => _selectUser(user),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Theme.of(
+                                    context,
+                                  ).primaryColor,
+                                  foregroundColor: Colors.white,
+                                ),
+                                child: Text(context.tr('select')),
+                              ),
+                            ),
+                          );
+                        },
+                      );
+                    },
+                  ),
+                ),
+
+              // Selected user info and form
+              if (_selectedUser != null)
+                Expanded(
+                  flex: 3,
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Selected user card
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Row(
+                              children: [
+                                CircleAvatar(
+                                  radius: 24,
+                                  child: Text(
+                                    _selectedUser!.fullName.isNotEmpty
+                                        ? _selectedUser!.fullName[0]
+                                              .toUpperCase()
+                                        : 'U',
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
                                       Text(
-                                        _selectedUser!.phoneNumber,
+                                        _selectedUser!.fullName,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 16,
+                                        ),
+                                      ),
+                                      Text(
+                                        _selectedUser!.email,
                                         style: TextStyle(
                                           color: Colors.grey[600],
                                         ),
                                       ),
-                                    if (_selectedUser!
-                                        .suggestedChoir
-                                        .isNotEmpty)
-                                      Row(
-                                        children: [
-                                          Icon(
-                                            Icons.music_note,
-                                            size: 14,
+                                      if (_selectedUser!.phoneNumber.isNotEmpty)
+                                        Text(
+                                          _selectedUser!.phoneNumber,
+                                          style: TextStyle(
                                             color: Colors.grey[600],
                                           ),
-                                          const SizedBox(width: 4),
-                                          Text(
-                                            '${context.tr('memberSuggestedChoirLabel')}: ${_selectedUser!.suggestedChoir}',
-                                            style: TextStyle(
+                                        ),
+                                      if (_selectedUser!
+                                          .suggestedChoir
+                                          .isNotEmpty)
+                                        Row(
+                                          children: [
+                                            Icon(
+                                              Icons.music_note,
+                                              size: 14,
                                               color: Colors.grey[600],
-                                              fontSize: 12,
                                             ),
-                                          ),
-                                        ],
-                                      ),
-                                  ],
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              '${context.tr('memberSuggestedChoirLabel')}: ${_selectedUser!.suggestedChoir}',
+                                              style: TextStyle(
+                                                color: Colors.grey[600],
+                                                fontSize: 12,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                              IconButton(
-                                icon: const Icon(Icons.close),
-                                onPressed: () {
-                                  setState(() {
-                                    _selectedUser = null;
-                                    _searchController.clear();
-                                  });
-                                },
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-
-                      const SizedBox(height: 20),
-
-                      // Member details form
-                      Text(
-                        context.tr('memberDetailsLabel'),
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.bold),
-                      ),
-
-                      const SizedBox(height: 16),
-
-                      FormBuilder(
-                        key: _formKey,
-                        child: Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Column(
-                              children: [
-                                FormBuilderField<String>(
-                                  name: 'registrationNumber',
-                                  builder: (FormFieldState<String?> field) {
-                                    return RegistrationNumberFormField(
-                                      label: context.tr(
-                                        'memberRegistrationNumberLabel',
-                                      ),
-                                      initialValue: field.value,
-                                      onChanged: (value) =>
-                                          field.didChange(value),
-                                      required: true,
-                                    );
-                                  },
-                                ),
-
-                                const SizedBox(height: 20),
-
-                                _buildRoleSelection(),
-
-                                const SizedBox(height: 20),
-
-                                _buildLevelSelection(),
-
-                                const SizedBox(height: 20),
-
-                                // Additional fields based on role
-                                if (_selectedRole == MemberRole.leader)
-                                  Column(
-                                    children: [
-                                      FormBuilderDropdown<String>(
-                                        name: 'leaderPosition',
-                                        decoration: InputDecoration(
-                                          labelText: context.tr(
-                                            'memberLeadershipPositionLabel',
-                                          ),
-                                          prefixIcon: const Icon(
-                                            Icons.admin_panel_settings,
-                                          ),
-                                          border: const OutlineInputBorder(),
-                                        ),
-                                        validator:
-                                            FormBuilderValidators.compose([
-                                              FormBuilderValidators.required(),
-                                            ]),
-                                        items:
-                                            const [
-                                                  'Chairperson',
-                                                  'Vice-Chairperson',
-                                                  'Assistant Chairperson',
-                                                  'Secretary',
-                                                  'Vice-Secretary',
-                                                  'Assistant Secretary',
-                                                  'Treasurer',
-                                                  'Assistant Treasurer',
-                                                  'Organizing Secretary',
-                                                  'Music Director',
-                                                  'Assistant Music Director',
-                                                  'Director',
-                                                  'Assistant Director',
-                                                  'President',
-                                                  'Vice-President',
-                                                  'Assistant President',
-                                                  'Other',
-                                                ]
-                                                .map(
-                                                  (position) =>
-                                                      DropdownMenuItem(
-                                                        value: position,
-                                                        child: Text(position),
-                                                      ),
-                                                )
-                                                .toList(),
-                                      ),
-                                      const SizedBox(height: 20),
-                                    ],
-                                  ),
-
-                                if (_selectedRole == MemberRole.committee)
-                                  Column(
-                                    children: [
-                                      FormBuilderDropdown<String>(
-                                        name: 'committeeName',
-                                        decoration: InputDecoration(
-                                          labelText: context.tr(
-                                            'memberCommitteeNameLabel',
-                                          ),
-                                          prefixIcon: const Icon(
-                                            Icons.business_center,
-                                          ),
-                                          border: const OutlineInputBorder(),
-                                        ),
-                                        validator:
-                                            FormBuilderValidators.compose([
-                                              FormBuilderValidators.required(),
-                                            ]),
-                                        items:
-                                            const [
-                                                  'Finance Committee',
-                                                  'Events Committee',
-                                                  'Music Committee',
-                                                  'Disciplinary Committee',
-                                                  'Fundraising Committee',
-                                                  'Welfare Committee',
-                                                  'Youth Committee',
-                                                  'Women Committee',
-                                                  'Men Committee',
-                                                  'Publicity Committee',
-                                                  'Training Committee',
-                                                  'Other',
-                                                ]
-                                                .map(
-                                                  (committee) =>
-                                                      DropdownMenuItem(
-                                                        value: committee,
-                                                        child: Text(committee),
-                                                      ),
-                                                )
-                                                .toList(),
-                                      ),
-                                      const SizedBox(height: 20),
-                                    ],
-                                  ),
-
-                                if (_selectedRole == MemberRole.trainer)
-                                  Column(
-                                    children: [
-                                      FormBuilderDropdown<String>(
-                                        name: 'trainerPosition',
-                                        decoration: InputDecoration(
-                                          labelText: context.tr(
-                                            'memberTrainerPositionLabel',
-                                          ),
-                                          prefixIcon: const Icon(Icons.school),
-                                          border: const OutlineInputBorder(),
-                                        ),
-                                        validator:
-                                            FormBuilderValidators.compose([
-                                              FormBuilderValidators.required(),
-                                            ]),
-                                        items:
-                                            const [
-                                                  'Head Trainer',
-                                                  'Assistant Trainer',
-                                                  'Music Trainer',
-                                                  'Voice Coach',
-                                                  'Choir Master',
-                                                  'Assistant Choir Master',
-                                                  'Accompanist',
-                                                  'Music Theory Instructor',
-                                                  'Performance Coach',
-                                                  'Other',
-                                                ]
-                                                .map(
-                                                  (position) =>
-                                                      DropdownMenuItem(
-                                                        value: position,
-                                                        child: Text(position),
-                                                      ),
-                                                )
-                                                .toList(),
-                                      ),
-                                      const SizedBox(height: 20),
-                                    ],
-                                  ),
-
-                                Consumer<MemberController>(
-                                  builder: (context, memberController, child) {
-                                    return SizedBox(
-                                      width: double.infinity,
-                                      child: LoadingButton(
-                                        onPressed: _addMember,
-                                        text: context.tr(
-                                          'memberAddToChoirButton',
-                                        ),
-                                        isLoading: memberController.isLoading,
-                                        color: Theme.of(context).primaryColor,
-                                        textColor: Colors.white,
-                                      ),
-                                    );
+                                IconButton(
+                                  icon: const Icon(Icons.close),
+                                  onPressed: () {
+                                    setState(() {
+                                      _selectedUser = null;
+                                      _searchController.clear();
+                                    });
                                   },
                                 ),
                               ],
                             ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
 
-            // Initial state - no search or selection
-            if (_searchQuery.isEmpty && _selectedUser == null)
-              Expanded(
-                child: Container(
-                  color: Colors.grey[50],
-                  child: Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(
-                          Icons.person_search,
-                          size: 64,
-                          color: Colors.grey,
+                        const SizedBox(height: 20),
+
+                        // Member details form
+                        Text(
+                          context.tr('memberDetailsLabel'),
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.bold),
                         ),
+
                         const SizedBox(height: 16),
-                        Text(
-                          context.tr('memberSearchForUsers'),
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w600,
+
+                        FormBuilder(
+                          key: _formKey,
+                          child: Card(
+                            child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Column(
+                                children: [
+                                  if (_idIsAutomatic)
+                                    Container(
+                                      width: double.infinity,
+                                      padding: const EdgeInsets.all(12),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.primary.withValues(
+                                          alpha: 0.08,
+                                        ),
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          const Icon(
+                                            Icons.badge_outlined,
+                                            color: AppColors.primary,
+                                          ),
+                                          const SizedBox(width: 10),
+                                          Expanded(
+                                            child: Text(
+                                              context.tr('memberIdAuto'),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    )
+                                  else
+                                    FormBuilderField<String>(
+                                      name: 'registrationNumber',
+                                      builder: (FormFieldState<String?> field) {
+                                        return RegistrationNumberFormField(
+                                          label: context.tr(
+                                            'memberRegistrationNumberLabel',
+                                          ),
+                                          initialValue: field.value,
+                                          onChanged: (value) =>
+                                              field.didChange(value),
+                                          required: true,
+                                        );
+                                      },
+                                    ),
+
+                                  const SizedBox(height: 20),
+
+                                  _buildRoleSelection(),
+
+                                  const SizedBox(height: 20),
+
+                                  _buildLevelSelection(),
+
+                                  const SizedBox(height: 20),
+
+                                  // Additional fields based on role
+                                  if (_selectedRole == MemberRole.leader)
+                                    Column(
+                                      children: [
+                                        FormBuilderDropdown<String>(
+                                          name: 'leaderPosition',
+                                          decoration: InputDecoration(
+                                            labelText: context.tr(
+                                              'memberLeadershipPositionLabel',
+                                            ),
+                                            prefixIcon: const Icon(
+                                              Icons.admin_panel_settings,
+                                            ),
+                                            border: const OutlineInputBorder(),
+                                          ),
+                                          validator:
+                                              FormBuilderValidators.compose([
+                                                FormBuilderValidators.required(),
+                                              ]),
+                                          items:
+                                              const [
+                                                    'Chairperson',
+                                                    'Vice-Chairperson',
+                                                    'Assistant Chairperson',
+                                                    'Secretary',
+                                                    'Vice-Secretary',
+                                                    'Assistant Secretary',
+                                                    'Treasurer',
+                                                    'Assistant Treasurer',
+                                                    'Organizing Secretary',
+                                                    'Music Director',
+                                                    'Assistant Music Director',
+                                                    'Director',
+                                                    'Assistant Director',
+                                                    'President',
+                                                    'Vice-President',
+                                                    'Assistant President',
+                                                    'Other',
+                                                  ]
+                                                  .map(
+                                                    (position) =>
+                                                        DropdownMenuItem(
+                                                          value: position,
+                                                          child: Text(position),
+                                                        ),
+                                                  )
+                                                  .toList(),
+                                        ),
+                                        const SizedBox(height: 20),
+                                      ],
+                                    ),
+
+                                  if (_selectedRole == MemberRole.committee)
+                                    Column(
+                                      children: [
+                                        FormBuilderDropdown<String>(
+                                          name: 'committeeName',
+                                          decoration: InputDecoration(
+                                            labelText: context.tr(
+                                              'memberCommitteeNameLabel',
+                                            ),
+                                            prefixIcon: const Icon(
+                                              Icons.business_center,
+                                            ),
+                                            border: const OutlineInputBorder(),
+                                          ),
+                                          validator:
+                                              FormBuilderValidators.compose([
+                                                FormBuilderValidators.required(),
+                                              ]),
+                                          items:
+                                              const [
+                                                    'Finance Committee',
+                                                    'Events Committee',
+                                                    'Music Committee',
+                                                    'Disciplinary Committee',
+                                                    'Fundraising Committee',
+                                                    'Welfare Committee',
+                                                    'Youth Committee',
+                                                    'Women Committee',
+                                                    'Men Committee',
+                                                    'Publicity Committee',
+                                                    'Training Committee',
+                                                    'Other',
+                                                  ]
+                                                  .map(
+                                                    (committee) =>
+                                                        DropdownMenuItem(
+                                                          value: committee,
+                                                          child: Text(
+                                                            committee,
+                                                          ),
+                                                        ),
+                                                  )
+                                                  .toList(),
+                                        ),
+                                        const SizedBox(height: 20),
+                                      ],
+                                    ),
+
+                                  if (_selectedRole == MemberRole.trainer)
+                                    Column(
+                                      children: [
+                                        FormBuilderDropdown<String>(
+                                          name: 'trainerPosition',
+                                          decoration: InputDecoration(
+                                            labelText: context.tr(
+                                              'memberTrainerPositionLabel',
+                                            ),
+                                            prefixIcon: const Icon(
+                                              Icons.school,
+                                            ),
+                                            border: const OutlineInputBorder(),
+                                          ),
+                                          validator:
+                                              FormBuilderValidators.compose([
+                                                FormBuilderValidators.required(),
+                                              ]),
+                                          items:
+                                              const [
+                                                    'Head Trainer',
+                                                    'Assistant Trainer',
+                                                    'Music Trainer',
+                                                    'Voice Coach',
+                                                    'Choir Master',
+                                                    'Assistant Choir Master',
+                                                    'Accompanist',
+                                                    'Music Theory Instructor',
+                                                    'Performance Coach',
+                                                    'Other',
+                                                  ]
+                                                  .map(
+                                                    (position) =>
+                                                        DropdownMenuItem(
+                                                          value: position,
+                                                          child: Text(position),
+                                                        ),
+                                                  )
+                                                  .toList(),
+                                        ),
+                                        const SizedBox(height: 20),
+                                      ],
+                                    ),
+
+                                  Consumer<MemberController>(
+                                    builder:
+                                        (context, memberController, child) {
+                                          return SizedBox(
+                                            width: double.infinity,
+                                            child: LoadingButton(
+                                              onPressed: _addMember,
+                                              text: context.tr(
+                                                'memberAddToChoirButton',
+                                              ),
+                                              isLoading:
+                                                  memberController.isLoading,
+                                              color: Theme.of(
+                                                context,
+                                              ).primaryColor,
+                                              textColor: Colors.white,
+                                            ),
+                                          );
+                                        },
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          context.tr('memberStartTypingHint'),
-                          style: const TextStyle(color: Colors.grey),
                         ),
                       ],
                     ),
                   ),
                 ),
-              ),
-
-            // Fallback container to ensure something is always visible
-            if (_searchQuery.isNotEmpty &&
-                _selectedUser == null &&
-                _searchQuery.length < 2)
-              Expanded(
-                child: Center(child: Text(context.tr('memberMinCharsSearch'))),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );

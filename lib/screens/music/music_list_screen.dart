@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../config/feature_flags.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/music_controller.dart';
 import '../../models/music_model.dart';
@@ -204,6 +205,9 @@ class _MusicListScreenState extends State<MusicListScreen> {
                     padding: EdgeInsets.symmetric(vertical: 60),
                     child: Center(child: CircularProgressIndicator()),
                   )
+                else if (controller.errorMessage != null &&
+                    controller.allMusic.isEmpty)
+                  _buildLoadError()
                 else if (filtered.isEmpty)
                   _buildEmptyState()
                 else ...[
@@ -296,8 +300,10 @@ class _MusicListScreenState extends State<MusicListScreen> {
           const SizedBox(height: 16),
           Row(
             children: [
-              Expanded(child: searchWebButton),
-              const SizedBox(width: 12),
+              if (musicWebSearchEnabled) ...[
+                Expanded(child: searchWebButton),
+                const SizedBox(width: 12),
+              ],
               Expanded(child: addButton),
             ],
           ),
@@ -307,8 +313,10 @@ class _MusicListScreenState extends State<MusicListScreen> {
     return Row(
       children: [
         Expanded(child: title),
-        searchWebButton,
-        const SizedBox(width: 12),
+        if (musicWebSearchEnabled) ...[
+          searchWebButton,
+          const SizedBox(width: 12),
+        ],
         addButton,
       ],
     );
@@ -630,6 +638,36 @@ class _MusicListScreenState extends State<MusicListScreen> {
           ),
         );
       }).toList(),
+    );
+  }
+
+  /// The library could not be loaded: say so, with a way to try again, rather
+  /// than showing an empty or made-up list.
+  Widget _buildLoadError() {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 60),
+      alignment: Alignment.center,
+      child: Column(
+        children: [
+          const Icon(
+            Icons.cloud_off,
+            size: 48,
+            color: MusicLibraryColors.textSecondary,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            context.tr('musicLoadFailed'),
+            textAlign: TextAlign.center,
+            style: mlText(size: 15, weight: FontWeight.w600),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: _loadData,
+            icon: const Icon(Icons.refresh, size: 18),
+            label: Text(context.tr('retry')),
+          ),
+        ],
+      ),
     );
   }
 
@@ -1004,7 +1042,7 @@ class _MusicListScreenState extends State<MusicListScreen> {
           ),
           onPressed: () => _toggleFavorite(music),
         ),
-        if (_isSuperAdmin(context)) ...[
+        if (_canEdit(context, music))
           IconButton(
             tooltip: context.tr('edit'),
             icon: const Icon(
@@ -1013,6 +1051,7 @@ class _MusicListScreenState extends State<MusicListScreen> {
             ),
             onPressed: () => openMusicForm(context, music: music),
           ),
+        if (_isSuperAdmin(context))
           IconButton(
             tooltip: context.tr('delete'),
             icon: const Icon(
@@ -1020,8 +1059,19 @@ class _MusicListScreenState extends State<MusicListScreen> {
               color: MusicLibraryColors.danger,
             ),
             onPressed: () => _confirmDelete(music, controller),
+          )
+        else if (_canEdit(context, music))
+          // The one who added the song can fix it but not remove it.
+          IconButton(
+            tooltip: context.tr('musicContactAdminToDelete'),
+            icon: const Icon(
+              Icons.delete_outline,
+              color: MusicLibraryColors.textSecondary,
+            ),
+            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(context.tr('musicContactAdminToDelete'))),
+            ),
           ),
-        ],
         IconButton(
           tooltip: context.tr('close'),
           icon: const Icon(
@@ -1032,6 +1082,14 @@ class _MusicListScreenState extends State<MusicListScreen> {
         ),
       ],
     );
+  }
+
+  /// A super admin may edit any public song; the person who added a song may
+  /// edit their own. Only a super admin may delete.
+  bool _canEdit(BuildContext context, MusicModel music) {
+    final auth = Provider.of<AuthController>(context, listen: false);
+    return auth.isSuperAdmin ||
+        (music.createdBy != null && music.createdBy == auth.currentUser?.id);
   }
 
   bool _isSuperAdmin(BuildContext context) {

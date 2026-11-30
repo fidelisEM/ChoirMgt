@@ -2,24 +2,46 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:provider/provider.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../controllers/auth_controller.dart';
 import '../../controllers/choir_controller.dart';
 import '../../controllers/member_controller.dart';
+import '../../controllers/my_choir_permissions.dart';
 import '../../controllers/payment_controller.dart';
+import '../../models/contribution_model.dart';
 import '../../models/models.dart';
-import '../../theme/app_colors.dart';
+import '../../services/contribution_service.dart';
+import '../../utils/allocation_rules.dart';
 import '../../utils/app_translations.dart';
+import '../../utils/choir_permissions.dart';
 import '../../utils/currency_utils.dart';
 import '../../utils/helpers.dart';
-import '../../utils/validators.dart';
-import '../../widgets/custom_widgets.dart';
+import '../../utils/member_summaries.dart';
+import '../../widgets/contribution_ui.dart';
+import '../../widgets/page_column.dart';
+import '../../widgets/search_picker.dart';
 
+/// Records a payment received from a member. Only people who manage payments
+/// can use it; the database checks the same.
+///
+/// A Treasurer of a parish, decania, jimbo or taifa can pick any choir and
+/// member in their unit. Opened from a contribution, the form starts filled in
+/// for it and the payment is counted towards it as soon as it is saved.
 class AddPaymentScreen extends StatefulWidget {
-  const AddPaymentScreen({super.key, this.choirId, this.memberId});
+  const AddPaymentScreen({
+    super.key,
+    this.choirId,
+    this.memberId,
+    this.forContribution,
+  });
 
   final String? choirId;
   final String? memberId;
+
+  /// When recording from a contribution: the member's obligation the payment
+  /// is for.
+  final ContributionBalance? forContribution;
 
   @override
   State<AddPaymentScreen> createState() => _AddPaymentScreenState();
@@ -40,73 +62,42 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
   bool _isLoading = false;
   DateTime _paymentDate = DateTime.now();
 
+  /// One id for this form. If the same form is submitted twice (a double tap,
+  /// a retry after a slow connection) the second one returns the first
+  /// payment instead of recording another.
+  String _requestId = const Uuid().v4();
+
+  /// The description the screen filled in itself, so changing the type can
+  /// update it without overwriting what the person typed.
+  String _autoDescription = '';
+
   List<ChoirModel> _choirs = [];
   List<Map<String, dynamic>> _members = [];
+
+  /// The choirs and members of the Treasurer's whole unit (parish, decania,
+  /// jimbo or taifa), when they hold such a role; otherwise empty and only
+  /// their own choirs are offered. The database enforces the same limits.
+  List<ScopeChoir> _scopeChoirs = [];
+  List<ScopeMember> _scopeMembers = [];
 
   @override
   void initState() {
     super.initState();
     _selectedChoirId = widget.choirId;
     _selectedMemberId = widget.memberId;
+    final c = widget.forContribution;
+    if (c != null) {
+      _amountController.text = c.outstanding.round().toString();
+      _descriptionController.text = c.title;
+      _selectedCurrency = c.currency;
+      _selectedType = c.kind == ContributionKind.monthly
+          ? PaymentType.monthly
+          : PaymentType.special;
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (c == null) _applyAutoDescription();
       _loadInitialData();
     });
-  }
-
-  Future<void> _loadInitialData() async {
-    await _loadChoirs();
-    if (_selectedChoirId != null) {
-      await _loadMembers(_selectedChoirId!);
-    }
-  }
-
-  Future<void> _loadChoirs() async {
-    try {
-      final choirController = Provider.of<ChoirController>(
-        context,
-        listen: false,
-      );
-
-      await choirController.loadChoirs();
-      if (mounted) {
-        setState(() {
-          _choirs = choirController.choirs;
-          if (_choirs.isNotEmpty && _selectedChoirId == null) {
-            _selectedChoirId = _choirs.first.id;
-          }
-        });
-        // Use post-frame callback to load members after setState completes
-        if (_selectedChoirId != null) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            _loadMembers(_selectedChoirId!);
-          });
-        }
-      }
-    } catch (e) {
-      if (mounted) {
-        Helpers.showErrorSnackbar('${context.tr('payFailedLoadChoirs')}: $e');
-      }
-    }
-  }
-
-  Future<void> _loadMembers(String choirId) async {
-    try {
-      final memberController = Provider.of<MemberController>(
-        context,
-        listen: false,
-      );
-
-      await memberController.loadChoirMembers(choirId);
-      if (mounted) {
-        setState(() {
-          _members = memberController.membersWithUserInfo;
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        Helpers.showErrorSnackbar('${context.tr('payFailedLoadMembers')}: $e');
-      }
-    }
   }
 
   @override
@@ -118,556 +109,528 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
     super.dispose();
   }
 
+  /// "Monthly fee", "Special contribution"... as the description, unless the
+  /// person has written their own.
+  void _applyAutoDescription() {
+    final text = _descriptionController.text.trim();
+    if (text.isEmpty || text == _autoDescription) {
+      _autoDescription = _getPaymentTypeLabel(_selectedType);
+      _descriptionController.text = _autoDescription;
+    }
+  }
+
+  // ---------------------------------------------------------------- loading
+
+  Future<void> _loadInitialData() async {
+    await _loadChoirs();
+    await _loadScope();
+    if (_selectedChoirId != null) {
+      await _loadMembers(_selectedChoirId!);
+    }
+  }
+
+  Future<void> _loadChoirs() async {
+    try {
+      final choirController = Provider.of<ChoirController>(
+        context,
+        listen: false,
+      );
+      await choirController.loadChoirs();
+      if (!mounted) return;
+      setState(() {
+        _choirs = choirController.choirs;
+        // Never guess: a choir is chosen only when one was passed in, or when
+        // there is nothing else to choose.
+        if (_selectedChoirId == null && _choirs.length == 1) {
+          _selectedChoirId = _choirs.first.id;
+        }
+      });
+    } catch (e) {
+      if (mounted) {
+        Helpers.showErrorSnackbar('${context.tr('payFailedLoadChoirs')}: $e');
+      }
+    }
+  }
+
+  Future<void> _loadScope() async {
+    final anchor =
+        widget.choirId ??
+        Provider.of<ChoirController>(
+          context,
+          listen: false,
+        ).selectedChoir?.id ??
+        (_choirs.isNotEmpty ? _choirs.first.id : null);
+    if (anchor == null) return;
+    final service = ContributionService();
+    final levels = await service.scopeLevelsFor(anchor);
+    // The widest level they hold decides how far they can record payments.
+    if (levels.isEmpty || levels.last == 'choir') return;
+    final widest = levels.last;
+    final choirs = await service.scopeChoirs(anchor, widest);
+    final members = await service.scopeMembers(anchor, widest);
+    if (!mounted) return;
+    setState(() {
+      _scopeChoirs = choirs;
+      _scopeMembers = members;
+    });
+  }
+
+  Future<void> _loadMembers(String choirId) async {
+    if (_scopeChoirs.any((c) => c.id == choirId)) {
+      setState(() {
+        _members = [
+          for (final m in _scopeMembers)
+            if (m.choirId == choirId)
+              {
+                'id': m.id,
+                'user_id': m.userId,
+                'registration_number': m.registrationNumber,
+                'users': {'full_name': m.name, 'id': m.userId},
+              },
+        ];
+      });
+      return;
+    }
+    try {
+      final memberController = Provider.of<MemberController>(
+        context,
+        listen: false,
+      );
+      await memberController.loadChoirMembers(choirId);
+      if (!mounted) return;
+      setState(() {
+        // Only members who are active can be paying; one chosen on purpose
+        // (opened from their profile or a contribution) is kept.
+        _members = [
+          for (final m in memberController.membersWithUserInfo)
+            if ((m['status'] ?? 'active') == 'active' ||
+                m['id'] == widget.memberId)
+              m,
+        ];
+      });
+    } catch (e) {
+      if (mounted) {
+        Helpers.showErrorSnackbar('${context.tr('payFailedLoadMembers')}: $e');
+      }
+    }
+  }
+
+  List<PickerItem<String>> get _choirItems {
+    final seen = <String>{};
+    final items = <PickerItem<String>>[];
+    for (final c in _scopeChoirs) {
+      if (seen.add(c.id)) {
+        items.add(PickerItem(value: c.id, title: c.name, subtitle: c.parish));
+      }
+    }
+    for (final c in _choirs) {
+      if (seen.add(c.id)) {
+        items.add(
+          PickerItem(value: c.id, title: c.name, subtitle: c.parish ?? ''),
+        );
+      }
+    }
+    items.sort(
+      (a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()),
+    );
+    return items;
+  }
+
+  List<PickerItem<String>> get _memberItems => [
+    for (final m in _members)
+      PickerItem(
+        value: '${m['id']}',
+        title: '${(m['users'] ?? {})['full_name'] ?? m['registration_number']}',
+        subtitle: '${m['registration_number'] ?? ''}',
+      ),
+  ];
+
+  Map<String, dynamic>? get _selectedMember {
+    for (final m in _members) {
+      if (m['id'] == _selectedMemberId) return m;
+    }
+    return null;
+  }
+
+  String get _selectedMemberName {
+    final m = _selectedMember;
+    if (m == null) return '';
+    final name = (m['users'] ?? {})['full_name'];
+    return '${name ?? m['registration_number'] ?? ''}';
+  }
+
+  String get _selectedChoirName {
+    for (final item in _choirItems) {
+      if (item.value == _selectedChoirId) return item.title;
+    }
+    return '';
+  }
+
+  // ------------------------------------------------------------------ build
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(context.tr('recordPayment')),
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
-      ),
-      body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
-        child: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _buildHeader(),
-                  const SizedBox(height: 24),
-                  _buildChoirSelection(),
-                  const SizedBox(height: 16),
-                  _buildMemberSelection(),
-                  const SizedBox(height: 16),
-                  _buildPaymentTypeSelection(),
-                  const SizedBox(height: 16),
-                  _buildCurrencySelection(),
-                  const SizedBox(height: 16),
-                  _buildAmountField(),
-                  const SizedBox(height: 16),
-                  _buildPaymentMethodSelection(),
-                  const SizedBox(height: 16),
-                  _buildPaymentDateField(),
-                  const SizedBox(height: 16),
-                  _buildDescriptionField(),
-                  const SizedBox(height: 16),
-                  _buildReferenceField(),
-                  const SizedBox(height: 16),
-                  _buildNotesField(),
-                  const SizedBox(height: 32),
-                  _buildSubmitButton(),
-                ],
-              ),
-            ),
+    final allowed = context.watch<MyChoirPermissions>().canAnywhere(
+      ChoirPermission.managePayments,
+    );
+    if (!allowed) {
+      return Scaffold(
+        backgroundColor: Sky.bg,
+        appBar: AppBar(
+          title: Text(context.tr('recordPayment')),
+          backgroundColor: Sky.strong,
+          foregroundColor: Colors.white,
+        ),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(context.tr('payNoAccess'), textAlign: TextAlign.center),
           ),
         ),
+      );
+    }
+
+    final field = InputDecorationTheme(
+      filled: true,
+      fillColor: Colors.white,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Sky.line),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Sky.line),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Sky.strong, width: 2),
       ),
     );
-  }
 
-  Widget _buildHeader() {
-    return GlassCard(
-      child: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              gradient: AppColors.primaryGradient,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(Icons.payment, size: 48, color: Colors.white),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            context.tr('payRecordNewPayment'),
-            style: const TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-              color: AppColors.gray800,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            context.tr('payEnterDetailsBelow'),
-            style: const TextStyle(color: AppColors.gray600, fontSize: 16),
-          ),
-        ],
+    return Theme(
+      data: Theme.of(context).copyWith(
+        colorScheme: Theme.of(
+          context,
+        ).colorScheme.copyWith(primary: Sky.strong),
+        inputDecorationTheme: field,
       ),
-    );
-  }
-
-  Widget _buildChoirSelection() {
-    return GlassCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            context.tr('paySelectChoirLabel'),
-            style: const TextStyle(
-              fontWeight: FontWeight.w600,
-              fontSize: 16,
-              color: AppColors.gray800,
-            ),
-          ),
-          const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
-            initialValue: _selectedChoirId,
-            decoration: InputDecoration(
-              labelText: context.tr('payChoirLabel'),
-              border: const OutlineInputBorder(),
-              prefixIcon: const Icon(Icons.music_note),
-            ),
-            items: _choirs.map((choir) {
-              return DropdownMenuItem<String>(
-                value: choir.id,
-                child: Text(choir.name),
-              );
-            }).toList(),
-            onChanged: (value) {
-              if (mounted) {
-                setState(() {
-                  _selectedChoirId = value;
-                  _selectedMemberId = null; // Reset member selection
-                });
-                if (value != null) {
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    _loadMembers(value);
-                  });
-                }
-              }
-            },
-            validator: (value) => Validators.required(value, 'choir'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMemberSelection() {
-    return GlassCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            context.tr('paySelectMemberLabel'),
-            style: const TextStyle(
-              fontWeight: FontWeight.w600,
-              fontSize: 16,
-              color: AppColors.gray800,
-            ),
-          ),
-          const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
-            initialValue: _selectedMemberId,
-            decoration: InputDecoration(
-              labelText: context.tr('payMemberLabel'),
-              border: const OutlineInputBorder(),
-              prefixIcon: const Icon(Icons.person),
-            ),
-            items: _members.map((member) {
-              final userData = member['users'] ?? {};
-              return DropdownMenuItem<String>(
-                value: member['id'],
-                child: Text(
-                  '${userData['full_name']} (${member['registration_number']})',
-                ),
-              );
-            }).toList(),
-            onChanged: (value) {
-              if (mounted) {
-                setState(() {
-                  _selectedMemberId = value;
-                });
-              }
-            },
-            validator: (value) => Validators.required(value, 'member'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPaymentTypeSelection() {
-    return GlassCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            context.tr('payPaymentTypeLabel'),
-            style: const TextStyle(
-              fontWeight: FontWeight.w600,
-              fontSize: 16,
-              color: AppColors.gray800,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: PaymentType.values.map((type) {
-              final isSelected = _selectedType == type;
-              return FilterChip(
-                selected: isSelected,
-                label: Text(_getPaymentTypeLabel(type)),
-                onSelected: (selected) {
-                  if (mounted) {
-                    setState(() {
-                      _selectedType = type;
-                    });
-                  }
-                },
-                selectedColor: AppColors.primary.withValues(alpha: 0.2),
-                checkmarkColor: AppColors.primary,
-              );
-            }).toList(),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildAmountField() {
-    return GlassCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            context.tr('amount'),
-            style: const TextStyle(
-              fontWeight: FontWeight.w600,
-              fontSize: 16,
-              color: AppColors.gray800,
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _amountController,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: [
-              FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*$')),
-            ],
-            decoration: InputDecoration(
-              labelText: context.tr('amount'),
-              prefixText:
-                  '${CurrencyUtils.getCurrencySymbol(_selectedCurrency)} ',
-              border: const OutlineInputBorder(),
-              prefixIcon: const Icon(Icons.money),
-              helperText:
-                  '${context.tr('payAmountInPrefix')} ${CurrencyUtils.getCurrencyName(_selectedCurrency)}',
-            ),
-            validator: (value) => Validators.amount(value),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildCurrencySelection() {
-    return GlassCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            context.tr('payCurrencyLabel'),
-            style: const TextStyle(
-              fontWeight: FontWeight.w600,
-              fontSize: 16,
-              color: AppColors.gray800,
-            ),
-          ),
-          const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
-            initialValue: _selectedCurrency,
-            decoration: InputDecoration(
-              labelText: context.tr('paySelectCurrencyLabel'),
-              border: const OutlineInputBorder(),
-              prefixIcon: const Icon(Icons.attach_money),
-            ),
-            items: CurrencyUtils.getSupportedCurrencies().map((currency) {
-              return DropdownMenuItem<String>(
-                value: currency,
-                child: Row(
+      child: Scaffold(
+        backgroundColor: Sky.bg,
+        appBar: AppBar(
+          title: Text(context.tr('recordPayment')),
+          backgroundColor: Sky.strong,
+          foregroundColor: Colors.white,
+          elevation: 0,
+        ),
+        body: PageColumn(
+          child: SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      CurrencyUtils.getCurrencyFlag(currency),
-                      style: const TextStyle(fontSize: 20),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      '${CurrencyUtils.getCurrencySymbol(currency)} ${CurrencyUtils.getCurrencyName(currency)} ($currency)',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w500,
-                        fontSize: 14,
+                    SkySection(
+                      number: 1,
+                      title: context.tr('paySecWho'),
+                      child: Column(
+                        children: [
+                          SearchPickerField<String>(
+                            label: context.tr('payChoirLabel'),
+                            icon: Icons.music_note,
+                            items: _choirItems,
+                            value: _selectedChoirId,
+                            validator: (v) => v == null || v.isEmpty
+                                ? context.tr('payErrChoir')
+                                : null,
+                            onChanged: (value) {
+                              if (!mounted) return;
+                              setState(() {
+                                _selectedChoirId = value;
+                                _selectedMemberId = null;
+                              });
+                              if (value != null) {
+                                WidgetsBinding.instance.addPostFrameCallback(
+                                  (_) => _loadMembers(value),
+                                );
+                              }
+                            },
+                          ),
+                          const SizedBox(height: 14),
+                          SearchPickerField<String>(
+                            key: ValueKey('member-$_selectedChoirId'),
+                            label: context.tr('payMemberLabel'),
+                            icon: Icons.person,
+                            items: _memberItems,
+                            value: _selectedMemberId,
+                            validator: (v) => v == null || v.isEmpty
+                                ? context.tr('payErrMember')
+                                : null,
+                            onChanged: (value) {
+                              if (mounted) {
+                                setState(() => _selectedMemberId = value);
+                              }
+                            },
+                          ),
+                        ],
                       ),
                     ),
+                    SkySection(
+                      number: 2,
+                      title: context.tr('paySecPayment'),
+                      child: _paymentFields(),
+                    ),
+                    SkySection(
+                      number: 3,
+                      title: context.tr('paySecDetails'),
+                      child: _detailFields(),
+                    ),
+                    if (_isLoading)
+                      const Padding(
+                        padding: EdgeInsets.all(12),
+                        child: Center(
+                          child: CircularProgressIndicator(color: Sky.strong),
+                        ),
+                      )
+                    else ...[
+                      SkyButton(
+                        expand: true,
+                        icon: Icons.check_circle_outline,
+                        label: context.tr('recordPayment'),
+                        onPressed: () => _submit(),
+                      ),
+                      if (widget.forContribution == null)
+                        TextButton(
+                          onPressed: () => _submit(another: true),
+                          child: Text(context.tr('payRecordAnother')),
+                        ),
+                    ],
+                    const SizedBox(height: 24),
                   ],
                 ),
-              );
-            }).toList(),
-            onChanged: (value) {
-              if (mounted) {
-                setState(() {
-                  _selectedCurrency = value!;
-                });
-              }
-            },
-            validator: (value) => Validators.required(value, 'currency'),
-          ),
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.blue.withAlpha(30),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.info_outline, color: Colors.blue, size: 16),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    '${context.tr('paySelectedPrefix')}: ${CurrencyUtils.getCurrencySymbol(_selectedCurrency)} ${CurrencyUtils.getCurrencyName(_selectedCurrency)}',
-                    style: const TextStyle(
-                      color: Colors.blue,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _buildPaymentMethodSelection() {
-    return GlassCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            context.tr('payPaymentMethodLabel'),
-            style: const TextStyle(
-              fontWeight: FontWeight.w600,
-              fontSize: 16,
-              color: AppColors.gray800,
+  Widget _paymentFields() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          context.tr('payPaymentTypeLabel'),
+          style: const TextStyle(fontSize: 12, color: Sky.mute),
+        ),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final type in PaymentType.values)
+              SkyChip(
+                label: _getPaymentTypeLabel(type),
+                selected: _selectedType == type,
+                onTap: () => setState(() {
+                  _selectedType = type;
+                  _applyAutoDescription();
+                }),
+              ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: TextFormField(
+                controller: _amountController,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*$')),
+                ],
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                ),
+                decoration: InputDecoration(
+                  labelText: context.tr('amount'),
+                  prefixText:
+                      '${CurrencyUtils.getCurrencySymbol(_selectedCurrency)} ',
+                ),
+                validator: (value) {
+                  final v = double.tryParse((value ?? '').trim());
+                  if ((value ?? '').trim().isEmpty) {
+                    return context.tr('payErrAmount');
+                  }
+                  if (v == null || v <= 0) {
+                    return context.tr('payErrAmountInvalid');
+                  }
+                  return null;
+                },
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: PaymentMethod.values.map((method) {
-              final isSelected = _selectedMethod == method;
-              return FilterChip(
-                selected: isSelected,
-                label: Text(_getPaymentMethodLabel(method)),
-                onSelected: (selected) {
-                  if (mounted) {
-                    setState(() {
-                      _selectedMethod = method;
-                    });
+            const SizedBox(width: 12),
+            SizedBox(
+              width: 110,
+              child: DropdownButtonFormField<String>(
+                initialValue: _selectedCurrency,
+                isExpanded: true,
+                decoration: InputDecoration(
+                  labelText: context.tr('payCurrencyLabel'),
+                ),
+                items: [
+                  for (final currency in CurrencyUtils.getSupportedCurrencies())
+                    DropdownMenuItem(
+                      value: currency,
+                      child: Text(
+                        '${CurrencyUtils.getCurrencyFlag(currency)} $currency',
+                      ),
+                    ),
+                ],
+                onChanged: (value) {
+                  if (mounted && value != null) {
+                    setState(() => _selectedCurrency = value);
                   }
                 },
-                selectedColor: AppColors.primary.withValues(alpha: 0.2),
-                checkmarkColor: AppColors.primary,
-              );
-            }).toList(),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPaymentDateField() {
-    return GlassCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            context.tr('payPaymentDateLabel'),
-            style: const TextStyle(
-              fontWeight: FontWeight.w600,
-              fontSize: 16,
-              color: AppColors.gray800,
-            ),
-          ),
-          const SizedBox(height: 12),
-          InkWell(
-            onTap: _selectPaymentDate,
-            child: Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                border: Border.all(color: Colors.grey),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.calendar_today, color: AppColors.gray600),
-                  const SizedBox(width: 12),
-                  Text(
-                    Helpers.formatDate(_paymentDate),
-                    style: const TextStyle(fontSize: 16),
-                  ),
-                  const Spacer(),
-                  const Icon(Icons.arrow_drop_down, color: AppColors.gray600),
-                ],
               ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDescriptionField() {
-    return GlassCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            context.tr('description'),
-            style: const TextStyle(
-              fontWeight: FontWeight.w600,
-              fontSize: 16,
-              color: AppColors.gray800,
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _descriptionController,
-            decoration: InputDecoration(
-              labelText: context.tr('payPaymentDescriptionLabel'),
-              border: const OutlineInputBorder(),
-              prefixIcon: const Icon(Icons.description),
-            ),
-            validator: (value) => Validators.required(value, 'description'),
-            maxLines: 2,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildReferenceField() {
-    return GlassCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            context.tr('payReferenceNumberOptional'),
-            style: const TextStyle(
-              fontWeight: FontWeight.w600,
-              fontSize: 16,
-              color: AppColors.gray800,
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _referenceController,
-            decoration: InputDecoration(
-              labelText: context.tr('payTransactionReferenceLabel'),
-              border: const OutlineInputBorder(),
-              prefixIcon: const Icon(Icons.confirmation_number),
-              hintText: context.tr('payMpesaHint'),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildNotesField() {
-    return GlassCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            context.tr('payNotesOptional'),
-            style: const TextStyle(
-              fontWeight: FontWeight.w600,
-              fontSize: 16,
-              color: AppColors.gray800,
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _notesController,
-            decoration: InputDecoration(
-              labelText: context.tr('payAdditionalNotesLabel'),
-              border: const OutlineInputBorder(),
-              prefixIcon: const Icon(Icons.note),
-            ),
-            maxLines: 3,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSubmitButton() {
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.symmetric(horizontal: 8),
-      child: ElevatedButton(
-        onPressed: _isLoading ? null : _submitPayment,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
-          foregroundColor: Colors.white,
-          padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 32),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          minimumSize: const Size(double.infinity, 64),
-          elevation: 2,
+          ],
         ),
-        child: _isLoading
-            ? const SizedBox(
-                width: 24,
-                height: 24,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                ),
-              )
-            : Text(
-                context.tr('recordPayment'),
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.5,
-                ),
+        const SizedBox(height: 16),
+        Text(
+          context.tr('payPaymentMethodLabel'),
+          style: const TextStyle(fontSize: 12, color: Sky.mute),
+        ),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final method in PaymentMethod.values)
+              SkyChip(
+                label: _getPaymentMethodLabel(method),
+                selected: _selectedMethod == method,
+                onTap: () => setState(() => _selectedMethod = method),
               ),
-      ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        SkyChip(
+          label:
+              '${context.tr('payPaymentDateLabel')}: ${Helpers.formatDate(_paymentDate)}',
+          icon: Icons.event,
+          selected: false,
+          onTap: _selectPaymentDate,
+        ),
+      ],
     );
   }
+
+  Widget _detailFields() {
+    return Column(
+      children: [
+        TextFormField(
+          controller: _descriptionController,
+          maxLines: 2,
+          decoration: InputDecoration(
+            labelText: context.tr('payPaymentDescriptionLabel'),
+          ),
+          validator: (v) =>
+              (v ?? '').trim().isEmpty ? context.tr('payErrDescription') : null,
+        ),
+        const SizedBox(height: 14),
+        TextFormField(
+          controller: _referenceController,
+          decoration: InputDecoration(
+            labelText: context.tr('payTransactionReferenceLabel'),
+            hintText: context.tr('payMpesaHint'),
+          ),
+        ),
+        const SizedBox(height: 14),
+        TextFormField(
+          controller: _notesController,
+          maxLines: 3,
+          decoration: InputDecoration(
+            labelText: context.tr('payAdditionalNotesLabel'),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ------------------------------------------------------------------- save
 
   Future<void> _selectPaymentDate() async {
     final date = await showDatePicker(
       context: context,
       initialDate: _paymentDate,
-      firstDate: DateTime.now().subtract(const Duration(days: 365)),
+      // Past payments are recorded late as well, so the range is wide.
+      firstDate: DateTime.now().subtract(const Duration(days: 365 * 5)),
       lastDate: DateTime.now(),
     );
-    if (date != null && mounted) {
-      setState(() {
-        _paymentDate = date;
-      });
-    }
+    if (date != null && mounted) setState(() => _paymentDate = date);
   }
 
-  Future<void> _submitPayment() async {
-    if (!_formKey.currentState!.validate()) return;
+  /// Shows what is about to be recorded and asks to confirm.
+  Future<bool> _confirm(double amount) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(context.tr('payConfirmTitle')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              formatMoney(amount, _selectedCurrency),
+              style: const TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.w800,
+                color: Sky.ink,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(_selectedMemberName),
+            Text(
+              _selectedChoirName,
+              style: const TextStyle(color: Sky.mute, fontSize: 12),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '${_getPaymentMethodLabel(_selectedMethod)} · ${Helpers.formatDate(_paymentDate)}',
+              style: const TextStyle(fontSize: 12),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: Text(context.tr('cancel')),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: Text(context.tr('recordPayment')),
+          ),
+        ],
+      ),
+    );
+    return ok == true;
+  }
 
+  Future<void> _submit({bool another = false}) async {
+    if (!_formKey.currentState!.validate()) return;
     if (_selectedChoirId == null || _selectedMemberId == null) {
       Helpers.showErrorSnackbar(context.tr('payPleaseSelectChoirAndMember'));
       return;
     }
+    final amount = double.parse(_amountController.text.trim());
+    if (!await _confirm(amount) || !mounted) return;
 
     // Resolve translated strings before any async gap so we don't touch
     // BuildContext after an await.
@@ -675,88 +638,141 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
     final successMessage = context.tr('paySuccessRecorded');
     final failureMessage = context.tr('payFailedRecordPayment');
     final errorPrefix = context.tr('error');
+    final allocatedMessage = context.tr('ctRecordedAndAllocated');
+    final notAllocatedPrefix = context.tr('ctSavedNotAllocated');
+    final keptCurrencyMessage = context.tr('ctKeptCurrency');
+    final keptOverpaymentMessage = context.tr('ctKeptOverpayment');
+    final duplicateMessage = context.tr('payAlreadyRecorded');
 
-    if (mounted) {
-      setState(() {
-        _isLoading = true;
-      });
+    final paymentController = Provider.of<PaymentController>(
+      context,
+      listen: false,
+    );
+    final currentUser = Provider.of<AuthController>(
+      context,
+      listen: false,
+    ).currentUser;
+    if (currentUser == null) {
+      Helpers.showErrorSnackbar(authRequiredMessage);
+      return;
     }
 
+    setState(() => _isLoading = true);
     try {
-      final paymentController = Provider.of<PaymentController>(
-        context,
-        listen: false,
-      );
-      final authController = Provider.of<AuthController>(
-        context,
-        listen: false,
-      );
+      // The payment belongs to the member's own account. A member with no
+      // login has none, and is not recorded under whoever typed it in.
+      final member = _selectedMember;
+      final paymentUserId =
+          '${member?['user_id'] ?? member?['users']?['id'] ?? ''}';
 
-      // Get the current authenticated user's ID
-      final currentUser = authController.currentUser;
-      if (currentUser == null) {
-        Helpers.showErrorSnackbar(authRequiredMessage);
-        return;
-      }
-
-      // Get selected member name
-      String memberName = 'Selected Member';
-      try {
-        final selectedMember = _members.firstWhere(
-          (member) => member['id'] == _selectedMemberId,
-        );
-        final userData = selectedMember['users'] ?? {};
-        memberName =
-            userData['full_name'] ??
-            'Member ${_selectedMemberId!.substring(0, 8)}';
-      } catch (e) {
-        memberName = 'Member ${_selectedMemberId!.substring(0, 8)}';
-      }
-
-      // Attribute the payment to the member's account, not the recorder's.
-      String paymentUserId = currentUser.id;
-      try {
-        final selectedMember = _members.firstWhere(
-          (m) => m['id'] == _selectedMemberId,
-        );
-        paymentUserId =
-            selectedMember['user_id'] ??
-            selectedMember['users']?['id'] ??
-            currentUser.id;
-      } catch (_) {}
+      // Keep the time of day for today's payments; an earlier day is noon.
+      final now = DateTime.now();
+      final sameDay =
+          _paymentDate.year == now.year &&
+          _paymentDate.month == now.month &&
+          _paymentDate.day == now.day;
+      final when = sameDay
+          ? now
+          : DateTime(
+              _paymentDate.year,
+              _paymentDate.month,
+              _paymentDate.day,
+              12,
+            );
 
       final success = await paymentController.createPayment(
         choirId: _selectedChoirId!,
         memberId: _selectedMemberId!,
         userId: paymentUserId,
-        amount: double.parse(_amountController.text),
+        amount: amount,
         type: _selectedType,
         method: _selectedMethod,
-        description: _descriptionController.text,
-        reference: _referenceController.text.isNotEmpty
-            ? _referenceController.text
+        description: _descriptionController.text.trim(),
+        reference: _referenceController.text.trim().isNotEmpty
+            ? _referenceController.text.trim()
             : null,
-        receivedBy: 'Current User', // This should be current user's name
+        receivedBy: currentUser.fullName.trim().isNotEmpty
+            ? currentUser.fullName.trim()
+            : currentUser.email,
         currency: _selectedCurrency,
-        memberName: memberName,
+        memberName: _selectedMemberName,
+        paymentDate: when,
+        notes: _notesController.text.trim(),
+        requestId: _requestId,
+        intendedAssignmentId: widget.forContribution?.assignmentId,
       );
 
-      if (success) {
-        // Pop first: Get.back() right after a snackbar pops the snackbar
-        // route instead of this page, leaving the form open.
-        Get.back();
-        Helpers.showSuccessSnackbar(successMessage);
-      } else {
+      if (!success) {
         Helpers.showErrorSnackbar(failureMessage);
+        return;
+      }
+
+      // Recorded from a contribution: count it towards that contribution
+      // straight away (only as much as is still owed, and only in the same
+      // currency; the database checks both).
+      final c = widget.forContribution;
+      String? allocationNote;
+      if (c != null && !paymentController.lastWasDuplicate) {
+        // Count what is still owed, in the contribution's own currency. The
+        // rest (an overpayment, or a payment in another currency) is kept as
+        // unallocated and listed for review; nothing is discarded or
+        // converted.
+        final plan = planAllocation(
+          paymentAmount: amount,
+          paymentCurrency: _selectedCurrency,
+          outstanding: c.outstanding,
+          obligationCurrency: c.currency,
+        );
+        final id = paymentController.lastCreatedPaymentId;
+        if (id != null && plan.allocate > 0) {
+          final error = await ContributionService().allocate(
+            paymentId: id,
+            assignmentId: c.assignmentId,
+            amount: plan.allocate,
+          );
+          if (error != null) allocationNote = '$notAllocatedPrefix $error';
+        }
+        if (allocationNote == null && plan.needsReview) {
+          allocationNote = plan.currencyMismatch
+              ? keptCurrencyMessage
+              : '$keptOverpaymentMessage ${formatMoney(plan.unallocated, _selectedCurrency)}';
+        }
+      }
+      final wasDuplicate = paymentController.lastWasDuplicate;
+
+      if (another && c == null) {
+        // Stay for the next one: same choir, same date, same method.
+        if (!mounted) return;
+        setState(() {
+          _selectedMemberId = null;
+          _amountController.clear();
+          _referenceController.clear();
+          _notesController.clear();
+          _descriptionController.text = _autoDescription;
+          _requestId = const Uuid().v4();
+        });
+        Helpers.showSuccessSnackbar(
+          wasDuplicate ? duplicateMessage : successMessage,
+        );
+        return;
+      }
+
+      // Pop first: Get.back() right after a snackbar pops the snackbar route
+      // instead of this page, leaving the form open.
+      Get.back(result: true);
+      if (wasDuplicate) {
+        Helpers.showSuccessSnackbar(duplicateMessage);
+      } else if (allocationNote != null) {
+        Helpers.showErrorSnackbar(allocationNote);
+      } else {
+        Helpers.showSuccessSnackbar(
+          c == null ? successMessage : allocatedMessage,
+        );
       }
     } catch (e) {
       Helpers.showErrorSnackbar('$errorPrefix: $e');
     } finally {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-      }
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 

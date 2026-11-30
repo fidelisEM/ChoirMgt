@@ -10,9 +10,31 @@ import '../../theme/app_colors.dart';
 import '../../utils/app_translations.dart';
 import '../../utils/helpers.dart';
 import '../../widgets/custom_widgets.dart';
+import '../../widgets/page_column.dart';
+import '../../utils/spreadsheet_io.dart';
+import '../../utils/member_attendance_export.dart';
+import '../../services/member_attendance_pdf.dart';
+import '../../services/attendance_service.dart';
+import '../../models/models.dart';
 
+/// Exports attendance. With no member given it exports the whole choir as
+/// before. With a member (from their profile) it exports only that member's
+/// records: their identification, then event, date and status.
 class AttendanceExportScreen extends StatefulWidget {
-  const AttendanceExportScreen({super.key});
+  const AttendanceExportScreen({
+    super.key,
+    this.memberId,
+    this.memberName = '',
+    this.registrationNumber = '',
+    this.choirId,
+  });
+
+  final String? memberId;
+  final String memberName;
+  final String registrationNumber;
+  final String? choirId;
+
+  bool get forOneMember => memberId != null;
 
   @override
   State<AttendanceExportScreen> createState() => _AttendanceExportScreenState();
@@ -50,24 +72,28 @@ class _AttendanceExportScreenState extends State<AttendanceExportScreen> {
       ),
       body: Container(
         decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
-        child: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _buildHeader(),
-                const SizedBox(height: 24),
-                _buildDateRangeSection(),
-                const SizedBox(height: 16),
-                _buildFormatSection(),
-                const SizedBox(height: 16),
-                _buildFilterSection(),
-                const SizedBox(height: 16),
-                _buildPreviewSection(),
-                const SizedBox(height: 32),
-                _buildExportButton(),
-              ],
+        child: PageColumn(
+          child: SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _buildHeader(),
+                  const SizedBox(height: 24),
+                  _buildDateRangeSection(),
+                  const SizedBox(height: 16),
+                  _buildFormatSection(),
+                  const SizedBox(height: 16),
+                  if (!widget.forOneMember) ...[
+                    _buildFilterSection(),
+                    const SizedBox(height: 16),
+                  ],
+                  _buildPreviewSection(),
+                  const SizedBox(height: 32),
+                  _buildExportButton(),
+                ],
+              ),
             ),
           ),
         ),
@@ -403,7 +429,12 @@ class _AttendanceExportScreenState extends State<AttendanceExportScreen> {
                 '${DateFormat('MMM dd').format(_fromDate!)} - ${DateFormat('MMM dd, yyyy').format(_toDate!)}',
               ),
               _buildPreviewItem(context.tr('attFormatLabel'), _selectedFormat),
-              _buildPreviewItem(context.tr('attFilterLabel'), _selectedFilter),
+              _buildPreviewItem(
+                widget.forOneMember
+                    ? context.tr('name')
+                    : context.tr('attFilterLabel'),
+                widget.forOneMember ? widget.memberName : _selectedFilter,
+              ),
               _buildPreviewItem(
                 context.tr('attEstimatedMembersLabel'),
                 '${selectedChoir.memberCount}',
@@ -538,6 +569,11 @@ class _AttendanceExportScreenState extends State<AttendanceExportScreen> {
       return;
     }
 
+    if (widget.forOneMember) {
+      await _exportMember();
+      return;
+    }
+
     final choirController = Provider.of<ChoirController>(
       context,
       listen: false,
@@ -599,6 +635,91 @@ class _AttendanceExportScreenState extends State<AttendanceExportScreen> {
           _isExporting = false;
         });
       }
+    }
+  }
+
+  /// One member's attendance: their records only, for the chosen period.
+  Future<void> _exportMember() async {
+    final choirId =
+        widget.choirId ??
+        Provider.of<ChoirController>(context, listen: false).selectedChoir?.id;
+    if (choirId == null) {
+      Helpers.showErrorSnackbar(context.tr('attSelectChoirFirstError'));
+      return;
+    }
+    setState(() => _isExporting = true);
+    try {
+      final service = AttendanceService();
+      final records = await service.getChoirAttendance(choirId);
+      final sessions = await service.getSessions(choirId);
+      final lines = memberAttendanceLines(
+        memberId: widget.memberId!,
+        records: records,
+        sessionTitles: {for (final s in sessions) s.id: s.title},
+        from: _fromDate!,
+        to: _toDate!,
+        fallbackEvent: context.tr('attendance'),
+      );
+      if (!mounted) return;
+      if (lines.isEmpty) {
+        Helpers.showErrorSnackbar(context.tr('attNoDataFoundPeriod'));
+        return;
+      }
+      final choirName =
+          Provider.of<ChoirController>(
+            context,
+            listen: false,
+          ).selectedChoir?.name ??
+          '';
+      final rows = memberAttendanceSheet(
+        memberName: widget.memberName,
+        registrationNumber: widget.registrationNumber,
+        choirName: choirName,
+        lines: lines,
+        statusLabel: (s) => switch (s) {
+          AttendanceStatus.present => context.tr('choirPresentLabel'),
+          AttendanceStatus.late => context.tr('choirLateLabel'),
+          AttendanceStatus.absent => context.tr('choirAbsentLabel'),
+        },
+        headers: [
+          context.tr('attEventLabel'),
+          context.tr('date'),
+          context.tr('status'),
+        ],
+        nameLabel: context.tr('name'),
+        idLabel: context.tr('memberIdLabel'),
+        choirLabel: context.tr('choirLabel'),
+      );
+      final safe = widget.memberName.replaceAll(RegExp(r'[^A-Za-z0-9]+'), '_');
+      final export = ExportService();
+      final String? saved;
+      if (_selectedFormat == 'PDF') {
+        saved = await export.saveBytes(
+          await buildMemberAttendancePdf(
+            title:
+                '${context.tr('attExportAttendanceTitle')}: ${widget.memberName}',
+            rows: rows,
+          ),
+          'attendance_$safe.pdf',
+        );
+      } else {
+        saved = await export.saveBytes(
+          encodeXlsx(context.tr('attendance'), rows, headerRow: 4),
+          'attendance_$safe.xlsx',
+        );
+      }
+      if (!mounted) return;
+      if (saved == null) {
+        Helpers.showErrorSnackbar(context.tr('attFailedExportData'));
+      } else {
+        Helpers.showSuccessSnackbar(context.tr('attExportedSuccessfully'));
+        _showExportSuccessDialog(saved);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      Helpers.showErrorSnackbar(context.tr('attFailedExportData'));
+    } finally {
+      if (mounted) setState(() => _isExporting = false);
     }
   }
 

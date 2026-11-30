@@ -13,6 +13,7 @@ import '../choirs/choir_list_screen.dart';
 import 'attendance_export_screen.dart';
 import 'session_detail_screen.dart';
 import 'take_attendance_screen.dart';
+import '../../widgets/page_column.dart';
 
 class AttendanceScreen extends StatefulWidget {
   const AttendanceScreen({super.key});
@@ -35,6 +36,9 @@ class _AttendanceScreenState extends State<AttendanceScreen>
   }
 
   Future<void> _initializeControllers() async {
+    // Called from post-frame callbacks, which can fire after this screen has
+    // been removed; looking up a Provider then throws.
+    if (!mounted) return;
     Logger.debug('AttendanceScreen - initState called');
     final choirController = Provider.of<ChoirController>(
       context,
@@ -44,10 +48,12 @@ class _AttendanceScreenState extends State<AttendanceScreen>
 
     // Initialize choir controller to restore persisted selection
     await choirController.initialize();
+    if (!mounted) return;
 
     // Load choirs for selection if not already loaded
     if (choirController.choirs.isEmpty) {
       await choirController.loadChoirs(userId: authController.currentUser?.id);
+      if (!mounted) return;
     }
 
     // If a choir is selected (either restored or already selected), load attendance data
@@ -112,505 +118,519 @@ class _AttendanceScreenState extends State<AttendanceScreen>
         decoration: const BoxDecoration(
           gradient: MusicLibraryColors.backgroundGradient,
         ),
-        child: Consumer3<AttendanceController, ChoirController, AuthController>(
-          builder: (context, attendanceController, choirController, authController, child) {
-            // Show choir selection if no choir is selected
-            if (choirController.selectedChoir == null) {
-              return Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(32),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(24),
-                        decoration: BoxDecoration(
-                          color: MusicLibraryColors.primary.withValues(
-                            alpha: 0.08,
-                          ),
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: const Icon(
-                          Icons.people_alt,
-                          size: 56,
-                          color: MusicLibraryColors.primary,
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      Text(
-                        context.tr('attSelectChoir'),
-                        style: mlText(size: 22, weight: FontWeight.w700),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        context.tr('attSelectChoirSubtitle'),
-                        textAlign: TextAlign.center,
-                        style: mlText(
-                          size: 14,
-                          color: MusicLibraryColors.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: 32),
-
-                      // Choir Selection Dropdown
-                      if (choirController.choirs.isNotEmpty) ...[
+        child: PageColumn(
+          child: Consumer3<AttendanceController, ChoirController, AuthController>(
+            builder: (context, attendanceController, choirController, authController, child) {
+              // Show choir selection if no choir is selected
+              if (choirController.selectedChoir == null) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(32),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
                         Container(
-                          width: double.infinity,
-                          constraints: const BoxConstraints(maxWidth: 400),
-                          child: DropdownButtonFormField<ChoirModel>(
-                            style: mlText(size: 14),
-                            decoration: InputDecoration(
-                              labelText: context.tr('attSelectChoirLabel'),
-                              labelStyle: mlText(
-                                size: 13,
-                                color: MusicLibraryColors.textSecondary,
-                              ),
-                              prefixIcon: const Icon(
-                                Icons.group,
-                                color: MusicLibraryColors.textSecondary,
-                              ),
-                              filled: true,
-                              fillColor: MusicLibraryColors.card,
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(10),
-                                borderSide: const BorderSide(
-                                  color: MusicLibraryColors.border,
-                                ),
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(10),
-                                borderSide: const BorderSide(
-                                  color: MusicLibraryColors.border,
-                                ),
-                              ),
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 16,
-                              ),
+                          padding: const EdgeInsets.all(24),
+                          decoration: BoxDecoration(
+                            color: MusicLibraryColors.primary.withValues(
+                              alpha: 0.08,
                             ),
-                            hint: Text(context.tr('attChooseChoirHint')),
-                            isExpanded: true,
-                            items: choirController.choirs.map((choir) {
-                              return DropdownMenuItem<ChoirModel>(
-                                value: choir,
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      choir.name,
-                                      style: mlText(
-                                        size: 14,
-                                        weight: FontWeight.w600,
-                                      ),
-                                      overflow: TextOverflow.ellipsis,
-                                      maxLines: 1,
-                                    ),
-                                    if (choir.description.isNotEmpty)
-                                      Text(
-                                        choir.description,
-                                        style: mlText(
-                                          size: 12,
-                                          color:
-                                              MusicLibraryColors.textSecondary,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                  ],
-                                ),
-                              );
-                            }).toList(),
-                            onChanged: (ChoirModel? choir) async {
-                              if (choir != null) {
-                                await choirController.selectChoir(choir);
-                                _loadAttendanceData();
-                              }
-                            },
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: const Icon(
+                            Icons.people_alt,
+                            size: 56,
+                            color: MusicLibraryColors.primary,
                           ),
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 24),
                         Text(
-                          context.tr('or'),
-                          style: mlText(
-                            size: 13,
-                            color: MusicLibraryColors.textSecondary,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                      ],
-
-                      // Browse All Choirs Button
-                      OutlinedButton.icon(
-                        onPressed: () {
-                          Get.to(() => const ChoirListScreen());
-                        },
-                        icon: const Icon(Icons.list),
-                        label: Text(context.tr('attBrowseAllChoirs')),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: MusicLibraryColors.primary,
-                          side: const BorderSide(
-                            color: MusicLibraryColors.border,
-                          ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 24,
-                            vertical: 16,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                      ),
-
-                      if (choirController.choirs.isEmpty &&
-                          !choirController.isLoading) ...[
-                        const SizedBox(height: 16),
-                        Text(
-                          context.tr('attNoChoirsFound'),
-                          textAlign: TextAlign.center,
-                          style: mlText(
-                            size: 13,
-                            color: MusicLibraryColors.textSecondary,
-                          ),
-                        ),
-                      ],
-
-                      if (choirController.isLoading) ...[
-                        const SizedBox(height: 16),
-                        const CircularProgressIndicator(
-                          color: MusicLibraryColors.primary,
+                          context.tr('attSelectChoir'),
+                          style: mlText(size: 22, weight: FontWeight.w700),
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          context.tr('attLoadingChoirs'),
+                          context.tr('attSelectChoirSubtitle'),
+                          textAlign: TextAlign.center,
                           style: mlText(
-                            size: 13,
+                            size: 14,
                             color: MusicLibraryColors.textSecondary,
                           ),
                         ),
-                      ],
-                    ],
-                  ),
-                ),
-              );
-            }
+                        const SizedBox(height: 32),
 
-            return Column(
-              children: [
-                // Header
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 32,
-                    vertical: 20,
-                  ),
-                  decoration: const BoxDecoration(
-                    color: MusicLibraryColors.card,
-                    border: Border(
-                      bottom: BorderSide(color: MusicLibraryColors.border),
-                    ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  context.tr('attTrackingTitle'),
-                                  style: mlText(
-                                    size: 20,
-                                    weight: FontWeight.w700,
+                        // Choir Selection Dropdown
+                        if (choirController.choirs.isNotEmpty) ...[
+                          Container(
+                            width: double.infinity,
+                            constraints: const BoxConstraints(maxWidth: 400),
+                            child: DropdownButtonFormField<ChoirModel>(
+                              style: mlText(size: 14),
+                              decoration: InputDecoration(
+                                labelText: context.tr('attSelectChoirLabel'),
+                                labelStyle: mlText(
+                                  size: 13,
+                                  color: MusicLibraryColors.textSecondary,
+                                ),
+                                prefixIcon: const Icon(
+                                  Icons.group,
+                                  color: MusicLibraryColors.textSecondary,
+                                ),
+                                filled: true,
+                                fillColor: MusicLibraryColors.card,
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                  borderSide: const BorderSide(
+                                    color: MusicLibraryColors.border,
                                   ),
                                 ),
-                                Text(
-                                  attendanceController.sessions.isEmpty
-                                      ? '${context.tr('attNoSessionsYetFor')} ${choirController.selectedChoir!.name}. ${context.tr('attStartFirstAttendance')}'
-                                      : '${context.tr('attTrackManageFor')} ${choirController.selectedChoir!.name}',
-                                  style: mlText(
-                                    size: 13,
-                                    color: MusicLibraryColors.textSecondary,
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                  borderSide: const BorderSide(
+                                    color: MusicLibraryColors.border,
                                   ),
                                 ),
-                              ],
-                            ),
-                          ),
-                          // Quick Choir Switcher
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              // Refresh button
-                              IconButton(
-                                onPressed: () {
-                                  Logger.debug('Manual refresh triggered');
-                                  _initializeControllers();
-                                },
-                                icon: Container(
-                                  padding: const EdgeInsets.all(8),
-                                  decoration: BoxDecoration(
-                                    color: MusicLibraryColors.success
-                                        .withValues(alpha: 0.08),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: const Icon(
-                                    Icons.refresh,
-                                    color: MusicLibraryColors.success,
-                                    size: 20,
-                                  ),
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 16,
                                 ),
-                                tooltip: context.tr('attRefreshData'),
                               ),
-                              PopupMenuButton<String>(
-                                tooltip: context.tr('attChoirOptions'),
-                                icon: Container(
-                                  padding: const EdgeInsets.all(8),
-                                  decoration: BoxDecoration(
-                                    color: MusicLibraryColors.primary
-                                        .withValues(alpha: 0.08),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: const Icon(
-                                    Icons.more_vert,
-                                    color: MusicLibraryColors.primary,
-                                    size: 20,
-                                  ),
-                                ),
-                                itemBuilder: (context) => [
-                                  // Current choir info
-                                  PopupMenuItem<String>(
-                                    enabled: false,
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
+                              hint: Text(context.tr('attChooseChoirHint')),
+                              isExpanded: true,
+                              items: choirController.choirs.map((choir) {
+                                return DropdownMenuItem<ChoirModel>(
+                                  value: choir,
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        choir.name,
+                                        style: mlText(
+                                          size: 14,
+                                          weight: FontWeight.w600,
+                                        ),
+                                        overflow: TextOverflow.ellipsis,
+                                        maxLines: 1,
+                                      ),
+                                      if (choir.description.isNotEmpty)
                                         Text(
-                                          context.tr('attCurrentChoirLabel'),
+                                          choir.description,
                                           style: mlText(
                                             size: 12,
                                             color: MusicLibraryColors
                                                 .textSecondary,
                                           ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
                                         ),
-                                        Text(
-                                          choirController.selectedChoir!.name,
-                                          style: mlText(
-                                            size: 14,
-                                            weight: FontWeight.w700,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
+                                    ],
                                   ),
-                                  const PopupMenuDivider(),
-
-                                  // Switch choir option
-                                  PopupMenuItem<String>(
-                                    value: 'switch',
-                                    child: Row(
-                                      children: [
-                                        const Icon(Icons.swap_horiz, size: 20),
-                                        const SizedBox(width: 8),
-                                        Text(context.tr('attSwitchChoir')),
-                                      ],
-                                    ),
-                                  ),
-
-                                  // Browse all choirs
-                                  PopupMenuItem<String>(
-                                    value: 'browse',
-                                    child: Row(
-                                      children: [
-                                        const Icon(Icons.list, size: 20),
-                                        const SizedBox(width: 8),
-                                        Text(context.tr('attBrowseAllChoirs')),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                                onSelected: (String action) {
-                                  switch (action) {
-                                    case 'switch':
-                                      choirController.clearSelection();
-                                      break;
-                                    case 'browse':
-                                      Get.to(() => const ChoirListScreen());
-                                      break;
-                                  }
-                                },
-                              ),
-                            ],
+                                );
+                              }).toList(),
+                              onChanged: (ChoirModel? choir) async {
+                                if (choir != null) {
+                                  await choirController.selectChoir(choir);
+                                  _loadAttendanceData();
+                                }
+                              },
+                            ),
                           ),
+                          const SizedBox(height: 16),
+                          Text(
+                            context.tr('or'),
+                            style: mlText(
+                              size: 13,
+                              color: MusicLibraryColors.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
                         ],
-                      ),
-                      const SizedBox(height: 16),
 
-                      // Quick Stats
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _buildStatCard(
-                              context.tr('attOverallRate'),
-                              attendanceController.attendanceRecords.isEmpty
-                                  ? context.tr('attNoData')
-                                  : '${attendanceController.getOverallAttendanceRate().toStringAsFixed(1)}%',
-                              Icons.trending_up,
-                              attendanceController.attendanceRecords.isEmpty
-                                  ? MusicLibraryColors.textSecondary
-                                  : MusicLibraryColors.success,
+                        // Browse All Choirs Button
+                        OutlinedButton.icon(
+                          onPressed: () {
+                            Get.to(() => const ChoirListScreen());
+                          },
+                          icon: const Icon(Icons.list),
+                          label: Text(context.tr('attBrowseAllChoirs')),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: MusicLibraryColors.primary,
+                            side: const BorderSide(
+                              color: MusicLibraryColors.border,
                             ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: _buildStatCard(
-                              context.tr('thisMonth'),
-                              _getThisMonthRate(attendanceController) == 0.0 &&
-                                      attendanceController
-                                          .attendanceRecords
-                                          .isEmpty
-                                  ? context.tr('attNoData')
-                                  : '${_getThisMonthRate(attendanceController).toStringAsFixed(1)}%',
-                              Icons.today,
-                              _getThisMonthRate(attendanceController) == 0.0 &&
-                                      attendanceController
-                                          .attendanceRecords
-                                          .isEmpty
-                                  ? MusicLibraryColors.textSecondary
-                                  : MusicLibraryColors.primary,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 24,
+                              vertical: 16,
                             ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: _buildStatCard(
-                              context.tr('attSessionsLabel'),
-                              attendanceController.sessions.isEmpty
-                                  ? '0'
-                                  : '${attendanceController.sessions.length}',
-                              Icons.event,
-                              attendanceController.sessions.isEmpty
-                                  ? MusicLibraryColors.textSecondary
-                                  : MusicLibraryColors.warning,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-
-                // Action Buttons
-                if (authController.isChoirLeader) ...[
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 32,
-                      vertical: 16,
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: ElevatedButton.icon(
-                            onPressed: () => _takeAttendance(context),
-                            icon: const Icon(Icons.check_circle, size: 18),
-                            label: Text(
-                              context.tr('takeAttendance'),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: MusicLibraryColors.primary,
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(8),
-                              ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
                             ),
                           ),
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: () =>
-                                Get.to(() => const AttendanceExportScreen()),
-                            icon: const Icon(Icons.file_download, size: 18),
-                            label: Text(
-                              context.tr('attExport'),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: MusicLibraryColors.textPrimary,
-                              side: const BorderSide(
-                                color: MusicLibraryColors.border,
-                              ),
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(8),
-                              ),
+
+                        if (choirController.choirs.isEmpty &&
+                            !choirController.isLoading) ...[
+                          const SizedBox(height: 16),
+                          Text(
+                            context.tr('attNoChoirsFound'),
+                            textAlign: TextAlign.center,
+                            style: mlText(
+                              size: 13,
+                              color: MusicLibraryColors.textSecondary,
                             ),
                           ),
+                        ],
+
+                        if (choirController.isLoading) ...[
+                          const SizedBox(height: 16),
+                          const CircularProgressIndicator(
+                            color: MusicLibraryColors.primary,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            context.tr('attLoadingChoirs'),
+                            style: mlText(
+                              size: 13,
+                              color: MusicLibraryColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                );
+              }
+
+              return Column(
+                children: [
+                  // Header
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 32,
+                      vertical: 20,
+                    ),
+                    decoration: const BoxDecoration(
+                      color: MusicLibraryColors.card,
+                      border: Border(
+                        bottom: BorderSide(color: MusicLibraryColors.border),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    context.tr('attTrackingTitle'),
+                                    style: mlText(
+                                      size: 20,
+                                      weight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  Text(
+                                    attendanceController.sessions.isEmpty
+                                        ? '${context.tr('attNoSessionsYetFor')} ${choirController.selectedChoir!.name}. ${context.tr('attStartFirstAttendance')}'
+                                        : '${context.tr('attTrackManageFor')} ${choirController.selectedChoir!.name}',
+                                    style: mlText(
+                                      size: 13,
+                                      color: MusicLibraryColors.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            // Quick Choir Switcher
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                // Refresh button
+                                IconButton(
+                                  onPressed: () {
+                                    Logger.debug('Manual refresh triggered');
+                                    _initializeControllers();
+                                  },
+                                  icon: Container(
+                                    padding: const EdgeInsets.all(8),
+                                    decoration: BoxDecoration(
+                                      color: MusicLibraryColors.success
+                                          .withValues(alpha: 0.08),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: const Icon(
+                                      Icons.refresh,
+                                      color: MusicLibraryColors.success,
+                                      size: 20,
+                                    ),
+                                  ),
+                                  tooltip: context.tr('attRefreshData'),
+                                ),
+                                PopupMenuButton<String>(
+                                  tooltip: context.tr('attChoirOptions'),
+                                  icon: Container(
+                                    padding: const EdgeInsets.all(8),
+                                    decoration: BoxDecoration(
+                                      color: MusicLibraryColors.primary
+                                          .withValues(alpha: 0.08),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: const Icon(
+                                      Icons.more_vert,
+                                      color: MusicLibraryColors.primary,
+                                      size: 20,
+                                    ),
+                                  ),
+                                  itemBuilder: (context) => [
+                                    // Current choir info
+                                    PopupMenuItem<String>(
+                                      enabled: false,
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            context.tr('attCurrentChoirLabel'),
+                                            style: mlText(
+                                              size: 12,
+                                              color: MusicLibraryColors
+                                                  .textSecondary,
+                                            ),
+                                          ),
+                                          Text(
+                                            choirController.selectedChoir!.name,
+                                            style: mlText(
+                                              size: 14,
+                                              weight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const PopupMenuDivider(),
+
+                                    // Switch choir option
+                                    PopupMenuItem<String>(
+                                      value: 'switch',
+                                      child: Row(
+                                        children: [
+                                          const Icon(
+                                            Icons.swap_horiz,
+                                            size: 20,
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Text(context.tr('attSwitchChoir')),
+                                        ],
+                                      ),
+                                    ),
+
+                                    // Browse all choirs
+                                    PopupMenuItem<String>(
+                                      value: 'browse',
+                                      child: Row(
+                                        children: [
+                                          const Icon(Icons.list, size: 20),
+                                          const SizedBox(width: 8),
+                                          Text(
+                                            context.tr('attBrowseAllChoirs'),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                  onSelected: (String action) {
+                                    switch (action) {
+                                      case 'switch':
+                                        choirController.clearSelection();
+                                        break;
+                                      case 'browse':
+                                        Get.to(() => const ChoirListScreen());
+                                        break;
+                                    }
+                                  },
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+
+                        // Quick Stats
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _buildStatCard(
+                                context.tr('attOverallRate'),
+                                attendanceController.attendanceRecords.isEmpty
+                                    ? context.tr('attNoData')
+                                    : '${attendanceController.getOverallAttendanceRate().toStringAsFixed(1)}%',
+                                Icons.trending_up,
+                                attendanceController.attendanceRecords.isEmpty
+                                    ? MusicLibraryColors.textSecondary
+                                    : MusicLibraryColors.success,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: _buildStatCard(
+                                context.tr('thisMonth'),
+                                _getThisMonthRate(attendanceController) ==
+                                            0.0 &&
+                                        attendanceController
+                                            .attendanceRecords
+                                            .isEmpty
+                                    ? context.tr('attNoData')
+                                    : '${_getThisMonthRate(attendanceController).toStringAsFixed(1)}%',
+                                Icons.today,
+                                _getThisMonthRate(attendanceController) ==
+                                            0.0 &&
+                                        attendanceController
+                                            .attendanceRecords
+                                            .isEmpty
+                                    ? MusicLibraryColors.textSecondary
+                                    : MusicLibraryColors.primary,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: _buildStatCard(
+                                context.tr('attSessionsLabel'),
+                                attendanceController.sessions.isEmpty
+                                    ? '0'
+                                    : '${attendanceController.sessions.length}',
+                                Icons.event,
+                                attendanceController.sessions.isEmpty
+                                    ? MusicLibraryColors.textSecondary
+                                    : MusicLibraryColors.warning,
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
                   ),
-                ],
 
-                // Search field
-                if (attendanceController.sessions.isNotEmpty) ...[
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 32),
-                    child: Container(
-                      height: 44,
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      decoration: BoxDecoration(
-                        color: MusicLibraryColors.card,
-                        border: Border.all(color: MusicLibraryColors.border),
-                        borderRadius: BorderRadius.circular(8),
+                  // Action Buttons
+                  if (authController.isChoirLeader) ...[
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 32,
+                        vertical: 16,
                       ),
                       child: Row(
                         children: [
-                          const Icon(
-                            Icons.search,
-                            size: 18,
-                            color: MusicLibraryColors.textSecondary,
-                          ),
-                          const SizedBox(width: 8),
                           Expanded(
-                            child: TextField(
-                              controller: _searchController,
-                              style: mlText(size: 14),
-                              decoration: InputDecoration(
-                                hintText: context.tr('attSearchSessionsHint'),
-                                hintStyle: mlText(
-                                  size: 14,
-                                  color: MusicLibraryColors.textSecondary,
-                                ),
-                                border: InputBorder.none,
-                                isDense: true,
+                            child: ElevatedButton.icon(
+                              onPressed: () => _takeAttendance(context),
+                              icon: const Icon(Icons.check_circle, size: 18),
+                              label: Text(
+                                context.tr('takeAttendance'),
+                                overflow: TextOverflow.ellipsis,
                               ),
-                              onChanged: (value) => setState(() {}),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: MusicLibraryColors.primary,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 14,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: () =>
+                                  Get.to(() => const AttendanceExportScreen()),
+                              icon: const Icon(Icons.file_download, size: 18),
+                              label: Text(
+                                context.tr('attExport'),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: MusicLibraryColors.textPrimary,
+                                side: const BorderSide(
+                                  color: MusicLibraryColors.border,
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 14,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                              ),
                             ),
                           ),
                         ],
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                ],
+                  ],
 
-                // Attendance Sessions List
-                Expanded(
-                  child: attendanceController.isLoading
-                      ? const Center(
-                          child: CircularProgressIndicator(
-                            color: MusicLibraryColors.primary,
-                          ),
-                        )
-                      : attendanceController.sessions.isEmpty
-                      ? _buildEmptyState(authController.isChoirLeader)
-                      : _buildFilteredSessionsList(attendanceController),
-                ),
-              ],
-            );
-          },
+                  // Search field
+                  if (attendanceController.sessions.isNotEmpty) ...[
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 32),
+                      child: Container(
+                        height: 44,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        decoration: BoxDecoration(
+                          color: MusicLibraryColors.card,
+                          border: Border.all(color: MusicLibraryColors.border),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.search,
+                              size: 18,
+                              color: MusicLibraryColors.textSecondary,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: TextField(
+                                controller: _searchController,
+                                style: mlText(size: 14),
+                                decoration: InputDecoration(
+                                  hintText: context.tr('attSearchSessionsHint'),
+                                  hintStyle: mlText(
+                                    size: 14,
+                                    color: MusicLibraryColors.textSecondary,
+                                  ),
+                                  border: InputBorder.none,
+                                  isDense: true,
+                                ),
+                                onChanged: (value) => setState(() {}),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+
+                  // Attendance Sessions List
+                  Expanded(
+                    child: attendanceController.isLoading
+                        ? const Center(
+                            child: CircularProgressIndicator(
+                              color: MusicLibraryColors.primary,
+                            ),
+                          )
+                        : attendanceController.sessions.isEmpty
+                        ? _buildEmptyState(authController.isChoirLeader)
+                        : _buildFilteredSessionsList(attendanceController),
+                  ),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
@@ -895,7 +915,9 @@ class _AttendanceScreenState extends State<AttendanceScreen>
           style: mlText(size: 17, weight: FontWeight.w700),
         ),
         content: Text(
-          '${context.tr('attDeleteSessionConfirmPrefix')} ${session.title}?',
+          '${context.tr('attDeleteSessionConfirmPrefix')} ${session.title}?\n\n'
+          '${Provider.of<AttendanceController>(context, listen: false).attendanceRecords.where((r) => r.sessionId == session.id).length} '
+          '${context.tr('attDeleteSessionWarning')}',
           style: mlText(size: 14),
         ),
         actions: [
