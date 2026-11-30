@@ -113,7 +113,7 @@ class _MusicDetailScreenState extends State<MusicDetailScreen>
 
   Widget _buildMusicHeader() {
     return Container(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(14),
       child: Column(
         children: [
           Row(
