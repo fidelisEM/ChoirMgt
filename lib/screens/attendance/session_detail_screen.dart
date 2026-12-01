@@ -51,7 +51,9 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
       }
 
       // Then select the session and load attendance records
-      await attendanceController.selectSession(widget.session);
+      if (!await attendanceController.selectSession(widget.session)) {
+        throw attendanceController.errorMessage ?? '';
+      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -623,21 +625,32 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
       member['id'],
     );
 
+    final failed = context.tr('attFailedSaveRecords');
+    final bool saved;
     if (existingRecord != null) {
-      await attendanceController.updateAttendanceRecord(
+      saved = await attendanceController.updateAttendanceRecord(
         recordId: existingRecord.id,
         sessionId: widget.session.id,
         status: status,
         checkInTime: status != AttendanceStatus.absent ? DateTime.now() : null,
       );
     } else {
-      await attendanceController.recordAttendance(
+      saved = await attendanceController.recordAttendance(
         sessionId: widget.session.id,
         memberId: member['id'],
-        userId: member['user_id'],
+        // Members without a login have no user id.
+        userId: member['user_id'] ?? '',
         status: status,
         recordedBy: authController.currentUser!.id,
         checkInTime: status != AttendanceStatus.absent ? DateTime.now() : null,
+      );
+    }
+    if (!saved && mounted) {
+      Get.snackbar(
+        context.tr('error'),
+        failed,
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
       );
     }
   }
@@ -678,19 +691,15 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
         listen: false,
       );
 
-      final memberAttendance = <String, AttendanceStatus>{};
-      for (final member in memberController.membersWithUserInfo) {
-        memberAttendance[member['id']] = status;
-      }
-
-      final memberIds = memberController.membersWithUserInfo
-          .map<String>((m) => m['id'] as String)
-          .toList();
+      final members = <String, String>{
+        for (final m in memberController.membersWithUserInfo)
+          m['id'] as String: (m['user_id'] ?? '') as String,
+      };
 
       final success = await attendanceController.bulkRecordAttendance(
         sessionId: widget.session.id,
         status: status,
-        memberIds: memberIds,
+        members: members,
         recordedBy: authController.currentUser!.id,
       );
 
@@ -700,6 +709,13 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
           context.tr('attSuccessTitle'),
           context.tr('attRecordedAllMembers'),
           backgroundColor: Colors.green,
+          colorText: Colors.white,
+        );
+      } else {
+        Get.snackbar(
+          context.tr('error'),
+          context.tr('attFailedSaveRecords'),
+          backgroundColor: Colors.red,
           colorText: Colors.white,
         );
       }

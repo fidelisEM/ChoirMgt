@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 import '../models/models.dart';
 import '../utils/logger.dart';
+import '../utils/paged_query.dart';
 
 class AttendanceService {
   factory AttendanceService() => _instance;
@@ -62,37 +63,44 @@ class AttendanceService {
   }
 
   // Helper method to load attendance from Supabase database
-  Future<List<AttendanceModel>> _loadAttendanceFromDatabase(
+  Future<List<AttendanceModel>> _loadAttendanceFromDatabase(String choirId) =>
+      _fetchRecords(choirId, 'attendance_sessions.choir_id', choirId);
+
+  /// One session's records, straight from the database. Throws when they
+  /// cannot be read: an editor must never mistake that for "nobody marked",
+  /// because saving would then replace the real marks.
+  Future<List<AttendanceModel>> getSessionRecords(
     String choirId,
+    String sessionId,
+  ) => _fetchRecords(choirId, 'session_id', sessionId);
+
+  /// Records matching [column], a page at a time: Supabase returns at most
+  /// 1,000 rows to one request, so a single request silently drops the oldest.
+  Future<List<AttendanceModel>> _fetchRecords(
+    String choirId,
+    String column,
+    String value,
   ) async {
-    // First get sessions for the choir
-    final sessionsResponse = await _supabase
-        .from('attendance_sessions')
-        .select('id')
-        .eq('choir_id', choirId);
+    final rows = await fetchAllRows(
+      (from, to) => _supabase
+          .from('attendance_records')
+          .select('''
+            *,
+            attendance_sessions!attendance_records_session_id_fkey!inner (
+              choir_id,
+              date,
+              start_time,
+              event_type,
+              title
+            )
+          ''')
+          .eq(column, value)
+          .order('recorded_at', ascending: false)
+          .order('id')
+          .range(from, to),
+    );
 
-    if (sessionsResponse.isEmpty) {
-      return [];
-    }
-
-    final sessionIds = sessionsResponse.map((s) => s['id']).toList();
-
-    // Then get attendance records for those sessions
-    final response = await _supabase
-        .from('attendance_records')
-        .select('''
-          *,
-          attendance_sessions!attendance_records_session_id_fkey (
-            date,
-            start_time,
-            event_type,
-            title
-          )
-        ''')
-        .inFilter('session_id', sessionIds)
-        .order('recorded_at', ascending: false);
-
-    return response.map<AttendanceModel>((record) {
+    return rows.map<AttendanceModel>((record) {
       final session = record['attendance_sessions'] as Map<String, dynamic>?;
       final eventDate = session != null
           ? DateTime.parse(session['date'] ?? DateTime.now().toIso8601String())
@@ -528,7 +536,9 @@ class AttendanceService {
         'AttendanceService.createSession - Error saving session to database',
         e,
       );
-      // Continue with SharedPreferences fallback
+      // Reporting success here would leave a session that no record can be
+      // saved to.
+      rethrow;
     }
 
     // Also save to SharedPreferences for backward compatibility

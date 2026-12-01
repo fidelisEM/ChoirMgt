@@ -57,6 +57,9 @@ class _TakeAttendanceScreenState extends State<TakeAttendanceScreen> {
   String? _loadError;
 
   List<_Person> _people = [];
+
+  /// Notes already on the saved records, so editing does not erase them.
+  Map<String, String?> _notes = {};
   AttendanceMarks _marks = AttendanceMarks(const []);
 
   /// Set once a new session has been created, so a second try after a failed
@@ -121,7 +124,12 @@ class _TakeAttendanceScreenState extends State<TakeAttendanceScreen> {
       final session = _existing;
       if (session != null) {
         final attendance = context.read<AttendanceController>();
-        await attendance.selectSession(session);
+        if (!await attendance.selectSession(session)) {
+          throw attendance.errorMessage ?? 'Saved marks could not be read';
+        }
+        _notes = {
+          for (final r in attendance.currentSessionRecords) r.memberId: r.notes,
+        };
         for (final record in attendance.currentSessionRecords) {
           marks.set(record.memberId, record.status);
         }
@@ -249,6 +257,7 @@ class _TakeAttendanceScreenState extends State<TakeAttendanceScreen> {
             status: _marks.saved(p.id),
             recordedBy: auth.currentUser!.id,
             recordedAt: now,
+            notes: _notes[p.id],
           ),
       ];
 

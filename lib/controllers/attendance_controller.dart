@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:uuid/uuid.dart';
 import '../models/models.dart';
 import '../services/attendance_service.dart';
 import '../services/attendance_time_service.dart';
@@ -521,19 +522,19 @@ class AttendanceController extends ChangeNotifier {
   }
 
   // Select a session and load its records
-  Future<void> selectSession(AttendanceSessionModel session) async {
+  /// Opens a session with its saved marks. Returns false when they could not
+  /// be read, leaving no marks behind from any other session.
+  Future<bool> selectSession(AttendanceSessionModel session) async {
     try {
       _setLoading(true);
       _clearError();
       _currentSession = session;
+      _currentSessionRecords = [];
 
-      // Get all attendance records for this session
-      final allRecords = await _attendanceService.getChoirAttendance(
+      final sessionAttendance = await _attendanceService.getSessionRecords(
         session.choirId,
+        session.id,
       );
-      final sessionAttendance = allRecords
-          .where((r) => r.sessionId == session.id)
-          .toList();
 
       // Convert to AttendanceRecordModel format
       _currentSessionRecords = sessionAttendance.map((attendance) {
@@ -551,9 +552,11 @@ class AttendanceController extends ChangeNotifier {
       }).toList();
 
       _setLoading(false);
+      return true;
     } catch (e) {
       _setError('Failed to select session: $e');
       _setLoading(false);
+      return false;
     }
   }
 
@@ -652,31 +655,33 @@ class AttendanceController extends ChangeNotifier {
   Future<bool> bulkRecordAttendance({
     required String sessionId,
     required AttendanceStatus status,
-    required List<String> memberIds,
+
+    /// Member id to that member's user id, empty when they have no login.
+    required Map<String, String> members,
     required String recordedBy,
   }) async {
+    final before = List<AttendanceRecordModel>.of(_currentSessionRecords);
     try {
       _setLoading(true);
       _clearError();
 
       final now = DateTime.now();
 
-      for (int i = 0; i < memberIds.length; i++) {
-        final memberId = memberIds[i];
+      for (final MapEntry(key: memberId, value: userId) in members.entries) {
         final existingRecordIndex = _currentSessionRecords.indexWhere(
           (r) => r.memberId == memberId && r.sessionId == sessionId,
         );
 
-        // Generate unique ID by adding index to avoid duplicates when processing multiple records at once
+        // The database only accepts UUIDs.
         final recordId = existingRecordIndex != -1
             ? _currentSessionRecords[existingRecordIndex].id
-            : '${sessionId}_${memberId}_${now.millisecondsSinceEpoch}_$i';
+            : const Uuid().v4();
 
         final record = AttendanceRecordModel(
           id: recordId,
           sessionId: sessionId,
           memberId: memberId,
-          userId: memberId, // Assuming member ID equals user ID
+          userId: userId,
           status: status,
           checkInTime: now,
           recordedAt: now,
@@ -690,12 +695,15 @@ class AttendanceController extends ChangeNotifier {
         }
       }
 
-      await _syncWithMainRecords();
+      if (!await _syncWithMainRecords()) {
+        return _undo(before, 'Failed to bulk record attendance');
+      }
 
       _setLoading(false);
       notifyListeners();
       return true;
     } catch (e) {
+      _currentSessionRecords = before;
       _setError('Failed to bulk record attendance: $e');
       _setLoading(false);
       return false;
@@ -726,6 +734,7 @@ class AttendanceController extends ChangeNotifier {
     String? notes,
     bool useTimeBasedStatus = true,
   }) async {
+    final before = List<AttendanceRecordModel>.of(_currentSessionRecords);
     try {
       _setLoading(true);
       _clearError();
@@ -756,10 +765,9 @@ class AttendanceController extends ChangeNotifier {
         (r) => r.memberId == memberId && r.sessionId == sessionId,
       );
 
-      // Generate unique ID using UUID-style approach for single records
       final recordId = existingRecordIndex != -1
           ? _currentSessionRecords[existingRecordIndex].id
-          : '${sessionId}_${memberId}_${now.millisecondsSinceEpoch}_${now.microsecondsSinceEpoch.toString().substring(10)}';
+          : const Uuid().v4();
 
       final record = AttendanceRecordModel(
         id: recordId,
@@ -787,12 +795,15 @@ class AttendanceController extends ChangeNotifier {
       }
 
       // Sync with main records
-      await _syncWithMainRecords();
+      if (!await _syncWithMainRecords()) {
+        return _undo(before, 'Failed to record attendance');
+      }
 
       _setLoading(false);
       notifyListeners();
       return true;
     } catch (e) {
+      _currentSessionRecords = before;
       _setError('Failed to record attendance: $e');
       _setLoading(false);
       return false;
@@ -807,6 +818,7 @@ class AttendanceController extends ChangeNotifier {
     DateTime? checkInTime,
     String? notes,
   }) async {
+    final before = List<AttendanceRecordModel>.of(_currentSessionRecords);
     try {
       _setLoading(true);
       _clearError();
@@ -825,22 +837,33 @@ class AttendanceController extends ChangeNotifier {
             );
 
         // Also update in the main attendance records
-        await _syncWithMainRecords();
+        if (!await _syncWithMainRecords()) {
+          return _undo(before, 'Failed to update attendance record');
+        }
       }
 
       _setLoading(false);
       notifyListeners();
       return true;
     } catch (e) {
+      _currentSessionRecords = before;
       _setError('Failed to update attendance record: $e');
       _setLoading(false);
       return false;
     }
   }
 
+  /// Puts the marks on screen back as they were after a failed save.
+  bool _undo(List<AttendanceRecordModel> before, String message) {
+    _currentSessionRecords = before;
+    _setError(message);
+    _setLoading(false);
+    return false;
+  }
+
   // Helper method to sync session records with main attendance records
-  Future<void> _syncWithMainRecords() async {
-    if (_currentSession == null) return;
+  Future<bool> _syncWithMainRecords() async {
+    if (_currentSession == null) return false;
 
     // Deduplicate records by member ID before syncing
     final uniqueRecords = <String, AttendanceRecordModel>{};
@@ -866,7 +889,7 @@ class AttendanceController extends ChangeNotifier {
     }).toList();
 
     // Update the service using the new update method
-    await _attendanceService.updateSessionAttendance(
+    return _attendanceService.updateSessionAttendance(
       _currentSession!.choirId,
       _currentSession!.id,
       attendanceRecords,
