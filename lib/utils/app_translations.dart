@@ -2803,6 +2803,7 @@ class AppTranslations {
       'settingsNewPassword': 'New Password',
       'settingsConfirmNewPassword': 'Confirm New Password',
       'settingsPasswordChanged': 'Password changed successfully',
+      'settingsEnterCurrentPassword': 'Enter your current password',
       'settingsTwoFactorComingSoon':
           'Two-factor authentication setup coming soon!',
       'settingsExportDataComingSoon': 'Data export feature coming soon!',
@@ -2811,7 +2812,7 @@ class AppTranslations {
           'You can also check our FAQ section in the app documentation.',
       'settingsContactSupport': 'Contact Support',
       'settingsOpeningSupportEmail': 'Opening support email...',
-      'settingsPrivacyPolicyOpenBrowser': 'Privacy policy will open in browser',
+      'settingsPrivacyPolicyFailed': 'Could not open the privacy policy:',
       'settingsTermsOpenBrowser': 'Terms of service will open in browser',
       'settingsAboutDescription':
           'A comprehensive solution for managing choir operations including member management, attendance tracking, payment processing, and more.',
@@ -2947,12 +2948,19 @@ class AppTranslations {
       'forgotPwdEmailSentTitle': 'Email Sent!',
       'forgotPwdHeading': 'Forgot Password?',
       'forgotPwdEmailSentMessage':
-          'Check your email for a link to reset your password.',
+          'We sent a code to your email. Enter it below with your new password. If nothing arrives, check your spam folder and the email address.',
       'forgotPwdInstructions':
-          "Enter your email address and we'll send you a link to reset your password.",
+          "Enter your email address and we'll send you a code to set a new password.",
       'forgotPwdSendButton': 'Send Reset Email',
       'forgotPwdBackToLogin': 'Back to Login',
       'forgotPwdSendAgain': 'Send Again',
+      'forgotPwdCode': 'Code from the email',
+      'forgotPwdCodeInvalid': 'Enter the code from the email (numbers only)',
+      'forgotPwdNewPassword': 'New password',
+      'forgotPwdConfirmPassword': 'Repeat the new password',
+      'forgotPwdChangeButton': 'Change password',
+      'forgotPwdChanged': 'Password changed. Sign in with the new one.',
+      'forgotPwdChangeFailed': 'Could not change the password',
       'dashMusic': 'Music',
       'dashSearchHint': 'Search songs, members, or choirs…',
       'dashActivityRate': 'Activity rate',
@@ -5868,6 +5876,7 @@ class AppTranslations {
       'settingsNewPassword': 'Nenosiri Jipya',
       'settingsConfirmNewPassword': 'Thibitisha Nenosiri Jipya',
       'settingsPasswordChanged': 'Nenosiri limebadilishwa kwa mafanikio',
+      'settingsEnterCurrentPassword': 'Ingiza nenosiri lako la sasa',
       'settingsTwoFactorComingSoon':
           'Mpangilio wa uthibitishaji wa hatua mbili unakuja hivi karibuni!',
       'settingsExportDataComingSoon':
@@ -5877,8 +5886,7 @@ class AppTranslations {
           'Unaweza pia kuangalia sehemu ya Maswali ya Mara kwa Mara kwenye nyaraka za programu.',
       'settingsContactSupport': 'Wasiliana na Msaada',
       'settingsOpeningSupportEmail': 'Inafungua barua pepe ya msaada...',
-      'settingsPrivacyPolicyOpenBrowser':
-          'Sera ya faragha itafunguka kwenye kivinjari',
+      'settingsPrivacyPolicyFailed': 'Imeshindikana kufungua sera ya faragha:',
       'settingsTermsOpenBrowser':
           'Masharti ya huduma yatafunguka kwenye kivinjari',
       'settingsAboutDescription':
@@ -6026,12 +6034,20 @@ class AppTranslations {
       'forgotPwdEmailSentTitle': 'Barua Pepe Imetumwa!',
       'forgotPwdHeading': 'Umesahau Nenosiri?',
       'forgotPwdEmailSentMessage':
-          'Angalia barua pepe yako kwa kiungo cha kuweka upya nenosiri lako.',
+          'Tumetuma msimbo kwenye barua pepe yako. Uingize hapa chini pamoja na nenosiri jipya. Usipoupata, angalia folda ya spam na anwani ya barua pepe.',
       'forgotPwdInstructions':
-          'Ingiza anwani yako ya barua pepe nasi tutakutumia kiungo cha kuweka upya nenosiri lako.',
+          'Ingiza anwani yako ya barua pepe nasi tutakutumia msimbo wa kuweka nenosiri jipya.',
       'forgotPwdSendButton': 'Tuma Barua Pepe ya Kuweka Upya',
       'forgotPwdBackToLogin': 'Rudi Kuingia',
       'forgotPwdSendAgain': 'Tuma Tena',
+      'forgotPwdCode': 'Msimbo kutoka kwenye barua pepe',
+      'forgotPwdCodeInvalid':
+          'Ingiza msimbo kutoka kwenye barua pepe (nambari tu)',
+      'forgotPwdNewPassword': 'Nenosiri jipya',
+      'forgotPwdConfirmPassword': 'Rudia nenosiri jipya',
+      'forgotPwdChangeButton': 'Badilisha nenosiri',
+      'forgotPwdChanged': 'Nenosiri limebadilishwa. Ingia kwa kutumia jipya.',
+      'forgotPwdChangeFailed': 'Imeshindikana kubadilisha nenosiri',
       'dashMusic': 'Muziki',
       'dashSearchHint': 'Tafuta nyimbo, wanachama, au kwaya…',
       'dashActivityRate': 'Kiwango cha shughuli',

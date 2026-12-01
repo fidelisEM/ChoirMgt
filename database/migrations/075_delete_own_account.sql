@@ -64,6 +64,17 @@ begin
   set contact_phone = '', message = ''
   where requested_by = p_user;
 
+  -- Messages keep a copy of the sender's name. The messaging tables are not
+  -- installed everywhere.
+  if to_regclass('public.messages') is not null then
+    execute 'update public.messages set sender_name = ''Deleted user''
+             where sender_id = $1' using p_user;
+  end if;
+  if to_regclass('public.message_replies') is not null then
+    execute 'update public.message_replies set sender_name = ''Deleted user''
+             where sender_id = $1' using p_user;
+  end if;
+
   delete from public.music_favorites where user_id = p_user;
   delete from public.notifications where user_id = p_user;
 

@@ -34,20 +34,14 @@ class AuthService {
         return null;
       }
 
-      final email = user.email;
-      if (email == null) {
-        Logger.warning('getCurrentUserProfile: User has no email');
-        return null;
-      }
+      Logger.debug('getCurrentUserProfile: Fetching profile for ${user.id}');
 
-      Logger.debug(
-        'getCurrentUserProfile: Fetching profile for user email: $email',
-      );
-
+      // By id, never by email: permissions in the database go by id, and an
+      // older profile can have the same email as this login.
       final response = await _supabase
           .from('users')
           .select()
-          .eq('email', email)
+          .eq('id', user.id)
           .maybeSingle();
 
       Logger.debug('getCurrentUserProfile: Database response: $response');
@@ -223,6 +217,40 @@ class AuthService {
   Future<void> resetPassword(String email) async {
     try {
       await _supabase.auth.resetPasswordForEmail(email);
+    } on AuthException catch (e) {
+      throw _handleAuthException(e);
+    }
+  }
+
+  /// Signs the person in with the code from the password reset email.
+  Future<void> verifyPasswordResetCode(String email, String code) async {
+    try {
+      await _supabase.auth.verifyOTP(
+        email: email,
+        token: code,
+        type: OtpType.recovery,
+      );
+    } on AuthException catch (e) {
+      throw _handleAuthException(e);
+    }
+  }
+
+  /// Changes the password after checking the current one. The check is a
+  /// sign-in, because updating alone would accept any signed-in session.
+  Future<void> changePassword(String current, String next) async {
+    final email = currentUser?.email;
+    if (email == null) throw 'No user logged in';
+    try {
+      await _supabase.auth.signInWithPassword(email: email, password: current);
+    } on AuthException catch (e) {
+      throw _handleAuthException(e);
+    }
+    await setNewPassword(next);
+  }
+
+  Future<void> setNewPassword(String password) async {
+    try {
+      await _supabase.auth.updateUser(UserAttributes(password: password));
     } on AuthException catch (e) {
       throw _handleAuthException(e);
     }

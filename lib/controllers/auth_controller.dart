@@ -7,6 +7,7 @@ import '../models/models.dart';
 import '../services/auth_service.dart';
 import '../utils/account_deletion.dart';
 import '../utils/logger.dart';
+import '../utils/password_reset.dart';
 
 class AuthController extends ChangeNotifier {
   AuthController() {
@@ -197,6 +198,23 @@ class AuthController extends ChangeNotifier {
       return false;
     }
   }
+
+  /// Returns null when the password was changed, otherwise why it was not.
+  Future<String?> changePassword(String current, String next) async {
+    try {
+      await _authService.changePassword(current, next);
+      return null;
+    } catch (e) {
+      return e.toString();
+    }
+  }
+
+  /// A reset that finishes with the emailed code.
+  PasswordReset newPasswordReset() => PasswordReset(
+    verifyCode: _authService.verifyPasswordResetCode,
+    updatePassword: _authService.setNewPassword,
+    signOut: signOut,
+  );
 
   Future<bool> updateProfile({
     String? displayName,

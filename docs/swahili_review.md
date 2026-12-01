@@ -161,3 +161,14 @@ Written without a Swahili speaker checking it. Please read each line and correct
 | `profileDeleteAccountConfirm` | Are you absolutely sure you want to delete your account? This cannot be undone. Your sign-in and personal details are removed and you leave your choirs. Choirs keep their attendance and payment records, without your name. | Una uhakika kabisa unataka kufuta akaunti yako? Kitendo hiki hakiwezi kutenduliwa. Hutaweza kuingia tena, taarifa zako binafsi zitaondolewa na utaondoka kwenye kwaya zako. Kwaya zitabaki na kumbukumbu za mahudhurio na malipo, bila jina lako. |
 | `profileDeleteLastAdmin` | You are the only Admin of a choir. Appoint another Admin first, then delete your account. | Wewe ndiye Msimamizi pekee wa kwaya. Teua Msimamizi mwingine kwanza, kisha futa akaunti yako. |
 | `profileDeleteLastSuperAdmin` | You are the only Super Admin. Make another person a Super Admin first. | Wewe ndiye Msimamizi Mkuu pekee. Mfanye mtu mwingine kuwa Msimamizi Mkuu kwanza. |
+| `forgotPwdEmailSentMessage` | We sent a code to your email. Enter it below with your new password. If nothing arrives, check your spam folder and the email address. | Tumetuma msimbo kwenye barua pepe yako. Uingize hapa chini pamoja na nenosiri jipya. Usipoupata, angalia folda ya spam na anwani ya barua pepe. |
+| `forgotPwdInstructions` | Enter your email address and we'll send you a code to set a new password. | Ingiza anwani yako ya barua pepe nasi tutakutumia msimbo wa kuweka nenosiri jipya. |
+| `forgotPwdCode` | Code from the email | Msimbo kutoka kwenye barua pepe |
+| `forgotPwdCodeInvalid` | Enter the code from the email (numbers only) | Ingiza msimbo kutoka kwenye barua pepe (nambari tu) |
+| `forgotPwdNewPassword` | New password | Nenosiri jipya |
+| `forgotPwdConfirmPassword` | Repeat the new password | Rudia nenosiri jipya |
+| `forgotPwdChangeButton` | Change password | Badilisha nenosiri |
+| `forgotPwdChanged` | Password changed. Sign in with the new one. | Nenosiri limebadilishwa. Ingia kwa kutumia jipya. |
+| `forgotPwdChangeFailed` | Could not change the password | Imeshindikana kubadilisha nenosiri |
+| `settingsPrivacyPolicyFailed` | Could not open the privacy policy: | Imeshindikana kufungua sera ya faragha: |
+| `settingsEnterCurrentPassword` | Enter your current password | Ingiza nenosiri lako la sasa |

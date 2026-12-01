@@ -6,6 +6,8 @@ import 'package:provider/provider.dart';
 
 import '../../controllers/auth_controller.dart';
 import '../../utils/app_translations.dart';
+import '../../utils/password_reset.dart';
+import '../../utils/validators.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -16,7 +18,123 @@ class ForgotPasswordScreen extends StatefulWidget {
 
 class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final _formKey = GlobalKey<FormBuilderState>();
+  final _codeFormKey = GlobalKey<FormState>();
+  final _codeController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _confirmController = TextEditingController();
+  late final AuthController _auth = context.read<AuthController>();
+  late final PasswordReset _reset = _auth.newPasswordReset();
+  String _email = '';
   bool _emailSent = false;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _reset; // Created now: dispose must not look anything up.
+  }
+
+  @override
+  void dispose() {
+    // After this frame: signing out rebuilds widgets, which dispose must not.
+    Future.microtask(_reset.abandon);
+    _codeController.dispose();
+    _passwordController.dispose();
+    _confirmController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _changePassword() async {
+    if (!(_codeFormKey.currentState?.validate() ?? false)) return;
+    final done = context.tr('forgotPwdChanged');
+    final failed = context.tr('forgotPwdChangeFailed');
+    setState(() => _saving = true);
+    try {
+      await _reset.submit(
+        email: _email,
+        code: _codeController.text,
+        password: _passwordController.text,
+      );
+      Get.offAllNamed('/login');
+      Get.snackbar(done, '', snackPosition: SnackPosition.TOP);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      Get.snackbar(
+        failed,
+        e.toString(),
+        snackPosition: SnackPosition.TOP,
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
+    }
+  }
+
+  Widget _buildCodeForm() {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Form(
+          key: _codeFormKey,
+          child: Column(
+            children: [
+              TextFormField(
+                controller: _codeController,
+                // The code is used up once accepted.
+                enabled: !_reset.codeAccepted,
+                keyboardType: TextInputType.number,
+                autofillHints: const [AutofillHints.oneTimeCode],
+                decoration: InputDecoration(
+                  labelText: context.tr('forgotPwdCode'),
+                  prefixIcon: const Icon(Icons.pin),
+                ),
+                validator: (value) =>
+                    RegExp(r'^\d{6,10}$').hasMatch(value?.trim() ?? '')
+                    ? null
+                    : context.tr('forgotPwdCodeInvalid'),
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _passwordController,
+                obscureText: true,
+                autofillHints: const [AutofillHints.newPassword],
+                decoration: InputDecoration(
+                  labelText: context.tr('forgotPwdNewPassword'),
+                  prefixIcon: const Icon(Icons.lock),
+                ),
+                validator: Validators.password,
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _confirmController,
+                obscureText: true,
+                decoration: InputDecoration(
+                  labelText: context.tr('forgotPwdConfirmPassword'),
+                  prefixIcon: const Icon(Icons.lock_outline),
+                ),
+                validator: (value) =>
+                    Validators.confirmPassword(value, _passwordController.text),
+              ),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: _saving ? null : _changePassword,
+                  child: _saving
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(context.tr('forgotPwdChangeButton')),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   void _resetPassword() async {
     if (_formKey.currentState?.saveAndValidate() ?? false) {
@@ -26,12 +144,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         listen: false,
       );
 
-      final success = await authController.resetPassword(formData['email']);
+      final email = (formData['email'] as String).trim();
+      final success = await authController.resetPassword(email);
 
       if (!mounted) return;
 
       if (success) {
         setState(() {
+          _email = email;
           _emailSent = true;
         });
       } else {
@@ -162,6 +282,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
               if (_emailSent) ...[
                 const SizedBox(height: 32),
+                _buildCodeForm(),
+                const SizedBox(height: 16),
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
@@ -173,10 +295,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 const SizedBox(height: 16),
 
                 TextButton(
-                  onPressed: () {
-                    setState(() {
-                      _emailSent = false;
-                    });
+                  onPressed: () async {
+                    await _reset.abandon();
+                    _codeController.clear();
+                    if (mounted) setState(() => _emailSent = false);
                   },
                   child: Text(context.tr('forgotPwdSendAgain')),
                 ),

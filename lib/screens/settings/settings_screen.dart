@@ -2,13 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../config/app_config.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/language_controller.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/app_translations.dart';
+import '../../utils/certificate_verify.dart';
 import '../../utils/helpers.dart';
 import '../../utils/logger.dart';
-import '../../widgets/custom_widgets.dart';
+import '../../widgets/change_password_dialog.dart';
 import 'edit_profile_screen.dart';
 import '../../widgets/page_column.dart';
 
@@ -217,22 +220,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () => _changePassword(),
                       ),
-                      const Divider(height: 1),
-                      ListTile(
-                        leading: const Icon(Icons.security),
-                        title: Text(context.tr('settingsTwoFactorAuth')),
-                        subtitle: Text(context.tr('settingsTwoFactorAuthDesc')),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => _setup2FA(),
-                      ),
-                      const Divider(height: 1),
-                      ListTile(
-                        leading: const Icon(Icons.download),
-                        title: Text(context.tr('settingsExportData')),
-                        subtitle: Text(context.tr('settingsExportDataDesc')),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => _exportData(),
-                      ),
                     ],
                   ),
                 ),
@@ -260,16 +247,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         subtitle: Text(context.tr('settingsPrivacyPolicyDesc')),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () => _showPrivacyPolicy(),
-                      ),
-                      const Divider(height: 1),
-                      ListTile(
-                        leading: const Icon(Icons.description_outlined),
-                        title: Text(context.tr('settingsTermsOfService')),
-                        subtitle: Text(
-                          context.tr('settingsTermsOfServiceDesc'),
-                        ),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => _showTermsOfService(),
                       ),
                       const Divider(height: 1),
                       ListTile(
@@ -486,53 +463,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   void _changePassword() {
-    Get.dialog(
-      AlertDialog(
-        title: Text(context.tr('settingsChangePassword')),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            CustomTextField(
-              label: context.tr('settingsCurrentPassword'),
-              obscureText: true,
-            ),
-            const SizedBox(height: 16),
-            CustomTextField(
-              label: context.tr('settingsNewPassword'),
-              obscureText: true,
-            ),
-            const SizedBox(height: 16),
-            CustomTextField(
-              label: context.tr('settingsConfirmNewPassword'),
-              obscureText: true,
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Get.back(),
-            child: Text(context.tr('cancel')),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Get.back();
-              Helpers.showSuccessSnackbar(
-                context.tr('settingsPasswordChanged'),
-              );
-            },
-            child: Text(context.tr('settingsChangePassword')),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _setup2FA() {
-    Helpers.showInfoSnackbar(context.tr('settingsTwoFactorComingSoon'));
-  }
-
-  void _exportData() {
-    Helpers.showInfoSnackbar(context.tr('settingsExportDataComingSoon'));
+    final auth = context.read<AuthController>();
+    Get.dialog(ChangePasswordDialog(change: auth.changePassword));
   }
 
   void _showHelp() {
@@ -541,8 +473,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         title: Text(context.tr('settingsHelpSupport')),
         content: Text(
           '${context.tr('settingsHelpContactUs')}\n\n'
-          'Email: support@choirmanagement.com\n'
-          'Phone: +254 700 000 000\n\n'
+          '${AppConfig.supportEmail}\n\n'
           '${context.tr('settingsHelpFaqNote')}',
         ),
         actions: [
@@ -564,12 +495,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  void _showPrivacyPolicy() {
-    Helpers.showInfoSnackbar(context.tr('settingsPrivacyPolicyOpenBrowser'));
-  }
-
-  void _showTermsOfService() {
-    Helpers.showInfoSnackbar(context.tr('settingsTermsOpenBrowser'));
+  Future<void> _showPrivacyPolicy() async {
+    final failed = context.tr('settingsPrivacyPolicyFailed');
+    final base = certificatePublicBaseUrl();
+    final url = base.isEmpty
+        ? AppConfig.privacyPolicyUrl
+        : '$base/privacy.html';
+    final opened = await launchUrl(
+      Uri.parse(url),
+      mode: LaunchMode.externalApplication,
+    );
+    if (!opened) Helpers.showErrorSnackbar('$failed $url');
   }
 
   void _showAbout() {
