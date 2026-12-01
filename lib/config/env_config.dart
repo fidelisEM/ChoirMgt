@@ -35,7 +35,7 @@ const String _supportEmail = String.fromEnvironment(
 );
 const String _privacyPolicyUrl = String.fromEnvironment(
   'PRIVACY_POLICY_URL',
-  defaultValue: 'https://choirmanagement.com/privacy',
+  defaultValue: 'https://choirs-management.web.app/privacy.html',
 );
 const String _termsOfServiceUrl = String.fromEnvironment(
   'TERMS_OF_SERVICE_URL',

@@ -282,7 +282,7 @@ class AppConfig {
   static String get supportEmail => 'innovatefidelis@gmail.com';
 
   static String get privacyPolicyUrl {
-    return 'https://choirmanagement.com/privacy';
+    return 'https://choirs-management.web.app/privacy.html';
   }
 
   static String get termsOfServiceUrl {

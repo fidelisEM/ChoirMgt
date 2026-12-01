@@ -209,6 +209,9 @@ jobs:
     environment: staging
     
     steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
     - name: Download web artifacts
       uses: actions/download-artifact@v4
       with:
@@ -232,6 +235,9 @@ jobs:
     environment: production
     
     steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
     - name: Download web artifacts
       uses: actions/download-artifact@v4
       with:
