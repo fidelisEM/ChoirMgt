@@ -187,3 +187,9 @@ Written without a Swahili speaker checking it. Please read each line and correct
 | `attReason_churchDuty` | Other church duty | Huduma nyingine ya kanisa |
 | `attReason_transport` | Transport or weather | Usafiri au hali ya hewa |
 | `attReason_other` | Other | Sababu nyingine |
+| `forgotPwdStepEmail` | Your email | Barua pepe yako |
+| `forgotPwdChangeEmail` | Change email | Badilisha barua pepe |
+| `forgotPwdRuleLength` | At least {n} characters | Angalau herufi au tarakimu {n} |
+| `forgotPwdRuleLetter` | Has a letter | Ina herufi |
+| `forgotPwdRuleNumber` | Has a number | Ina nambari |
+| `forgotPwdRuleMatch` | Both passwords match | Manenosiri yanafanana |

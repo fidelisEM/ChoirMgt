@@ -171,7 +171,9 @@ class CustomTextField extends StatefulWidget {
     this.maxLines = 1,
     this.enabled = true,
     this.fillColor,
+    this.onSubmitted,
   });
+  final void Function(String)? onSubmitted;
   final String? label;
   final String? hint;
   final TextEditingController? controller;
@@ -220,6 +222,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
           keyboardType: widget.keyboardType,
           validator: widget.validator,
           onChanged: widget.onChanged,
+          onFieldSubmitted: widget.onSubmitted,
           maxLines: widget.maxLines,
           enabled: widget.enabled,
           decoration: InputDecoration(
