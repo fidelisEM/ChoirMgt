@@ -9,9 +9,11 @@ import '../../controllers/choir_controller.dart';
 import '../../models/models.dart';
 import '../../services/member_service.dart';
 import '../../theme/app_colors.dart';
+import '../../utils/absence_reason.dart';
 import '../../utils/app_translations.dart';
 import '../../utils/attendance_marks.dart';
 import '../../utils/logger.dart';
+import '../../widgets/absence_reason_dialog.dart';
 import '../../widgets/page_column.dart';
 import '../../widgets/ui_kit.dart';
 
@@ -131,7 +133,11 @@ class _TakeAttendanceScreenState extends State<TakeAttendanceScreen> {
           for (final r in attendance.currentSessionRecords) r.memberId: r.notes,
         };
         for (final record in attendance.currentSessionRecords) {
-          marks.set(record.memberId, record.status);
+          marks.set(
+            record.memberId,
+            record.status,
+            reason: record.absenceReason,
+          );
         }
       }
 
@@ -258,6 +264,7 @@ class _TakeAttendanceScreenState extends State<TakeAttendanceScreen> {
             recordedBy: auth.currentUser!.id,
             recordedAt: now,
             notes: _notes[p.id],
+            absenceReason: _marks.reason(p.id),
           ),
       ];
 
@@ -505,6 +512,12 @@ class _TakeAttendanceScreenState extends State<TakeAttendanceScreen> {
           AppColors.error,
         ),
         const SizedBox(width: 8),
+        chip(
+          context.tr('attExcused'),
+          _marks.count(AttendanceStatus.excused),
+          AppColors.info,
+        ),
+        const SizedBox(width: 8),
         chip(context.tr('attNotMarked'), _marks.unmarked, AppColors.gray500),
       ],
     );
@@ -625,7 +638,14 @@ class _TakeAttendanceScreenState extends State<TakeAttendanceScreen> {
                     color: AppColors.gray800,
                   ),
                 ),
-                if (p.registration.isNotEmpty || p.email.isNotEmpty)
+                if (status == AttendanceStatus.excused)
+                  Text(
+                    '${context.tr('attExcused')}: ${absenceReasonLabel(_marks.reason(p.id), context.tr)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: AppColors.info, fontSize: 12),
+                  )
+                else if (p.registration.isNotEmpty || p.email.isNotEmpty)
                   Text(
                     p.registration.isNotEmpty
                         ? '${context.tr('attIdPrefix')} ${p.registration}'
@@ -645,10 +665,46 @@ class _TakeAttendanceScreenState extends State<TakeAttendanceScreen> {
           const SizedBox(width: 6),
           choice(AttendanceStatus.late, Icons.schedule),
           const SizedBox(width: 6),
-          choice(AttendanceStatus.absent, Icons.close),
+          _absenceButton(p),
         ],
       ),
     );
+  }
+
+  /// The button for someone who was not there: it asks why. It shows an
+  /// excused mark too.
+  Widget _absenceButton(_Person p) {
+    final status = _marks[p.id];
+    final excused = status == AttendanceStatus.excused;
+    final selected = excused || status == AttendanceStatus.absent;
+    final color = excused ? AppColors.info : AppColors.error;
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () => _askWhyAbsent(p, selected),
+      child: Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+          color: selected ? color : color.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Icon(
+          excused ? Icons.event_busy : Icons.close,
+          size: 20,
+          color: selected ? Colors.white : color,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _askWhyAbsent(_Person p, bool marked) async {
+    final choice = await showAbsenceReasonDialog(
+      context,
+      name: p.name,
+      canClear: marked,
+    );
+    if (choice == null || !mounted) return;
+    setState(() => _marks.set(p.id, choice.status, reason: choice.reason));
   }
 
   Widget _buildBottomBar() {
@@ -723,6 +779,8 @@ class _TakeAttendanceScreenState extends State<TakeAttendanceScreen> {
         return AppColors.warning;
       case AttendanceStatus.absent:
         return AppColors.error;
+      case AttendanceStatus.excused:
+        return AppColors.info;
       case null:
         return AppColors.gray500;
     }

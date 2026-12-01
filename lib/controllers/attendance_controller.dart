@@ -322,6 +322,7 @@ class AttendanceController extends ChangeNotifier {
           'present': 0,
           'late': 0,
           'absent': 0,
+          'excused': 0,
           'attendance_rate': 0.0,
         };
         memberRecords[memberId] = [];
@@ -364,6 +365,10 @@ class AttendanceController extends ChangeNotifier {
             case AttendanceStatus.absent:
               memberAttendance[memberId]!['absent'] =
                   (memberAttendance[memberId]!['absent'] as int) + 1;
+              break;
+            case AttendanceStatus.excused:
+              memberAttendance[memberId]!['excused'] =
+                  (memberAttendance[memberId]!['excused'] as int) + 1;
               break;
           }
         }
@@ -546,6 +551,7 @@ class AttendanceController extends ChangeNotifier {
           status: attendance.status,
           checkInTime: attendance.eventDate,
           notes: attendance.notes,
+          absenceReason: attendance.absenceReason,
           recordedAt: attendance.recordedAt,
           recordedBy: attendance.recordedBy,
         );
@@ -672,6 +678,14 @@ class AttendanceController extends ChangeNotifier {
           (r) => r.memberId == memberId && r.sessionId == sessionId,
         );
 
+        // Marking the rest absent must not throw away excuses.
+        if (status == AttendanceStatus.absent &&
+            existingRecordIndex != -1 &&
+            _currentSessionRecords[existingRecordIndex].status ==
+                AttendanceStatus.excused) {
+          continue;
+        }
+
         // The database only accepts UUIDs.
         final recordId = existingRecordIndex != -1
             ? _currentSessionRecords[existingRecordIndex].id
@@ -732,6 +746,7 @@ class AttendanceController extends ChangeNotifier {
     required String recordedBy,
     DateTime? checkInTime,
     String? notes,
+    String? absenceReason,
     bool useTimeBasedStatus = true,
   }) async {
     final before = List<AttendanceRecordModel>.of(_currentSessionRecords);
@@ -778,6 +793,7 @@ class AttendanceController extends ChangeNotifier {
         checkInTime: actualCheckInTime,
         recordedAt: now,
         recordedBy: recordedBy,
+        absenceReason: absenceReason,
         notes:
             notes ??
             _generateTimeBasedNote(
@@ -817,6 +833,7 @@ class AttendanceController extends ChangeNotifier {
     AttendanceStatus? status,
     DateTime? checkInTime,
     String? notes,
+    String? absenceReason,
   }) async {
     final before = List<AttendanceRecordModel>.of(_currentSessionRecords);
     try {
@@ -833,6 +850,7 @@ class AttendanceController extends ChangeNotifier {
               status: status,
               checkInTime: checkInTime,
               notes: notes,
+              absenceReason: absenceReason,
               recordedAt: DateTime.now(),
             );
 
@@ -885,6 +903,7 @@ class AttendanceController extends ChangeNotifier {
         recordedBy: record.recordedBy,
         recordedAt: record.recordedAt,
         notes: record.notes,
+        absenceReason: record.absenceReason,
       );
     }).toList();
 
@@ -930,6 +949,8 @@ class AttendanceController extends ChangeNotifier {
         return 'Checked in ${timeDifference.inMinutes}min late';
       case AttendanceStatus.absent:
         return 'No check-in recorded';
+      case AttendanceStatus.excused:
+        return 'Excused absence';
     }
   }
 

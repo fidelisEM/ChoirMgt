@@ -46,6 +46,7 @@ List<ReportSection> attendanceReportSections({
           t('attRptPresent'),
           t('attRptLate'),
           t('attRptAbsent'),
+          t('attExcused'),
           t('reportAttendanceRateLabel'),
         ],
         rows: [
@@ -56,6 +57,7 @@ List<ReportSection> attendanceReportSections({
               m['present'] ?? '0',
               m['late'] ?? '0',
               m['absent'] ?? '0',
+              m['excused'] ?? '0',
               m['rate'] ?? '0%',
             ],
         ],

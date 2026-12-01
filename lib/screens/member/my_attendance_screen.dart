@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../controllers/auth_controller.dart';
 import '../../services/my_records_service.dart';
 import '../../theme/app_colors.dart';
+import '../../utils/absence_reason.dart';
 import '../../utils/app_translations.dart';
 import '../../utils/member_summaries.dart';
 import '../../widgets/page_column.dart';
@@ -170,6 +171,11 @@ class AttendanceStats extends StatelessWidget {
                 value: summary.absent,
                 color: AppColors.error,
               ),
+              _Count(
+                label: context.tr('attExcused'),
+                value: summary.excused,
+                color: AppColors.info,
+              ),
             ],
           ),
         ],
@@ -223,6 +229,7 @@ class _AttendanceTile extends StatelessWidget {
     final (label, color) = switch (status) {
       'present' => (context.tr('portalPresent'), AppColors.success),
       'late' => (context.tr('portalLate'), AppColors.warning),
+      'excused' => (context.tr('attExcused'), AppColors.info),
       _ => (context.tr('portalAbsent'), AppColors.error),
     };
     return Container(
@@ -244,6 +251,14 @@ class _AttendanceTile extends StatelessWidget {
                     color: AppColors.gray800,
                   ),
                 ),
+                if (row['absence_reason'] != null)
+                  Text(
+                    absenceReasonLabel(
+                      row['absence_reason'] as String,
+                      context.tr,
+                    ),
+                    style: const TextStyle(color: AppColors.info, fontSize: 13),
+                  ),
                 if (date != null)
                   Text(
                     DateFormat.yMMMEd().format(date),

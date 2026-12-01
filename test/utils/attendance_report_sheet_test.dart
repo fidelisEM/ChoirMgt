@@ -35,27 +35,39 @@ void main() {
     ]);
   });
 
-  test('each member row keeps present, late, absent and rate apart', () {
-    final s = attendanceReportSections(
-      totalSessions: 1,
-      avgAttendanceRate: 0,
-      eventTypeBreakdown: {},
-      sessions: [],
-      members: [
-        {
-          'name': 'Baraka',
-          'registration': 'CH-002',
-          'present': '8',
-          'late': '1',
-          'absent': '2',
-          'rate': '82%',
-        },
-      ],
-      t: t,
-    );
-    final members = s.firstWhere((x) => x.title == 'members');
-    expect(members.rows.single, ['Baraka', 'CH-002', '8', '1', '2', '82%']);
-  });
+  test(
+    'each member row keeps present, late, absent, excused and rate apart',
+    () {
+      final s = attendanceReportSections(
+        totalSessions: 1,
+        avgAttendanceRate: 0,
+        eventTypeBreakdown: {},
+        sessions: [],
+        members: [
+          {
+            'name': 'Baraka',
+            'registration': 'CH-002',
+            'present': '8',
+            'late': '1',
+            'absent': '2',
+            'excused': '3',
+            'rate': '82%',
+          },
+        ],
+        t: t,
+      );
+      final members = s.firstWhere((x) => x.title == 'members');
+      expect(members.rows.single, [
+        'Baraka',
+        'CH-002',
+        '8',
+        '1',
+        '2',
+        '3',
+        '82%',
+      ]);
+    },
+  );
 
   test('empty breakdowns and lists are left out, not shown blank', () {
     final s = attendanceReportSections(

@@ -190,4 +190,49 @@ void main() {
     );
     expect(ok, isFalse);
   });
+
+  test('an excuse is saved with its reason, and cleared on arrival', () async {
+    final controller = AttendanceController();
+    await controller.selectSession(session('s1'));
+    await controller.recordAttendance(
+      sessionId: 's1',
+      memberId: member,
+      userId: user,
+      status: AttendanceStatus.excused,
+      absenceReason: 'sick',
+      recordedBy: leader,
+    );
+    expect(server.saved.last['status'], 'excused');
+    expect(server.saved.last['absence_reason'], 'sick');
+
+    await controller.updateAttendanceRecord(
+      recordId: controller.currentSessionRecords.single.id,
+      status: AttendanceStatus.present,
+    );
+    expect(server.saved.last['status'], 'present');
+    expect(server.saved.last['absence_reason'], isNull);
+  });
+
+  test('marking all absent keeps excuses', () async {
+    server.records.add({
+      ...row(1, 's1'),
+      'status': 'excused',
+      'absence_reason': 'travel',
+    });
+    final controller = AttendanceController();
+    await controller.selectSession(session('s1'));
+    await controller.bulkRecordAttendance(
+      sessionId: 's1',
+      status: AttendanceStatus.absent,
+      members: {member: user, noLogin: ''},
+      recordedBy: leader,
+    );
+    expect(
+      {
+        for (final r in server.saved)
+          r['member_id']: '${r['status']} ${r['absence_reason']}',
+      },
+      {member: 'excused travel', noLogin: 'absent null'},
+    );
+  });
 }

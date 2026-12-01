@@ -144,6 +144,7 @@ class _AttendanceReportScreenState extends State<AttendanceReportScreen> {
         'present': '${data['present'] ?? 0}',
         'late': '${data['late'] ?? 0}',
         'absent': '${data['absent'] ?? 0}',
+        'excused': '${data['excused'] ?? 0}',
         'rate': '${((data['attendance_rate'] ?? 0.0) as num).round()}%',
       });
     }
@@ -384,9 +385,10 @@ class _AttendanceReportScreenState extends State<AttendanceReportScreen> {
                 context.tr('attRptPresent'),
                 context.tr('attRptLate'),
                 context.tr('attRptAbsent'),
+                context.tr('attExcused'),
                 context.tr('reportAttendanceRateLabel'),
               ],
-              numericColumns: const {2, 3, 4, 5},
+              numericColumns: const {2, 3, 4, 5, 6},
               rows: [
                 for (final m in _memberRows())
                   [
@@ -395,6 +397,7 @@ class _AttendanceReportScreenState extends State<AttendanceReportScreen> {
                     m['present']!,
                     m['late']!,
                     m['absent']!,
+                    m['excused']!,
                     m['rate']!,
                   ],
               ],

@@ -339,6 +339,9 @@ extension _ChoirDetailAttendance on _ChoirDetailScreenState {
     final lateCount = sessionRecords
         .where((r) => r.status == AttendanceStatus.late)
         .length;
+    final excusedCount = sessionRecords
+        .where((r) => r.status == AttendanceStatus.excused)
+        .length;
     final totalCount = sessionRecords.length;
 
     final attendanceRate = totalCount > 0
@@ -349,6 +352,7 @@ extension _ChoirDetailAttendance on _ChoirDetailScreenState {
       'rate': attendanceRate,
       'present': presentCount,
       'late': lateCount,
+      'excused': excusedCount,
       'total': totalCount,
     };
   }
@@ -542,9 +546,14 @@ extension _ChoirDetailAttendance on _ChoirDetailScreenState {
                       MusicLibraryColors.warning,
                     ),
                     _buildSessionStat(
-                      '${attendanceData['total'] - attendanceData['present'] - attendanceData['late']}',
+                      '${attendanceData['total'] - attendanceData['present'] - attendanceData['late'] - attendanceData['excused']}',
                       context.tr('choirAbsentLabel'),
                       MusicLibraryColors.textSecondary,
+                    ),
+                    _buildSessionStat(
+                      '${attendanceData['excused']}',
+                      context.tr('attExcused'),
+                      Colors.blue,
                     ),
                     _buildSessionStat(
                       '${attendanceData['rate']}%',
@@ -830,6 +839,8 @@ extension _ChoirDetailAttendance on _ChoirDetailScreenState {
         return Colors.orange;
       case AttendanceStatus.absent:
         return Colors.grey;
+      case AttendanceStatus.excused:
+        return Colors.blue;
     }
   }
 
@@ -841,6 +852,8 @@ extension _ChoirDetailAttendance on _ChoirDetailScreenState {
         return context.tr('choirLateLabel');
       case AttendanceStatus.absent:
         return context.tr('choirAbsentLabel');
+      case AttendanceStatus.excused:
+        return context.tr('attExcused');
     }
   }
 }

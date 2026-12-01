@@ -7,7 +7,9 @@ import '../../controllers/auth_controller.dart';
 import '../../controllers/member_controller.dart';
 import '../../models/models.dart';
 import '../../services/export_service.dart';
+import '../../utils/absence_reason.dart';
 import '../../utils/app_translations.dart';
+import '../../widgets/absence_reason_dialog.dart';
 import '../../utils/helpers.dart';
 import '../qr_scanner_screen.dart';
 import '../../widgets/page_column.dart';
@@ -423,6 +425,9 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
     final absent = deduplicatedRecords
         .where((r) => r.status == AttendanceStatus.absent)
         .length;
+    final excused = deduplicatedRecords
+        .where((r) => r.status == AttendanceStatus.excused)
+        .length;
     final totalMembers = members.length;
 
     return Row(
@@ -448,6 +453,14 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
             context.tr('attAbsent'),
             absent.toString(),
             Colors.red,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _buildStatChip(
+            context.tr('attExcused'),
+            excused.toString(),
+            Colors.blue,
           ),
         ),
         const SizedBox(width: 8),
@@ -499,7 +512,10 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
 
     if (attendanceRecord != null) {
       currentStatus = attendanceRecord.status;
-      checkInTime = attendanceRecord.checkInTime;
+      // Only someone who came has a check-in time.
+      if (attendanceRecord.status.attended) {
+        checkInTime = attendanceRecord.checkInTime;
+      }
     }
 
     return Card(
@@ -534,6 +550,14 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
                     _getMemberRegistration(member),
                     style: TextStyle(color: Colors.grey[600], fontSize: 12),
                   ),
+                  if (attendanceRecord?.absenceReason != null)
+                    Text(
+                      absenceReasonLabel(
+                        attendanceRecord!.absenceReason,
+                        context.tr,
+                      ),
+                      style: const TextStyle(color: Colors.blue, fontSize: 12),
+                    ),
                   if (checkInTime != null)
                     Text(
                       '${context.tr('attCheckedInPrefix')} ${_formatTime(checkInTime)}',
@@ -550,7 +574,12 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
-                  currentStatus.toString().split('.').last.toUpperCase(),
+                  context.tr(switch (currentStatus) {
+                    AttendanceStatus.present => 'attPresent',
+                    AttendanceStatus.late => 'attLate',
+                    AttendanceStatus.absent => 'attAbsent',
+                    AttendanceStatus.excused => 'attExcused',
+                  }).toUpperCase(),
                   style: TextStyle(
                     color: _getStatusColor(currentStatus),
                     fontSize: 10,
@@ -621,6 +650,17 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
     );
     final authController = Provider.of<AuthController>(context, listen: false);
 
+    String? reason;
+    if (status == AttendanceStatus.absent) {
+      final choice = await showAbsenceReasonDialog(
+        context,
+        name: _getMemberName(member),
+      );
+      if (choice == null || !mounted) return;
+      status = choice.status!;
+      reason = choice.reason;
+    }
+
     final existingRecord = attendanceController.getAttendanceRecord(
       member['id'],
     );
@@ -632,7 +672,8 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
         recordId: existingRecord.id,
         sessionId: widget.session.id,
         status: status,
-        checkInTime: status != AttendanceStatus.absent ? DateTime.now() : null,
+        absenceReason: reason,
+        checkInTime: status.attended ? DateTime.now() : null,
       );
     } else {
       saved = await attendanceController.recordAttendance(
@@ -642,7 +683,8 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
         userId: member['user_id'] ?? '',
         status: status,
         recordedBy: authController.currentUser!.id,
-        checkInTime: status != AttendanceStatus.absent ? DateTime.now() : null,
+        absenceReason: reason,
+        checkInTime: status.attended ? DateTime.now() : null,
       );
     }
     if (!saved && mounted) {
@@ -933,11 +975,11 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
         'member_name': _getMemberName(member),
         'registration_number': _getMemberRegistration(member),
         'email': member['users']?['email'] ?? '',
-        'status': attendanceRecord.status
-            .toString()
-            .split('.')
-            .last
-            .toUpperCase(),
+        'status': [
+          attendanceRecord.status.name.toUpperCase(),
+          if (attendanceRecord.absenceReason != null)
+            '(${absenceReasonLabel(attendanceRecord.absenceReason, context.tr)})',
+        ].join(' '),
         'check_in_time': attendanceRecord.checkInTime?.toString() ?? '',
         'notes': attendanceRecord.notes ?? '',
       });
@@ -950,6 +992,9 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
     final late = records.where((r) => r.status == AttendanceStatus.late).length;
     final absent = records
         .where((r) => r.status == AttendanceStatus.absent)
+        .length;
+    final excused = records
+        .where((r) => r.status == AttendanceStatus.excused)
         .length;
     final notMarked = members.length - records.length;
 
@@ -972,6 +1017,7 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
         'present': present,
         'late': late,
         'absent': absent + notMarked,
+        'excused': excused,
         'attendance_rate': members.isNotEmpty
             ? ((present + late) / members.length * 100).toStringAsFixed(1)
             : '0.0',
@@ -1040,6 +1086,8 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
         return Colors.orange;
       case AttendanceStatus.absent:
         return Colors.red;
+      case AttendanceStatus.excused:
+        return Colors.blue;
     }
   }
 

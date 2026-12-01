@@ -285,7 +285,8 @@ class ExportService {
                   3: const pw.FlexColumnWidth(1), // Present
                   4: const pw.FlexColumnWidth(1), // Late
                   5: const pw.FlexColumnWidth(1), // Absent
-                  6: const pw.FlexColumnWidth(1.5), // Rate
+                  6: const pw.FlexColumnWidth(1), // Excused
+                  7: const pw.FlexColumnWidth(1.5), // Rate
                 },
                 children: [
                   // Header row
@@ -339,6 +340,13 @@ class ExportService {
                       pw.Padding(
                         padding: const pw.EdgeInsets.all(6),
                         child: pw.Text(
+                          'Excused',
+                          style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+                        ),
+                      ),
+                      pw.Padding(
+                        padding: const pw.EdgeInsets.all(6),
+                        child: pw.Text(
                           'Rate',
                           style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
                         ),
@@ -382,6 +390,10 @@ class ExportService {
                         pw.Padding(
                           padding: const pw.EdgeInsets.all(6),
                           child: pw.Text('${attendance['absent'] ?? 0}'),
+                        ),
+                        pw.Padding(
+                          padding: const pw.EdgeInsets.all(6),
+                          child: pw.Text('${attendance['excused'] ?? 0}'),
                         ),
                         pw.Padding(
                           padding: const pw.EdgeInsets.all(6),
@@ -706,6 +718,7 @@ class ExportService {
         TextCellValue('Present'),
         TextCellValue('Late'),
         TextCellValue('Absent'),
+        TextCellValue('Excused'),
         TextCellValue('Attendance Rate (%)'),
       ]);
 
@@ -723,6 +736,7 @@ class ExportService {
           IntCellValue(attendance['present'] ?? 0),
           IntCellValue(attendance['late'] ?? 0),
           IntCellValue(attendance['absent'] ?? 0),
+          IntCellValue(attendance['excused'] ?? 0),
           DoubleCellValue(attendance['attendance_rate'] ?? 0.0),
         ]);
       });
@@ -1329,7 +1343,7 @@ class ExportService {
 
     // Header
     csv.writeln(
-      'Member Name,Registration Number,Total Sessions,Present,Late,Absent,Attendance Rate',
+      'Member Name,Registration Number,Total Sessions,Present,Late,Absent,Excused,Attendance Rate',
     );
 
     // Data rows
@@ -1345,6 +1359,7 @@ class ExportService {
           attendance['present'] ?? 0,
           attendance['late'] ?? 0,
           attendance['absent'] ?? 0,
+          attendance['excused'] ?? 0,
           '${(attendance['attendance_rate'] ?? 0).toStringAsFixed(1)}%',
         ].join(','),
       );
@@ -1631,6 +1646,21 @@ class ExportService {
                         pw.Column(
                           children: [
                             pw.Text(
+                              '${statistics['excused']}',
+                              style: pw.TextStyle(
+                                fontSize: 20,
+                                fontWeight: pw.FontWeight.bold,
+                              ),
+                            ),
+                            pw.Text(
+                              'Excused',
+                              style: const pw.TextStyle(fontSize: 12),
+                            ),
+                          ],
+                        ),
+                        pw.Column(
+                          children: [
+                            pw.Text(
                               '${statistics['attendance_rate']}%',
                               style: pw.TextStyle(
                                 fontSize: 20,
@@ -1800,6 +1830,7 @@ class ExportService {
       csvData.writeln('Present,${statistics['present']}');
       csvData.writeln('Late,${statistics['late']}');
       csvData.writeln('Absent,${statistics['absent']}');
+      csvData.writeln('Excused,${statistics['excused']}');
       csvData.writeln('Attendance Rate,${statistics['attendance_rate']}%');
       csvData.writeln();
 

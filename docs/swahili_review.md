@@ -172,3 +172,18 @@ Written without a Swahili speaker checking it. Please read each line and correct
 | `forgotPwdChangeFailed` | Could not change the password | Imeshindikana kubadilisha nenosiri |
 | `settingsPrivacyPolicyFailed` | Could not open the privacy policy: | Imeshindikana kufungua sera ya faragha: |
 | `settingsEnterCurrentPassword` | Enter your current password | Ingiza nenosiri lako la sasa |
+| `attExcused` | Excused | Ruhusa |
+| `attReasonTitle` | Why absent? | Kwa nini hakufika? |
+| `attReasonNone` | No reason (Absent) | Bila sababu (Hakuwepo) |
+| `attReasonClearMark` | Remove this mark | Ondoa alama hii |
+| `attReasonOtherHint` | Reason (optional) | Sababu (si lazima) |
+| `attReason_sick` | Sick | Mgonjwa |
+| `attReason_travel` | Travel | Safari |
+| `attReason_work` | Work | Kazi |
+| `attReason_school` | School or exams | Masomo au mitihani |
+| `attReason_family` | Family matter | Jambo la kifamilia |
+| `attReason_bereavement` | Bereavement or funeral | Msiba |
+| `attReason_childcare` | Maternity or childcare | Uzazi au malezi ya mtoto |
+| `attReason_churchDuty` | Other church duty | Huduma nyingine ya kanisa |
+| `attReason_transport` | Transport or weather | Usafiri au hali ya hewa |
+| `attReason_other` | Other | Sababu nyingine |

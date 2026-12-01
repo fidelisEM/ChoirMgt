@@ -122,6 +122,7 @@ class AttendanceService {
           record['recorded_at'] ?? DateTime.now().toIso8601String(),
         ),
         notes: record['notes'],
+        absenceReason: record['absence_reason'],
       );
     }).toList();
   }
@@ -174,6 +175,7 @@ class AttendanceService {
                 ? attendance.recordedAt.toIso8601String()
                 : null,
             'notes': attendance.notes,
+            'absence_reason': attendance.absenceReason,
             'recorded_at': attendance.recordedAt.toIso8601String(),
             'recorded_by': _uuidOrNull(attendance.recordedBy),
           },
@@ -264,6 +266,7 @@ class AttendanceService {
                 ? attendance.recordedAt.toIso8601String()
                 : null,
             'notes': attendance.notes,
+            'absence_reason': attendance.absenceReason,
             'recorded_at': attendance.recordedAt.toIso8601String(),
             'recorded_by': _uuidOrNull(attendance.recordedBy),
           },
@@ -361,6 +364,7 @@ class AttendanceService {
         'present_count': 0.0,
         'late_count': 0.0,
         'absent_count': 0.0,
+        'excused_count': 0.0,
         'late_percentage': 0.0,
         'absent_percentage': 0.0,
       };
@@ -384,7 +388,10 @@ class AttendanceService {
         .toList();
     // Someone who arrived late was there, so they count as attending.
     final recentPresent = recentAttendance
-        .where((a) => a.status != AttendanceStatus.absent)
+        .where((a) => a.status.attended)
+        .length;
+    final excusedRecords = attendance
+        .where((a) => a.status == AttendanceStatus.excused)
         .length;
 
     // Get unique session count
@@ -406,6 +413,7 @@ class AttendanceService {
       'present_count': presentRecords.toDouble(),
       'late_count': lateRecords.toDouble(),
       'absent_count': absentRecords.toDouble(),
+      'excused_count': excusedRecords.toDouble(),
       'late_percentage': totalRecords > 0
           ? (lateRecords / totalRecords) * 100
           : 0.0,

@@ -8,13 +8,25 @@ class AttendanceMarks {
 
   final Map<String, AttendanceStatus?> _marks;
 
+  final Map<String, String> _reasons = {};
+
   Iterable<String> get ids => _marks.keys;
   int get total => _marks.length;
 
   AttendanceStatus? operator [](String id) => _marks[id];
 
-  void set(String id, AttendanceStatus? status) {
-    if (_marks.containsKey(id)) _marks[id] = status;
+  /// Why an excused member is away.
+  String? reason(String id) => _reasons[id];
+
+  /// A [reason] is kept only with [AttendanceStatus.excused].
+  void set(String id, AttendanceStatus? status, {String? reason}) {
+    if (!_marks.containsKey(id)) return;
+    _marks[id] = status;
+    if (status == AttendanceStatus.excused && reason != null) {
+      _reasons[id] = reason;
+    } else {
+      _reasons.remove(id);
+    }
   }
 
   /// A tap on the name: present, or back to not marked when already present.

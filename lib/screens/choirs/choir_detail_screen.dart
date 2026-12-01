@@ -226,7 +226,7 @@ class _ChoirDetailScreenState extends State<ChoirDetailScreen>
         ? null
         : sessions.map((s) => s.date).reduce((a, b) => a.isAfter(b) ? a : b);
 
-    bool attended(AttendanceModel r) => r.status != AttendanceStatus.absent;
+    bool attended(AttendanceModel r) => r.status.attended;
     if (records.isEmpty) {
       _neverAttended = null;
       _attendanceTrend = null;

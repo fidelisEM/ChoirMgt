@@ -73,6 +73,7 @@ In the Supabase dashboard open **SQL Editor** and run these files from
 | 56 | `073_music_favorites.sql` | favourite songs belong to each person |
 | 57 | `074_music_owner_edit.sql` | the person who added a public song can fix it (not delete it) |
 | 58 | `075_delete_own_account.sql` | delete my account; afterwards run `supabase functions deploy delete-account` |
+| 59 | `076_excused_absence.sql` | excused absence with a reason. Run it **before** deploying this version, or attendance cannot be saved |
 
 `019` is **not** on the list: it stops ordinary users creating choirs. Decide
 that separately.

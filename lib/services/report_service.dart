@@ -224,6 +224,8 @@ class ReportService {
               memberAttendance[memberId]!['present'] += 1;
             } else if (record['status'] == 'late') {
               memberAttendance[memberId]!['late'] += 1;
+            } else if (record['status'] == 'excused') {
+              memberAttendance[memberId]!['excused'] += 1;
             } else {
               memberAttendance[memberId]!['absent'] += 1;
             }
@@ -234,6 +236,7 @@ class ReportService {
               'present': record['status'] == 'present' ? 1 : 0,
               'late': record['status'] == 'late' ? 1 : 0,
               'absent': record['status'] == 'absent' ? 1 : 0,
+              'excused': record['status'] == 'excused' ? 1 : 0,
             };
           }
         }
@@ -553,7 +556,7 @@ class ReportService {
 
     // Header
     csv.writeln(
-      'Member Name,Registration Number,Total Sessions,Present,Late,Absent,Attendance Rate',
+      'Member Name,Registration Number,Total Sessions,Present,Late,Absent,Excused,Attendance Rate',
     );
 
     // Data rows
@@ -569,6 +572,7 @@ class ReportService {
           attendance['present'] ?? 0,
           attendance['late'] ?? 0,
           attendance['absent'] ?? 0,
+          attendance['excused'] ?? 0,
           '${(attendance['attendance_rate'] ?? 0).toStringAsFixed(1)}%',
         ].join(','),
       );

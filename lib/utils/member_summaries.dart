@@ -6,28 +6,37 @@ class AttendanceSummary {
     required this.present,
     required this.late,
     required this.absent,
+    this.excused = 0,
   });
 
   factory AttendanceSummary.fromRows(List<Map<String, dynamic>> rows) {
-    var present = 0, late = 0, absent = 0;
+    var present = 0, late = 0, absent = 0, excused = 0;
     for (final row in rows) {
       switch (row['status']) {
         case 'present':
           present++;
         case 'late':
           late++;
+        case 'excused':
+          excused++;
         default:
           absent++;
       }
     }
-    return AttendanceSummary(present: present, late: late, absent: absent);
+    return AttendanceSummary(
+      present: present,
+      late: late,
+      absent: absent,
+      excused: excused,
+    );
   }
 
   final int present;
   final int late;
   final int absent;
+  final int excused;
 
-  int get total => present + late + absent;
+  int get total => present + late + absent + excused;
 
   /// Share of events attended (present or late), 0 to 100.
   double get rate => total == 0 ? 0 : (present + late) / total * 100;

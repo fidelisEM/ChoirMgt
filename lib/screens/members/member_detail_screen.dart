@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../utils/absence_reason.dart';
 import '../../utils/app_translations.dart';
 import '../../utils/qr_generator.dart';
 import '../attendance/attendance_export_screen.dart';
@@ -152,9 +153,7 @@ class _MemberDetailScreenState extends State<MemberDetailScreen> {
         .where((r) => r.status == AttendanceStatus.late)
         .length;
     // Someone who arrived late was there, so they count as attending.
-    final totalAttendances = _records
-        .where((r) => r.status != AttendanceStatus.absent)
-        .length;
+    final totalAttendances = _records.where((r) => r.status.attended).length;
     final totalAbsences = _records.length - totalAttendances;
 
     return Scaffold(
@@ -659,6 +658,11 @@ class _MemberDetailScreenState extends State<MemberDetailScreen> {
           AttendanceStatus.present => context.tr('choirPresentLabel'),
           AttendanceStatus.late => context.tr('choirLateLabel'),
           AttendanceStatus.absent => context.tr('choirAbsentLabel'),
+          AttendanceStatus.excused => [
+            context.tr('attExcused'),
+            if (r.absenceReason != null)
+              absenceReasonLabel(r.absenceReason, context.tr),
+          ].join(': '),
         };
         return Card(
           margin: const EdgeInsets.only(bottom: 8),
@@ -745,6 +749,8 @@ class _MemberDetailScreenState extends State<MemberDetailScreen> {
         return Colors.orange;
       case 'absent':
         return Colors.red;
+      case 'excused':
+        return Colors.blue;
       default:
         return Colors.grey;
     }
@@ -758,6 +764,8 @@ class _MemberDetailScreenState extends State<MemberDetailScreen> {
         return Icons.schedule;
       case 'absent':
         return Icons.close;
+      case 'excused':
+        return Icons.event_busy;
       default:
         return Icons.help;
     }

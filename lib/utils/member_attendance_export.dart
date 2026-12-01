@@ -6,11 +6,13 @@ class MemberAttendanceLine {
     required this.date,
     required this.event,
     required this.status,
+    this.reason,
   });
 
   final DateTime date;
   final String event;
   final AttendanceStatus status;
+  final String? reason;
 }
 
 /// This member's attendance, and only theirs, between [from] and [to]
@@ -35,6 +37,7 @@ List<MemberAttendanceLine> memberAttendanceLines({
           date: r.eventDate,
           event: sessionTitles[r.sessionId] ?? fallbackEvent,
           status: r.status,
+          reason: r.absenceReason,
         ),
   ]..sort((a, b) => a.date.compareTo(b.date));
   return lines;
@@ -53,7 +56,14 @@ List<List<String>> memberAttendanceSheet({
   required String nameLabel,
   required String idLabel,
   required String choirLabel,
+  String Function(String reason)? reasonLabel,
 }) {
+  String status(MemberAttendanceLine l) {
+    final reason = l.reason;
+    if (reason == null) return statusLabel(l.status);
+    return '${statusLabel(l.status)}: ${reasonLabel?.call(reason) ?? reason}';
+  }
+
   String day(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
   return [
@@ -62,6 +72,6 @@ List<List<String>> memberAttendanceSheet({
     [choirLabel, choirName],
     [],
     headers,
-    for (final l in lines) [l.event, day(l.date), statusLabel(l.status)],
+    for (final l in lines) [l.event, day(l.date), status(l)],
   ];
 }

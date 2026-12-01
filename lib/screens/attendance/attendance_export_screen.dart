@@ -7,6 +7,7 @@ import '../../controllers/attendance_controller.dart';
 import '../../controllers/choir_controller.dart';
 import '../../services/export_service.dart';
 import '../../theme/app_colors.dart';
+import '../../utils/absence_reason.dart';
 import '../../utils/app_translations.dart';
 import '../../utils/helpers.dart';
 import '../../widgets/custom_widgets.dart';
@@ -680,12 +681,14 @@ class _AttendanceExportScreenState extends State<AttendanceExportScreen> {
           AttendanceStatus.present => context.tr('choirPresentLabel'),
           AttendanceStatus.late => context.tr('choirLateLabel'),
           AttendanceStatus.absent => context.tr('choirAbsentLabel'),
+          AttendanceStatus.excused => context.tr('attExcused'),
         },
         headers: [
           context.tr('attEventLabel'),
           context.tr('date'),
           context.tr('status'),
         ],
+        reasonLabel: (reason) => absenceReasonLabel(reason, context.tr),
         nameLabel: context.tr('name'),
         idLabel: context.tr('memberIdLabel'),
         choirLabel: context.tr('choirLabel'),

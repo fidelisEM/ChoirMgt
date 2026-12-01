@@ -13,7 +13,7 @@ class MyRecordsService {
       final rows = await _supabase
           .from('attendance_records')
           .select('''
-            id, status, recorded_at,
+            id, status, absence_reason, recorded_at,
             attendance_sessions!attendance_records_session_id_fkey (
               date, title, event_type
             )

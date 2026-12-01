@@ -97,6 +97,8 @@ class Helpers {
         return Colors.orange;
       case AttendanceStatus.absent:
         return Colors.red;
+      case AttendanceStatus.excused:
+        return Colors.blue;
     }
   }
 
