@@ -7,11 +7,13 @@ import '../../config/app_config.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/language_controller.dart';
 import '../../theme/app_colors.dart';
+import '../../utils/account_roles.dart';
 import '../../utils/app_translations.dart';
 import '../../utils/certificate_verify.dart';
 import '../../utils/helpers.dart';
 import '../../utils/logger.dart';
 import '../../widgets/change_password_dialog.dart';
+import '../../widgets/settings_ui.dart';
 import 'edit_profile_screen.dart';
 import '../../widgets/page_column.dart';
 
@@ -33,331 +35,205 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // The title must change with the language too.
+    context.watch<LanguageController>();
     return Scaffold(
       appBar: AppBar(
         title: Text(context.tr('settings')),
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
       ),
-      body: PageColumn(
-        child: Consumer2<AuthController, LanguageController>(
-          builder: (context, authController, languageController, child) {
-            final user = authController.currentUser;
+      body: Container(
+        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
+        child: PageColumn(
+          child: Consumer2<AuthController, LanguageController>(
+            builder: (context, authController, languageController, child) {
+              final user = authController.currentUser;
 
-            return ListView(
-              children: [
-                // Profile Section
-                _buildSectionHeader(context.tr('profile')),
-                Card(
-                  margin: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
+              return ListView(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                children: [
+                  SettingsProfileCard(
+                    name:
+                        user?.fullName ?? context.tr('settingsDefaultUserName'),
+                    email: user?.email ?? context.tr('settingsNoEmail'),
+                    role: user == null
+                        ? null
+                        : context.tr(accountRoleLabelKey(user.role)),
+                    imageUrl: user?.profileImageUrl,
+                    onTap: () => _editProfile(user),
                   ),
-                  child: Column(
+                  SettingsSection(
+                    title: context.tr('settingsAppPreferences'),
                     children: [
-                      ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor: AppColors.primary,
-                          backgroundImage:
-                              (user?.profileImageUrl != null &&
-                                  user?.profileImageUrl?.isNotEmpty == true)
-                              ? NetworkImage(user!.profileImageUrl!)
-                              : null,
-                          child:
-                              (user?.profileImageUrl == null ||
-                                  user?.profileImageUrl?.isEmpty != false)
-                              ? Text(
-                                  user?.fullName
-                                          .substring(0, 1)
-                                          .toUpperCase() ??
-                                      'U',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                )
-                              : null,
-                        ),
-                        title: Text(
-                          user?.fullName ??
-                              context.tr('settingsDefaultUserName'),
-                        ),
-                        subtitle: Text(
-                          user?.email ?? context.tr('settingsNoEmail'),
-                        ),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => _editProfile(user),
-                      ),
-                    ],
-                  ),
-                ),
-
-                // App Preferences
-                _buildSectionHeader(context.tr('settingsAppPreferences')),
-                Card(
-                  margin: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  child: Column(
-                    children: [
-                      ListTile(
-                        title: Text(context.tr('settingsTheme')),
-                        subtitle: Text(context.tr('settingsChooseTheme')),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => _showThemeSelection(),
-                      ),
-                      const Divider(height: 1),
-                      ListTile(
-                        title: Text(context.tr('language')),
-                        subtitle: Text(
-                          _getLanguageName(
-                            languageController.currentLanguageCode,
-                          ),
-                        ),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => _showLanguageSelection(languageController),
-                      ),
-                    ],
-                  ),
-                ),
-
-                // Notifications
-                _buildSectionHeader(context.tr('settingsNotifications')),
-                Card(
-                  margin: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  child: Column(
-                    children: [
-                      SwitchListTile(
-                        title: Text(context.tr('settingsPushNotifications')),
-                        subtitle: Text(
-                          context.tr('settingsReceivePushNotifications'),
-                        ),
-                        value: _notificationsEnabled,
-                        onChanged: (value) {
-                          setState(() => _notificationsEnabled = value);
-                          _updateNotificationSettings();
+                      LanguageSwitch(
+                        title: context.tr('language'),
+                        current: languageController.currentLanguageCode,
+                        onChanged: (code) {
+                          languageController.changeLanguage(code);
+                          Helpers.showSuccessSnackbar(
+                            context.tr('languageChanged'),
+                          );
                         },
                       ),
-                      const Divider(height: 1),
-                      SwitchListTile(
-                        title: Text(context.tr('settingsEmailNotifications')),
-                        subtitle: Text(
-                          context.tr('settingsReceiveEmailNotifications'),
-                        ),
-                        value: _emailNotifications,
-                        onChanged: _notificationsEnabled
-                            ? (value) {
-                                setState(() => _emailNotifications = value);
-                                _updateNotificationSettings();
-                              }
-                            : null,
-                      ),
-                      const Divider(height: 1),
-                      SwitchListTile(
-                        title: Text(context.tr('settingsSmsNotifications')),
-                        subtitle: Text(
-                          context.tr('settingsReceiveSmsNotifications'),
-                        ),
-                        value: _smsNotifications,
-                        onChanged: _notificationsEnabled
-                            ? (value) {
-                                setState(() => _smsNotifications = value);
-                                _updateNotificationSettings();
-                              }
-                            : null,
-                      ),
-                      const Divider(height: 1),
-                      SwitchListTile(
-                        title: Text(context.tr('settingsAttendanceReminders')),
-                        subtitle: Text(
-                          context.tr('settingsAttendanceRemindersDesc'),
-                        ),
-                        value: _attendanceReminders,
-                        onChanged: _notificationsEnabled
-                            ? (value) {
-                                setState(() => _attendanceReminders = value);
-                                _updateNotificationSettings();
-                              }
-                            : null,
-                      ),
-                      const Divider(height: 1),
-                      SwitchListTile(
-                        title: Text(context.tr('settingsPaymentReminders')),
-                        subtitle: Text(
-                          context.tr('settingsPaymentRemindersDesc'),
-                        ),
-                        value: _paymentReminders,
-                        onChanged: _notificationsEnabled
-                            ? (value) {
-                                setState(() => _paymentReminders = value);
-                                _updateNotificationSettings();
-                              }
-                            : null,
+                      SettingsTile(
+                        icon: Icons.palette_outlined,
+                        color: AppColors.secondary,
+                        title: context.tr('settingsTheme'),
+                        subtitle: context.tr('settingsChooseTheme'),
+                        onTap: _showThemeSelection,
                       ),
                     ],
                   ),
-                ),
-
-                // Account & Security
-                _buildSectionHeader(context.tr('settingsAccountSecurity')),
-                Card(
-                  margin: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
+                  SettingsSection(
+                    title: context.tr('settingsNotifications'),
+                    children: _notificationSwitches(),
                   ),
-                  child: Column(
+                  SettingsSection(
+                    title: context.tr('settingsAccountSecurity'),
                     children: [
-                      ListTile(
-                        leading: const Icon(Icons.lock_outline),
-                        title: Text(context.tr('settingsChangePassword')),
-                        subtitle: Text(
-                          context.tr('settingsUpdatePasswordDesc'),
-                        ),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => _changePassword(),
+                      SettingsTile(
+                        icon: Icons.lock_outline,
+                        color: AppColors.primary,
+                        title: context.tr('settingsChangePassword'),
+                        subtitle: context.tr('settingsUpdatePasswordDesc'),
+                        onTap: _changePassword,
                       ),
                     ],
                   ),
-                ),
-
-                // Support & About
-                _buildSectionHeader(context.tr('settingsSupportAbout')),
-                Card(
-                  margin: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  child: Column(
+                  SettingsSection(
+                    title: context.tr('settingsSupportAbout'),
                     children: [
-                      ListTile(
-                        leading: const Icon(Icons.help_outline),
-                        title: Text(context.tr('settingsHelpSupport')),
-                        subtitle: Text(context.tr('settingsHelpSupportDesc')),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => _showHelp(),
+                      SettingsTile(
+                        icon: Icons.help_outline,
+                        color: AppColors.success,
+                        title: context.tr('settingsHelpSupport'),
+                        subtitle: context.tr('settingsHelpSupportDesc'),
+                        onTap: _showHelp,
                       ),
-                      const Divider(height: 1),
-                      ListTile(
-                        leading: const Icon(Icons.privacy_tip_outlined),
-                        title: Text(context.tr('settingsPrivacyPolicy')),
-                        subtitle: Text(context.tr('settingsPrivacyPolicyDesc')),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => _showPrivacyPolicy(),
+                      SettingsTile(
+                        icon: Icons.privacy_tip_outlined,
+                        color: AppColors.info,
+                        title: context.tr('settingsPrivacyPolicy'),
+                        subtitle: context.tr('settingsPrivacyPolicyDesc'),
+                        onTap: _showPrivacyPolicy,
                       ),
-                      const Divider(height: 1),
-                      ListTile(
-                        leading: const Icon(Icons.info_outline),
-                        title: Text(context.tr('settingsAbout')),
-                        subtitle: Text(
-                          '${context.tr('settingsVersionLabel')} 1.0.0',
-                        ),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => _showAbout(),
+                      SettingsTile(
+                        icon: Icons.info_outline,
+                        color: AppColors.gray600,
+                        title: context.tr('settingsAbout'),
+                        subtitle: '${context.tr('settingsVersionLabel')} 1.0.0',
+                        onTap: _showAbout,
                       ),
                     ],
                   ),
-                ),
-
-                // Logout
-                Card(
-                  margin: const EdgeInsets.all(16),
-                  child: ListTile(
-                    leading: const Icon(Icons.logout, color: Colors.red),
-                    title: Text(
-                      context.tr('logout'),
-                      style: const TextStyle(color: Colors.red),
+                  const SizedBox(height: 24),
+                  OutlinedButton.icon(
+                    onPressed: () => _logout(authController),
+                    icon: const Icon(Icons.logout),
+                    label: Text(context.tr('logout')),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.error,
+                      side: const BorderSide(color: AppColors.error),
+                      minimumSize: const Size.fromHeight(52),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
                     ),
-                    onTap: () => _logout(authController),
                   ),
-                ),
-
-                const SizedBox(height: 32),
-              ],
-            );
-          },
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildSectionHeader(String title) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
-      child: Text(
-        title,
-        style: const TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w600,
-          color: AppColors.gray600,
-        ),
+  List<Widget> _notificationSwitches() => [
+    SwitchListTile(
+      secondary: const SettingsIcon(
+        Icons.notifications_active_outlined,
+        AppColors.warning,
       ),
-    );
-  }
-
-  String _getLanguageName(String locale) {
-    switch (locale) {
-      case 'en':
-        return context.tr('english');
-      case 'sw':
-        return context.tr('swahili');
-      default:
-        return context.tr('english');
-    }
-  }
+      title: Text(
+        context.tr('settingsPushNotifications'),
+        style: const TextStyle(fontWeight: FontWeight.w600),
+      ),
+      subtitle: Text(context.tr('settingsReceivePushNotifications')),
+      value: _notificationsEnabled,
+      onChanged: (value) {
+        setState(() => _notificationsEnabled = value);
+        _updateNotificationSettings();
+      },
+    ),
+    SwitchListTile(
+      secondary: const SettingsIcon(Icons.email_outlined, AppColors.warning),
+      title: Text(
+        context.tr('settingsEmailNotifications'),
+        style: const TextStyle(fontWeight: FontWeight.w600),
+      ),
+      subtitle: Text(context.tr('settingsReceiveEmailNotifications')),
+      value: _emailNotifications,
+      onChanged: _notificationsEnabled
+          ? (value) {
+              setState(() => _emailNotifications = value);
+              _updateNotificationSettings();
+            }
+          : null,
+    ),
+    SwitchListTile(
+      secondary: const SettingsIcon(Icons.sms_outlined, AppColors.warning),
+      title: Text(
+        context.tr('settingsSmsNotifications'),
+        style: const TextStyle(fontWeight: FontWeight.w600),
+      ),
+      subtitle: Text(context.tr('settingsReceiveSmsNotifications')),
+      value: _smsNotifications,
+      onChanged: _notificationsEnabled
+          ? (value) {
+              setState(() => _smsNotifications = value);
+              _updateNotificationSettings();
+            }
+          : null,
+    ),
+    SwitchListTile(
+      secondary: const SettingsIcon(
+        Icons.event_available_outlined,
+        AppColors.warning,
+      ),
+      title: Text(
+        context.tr('settingsAttendanceReminders'),
+        style: const TextStyle(fontWeight: FontWeight.w600),
+      ),
+      subtitle: Text(context.tr('settingsAttendanceRemindersDesc')),
+      value: _attendanceReminders,
+      onChanged: _notificationsEnabled
+          ? (value) {
+              setState(() => _attendanceReminders = value);
+              _updateNotificationSettings();
+            }
+          : null,
+    ),
+    SwitchListTile(
+      secondary: const SettingsIcon(Icons.payments_outlined, AppColors.warning),
+      title: Text(
+        context.tr('settingsPaymentReminders'),
+        style: const TextStyle(fontWeight: FontWeight.w600),
+      ),
+      subtitle: Text(context.tr('settingsPaymentRemindersDesc')),
+      value: _paymentReminders,
+      onChanged: _notificationsEnabled
+          ? (value) {
+              setState(() => _paymentReminders = value);
+              _updateNotificationSettings();
+            }
+          : null,
+    ),
+  ];
 
   void _editProfile(dynamic user) {
     Get.to(() => EditProfileScreen(user: user));
-  }
-
-  void _showLanguageSelection(LanguageController languageController) {
-    Get.dialog(
-      AlertDialog(
-        title: Text(context.tr('selectLanguage')),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              title: Text(context.tr('english')),
-              leading: Radio<String>(
-                value: 'en',
-                groupValue: languageController.currentLanguageCode,
-                onChanged: (value) {
-                  if (value != null) {
-                    languageController.changeLanguage(value);
-                    Get.back();
-                    Helpers.showSuccessSnackbar(context.tr('languageChanged'));
-                  }
-                },
-              ),
-            ),
-            ListTile(
-              title: Text(context.tr('swahili')),
-              leading: Radio<String>(
-                value: 'sw',
-                groupValue: languageController.currentLanguageCode,
-                onChanged: (value) {
-                  if (value != null) {
-                    languageController.changeLanguage(value);
-                    Get.back();
-                    Helpers.showSuccessSnackbar(context.tr('languageChanged'));
-                  }
-                },
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Get.back(),
-            child: Text(context.tr('cancel')),
-          ),
-        ],
-      ),
-    );
   }
 
   void _updateNotificationSettings() {
@@ -484,15 +360,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ElevatedButton(
             onPressed: () {
               Get.back();
-              Helpers.showInfoSnackbar(
-                context.tr('settingsOpeningSupportEmail'),
-              );
+              _emailSupport();
             },
             child: Text(context.tr('settingsContactSupport')),
           ),
         ],
       ),
     );
+  }
+
+  Future<void> _emailSupport() async {
+    final failed = context.tr('settingsSupportEmailFailed');
+    final opened = await launchUrl(
+      Uri(scheme: 'mailto', path: AppConfig.supportEmail),
+    );
+    if (!opened) {
+      Helpers.showErrorSnackbar('$failed ${AppConfig.supportEmail}');
+    }
   }
 
   Future<void> _showPrivacyPolicy() async {

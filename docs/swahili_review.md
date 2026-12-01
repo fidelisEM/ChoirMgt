@@ -193,3 +193,4 @@ Written without a Swahili speaker checking it. Please read each line and correct
 | `forgotPwdRuleLetter` | Has a letter | Ina herufi |
 | `forgotPwdRuleNumber` | Has a number | Ina nambari |
 | `forgotPwdRuleMatch` | Both passwords match | Manenosiri yanafanana |
+| `settingsSupportEmailFailed` | Could not open your email app. Write to | Imeshindikana kufungua programu ya barua pepe. Andika kwa |

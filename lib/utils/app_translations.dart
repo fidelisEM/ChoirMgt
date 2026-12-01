@@ -2826,6 +2826,7 @@ class AppTranslations {
       'settingsHelpFaqNote':
           'You can also check our FAQ section in the app documentation.',
       'settingsContactSupport': 'Contact Support',
+      'settingsSupportEmailFailed': 'Could not open your email app. Write to',
       'settingsOpeningSupportEmail': 'Opening support email...',
       'settingsPrivacyPolicyFailed': 'Could not open the privacy policy:',
       'settingsTermsOpenBrowser': 'Terms of service will open in browser',
@@ -5921,6 +5922,8 @@ class AppTranslations {
       'settingsHelpFaqNote':
           'Unaweza pia kuangalia sehemu ya Maswali ya Mara kwa Mara kwenye nyaraka za programu.',
       'settingsContactSupport': 'Wasiliana na Msaada',
+      'settingsSupportEmailFailed':
+          'Imeshindikana kufungua programu ya barua pepe. Andika kwa',
       'settingsOpeningSupportEmail': 'Inafungua barua pepe ya msaada...',
       'settingsPrivacyPolicyFailed': 'Imeshindikana kufungua sera ya faragha:',
       'settingsTermsOpenBrowser':
