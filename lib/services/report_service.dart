@@ -172,29 +172,46 @@ class ReportService {
 
       // Get attendance records for these sessions
 
-      final Map<String, List<Map<String, dynamic>>> recordsBySession = {};
+      final Map<String, List<Map<String, dynamic>>> recordsBySession = {
+        for (final session in sessions)
+          '${session['id']}': <Map<String, dynamic>>[],
+      };
       double totalAttendanceRate = 0.0;
       final int totalSessions = sessions.length;
 
-      for (final session in sessions) {
-        final records = await _supabase
-            .from('attendance_records')
-            .select('''
-              *,
-              choir_members!attendance_records_member_id_fkey (
-                registration_number,
-                users!choir_members_user_id_fkey (
-                  id,
-                  full_name
+      // Every session's records in a few requests, not one request each: with
+      // many sessions that was a long wait. The ids go in groups so the
+      // address stays short, and the groups are read together.
+      const idsPerRequest = 100;
+      final ids = recordsBySession.keys.toList();
+      final fetched = await Future.wait([
+        for (var i = 0; i < ids.length; i += idsPerRequest)
+          fetchAllRows(
+            (from, to) => _supabase
+                .from('attendance_records')
+                .select('''
+                  *,
+                  choir_members!attendance_records_member_id_fkey (
+                    registration_number,
+                    users!choir_members_user_id_fkey (
+                      id,
+                      full_name
+                    )
+                  )
+                ''')
+                .inFilter(
+                  'session_id',
+                  ids.skip(i).take(idsPerRequest).toList(),
                 )
-              )
-            ''')
-            .eq('session_id', session['id']);
+                .order('id')
+                .range(from, to),
+          ),
+      ]);
+      for (final record in fetched.expand((rows) => rows)) {
+        recordsBySession['${record['session_id']}']?.add(record);
+      }
 
-        recordsBySession[session['id']] = List<Map<String, dynamic>>.from(
-          records,
-        );
-
+      for (final records in recordsBySession.values) {
         // Calculate attendance rate for this session
         if (records.isNotEmpty) {
           final presentCount = records
@@ -445,29 +462,30 @@ class ReportService {
     DateTime? toDate,
   }) async {
     try {
-      final membershipData = await generateMembershipReport(
-        choirId: choirId,
-        fromDate: fromDate,
-        toDate: toDate,
-      );
-
-      final attendanceData = await generateAttendanceReport(
-        choirId: choirId,
-        fromDate: fromDate,
-        toDate: toDate,
-      );
-
-      final financialData = await generateFinancialReport(
-        choirId: choirId,
-        fromDate: fromDate,
-        toDate: toDate,
-      );
-
-      // Get choir information
-      final choirQuery = await _supabase
-          .from('choirs')
-          .select()
-          .eq('id', choirId);
+      // The three reports do not depend on each other, so they load together.
+      final parts = await Future.wait<Object?>([
+        generateMembershipReport(
+          choirId: choirId,
+          fromDate: fromDate,
+          toDate: toDate,
+        ),
+        generateAttendanceReport(
+          choirId: choirId,
+          fromDate: fromDate,
+          toDate: toDate,
+        ),
+        generateFinancialReport(
+          choirId: choirId,
+          fromDate: fromDate,
+          toDate: toDate,
+        ),
+        // The choir's own details.
+        _supabase.from('choirs').select().eq('id', choirId),
+      ]);
+      final membershipData = parts[0] as Map<String, dynamic>;
+      final attendanceData = parts[1] as Map<String, dynamic>;
+      final financialData = parts[2] as Map<String, dynamic>;
+      final choirQuery = parts[3] as List;
 
       if (choirQuery.isEmpty) {
         throw Exception('Choir not found with ID: $choirId');
@@ -618,18 +636,20 @@ class ReportService {
       // Get recent stats (last 30 days)
       final thirtyDaysAgo = DateTime.now().subtract(const Duration(days: 30));
 
-      final overview = await generateChoirOverviewReport(
-        choirId: choirId,
-        fromDate: thirtyDaysAgo,
-      );
-
       // Get trends
       final sixtyDaysAgo = DateTime.now().subtract(const Duration(days: 60));
-      final previousPeriod = await generateChoirOverviewReport(
-        choirId: choirId,
-        fromDate: sixtyDaysAgo,
-        toDate: thirtyDaysAgo,
-      );
+
+      // The two periods do not depend on each other.
+      final periods = await Future.wait([
+        generateChoirOverviewReport(choirId: choirId, fromDate: thirtyDaysAgo),
+        generateChoirOverviewReport(
+          choirId: choirId,
+          fromDate: sixtyDaysAgo,
+          toDate: thirtyDaysAgo,
+        ),
+      ]);
+      final overview = periods[0];
+      final previousPeriod = periods[1];
 
       return {
         'current_period': overview,

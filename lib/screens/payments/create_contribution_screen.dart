@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
@@ -9,6 +11,7 @@ import '../../theme/app_colors.dart';
 import '../../utils/app_translations.dart';
 import '../../utils/currency_utils.dart';
 import '../../utils/member_role_labels.dart';
+import '../../utils/row_search.dart';
 import '../../utils/voice_part.dart';
 import '../../widgets/contribution_ui.dart';
 import '../../widgets/page_column.dart';
@@ -82,6 +85,13 @@ class _CreateContributionScreenState extends State<CreateContributionScreen> {
   final _defaultAmount = TextEditingController();
   final _search = TextEditingController();
 
+  /// How many people are drawn at a time: drawing a whole unit makes every key
+  /// press slow.
+  static const _pageSize = 50;
+  int _limit = _pageSize;
+  String _query = '';
+  Timer? _searchTimer;
+
   late String _level =
       widget.initialLevel != null && widget.levels.contains(widget.initialLevel)
       ? widget.initialLevel!
@@ -116,6 +126,7 @@ class _CreateContributionScreenState extends State<CreateContributionScreen> {
 
   @override
   void dispose() {
+    _searchTimer?.cancel();
     _title.dispose();
     _description.dispose();
     _defaultAmount.dispose();
@@ -448,14 +459,13 @@ class _CreateContributionScreenState extends State<CreateContributionScreen> {
   @override
   Widget build(BuildContext context) {
     final fmt = DateFormat('d MMM y');
-    final query = _search.text.trim().toLowerCase();
-    final shown = [
-      for (final r in _rows)
-        if (query.isEmpty ||
-            r.title.toLowerCase().contains(query) ||
-            r.subtitle.toLowerCase().contains(query))
-          r,
-    ];
+    final found = searchRows<_Row>(
+      _rows,
+      _query,
+      (r) => [r.title, r.subtitle],
+      limit: _limit,
+    );
+    final shown = found.shown;
     final includedCount = _rows.where((r) => r.included).length;
     var step = 0;
 
@@ -724,7 +734,20 @@ class _CreateContributionScreenState extends State<CreateContributionScreen> {
                           hintText: context.tr('ctSearchHint'),
                           isDense: true,
                         ),
-                        onChanged: (_) => setState(() {}),
+                        // Wait until typing pauses, then search once.
+                        onChanged: (text) {
+                          _searchTimer?.cancel();
+                          _searchTimer = Timer(
+                            const Duration(milliseconds: 250),
+                            () {
+                              if (!mounted) return;
+                              setState(() {
+                                _query = text;
+                                _limit = _pageSize;
+                              });
+                            },
+                          );
+                        },
                       ),
                     Row(
                       children: [
@@ -743,7 +766,7 @@ class _CreateContributionScreenState extends State<CreateContributionScreen> {
                         ),
                         TextButton(
                           onPressed: () => setState(() {
-                            for (final r in shown) {
+                            for (final r in found.matches) {
                               r.included = true;
                             }
                             _audience = _Audience.chosen;
@@ -752,7 +775,7 @@ class _CreateContributionScreenState extends State<CreateContributionScreen> {
                         ),
                         TextButton(
                           onPressed: () => setState(() {
-                            for (final r in shown) {
+                            for (final r in found.matches) {
                               r.included = false;
                             }
                             _audience = _Audience.chosen;
@@ -839,6 +862,13 @@ class _CreateContributionScreenState extends State<CreateContributionScreen> {
                             ],
                           ),
                         ),
+                    if (found.remaining > 0)
+                      TextButton(
+                        onPressed: () => setState(() => _limit += _pageSize),
+                        child: Text(
+                          '${context.tr('ctShowMore')} (${found.remaining})',
+                        ),
+                      ),
                   ],
                 ),
               ),

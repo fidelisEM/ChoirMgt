@@ -356,6 +356,7 @@ class AppTranslations {
       'ctChosenChoirs': 'Chosen choirs',
       'ctSelectOneChoir': 'Choose at least one choir.',
       'ctSearchHint': 'Search',
+      'ctShowMore': 'Show more',
       'ctChoirsIncluded': 'choirs included',
       'ctNobodyInScope':
           'There is nobody in this unit to choose from yet. Check that the choirs have their parish, decania, jimbo and country filled in.',
@@ -3412,6 +3413,7 @@ class AppTranslations {
       'ctChosenChoirs': 'Kwaya zilizochaguliwa',
       'ctSelectOneChoir': 'Chagua angalau kwaya moja.',
       'ctSearchHint': 'Tafuta',
+      'ctShowMore': 'Onyesha zaidi',
       'ctChoirsIncluded': 'kwaya zimejumuishwa',
       'ctNobodyInScope':
           'Hakuna wa kuchagua kwenye kitengo hiki bado. Hakikisha kwaya zimeweka parokia, dekania, jimbo na nchi.',
