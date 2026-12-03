@@ -452,7 +452,7 @@ class _MemberDetailScreenState extends State<MemberDetailScreen> {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             label,
@@ -461,7 +461,15 @@ class _MemberDetailScreenState extends State<MemberDetailScreen> {
               fontWeight: FontWeight.w500,
             ),
           ),
-          Text(value, style: const TextStyle(fontWeight: FontWeight.w500)),
+          const SizedBox(width: 12),
+          // A long value (an email address, say) wraps instead of overflowing.
+          Expanded(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: const TextStyle(fontWeight: FontWeight.w500),
+            ),
+          ),
         ],
       ),
     );
