@@ -164,7 +164,7 @@ class _CmAnnouncementsTabState extends State<CmAnnouncementsTab> {
                         color: switch (a.priority) {
                           'urgent' => Dash.absent,
                           'important' => Dash.gold,
-                          _ => Dash.navy,
+                          _ => Dash.accent,
                         },
                       ),
                       Expanded(
@@ -175,18 +175,18 @@ class _CmAnnouncementsTabState extends State<CmAnnouncementsTab> {
                             children: [
                               Row(
                                 children: [
-                                  const Icon(
+                                  Icon(
                                     Icons.campaign,
                                     size: 18,
-                                    color: Dash.navy,
+                                    color: Dash.heading,
                                   ),
                                   const SizedBox(width: 6),
                                   Text(
                                     context.tr('cmOfficial'),
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w800,
-                                      color: Dash.navy,
+                                      color: Dash.heading,
                                     ),
                                   ),
                                   if (a.pinned) ...[
@@ -266,10 +266,10 @@ class _CmAnnouncementsTabState extends State<CmAnnouncementsTab> {
                               const SizedBox(height: 6),
                               Text(
                                 a.subject,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w800,
-                                  color: Dash.navy,
+                                  color: Dash.heading,
                                 ),
                               ),
                               const SizedBox(height: 4),

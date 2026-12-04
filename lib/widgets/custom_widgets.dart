@@ -35,10 +35,10 @@ class GlassCard extends StatelessWidget {
           colors: [
             isDark
                 ? AppColors.glassLight
-                : AppColors.white.withValues(alpha: 0.9),
+                : AppColors.surface.withValues(alpha: 0.9),
             isDark
                 ? AppColors.glassDark
-                : AppColors.white.withValues(alpha: 0.7),
+                : AppColors.surface.withValues(alpha: 0.7),
           ],
         ),
         borderRadius: borderRadius ?? BorderRadius.circular(16),

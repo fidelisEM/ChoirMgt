@@ -51,7 +51,7 @@ class CmGroupsTab extends StatelessWidget {
             elevation: 0,
             margin: const EdgeInsets.only(bottom: 8),
             child: ListTile(
-              leading: const Icon(Icons.groups, color: Dash.navy),
+              leading: Icon(Icons.groups, color: Dash.heading),
               title: Text(
                 g.name,
                 style: const TextStyle(fontWeight: FontWeight.w700),

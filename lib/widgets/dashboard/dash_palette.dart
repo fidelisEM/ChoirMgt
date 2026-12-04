@@ -24,6 +24,17 @@ class Dash {
       AppBrightness.pick(const Color(0xFFB45309), const Color(0xFFFBBF77));
   static Color get card =>
       AppBrightness.pick(Colors.white, const Color(0xFF131D30));
+
+  /// Titles and icons in navy; light on dark, where navy would vanish.
+  static Color get heading =>
+      AppBrightness.pick(const Color(0xFF0B1F3A), const Color(0xFFE6EBF4));
+
+  /// The mid blue used for links and small accents; a lighter blue on dark.
+  /// The deeper navy for chart bars and chips; a mid blue on dark.
+  static Color get accentDeep =>
+      AppBrightness.pick(const Color(0xFF15345E), const Color(0xFF6E93D6));
+  static Color get accent =>
+      AppBrightness.pick(const Color(0xFF2F5A94), const Color(0xFF8FB4F0));
   static Color get ink =>
       AppBrightness.pick(const Color(0xFF0F1B2D), const Color(0xFFE6EBF4));
   static Color get mute =>

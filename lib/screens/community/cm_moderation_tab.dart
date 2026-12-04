@@ -157,9 +157,9 @@ class _CmModerationTabState extends State<CmModerationTab> {
                       Text(
                         '${context.tr('cmTarget_${r.targetKind}')} · ${context.tr('cmReason_${r.reason}')}'
                         '${r.openReports > 1 ? ' · ${context.tr('cmReportsN').replaceAll('{n}', '${r.openReports}')}' : ''}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w800,
-                          color: Dash.navy,
+                          color: Dash.heading,
                         ),
                       ),
                       Text(
@@ -224,9 +224,9 @@ class _CmModerationTabState extends State<CmModerationTab> {
                   children: [
                     Text(
                       context.tr('cmRestrictions'),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w800,
-                        color: Dash.navy,
+                        color: Dash.heading,
                       ),
                     ),
                     for (final r in q.restrictions)
@@ -251,9 +251,9 @@ class _CmModerationTabState extends State<CmModerationTab> {
                 children: [
                   Text(
                     context.tr('cmModLog'),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w800,
-                      color: Dash.navy,
+                      color: Dash.heading,
                     ),
                   ),
                   if (q.log.isEmpty)

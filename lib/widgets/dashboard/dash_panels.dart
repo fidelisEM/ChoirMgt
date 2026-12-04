@@ -268,9 +268,9 @@ class _CurrencyBlock extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(
                 currency,
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.w800,
-                  color: Dash.navy,
+                  color: Dash.heading,
                 ),
               ),
             ),
@@ -282,7 +282,7 @@ class _CurrencyBlock extends StatelessWidget {
               _Metric(
                 context.tr('dashCollected'),
                 money(totals?.paid),
-                Dash.navyLight,
+                Dash.accent,
               ),
               _Metric(
                 context.tr('dashOutstanding'),
@@ -329,10 +329,10 @@ class _Performance extends StatelessWidget {
             ),
             Text(
               '${(share * 100).round()}%',
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w800,
                 fontSize: 12,
-                color: Dash.navy,
+                color: Dash.heading,
               ),
             ),
           ],
@@ -430,10 +430,10 @@ class DashAttendancePanel extends StatelessWidget {
                   children: [
                     Text(
                       a.rate == null ? '—' : '${a.rate!.round()}%',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 34,
                         fontWeight: FontWeight.w800,
-                        color: Dash.navy,
+                        color: Dash.heading,
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -525,10 +525,10 @@ class DashAttendancePanel extends StatelessWidget {
                             child: Text(
                               s.rate == null ? '—' : '${s.rate!.round()}%',
                               textAlign: TextAlign.end,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontWeight: FontWeight.w800,
                                 fontSize: 12,
-                                color: Dash.navy,
+                                color: Dash.heading,
                               ),
                             ),
                           ),
@@ -600,7 +600,7 @@ class _Legend extends StatelessWidget {
       const SizedBox(width: 6),
       Text(
         '$count',
-        style: const TextStyle(fontWeight: FontWeight.w800, color: Dash.navy),
+        style: TextStyle(fontWeight: FontWeight.w800, color: Dash.heading),
       ),
       const SizedBox(width: 4),
       Text(label, style: TextStyle(fontSize: 12, color: Dash.mute)),
@@ -916,10 +916,10 @@ class DashQuickActions extends StatelessWidget {
       children: [
         Text(
           context.tr('quickActions'),
-          style: const TextStyle(
+          style: TextStyle(
             fontWeight: FontWeight.w800,
             fontSize: 16,
-            color: Dash.navy,
+            color: Dash.heading,
           ),
         ),
         const SizedBox(height: 10),
@@ -946,14 +946,14 @@ class DashQuickActions extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(a.icon, size: 18, color: Dash.navyLight),
+                        Icon(a.icon, size: 18, color: Dash.accent),
                         const SizedBox(width: 8),
                         Text(
                           a.label,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.w700,
                             fontSize: 13,
-                            color: Dash.navy,
+                            color: Dash.heading,
                           ),
                         ),
                       ],
@@ -992,11 +992,11 @@ class DashMembershipPanel extends StatelessWidget {
   final VoidCallback? onOpen;
   final VoidCallback? onApprove;
 
-  static const _voiceColors = {
+  static Map<String, Color> get _voiceColors => {
     'soprano': Dash.gold,
-    'alto': Dash.navyLight,
-    'tenor': Dash.navyMid,
-    'bass': Dash.navy,
+    'alto': Dash.accent,
+    'tenor': Dash.accentDeep,
+    'bass': Dash.heading,
   };
 
   @override
@@ -1057,7 +1057,7 @@ class DashMembershipPanel extends StatelessWidget {
                     DashMini(
                       label: context.tr('dashNew30'),
                       value: '${m.newMembers}',
-                      color: Dash.navyLight,
+                      color: Dash.accent,
                     ),
                     if (showRequests)
                       DashMini(
@@ -1157,12 +1157,12 @@ class DashPlatformPanel extends StatelessWidget {
               DashMini(
                 label: context.tr('dashPlatformNewUsers'),
                 value: n(platform.newUsers),
-                color: Dash.navyLight,
+                color: Dash.accent,
               ),
               DashMini(
                 label: context.tr('dashPlatformNewChoirs'),
                 value: n(platform.newChoirs),
-                color: Dash.navyLight,
+                color: Dash.accent,
               ),
               DashMini(
                 label: context.tr('dashPlatformWaiting'),

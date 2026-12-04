@@ -138,11 +138,7 @@ class _CmPostCardState extends State<CmPostCard> {
               if (badge != null)
                 _chip(badge, Dash.mute, icon: Icons.lock_outline),
               if (p.groupName != null)
-                _chip(
-                  p.groupName!,
-                  Dash.navyLight,
-                  icon: Icons.groups_outlined,
-                ),
+                _chip(p.groupName!, Dash.accent, icon: Icons.groups_outlined),
               if (p.isDraft) _chip(context.tr('evDraft'), Dash.late),
             ],
           ),
@@ -162,10 +158,10 @@ class _CmPostCardState extends State<CmPostCard> {
               padding: const EdgeInsets.only(top: 8),
               child: Text(
                 p.title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
-                  color: Dash.navy,
+                  color: Dash.heading,
                 ),
               ),
             ),

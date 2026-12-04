@@ -7,7 +7,7 @@ import '../../services/project_service.dart';
 import '../../utils/app_translations.dart';
 import '../../utils/project_directory.dart';
 import '../../widgets/dashboard/dash_palette.dart';
-import 'projects_screen.dart' show projectStatusColor;
+import 'projects_screen.dart' show projectStatusInk;
 
 /// The parts of a project's page that the approval workflow and the money
 /// records add: the steps, milestones, funds received, updates and history.
@@ -157,7 +157,7 @@ class _ProjectExtrasState extends State<ProjectExtras> {
       proposer: _p.createdBy == widget.userId,
       platformAdmin: widget.platformAdmin,
     );
-    final color = projectStatusColor(_p.status);
+    final color = projectStatusInk(_p.status);
     Widget btn(
       ProjectAction a,
       String key,
@@ -994,10 +994,10 @@ class _Box extends StatelessWidget {
                 Expanded(
                   child: Text(
                     title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w800,
                       fontSize: 16,
-                      color: Dash.navy,
+                      color: Dash.heading,
                     ),
                   ),
                 ),

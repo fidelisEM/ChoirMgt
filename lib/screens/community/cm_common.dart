@@ -72,10 +72,10 @@ IconData reactionIconOn(String r) => switch (r) {
 
 Color kindColor(String kind) => switch (kind) {
   'celebration' || 'achievement' => Dash.gold,
-  'prayer' || 'thanksgiving' || 'encouragement' => Dash.navyLight,
+  'prayer' || 'thanksgiving' || 'encouragement' => Dash.accent,
   'welfare' => Dash.late,
   'event_highlight' => Dash.present,
-  _ => Dash.navy,
+  _ => Dash.heading,
 };
 
 /// "just now", "5 min ago", "3 h ago", or the date.
@@ -107,7 +107,7 @@ class CmAvatar extends StatelessWidget {
         : NetworkImage(photo!),
     child: Text(
       name.isEmpty ? '?' : name.characters.first.toUpperCase(),
-      style: const TextStyle(color: Dash.navy, fontWeight: FontWeight.w700),
+      style: TextStyle(color: Dash.heading, fontWeight: FontWeight.w700),
     ),
   );
 }
@@ -136,10 +136,10 @@ class CmMessage extends StatelessWidget {
         Text(
           title,
           textAlign: TextAlign.center,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w700,
-            color: Dash.navy,
+            color: Dash.heading,
           ),
         ),
         if (body.isNotEmpty) ...[

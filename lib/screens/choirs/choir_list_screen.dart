@@ -300,10 +300,10 @@ class _ChoirListScreenState extends State<ChoirListScreen> {
                 children: [
                   Text(
                     context.tr('choirs'),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 26,
                       fontWeight: FontWeight.w800,
-                      color: Dash.navy,
+                      color: Dash.heading,
                     ),
                   ),
                   Text(
@@ -531,9 +531,9 @@ class _ChoirListScreenState extends State<ChoirListScreen> {
 
   Widget _body(AuthController auth, ChoirController choirs) {
     if (_loading) {
-      return const Padding(
+      return Padding(
         padding: EdgeInsets.symmetric(vertical: 48),
-        child: Center(child: CircularProgressIndicator(color: Dash.navyLight)),
+        child: Center(child: CircularProgressIndicator(color: Dash.accent)),
       );
     }
     if (_error != null) {

@@ -32,7 +32,11 @@ class _MessagesListScreenState extends State<MessagesListScreen>
     super.initState();
     _tabController = TabController(length: 4, vsync: this);
     _searchController.addListener(_onSearchChanged);
-    _loadMessages();
+    // After the first frame: loading tells the listeners at once, which is not
+    // allowed while the screen is still being built.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _loadMessages();
+    });
   }
 
   @override

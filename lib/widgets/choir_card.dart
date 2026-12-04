@@ -48,7 +48,7 @@ class ChoirCard extends StatelessWidget {
       case ChoirRelation.available:
         return (
           context.tr('chRelAvailable'),
-          Dash.navyLight,
+          Dash.accent,
           Icons.person_add_alt_1_rounded,
         );
       case ChoirRelation.closed:
@@ -142,10 +142,10 @@ class ChoirCard extends StatelessWidget {
                           choir.name,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w800,
-                            color: Dash.navy,
+                            color: Dash.heading,
                           ),
                         ),
                         if (choir.code != null || choir.acronym != null)
@@ -212,11 +212,11 @@ class ChoirCard extends StatelessWidget {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 _Chip(statusText, statusColor, icon: statusIcon),
-                for (final r in roleNames) _Chip(r, Dash.navyLight),
+                for (final r in roleNames) _Chip(r, Dash.accent),
                 if (mayShowMemberCount(relation))
                   _Chip(
                     '${choir.memberCount} ${context.tr('choirMembersSuffix')}',
-                    Dash.navyMid,
+                    Dash.accentDeep,
                   ),
                 if (!choir.isActive) _Chip(context.tr('inactive'), Dash.late),
                 if (selected) _Chip(context.tr('chSelected'), Dash.gold),
@@ -242,7 +242,7 @@ class ChoirCard extends StatelessWidget {
                             onPressed: busy ? null : () => onAction(actions[i]),
                             style: OutlinedButton.styleFrom(
                               visualDensity: VisualDensity.compact,
-                              foregroundColor: Dash.navy,
+                              foregroundColor: Dash.heading,
                             ),
                             child: Text(_label(context, actions[i])),
                           ),

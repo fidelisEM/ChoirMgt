@@ -85,10 +85,10 @@ class _CmGuidelinesTabState extends State<CmGuidelinesTab> {
                   Expanded(
                     child: Text(
                       context.tr('cmGuidelines'),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
-                        color: Dash.navy,
+                        color: Dash.heading,
                       ),
                     ),
                   ),

@@ -123,8 +123,8 @@ class _StorageSetupScreenState extends State<StorageSetupScreen> {
                       _setupStatus!,
                       style: TextStyle(
                         color: _setupStatus!.contains('Success')
-                            ? Colors.green[800]
-                            : Colors.orange[800],
+                            ? AppColors.readable(Colors.green[800]!)
+                            : AppColors.readable(Colors.orange[800]!),
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
                       ),

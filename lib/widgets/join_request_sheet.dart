@@ -72,10 +72,10 @@ class _JoinRequestSheetState extends State<JoinRequestSheet> {
             children: [
               Text(
                 widget.choir.name,
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.w800,
                   fontSize: 16,
-                  color: Dash.navy,
+                  color: Dash.heading,
                 ),
               ),
               if (place.isNotEmpty)

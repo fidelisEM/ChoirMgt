@@ -1,3 +1,5 @@
+import 'package:choir_management_system/theme/app_brightness.dart';
+import '../helpers/contrast_audit.dart';
 import 'dart:convert';
 
 import 'package:choir_management_system/controllers/auth_controller.dart';
@@ -125,7 +127,10 @@ void main() {
           ChangeNotifierProvider(create: (_) => MyChoirPermissions()),
           ChangeNotifierProvider(create: (_) => LanguageController()),
         ],
-        child: const GetMaterialApp(home: MembersListScreen(testChoirId: 'c1')),
+        child: GetMaterialApp(
+          theme: testTheme(),
+          home: MembersListScreen(testChoirId: 'c1'),
+        ),
       ),
     );
     await settle(tester);
@@ -231,5 +236,13 @@ void main() {
     expect((sent['p_members'] as List), hasLength(2));
     expect(sent['p_status'], 'inactive');
     expect(sent['p_reason'], 'Moved away');
+  });
+
+  testWidgets('dark mode: no text is hard to read', (tester) async {
+    AppBrightness.dark = true;
+    addTearDown(() => AppBrightness.dark = false);
+    await open(tester);
+    final bad = hardToRead(tester);
+    expect(bad, isEmpty, reason: bad.join('\n'));
   });
 }

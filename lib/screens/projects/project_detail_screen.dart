@@ -408,7 +408,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final color = projectStatusColor(_project.status);
+    final color = projectStatusInk(_project.status);
     // _tasks is every task for a leader, but row-level security limits a
     // plain member to only the tasks assigned to them - using that partial
     // list here would show their own completion rate as the whole

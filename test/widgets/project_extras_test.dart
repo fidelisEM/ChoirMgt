@@ -1,3 +1,5 @@
+import 'package:choir_management_system/theme/app_brightness.dart';
+import '../helpers/contrast_audit.dart';
 import 'dart:convert';
 
 import 'package:choir_management_system/controllers/language_controller.dart';
@@ -93,6 +95,7 @@ void main() {
       ChangeNotifierProvider(
         create: (_) => LanguageController(),
         child: MaterialApp(
+          theme: testTheme(),
           home: Scaffold(
             body: SingleChildScrollView(
               child: ProjectExtras(
@@ -267,5 +270,15 @@ void main() {
     await open(tester, ProjectStatus.active, me: 'someone', approve: false);
     expect(find.text('Approval and status'), findsNothing);
     expect(find.text('Project finances'), findsNothing);
+  });
+
+  testWidgets('dark mode: the project panel has no hard-to-read text', (
+    tester,
+  ) async {
+    AppBrightness.dark = true;
+    addTearDown(() => AppBrightness.dark = false);
+    await open(tester, ProjectStatus.submitted);
+    final bad = hardToRead(tester);
+    expect(bad, isEmpty, reason: bad.join('\n'));
   });
 }

@@ -126,7 +126,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     NavItem(
       icon: Icons.payment_rounded,
       label: context.tr('payments'),
-      color: Colors.amber.shade800,
+      color: AppColors.readable(Colors.amber.shade800),
     ),
     NavItem(
       icon: Icons.analytics_rounded,
@@ -157,7 +157,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     NavItem(
       icon: Icons.diversity_3_rounded,
       label: context.tr('cmCommunity'),
-      color: Colors.lightGreen.shade700,
+      color: AppColors.readable(Colors.lightGreen.shade700),
     ),
   ];
 
@@ -536,7 +536,7 @@ class _DashboardScreenState extends State<DashboardScreen>
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.9),
+                color: AppColors.surface.withValues(alpha: 0.9),
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: AppColors.glassBorder),
                 boxShadow: [
@@ -1085,7 +1085,7 @@ class _DashboardScreenState extends State<DashboardScreen>
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.9),
+        color: AppColors.surface.withValues(alpha: 0.9),
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         border: Border.all(color: AppColors.glassBorder),
         boxShadow: [

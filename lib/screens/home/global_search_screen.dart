@@ -211,7 +211,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
             ),
             for (final h in hits)
               ListTile(
-                leading: Icon(_icon(g), color: Dash.navyLight),
+                leading: Icon(_icon(g), color: Dash.accent),
                 title: Text(h.title),
                 subtitle: h.subtitle.isEmpty ? null : Text(h.subtitle),
                 onTap: () => _open(g),

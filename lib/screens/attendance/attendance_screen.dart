@@ -478,10 +478,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       children: [
         Text(
           context.tr('atHistory'),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w800,
-            color: Dash.navy,
+            color: Dash.heading,
           ),
         ),
         const SizedBox(height: 8),
@@ -642,10 +642,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                           s.counts.rate == null
                               ? '—'
                               : '${s.counts.rate!.toStringAsFixed(0)}%',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w800,
-                            color: Dash.navy,
+                            color: Dash.heading,
                           ),
                         ),
                       ),
@@ -747,10 +747,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     final a = _analytics;
     final head = Text(
       context.tr('atAnalytics'),
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 17,
         fontWeight: FontWeight.w800,
-        color: Dash.navy,
+        color: Dash.heading,
       ),
     );
     if (_analyticsLoading && a == null) {
@@ -860,7 +860,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       children: [
         Text(
           title,
-          style: const TextStyle(fontWeight: FontWeight.w700, color: Dash.navy),
+          style: TextStyle(fontWeight: FontWeight.w700, color: Dash.heading),
         ),
         const SizedBox(height: 8),
         child,
@@ -968,10 +968,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             t.counts.rate == null
                 ? '—'
                 : '${t.counts.rate!.toStringAsFixed(1)}%',
-            style: const TextStyle(
-              fontWeight: FontWeight.w800,
-              color: Dash.navy,
-            ),
+            style: TextStyle(fontWeight: FontWeight.w800, color: Dash.heading),
           ),
         ),
     ],
@@ -1002,9 +999,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                         ? '—'
                         : '${m.counts.rate!.toStringAsFixed(0)}%')
                   : '${count!(m)}',
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w800,
-                color: Dash.navy,
+                color: Dash.heading,
               ),
             ),
           ),
@@ -1044,10 +1041,10 @@ class _Message extends StatelessWidget {
         Text(
           title,
           textAlign: TextAlign.center,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w700,
-            color: Dash.navy,
+            color: Dash.heading,
           ),
         ),
         if (body.isNotEmpty) ...[
@@ -1083,7 +1080,7 @@ class _NoChoir extends StatelessWidget {
         ),
         for (final c in choirs)
           ListTile(
-            leading: Icon(Icons.music_note, color: Dash.navy),
+            leading: Icon(Icons.music_note, color: Dash.heading),
             title: Text(c.name),
             onTap: () => onPicked(c),
           ),

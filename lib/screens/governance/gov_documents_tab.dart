@@ -221,7 +221,7 @@ class _GovDocumentsTabState extends State<GovDocumentsTab> {
             margin: const EdgeInsets.only(bottom: 8),
             child: ListTile(
               onTap: () => _open(d),
-              leading: const Icon(Icons.description_outlined, color: Dash.navy),
+              leading: Icon(Icons.description_outlined, color: Dash.heading),
               title: Text(
                 d.title,
                 maxLines: 1,

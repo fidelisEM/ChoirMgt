@@ -860,7 +860,7 @@ class _EventsScreenState extends State<EventsScreen> {
                       DateFormat('EEEE d MMM').format(day),
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
-                        color: today ? Dash.gold : Dash.navy,
+                        color: today ? Dash.gold : Dash.heading,
                       ),
                     ),
                   ),
@@ -918,10 +918,10 @@ class _Message extends StatelessWidget {
         Text(
           title,
           textAlign: TextAlign.center,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w700,
-            color: Dash.navy,
+            color: Dash.heading,
           ),
         ),
         if (body.isNotEmpty) ...[

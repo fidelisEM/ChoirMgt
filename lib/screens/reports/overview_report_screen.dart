@@ -302,7 +302,7 @@ class _OverviewReportScreenState extends State<OverviewReportScreen> {
         onTap: () => _open(MembershipReportScreen(choir: widget.choir)),
         child: Row(
           children: [
-            const Icon(Icons.people_outline, color: RColors.navy, size: 28),
+            Icon(Icons.people_outline, color: RColors.ink, size: 28),
             const SizedBox(width: 14),
             Expanded(
               child: Column(

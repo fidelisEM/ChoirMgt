@@ -200,10 +200,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
             labelText: context.tr('reportSelectChoirLabel'),
             labelStyle: TextStyle(fontSize: 13, color: RColors.mute),
             border: InputBorder.none,
-            prefixIcon: const Icon(
-              Icons.groups_2_outlined,
-              color: RColors.navy,
-            ),
+            prefixIcon: Icon(Icons.groups_2_outlined, color: RColors.ink),
           ),
           isExpanded: true,
           items: [
@@ -349,7 +346,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
         title: context.tr('reportChoirOverviewTitle'),
         description: context.tr('reportChoirOverviewDescription'),
         icon: Icons.analytics_outlined,
-        color: RColors.navy,
+        color: RColors.accent,
         preview: context.tr('reportHealthScoreTitle'),
         onTap: () => _open(() => OverviewReportScreen(choir: choir)),
       ),

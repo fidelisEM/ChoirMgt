@@ -20,6 +20,15 @@ import '../../widgets/page_column.dart';
 import 'project_detail_screen.dart';
 import 'project_form_screen.dart';
 
+/// The status colour for text and small pills: the same hues, but the navy
+/// ones turn light on dark so they stay readable. [projectStatusColor] is for
+/// fills with white text on top.
+Color projectStatusInk(ProjectStatus status) => switch (status) {
+  ProjectStatus.approved || ProjectStatus.planned => Dash.accent,
+  ProjectStatus.active => Dash.heading,
+  _ => projectStatusColor(status),
+};
+
 Color projectStatusColor(ProjectStatus status) {
   switch (status) {
     case ProjectStatus.draft:
@@ -429,9 +438,9 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
           children: [
             Text(
               context.tr('pjMoneyByCurrency'),
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w800,
-                color: Dash.navy,
+                color: Dash.heading,
               ),
             ),
             const SizedBox(height: 4),
@@ -481,7 +490,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
         value,
         style: TextStyle(
           fontWeight: FontWeight.w800,
-          color: warn ? Dash.absent : Dash.navy,
+          color: warn ? Dash.absent : Dash.heading,
         ),
       ),
     ],
@@ -690,7 +699,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
   }
 
   Widget _card(ProjectModel p) {
-    final color = projectStatusColor(p.status);
+    final color = projectStatusInk(p.status);
     final progress = (p.progress ?? p.manualProgress).clamp(0, 100);
     final fmt = DateFormat('d MMM y');
     final raised = fundraisingPercent(p.fundraisingTarget, p.received ?? 0);
@@ -712,10 +721,10 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                       p.title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 15,
-                        color: Dash.navy,
+                        color: Dash.heading,
                       ),
                     ),
                   ),
@@ -792,7 +801,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                   child: Text(
                     '${context.tr('pjApprovedBudget')}: ${formatMoney(p.budget!, p.currency)}'
                     '${p.spent != null ? ' · ${context.tr('pjSpentLabel')}: ${formatMoney(p.spent!, p.currency)}' : ''}',
-                    style: const TextStyle(fontSize: 12, color: Dash.navy),
+                    style: TextStyle(fontSize: 12, color: Dash.heading),
                   ),
                 ),
               if (raised != null)
@@ -800,7 +809,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                   padding: const EdgeInsets.only(top: 2),
                   child: Text(
                     '${context.tr('pjFundraising')}: ${raised.toStringAsFixed(0)}%',
-                    style: const TextStyle(fontSize: 12, color: Dash.navy),
+                    style: TextStyle(fontSize: 12, color: Dash.heading),
                   ),
                 ),
               if (p.attention)
@@ -910,10 +919,10 @@ class _Message extends StatelessWidget {
         Text(
           title,
           textAlign: TextAlign.center,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w700,
-            color: Dash.navy,
+            color: Dash.heading,
           ),
         ),
         if (body.isNotEmpty) ...[

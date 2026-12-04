@@ -332,7 +332,7 @@ class _GovMeetingsTabState extends State<GovMeetingsTab> {
                       fontWeight: FontWeight.w700,
                       color: switch (m.state) {
                         'cancelled' => Dash.absent,
-                        'scheduled' => Dash.navyLight,
+                        'scheduled' => Dash.accent,
                         _ => Dash.present,
                       },
                     ),

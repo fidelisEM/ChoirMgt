@@ -60,7 +60,7 @@ class DashPanel extends StatelessWidget {
                 ),
                 const SizedBox(width: 10),
                 if (icon != null) ...[
-                  Icon(icon, size: 18, color: Dash.navyMid),
+                  Icon(icon, size: 18, color: Dash.accent),
                   const SizedBox(width: 6),
                 ],
                 Expanded(
@@ -68,10 +68,10 @@ class DashPanel extends StatelessWidget {
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w800,
                       fontSize: 16,
-                      color: Dash.navy,
+                      color: Dash.heading,
                     ),
                   ),
                 ),
@@ -99,7 +99,7 @@ class DashPanel extends StatelessWidget {
             ),
             const SizedBox(height: 14),
             if (loading)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(vertical: 28),
                 child: Center(
                   child: SizedBox(
@@ -107,7 +107,7 @@ class DashPanel extends StatelessWidget {
                     height: 26,
                     child: CircularProgressIndicator(
                       strokeWidth: 2.5,
-                      color: Dash.navyLight,
+                      color: Dash.accent,
                     ),
                   ),
                 ),
@@ -241,7 +241,7 @@ class DashStatTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 if (loading)
-                  const SizedBox(
+                  SizedBox(
                     height: 30,
                     child: Align(
                       alignment: Alignment.centerLeft,
@@ -250,7 +250,7 @@ class DashStatTile extends StatelessWidget {
                         height: 20,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Dash.navyLight,
+                          color: Dash.accent,
                         ),
                       ),
                     ),
@@ -268,7 +268,7 @@ class DashStatTile extends StatelessWidget {
                           fontWeight: FontWeight.w800,
                           color: value == null && lines == null
                               ? Dash.mute
-                              : Dash.navy,
+                              : Dash.heading,
                         ),
                       ),
                     ),
@@ -307,7 +307,7 @@ class DashBars extends StatelessWidget {
     required this.labels,
     this.max,
     this.format,
-    this.color = Dash.navyLight,
+    this.color,
     this.height = 110,
   });
 
@@ -317,7 +317,7 @@ class DashBars extends StatelessWidget {
   /// The value a full bar stands for; the largest value when null.
   final double? max;
   final String Function(double value)? format;
-  final Color color;
+  final Color? color;
   final double height;
 
   @override
@@ -362,7 +362,7 @@ class DashBars extends StatelessWidget {
                             ? Dash.line
                             : i == last
                             ? Dash.gold
-                            : color,
+                            : (color ?? Dash.accent),
                         borderRadius: const BorderRadius.vertical(
                           top: Radius.circular(6),
                         ),
@@ -438,10 +438,10 @@ class DashHBars extends StatelessWidget {
                   child: Text(
                     '${r.value}',
                     textAlign: TextAlign.end,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w800,
                       fontSize: 12,
-                      color: Dash.navy,
+                      color: Dash.heading,
                     ),
                   ),
                 ),
@@ -460,13 +460,13 @@ class DashMini extends StatelessWidget {
     super.key,
     required this.label,
     required this.value,
-    this.color = Dash.navy,
+    this.color,
     this.onTap,
   });
 
   final String label;
   final String? value;
-  final Color color;
+  final Color? color;
   final VoidCallback? onTap;
 
   @override
@@ -483,7 +483,7 @@ class DashMini extends StatelessWidget {
             style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w800,
-              color: value == null ? Dash.mute : color,
+              color: value == null ? Dash.mute : (color ?? Dash.heading),
             ),
           ),
           Text(label, style: TextStyle(fontSize: 11, color: Dash.mute)),

@@ -639,7 +639,7 @@ extension _ChoirDetailMembers on _ChoirDetailScreenState {
   Color _getRoleColor(MemberRole role) {
     switch (role) {
       case MemberRole.admin:
-        return Colors.deepPurple;
+        return AppColors.readable(Colors.deepPurple);
       case MemberRole.leader:
         return Colors.amber;
       case MemberRole.committee:

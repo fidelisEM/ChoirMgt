@@ -1,3 +1,4 @@
+import '../theme/app_colors.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
@@ -56,7 +57,7 @@ class ErrorService {
     messenger.showSnackBar(
       SnackBar(
         content: Text(error.message),
-        backgroundColor: Colors.red[600],
+        backgroundColor: AppColors.readable(Colors.red[600]!),
         behavior: SnackBarBehavior.floating,
         action: SnackBarAction(
           label: 'Dismiss',
@@ -74,7 +75,7 @@ class ErrorService {
     messenger.showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: Colors.green[600],
+        backgroundColor: AppColors.readable(Colors.green[600]!),
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 2),
       ),

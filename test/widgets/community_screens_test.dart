@@ -1,3 +1,5 @@
+import 'package:choir_management_system/theme/app_brightness.dart';
+import '../helpers/contrast_audit.dart';
 import 'dart:convert';
 
 import 'package:choir_management_system/controllers/language_controller.dart';
@@ -245,7 +247,10 @@ void main() {
     await tester.pumpWidget(
       ChangeNotifierProvider(
         create: (_) => LanguageController(),
-        child: MaterialApp(home: Scaffold(body: child)),
+        child: MaterialApp(
+          theme: testTheme(),
+          home: Scaffold(body: child),
+        ),
       ),
     );
     await settle(tester);
@@ -705,6 +710,24 @@ void main() {
     refuse = true;
     await show(tester, CmModerationTab(ctx: ctx(moderator: true)));
     expect(find.text('Could not load the community'), findsOneWidget);
+  });
+
+  testWidgets('dark mode: the feed has no hard-to-read text', (tester) async {
+    AppBrightness.dark = true;
+    addTearDown(() => AppBrightness.dark = false);
+    await show(tester, CmFeedList(ctx: ctx()));
+    final bad = hardToRead(tester);
+    expect(bad, isEmpty, reason: bad.join('\n'));
+  });
+
+  testWidgets('dark mode: the prayer feed has no hard-to-read text', (
+    tester,
+  ) async {
+    AppBrightness.dark = true;
+    addTearDown(() => AppBrightness.dark = false);
+    await show(tester, CmFeedList(ctx: ctx(), prayer: true));
+    final bad = hardToRead(tester);
+    expect(bad, isEmpty, reason: bad.join('\n'));
   });
 }
 

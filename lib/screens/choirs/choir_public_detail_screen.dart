@@ -49,10 +49,7 @@ class ChoirPublicDetailScreen extends StatelessWidget {
         children: [
           Text(
             title,
-            style: const TextStyle(
-              fontWeight: FontWeight.w800,
-              color: Dash.navy,
-            ),
+            style: TextStyle(fontWeight: FontWeight.w800, color: Dash.heading),
           ),
           const SizedBox(height: 8),
           ...children,

@@ -302,9 +302,9 @@ class _CommunityScreenState extends State<CommunityScreen>
                       a.subject,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w800,
-                        color: Dash.navy,
+                        color: Dash.heading,
                       ),
                     ),
                   ),

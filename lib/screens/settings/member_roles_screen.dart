@@ -206,7 +206,7 @@ class _MemberRolesScreenState extends State<MemberRolesScreen> {
                   backgroundColor: (role['color'] as Color).withAlpha(30),
                   child: Icon(
                     role['icon'] as IconData,
-                    color: role['color'] as Color,
+                    color: AppColors.readable(role['color'] as Color),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -257,7 +257,7 @@ class _MemberRolesScreenState extends State<MemberRolesScreen> {
                   child: Text(
                     context.tr(permissionKey),
                     style: TextStyle(
-                      color: role['color'] as Color,
+                      color: AppColors.readable(role['color'] as Color),
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
                     ),
@@ -460,7 +460,7 @@ class _MemberRolesScreenState extends State<MemberRolesScreen> {
                             Icon(
                               role['icon'] as IconData,
                               size: 20,
-                              color: role['color'] as Color,
+                              color: AppColors.readable(role['color'] as Color),
                             ),
                             const SizedBox(width: 12),
                             Text(context.tr(role['titleKey'] as String)),

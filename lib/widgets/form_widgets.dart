@@ -94,7 +94,9 @@ class _ValidatedTextFormFieldState extends State<ValidatedTextFormField> {
                 ? [
                     TextSpan(
                       text: ' *',
-                      style: TextStyle(color: Colors.red[600]),
+                      style: TextStyle(
+                        color: AppColors.readable(Colors.red[600]!),
+                      ),
                     ),
                   ]
                 : null,
@@ -154,7 +156,10 @@ class _ValidatedTextFormFieldState extends State<ValidatedTextFormField> {
           const SizedBox(height: 4),
           Text(
             _validationResult!.error!,
-            style: TextStyle(color: Colors.red[600], fontSize: 12),
+            style: TextStyle(
+              color: AppColors.readable(Colors.red[600]!),
+              fontSize: 12,
+            ),
           ),
         ],
       ],

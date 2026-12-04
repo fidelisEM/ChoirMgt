@@ -1,3 +1,5 @@
+import 'package:choir_management_system/theme/app_brightness.dart';
+import '../helpers/contrast_audit.dart';
 import 'dart:convert';
 
 import 'package:choir_management_system/controllers/language_controller.dart';
@@ -71,6 +73,7 @@ void main() {
       ChangeNotifierProvider(
         create: (_) => LanguageController(),
         child: MaterialApp(
+          theme: testTheme(),
           home: Scaffold(
             body: SingleChildScrollView(
               child: NotificationPreferencesSection(
@@ -162,5 +165,15 @@ void main() {
     await tester.tap(find.text('Retry'));
     await settle(tester);
     expect(find.byType(SwitchListTile), findsNWidgets(5));
+  });
+
+  testWidgets('dark mode: the notification choices has no hard-to-read text', (
+    tester,
+  ) async {
+    AppBrightness.dark = true;
+    addTearDown(() => AppBrightness.dark = false);
+    await show(tester);
+    final bad = hardToRead(tester);
+    expect(bad, isEmpty, reason: bad.join('\n'));
   });
 }

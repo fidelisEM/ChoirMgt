@@ -1,3 +1,5 @@
+import 'package:choir_management_system/theme/app_brightness.dart';
+import '../helpers/contrast_audit.dart';
 import 'package:choir_management_system/controllers/auth_controller.dart';
 import 'package:choir_management_system/controllers/language_controller.dart';
 import 'package:choir_management_system/screens/settings/settings_screen.dart';
@@ -37,7 +39,7 @@ void main() {
           ChangeNotifierProvider(create: (_) => AuthController()),
           ChangeNotifierProvider.value(value: language),
         ],
-        child: const GetMaterialApp(home: SettingsScreen()),
+        child: GetMaterialApp(theme: testTheme(), home: const SettingsScreen()),
       ),
     );
     await tester.pumpAndSettle();
@@ -61,5 +63,25 @@ void main() {
       ),
     );
     expect(find.text('?'), findsOneWidget);
+  });
+
+  testWidgets('dark mode: settings has no hard-to-read text', (tester) async {
+    AppBrightness.dark = true;
+    addTearDown(() => AppBrightness.dark = false);
+    tester.view.physicalSize = const Size(900, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider(create: (_) => AuthController()),
+          ChangeNotifierProvider(create: (_) => LanguageController()),
+        ],
+        child: GetMaterialApp(theme: testTheme(), home: const SettingsScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final bad = hardToRead(tester);
+    expect(bad, isEmpty, reason: bad.join('\n'));
   });
 }

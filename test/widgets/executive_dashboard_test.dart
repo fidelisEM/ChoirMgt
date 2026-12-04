@@ -1,3 +1,5 @@
+import 'package:choir_management_system/theme/app_brightness.dart';
+import '../helpers/contrast_audit.dart';
 import 'package:choir_management_system/controllers/language_controller.dart';
 import 'package:choir_management_system/utils/contribution_summary.dart';
 import 'package:choir_management_system/utils/dashboard_access.dart';
@@ -127,6 +129,7 @@ Future<void> pump(
     ChangeNotifierProvider(
       create: (_) => LanguageController(),
       child: MaterialApp(
+        theme: testTheme(),
         home: Scaffold(
           body: SingleChildScrollView(
             padding: const EdgeInsets.all(20),
@@ -401,5 +404,15 @@ void main() {
       );
       expect(tester.takeException(), isNull);
     });
+  });
+
+  testWidgets('dark mode: the dashboard has no hard-to-read text', (
+    tester,
+  ) async {
+    AppBrightness.dark = true;
+    addTearDown(() => AppBrightness.dark = false);
+    await pump(tester);
+    final bad = hardToRead(tester);
+    expect(bad, isEmpty, reason: bad.join('\n'));
   });
 }

@@ -775,7 +775,7 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
   Color _getRoleColor(MemberRole role) {
     switch (role) {
       case MemberRole.admin:
-        return Colors.deepPurple;
+        return AppColors.readable(Colors.deepPurple);
       case MemberRole.leader:
         return Colors.amber;
       case MemberRole.committee:

@@ -327,19 +327,19 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
   Color _getRoleColor(MemberRole role) {
     switch (role) {
       case MemberRole.admin:
-        return Colors.deepPurple;
+        return AppColors.readable(Colors.deepPurple);
       case MemberRole.leader:
-        return Colors.red.shade600;
+        return AppColors.readable(Colors.red.shade600);
       case MemberRole.committee:
-        return Colors.orange.shade600;
+        return AppColors.readable(Colors.orange.shade600);
       case MemberRole.board:
-        return Colors.purple.shade600;
+        return AppColors.readable(Colors.purple.shade600);
       case MemberRole.choir:
-        return Colors.blue.shade600;
+        return AppColors.readable(Colors.blue.shade600);
       case MemberRole.patron:
-        return Colors.amber.shade600;
+        return AppColors.readable(Colors.amber.shade600);
       case MemberRole.trainer:
-        return Colors.green.shade600;
+        return AppColors.readable(Colors.green.shade600);
     }
   }
 

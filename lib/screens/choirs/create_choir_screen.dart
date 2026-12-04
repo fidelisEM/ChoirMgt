@@ -637,7 +637,9 @@ class _CreateChoirScreenState extends State<CreateChoirScreen> {
                                                 'choirEnterCustomDioceseLabel',
                                               ),
                                               style: TextStyle(
-                                                color: Colors.orange[700],
+                                                color: AppColors.readable(
+                                                  Colors.orange[700]!,
+                                                ),
                                                 fontWeight: FontWeight.w500,
                                               ),
                                             ),
@@ -904,7 +906,9 @@ class _CreateChoirScreenState extends State<CreateChoirScreen> {
                                                 'choirEnterCustomParishLabel',
                                               ),
                                               style: TextStyle(
-                                                color: Colors.orange[700],
+                                                color: AppColors.readable(
+                                                  Colors.orange[700]!,
+                                                ),
                                                 fontWeight: FontWeight.w500,
                                               ),
                                             ),

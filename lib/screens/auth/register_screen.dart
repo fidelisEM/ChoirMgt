@@ -201,7 +201,7 @@ class _RegisterScreenState extends State<RegisterScreen>
             margin: const EdgeInsets.only(top: 12),
             constraints: const BoxConstraints(maxHeight: 200),
             decoration: BoxDecoration(
-              color: AppColors.white,
+              color: AppColors.surface,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: AppColors.gray300),
               boxShadow: [
@@ -441,7 +441,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                                   child: Container(
                                     padding: const EdgeInsets.all(12),
                                     decoration: BoxDecoration(
-                                      color: AppColors.white.withValues(
+                                      color: AppColors.surface.withValues(
                                         alpha: 0.9,
                                       ),
                                       borderRadius: BorderRadius.circular(12),

@@ -1,3 +1,5 @@
+import 'package:choir_management_system/theme/app_brightness.dart';
+import '../helpers/contrast_audit.dart';
 import 'dart:convert';
 
 import 'package:choir_management_system/controllers/auth_controller.dart';
@@ -69,6 +71,7 @@ void main() {
           ChangeNotifierProvider(create: (_) => LanguageController()),
         ],
         child: MaterialApp(
+          theme: testTheme(),
           home: CommunityScreen(
             testChoirId: 'c1',
             testUserId: 'me',
@@ -138,5 +141,15 @@ void main() {
   testWidgets('a phone has no overflow', (tester) async {
     await open(tester, width: 390);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('dark mode: the community screen has no hard-to-read text', (
+    tester,
+  ) async {
+    AppBrightness.dark = true;
+    addTearDown(() => AppBrightness.dark = false);
+    await open(tester, leader: true, moderator: true);
+    final bad = hardToRead(tester);
+    expect(bad, isEmpty, reason: bad.join('\n'));
   });
 }

@@ -51,6 +51,24 @@ class AppColors {
   static Color get surface =>
       AppBrightness.pick(Colors.white, const Color(0xFF131D30));
 
+  /// A hue used for text or an icon, made light enough to read on a dark card
+  /// (about 4.5:1) when the app is dark. Unchanged in light mode.
+  static Color readable(Color c) {
+    if (!AppBrightness.dark) return c;
+    final card = surface.computeLuminance();
+    double ratio(Color x) {
+      final l = x.computeLuminance();
+      return (l > card ? l + 0.05 : card + 0.05) /
+          (l > card ? card + 0.05 : l + 0.05);
+    }
+
+    var out = c;
+    for (var t = 0.0; t <= 0.9 && ratio(out) < 4.5; t += 0.1) {
+      out = Color.lerp(c, Colors.white, t)!;
+    }
+    return out;
+  }
+
   // Dark Theme Colors
   static const Color darkBackground = Color(0xFF0F172A);
   static const Color darkSurface = Color(0xFF1E293B);

@@ -1,3 +1,5 @@
+import 'package:choir_management_system/theme/app_brightness.dart';
+import '../helpers/contrast_audit.dart';
 import 'dart:convert';
 
 import 'package:choir_management_system/controllers/auth_controller.dart';
@@ -176,7 +178,10 @@ void main() {
           ChangeNotifierProvider(create: (_) => MyChoirPermissions()),
           ChangeNotifierProvider(create: (_) => LanguageController()),
         ],
-        child: const GetMaterialApp(home: AttendanceScreen(testChoirId: 'c1')),
+        child: GetMaterialApp(
+          theme: testTheme(),
+          home: AttendanceScreen(testChoirId: 'c1'),
+        ),
       ),
     );
     await settle(tester);
@@ -310,7 +315,7 @@ void main() {
             ChangeNotifierProvider(create: (_) => MyChoirPermissions()),
             ChangeNotifierProvider(create: (_) => LanguageController()),
           ],
-          child: const GetMaterialApp(home: AttendanceScreen()),
+          child: GetMaterialApp(theme: testTheme(), home: AttendanceScreen()),
         ),
       );
       await settle(tester);
@@ -325,6 +330,14 @@ void main() {
       expect(find.text('Choose one of your choirs below'), findsNothing);
     },
   );
+
+  testWidgets('dark mode: no text is hard to read', (tester) async {
+    AppBrightness.dark = true;
+    addTearDown(() => AppBrightness.dark = false);
+    await open(tester);
+    final bad = hardToRead(tester);
+    expect(bad, isEmpty, reason: bad.join('\n'));
+  });
 }
 
 class _Choirs extends ChoirController {

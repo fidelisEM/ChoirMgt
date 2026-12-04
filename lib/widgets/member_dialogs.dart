@@ -60,9 +60,9 @@ class _StatusDialogState extends State<_StatusDialog> {
                     context
                         .tr('mdWillChange')
                         .replaceAll('{n}', '${widget.count}'),
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.w700,
-                  color: Dash.navy,
+                  color: Dash.heading,
                 ),
               ),
               const SizedBox(height: 8),

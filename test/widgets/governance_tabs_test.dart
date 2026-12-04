@@ -1,3 +1,5 @@
+import 'package:choir_management_system/theme/app_brightness.dart';
+import '../helpers/contrast_audit.dart';
 import 'dart:convert';
 
 import 'package:choir_management_system/controllers/language_controller.dart';
@@ -221,7 +223,10 @@ void main() {
     await tester.pumpWidget(
       ChangeNotifierProvider(
         create: (_) => LanguageController(),
-        child: MaterialApp(home: Scaffold(body: child)),
+        child: MaterialApp(
+          theme: testTheme(),
+          home: Scaffold(body: child),
+        ),
       ),
     );
     await settle(tester);
@@ -490,6 +495,16 @@ void main() {
       (calls['cancel_governance_meeting:POST']!.single as Map)['p_reason'],
       'Quorum not possible',
     );
+  });
+
+  testWidgets('dark mode: the board tab has no hard-to-read text', (
+    tester,
+  ) async {
+    AppBrightness.dark = true;
+    addTearDown(() => AppBrightness.dark = false);
+    await show(tester, GovAppointmentsTab(ctx: ctx(), body: 'board'));
+    final bad = hardToRead(tester);
+    expect(bad, isEmpty, reason: bad.join('\n'));
   });
 }
 

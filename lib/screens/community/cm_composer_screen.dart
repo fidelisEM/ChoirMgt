@@ -288,10 +288,10 @@ class _CmComposerScreenState extends State<CmComposerScreen> {
                       ),
                     )
                   else
-                    const Icon(
+                    Icon(
                       Icons.description_outlined,
                       size: 40,
-                      color: Dash.navy,
+                      color: Dash.heading,
                     ),
                   const SizedBox(width: 12),
                   Expanded(

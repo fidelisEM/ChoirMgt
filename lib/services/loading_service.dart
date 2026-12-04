@@ -59,7 +59,7 @@ class LoadingService {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(successMessage),
-            backgroundColor: Colors.green[600],
+            backgroundColor: AppColors.readable(Colors.green[600]!),
             behavior: SnackBarBehavior.floating,
           ),
         );

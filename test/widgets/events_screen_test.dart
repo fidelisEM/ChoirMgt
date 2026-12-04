@@ -1,3 +1,5 @@
+import 'package:choir_management_system/theme/app_brightness.dart';
+import '../helpers/contrast_audit.dart';
 import 'dart:convert';
 
 import 'package:choir_management_system/controllers/auth_controller.dart';
@@ -163,6 +165,7 @@ void main() {
           ChangeNotifierProvider(create: (_) => LanguageController()),
         ],
         child: GetMaterialApp(
+          theme: testTheme(),
           home: EventsScreen(
             testChoirId: 'c1',
             testUserId: 'me',
@@ -263,5 +266,13 @@ void main() {
     none = true;
     await open(tester);
     expect(find.text('Create an event to get started.'), findsOneWidget);
+  });
+
+  testWidgets('dark mode: no text is hard to read', (tester) async {
+    AppBrightness.dark = true;
+    addTearDown(() => AppBrightness.dark = false);
+    await open(tester);
+    final bad = hardToRead(tester);
+    expect(bad, isEmpty, reason: bad.join('\n'));
   });
 }

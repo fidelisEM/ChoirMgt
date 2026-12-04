@@ -147,7 +147,7 @@ class DashHeader extends StatelessWidget {
                         ? null
                         : Text(
                             initial,
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: Dash.navy,
                               fontWeight: FontWeight.w800,
                             ),
@@ -216,11 +216,7 @@ class _ChoirChip extends StatelessWidget {
             backgroundImage: hasLogo ? NetworkImage(imageUrl!) : null,
             child: hasLogo
                 ? null
-                : const Icon(
-                    Icons.music_note_rounded,
-                    size: 13,
-                    color: Dash.navy,
-                  ),
+                : Icon(Icons.music_note_rounded, size: 13, color: Dash.navy),
           ),
           const SizedBox(width: 6),
           Flexible(

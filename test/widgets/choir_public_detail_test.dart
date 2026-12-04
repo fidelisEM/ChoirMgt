@@ -1,3 +1,5 @@
+import 'package:choir_management_system/theme/app_brightness.dart';
+import '../helpers/contrast_audit.dart';
 import 'package:choir_management_system/controllers/language_controller.dart';
 import 'package:choir_management_system/models/choir_model.dart';
 import 'package:choir_management_system/screens/choirs/choir_public_detail_screen.dart';
@@ -39,6 +41,7 @@ Future<List<ChoirAction>> pump(
     ChangeNotifierProvider(
       create: (_) => LanguageController(),
       child: MaterialApp(
+        theme: testTheme(),
         home: ChoirPublicDetailScreen(
           choir: choir(active: active),
           relation: relation,
@@ -100,5 +103,15 @@ void main() {
     expect(find.text('Request to join'), findsNothing);
     expect(find.text('Cancel request'), findsNothing);
     expect(find.textContaining('switched off'), findsOneWidget);
+  });
+
+  testWidgets('dark mode: the choir page has no hard-to-read text', (
+    tester,
+  ) async {
+    AppBrightness.dark = true;
+    addTearDown(() => AppBrightness.dark = false);
+    await pump(tester, ChoirRelation.available);
+    final bad = hardToRead(tester);
+    expect(bad, isEmpty, reason: bad.join('\n'));
   });
 }

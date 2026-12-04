@@ -21,6 +21,9 @@ class RColors {
       AppBrightness.pick(Colors.white, const Color(0xFF131D30));
   static Color get line =>
       AppBrightness.pick(Color(0xFFDDE2E9), const Color(0xFF26324A));
+
+  /// For bars and small marks in the report navy; a lighter blue on dark.
+  static Color get accent => AppBrightness.pick(navy, const Color(0xFF7FA3E0));
   static Color get ink => AppBrightness.pick(navy, const Color(0xFFE6EBF4));
   static Color get mute => navyMute;
 
@@ -142,7 +145,7 @@ class RChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? RColors.navy : Colors.white,
+      color: selected ? RColors.navy : RColors.card,
       shape: StadiumBorder(
         side: BorderSide(color: selected ? RColors.navy : RColors.line),
       ),
@@ -326,7 +329,7 @@ class RBarRow extends StatelessWidget {
     required this.value,
     required this.valueLabel,
     required this.share,
-    this.color = RColors.navy,
+    this.color,
     this.onTap,
   });
 
@@ -338,7 +341,7 @@ class RBarRow extends StatelessWidget {
 
   /// This bar's length as a share of the longest bar in its chart, 0 to 1.
   final double share;
-  final Color color;
+  final Color? color;
   final VoidCallback? onTap;
 
   @override
@@ -373,7 +376,7 @@ class RBarRow extends StatelessWidget {
                       height: 10,
                       width: box.maxWidth * share.clamp(0.0, 1.0),
                       decoration: BoxDecoration(
-                        color: color,
+                        color: color ?? RColors.accent,
                         borderRadius: BorderRadius.circular(5),
                       ),
                     ),
@@ -438,7 +441,7 @@ class RBarChart extends StatelessWidget {
             value: item.value,
             valueLabel: item.valueLabel,
             share: item.value / max,
-            color: colorOf?.call(item) ?? RColors.navy,
+            color: colorOf?.call(item) ?? RColors.accent,
             onTap: onTapItem == null ? null : () => onTapItem!(item),
           ),
       ],
@@ -495,7 +498,7 @@ class RErrorState extends StatelessWidget {
                 onPressed: onRetry,
                 icon: const Icon(Icons.refresh, size: 18),
                 label: const Text('Try again'),
-                style: OutlinedButton.styleFrom(foregroundColor: RColors.navy),
+                style: OutlinedButton.styleFrom(foregroundColor: RColors.ink),
               ),
             ],
           ],
@@ -541,9 +544,9 @@ class RLoadingState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
+    return Padding(
       padding: EdgeInsets.symmetric(vertical: 56),
-      child: Center(child: CircularProgressIndicator(color: RColors.navy)),
+      child: Center(child: CircularProgressIndicator(color: RColors.ink)),
     );
   }
 }
@@ -786,7 +789,7 @@ class _RDataTableState extends State<RDataTable> {
                       minHeight: 32,
                     ),
                     icon: const Icon(Icons.chevron_left, size: 20),
-                    color: page > 0 ? RColors.navy : RColors.line,
+                    color: page > 0 ? RColors.ink : RColors.line,
                     onPressed: page > 0
                         ? () => setState(() => _page = page - 1)
                         : null,
@@ -803,7 +806,7 @@ class _RDataTableState extends State<RDataTable> {
                       minHeight: 32,
                     ),
                     icon: const Icon(Icons.chevron_right, size: 20),
-                    color: page < totalPages - 1 ? RColors.navy : RColors.line,
+                    color: page < totalPages - 1 ? RColors.ink : RColors.line,
                     onPressed: page < totalPages - 1
                         ? () => setState(() => _page = page + 1)
                         : null,

@@ -582,10 +582,7 @@ class _MembersListScreenState extends State<MembersListScreen> {
         children: [
           Text(
             context.tr('mdSelected').replaceAll('{n}', '${rows.length}'),
-            style: const TextStyle(
-              fontWeight: FontWeight.w700,
-              color: Dash.navy,
-            ),
+            style: TextStyle(fontWeight: FontWeight.w700, color: Dash.heading),
           ),
           if (_canManage) ...[
             TextButton(
@@ -617,8 +614,8 @@ class _MembersListScreenState extends State<MembersListScreen> {
               padding: const EdgeInsets.all(8),
               child: Text(
                 context.tr('memberExportMembers'),
-                style: const TextStyle(
-                  color: Dash.navyLight,
+                style: TextStyle(
+                  color: Dash.accent,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -710,7 +707,7 @@ class _MembersListScreenState extends State<MembersListScreen> {
         : NetworkImage(m.photo!),
     child: Text(
       m.name.isEmpty ? '?' : m.name.characters.first.toUpperCase(),
-      style: const TextStyle(color: Dash.navy, fontWeight: FontWeight.w700),
+      style: TextStyle(color: Dash.heading, fontWeight: FontWeight.w700),
     ),
   );
 
@@ -994,10 +991,10 @@ class _Message extends StatelessWidget {
         Text(
           title,
           textAlign: TextAlign.center,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w700,
-            color: Dash.navy,
+            color: Dash.heading,
           ),
         ),
         const SizedBox(height: 6),
@@ -1031,7 +1028,7 @@ class _NoChoir extends StatelessWidget {
         ),
         for (final c in choirs)
           ListTile(
-            leading: const Icon(Icons.music_note, color: Dash.navy),
+            leading: Icon(Icons.music_note, color: Dash.heading),
             title: Text(c.name),
             onTap: () => onPicked(c),
           ),

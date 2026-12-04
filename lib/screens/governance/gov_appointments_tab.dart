@@ -451,7 +451,7 @@ class _GovAppointmentsTabState extends State<GovAppointmentsTab> {
         style: TextStyle(
           fontSize: 18,
           fontWeight: FontWeight.w800,
-          color: warn ? Dash.absent : Dash.navy,
+          color: warn ? Dash.absent : Dash.heading,
         ),
       ),
     ],
@@ -638,8 +638,8 @@ class _GovAppointmentsTabState extends State<GovAppointmentsTab> {
                     a.name.isEmpty
                         ? '?'
                         : a.name.characters.first.toUpperCase(),
-                    style: const TextStyle(
-                      color: Dash.navy,
+                    style: TextStyle(
+                      color: Dash.heading,
                       fontWeight: FontWeight.w700,
                     ),
                   ),

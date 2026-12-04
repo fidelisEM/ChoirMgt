@@ -346,7 +346,7 @@ class _CmPostScreenState extends State<CmPostScreen> {
                           onPressed: _sending || _input.text.trim().isEmpty
                               ? null
                               : _send,
-                          icon: const Icon(Icons.send, color: Dash.navy),
+                          icon: Icon(Icons.send, color: Dash.heading),
                         ),
                       ],
                     ),
