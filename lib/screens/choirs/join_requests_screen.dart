@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
-import '../../controllers/auth_controller.dart';
 import '../../controllers/join_request_controller.dart';
 import '../../models/models.dart';
 import '../../theme/app_colors.dart';
@@ -231,17 +230,56 @@ class _PendingTile extends StatelessWidget {
 
   final JoinRequestModel request;
 
+  /// Asks why a request is being rejected. Null if the reviewer backs out;
+  /// an empty text if they give no reason.
+  Future<String?> _askReason(BuildContext context) {
+    final controller = TextEditingController();
+    return showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(dialogContext.tr('joinRejectTitle')),
+        content: TextField(
+          controller: controller,
+          maxLines: 3,
+          maxLength: 300,
+          decoration: InputDecoration(
+            hintText: dialogContext.tr('joinRejectReason'),
+            border: const OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(dialogContext.tr('cancel')),
+          ),
+          FilledButton(
+            onPressed: () =>
+                Navigator.pop(dialogContext, controller.text.trim()),
+            child: Text(dialogContext.tr('joinRejectConfirm')),
+          ),
+        ],
+      ),
+    ).whenComplete(controller.dispose);
+  }
+
   Future<void> _decide(BuildContext context, {required bool approve}) async {
     final controller = context.read<JoinRequestController>();
-    final reviewerId = context.read<AuthController>().currentUser?.id ?? '';
     final okText = context.tr(
       approve ? 'joinApprovedMessage' : 'joinRejectedMessage',
     );
     final failText = context.tr('joinActionFailed');
 
+    String? reason;
+    if (!approve) {
+      reason = await _askReason(context);
+      if (reason == null) return; // cancelled
+    }
     final ok = approve
-        ? await controller.approve(request, reviewerId)
-        : await controller.reject(request, reviewerId);
+        ? await controller.approve(request)
+        : await controller.reject(
+            request,
+            response: reason!.isEmpty ? null : reason,
+          );
 
     Get.snackbar(
       ok ? okText : failText,

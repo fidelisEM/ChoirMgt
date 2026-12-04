@@ -10,6 +10,7 @@ class JoinRequestModel {
     this.message,
     this.reviewedBy,
     this.reviewedAt,
+    this.response,
     this.userName = '',
     this.userEmail = '',
     this.userPhone = '',
@@ -35,6 +36,7 @@ class JoinRequestModel {
       reviewedAt: json['reviewed_at'] == null
           ? null
           : DateTime.tryParse(json['reviewed_at'] as String),
+      response: json['response'] as String?,
       userName: (user['full_name'] ?? '') as String,
       userEmail: (user['email'] ?? '') as String,
       userPhone: (user['phone_number'] ?? '') as String,
@@ -50,6 +52,9 @@ class JoinRequestModel {
   final String? message;
   final String? reviewedBy;
   final DateTime? reviewedAt;
+
+  /// Why it was rejected, if the reviewer said.
+  final String? response;
   final String userName;
   final String userEmail;
   final String userPhone;

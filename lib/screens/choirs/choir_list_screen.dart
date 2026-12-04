@@ -1,482 +1,796 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:provider/provider.dart';
 
 import '../../controllers/auth_controller.dart';
 import '../../controllers/choir_controller.dart';
+import '../../controllers/join_request_controller.dart';
 import '../../controllers/my_choir_permissions.dart';
 import '../../models/models.dart';
-import '../../services/choir_service.dart';
-import '../../theme/app_colors.dart';
+import '../../services/choir_directory_service.dart';
 import '../../utils/app_translations.dart';
+import '../../utils/choir_directory.dart';
 import '../../utils/choir_permissions.dart';
-import '../../utils/choir_search.dart';
 import '../../utils/helpers.dart';
+import '../../widgets/choir_card.dart';
+import '../../widgets/dashboard/dash_basics.dart';
+import '../../widgets/dashboard/dash_palette.dart';
+import '../../widgets/join_request_sheet.dart';
 import '../../widgets/page_column.dart';
-import '../../widgets/ui_kit.dart';
 import 'choir_detail_screen.dart';
 import 'choir_locations_screen.dart';
+import 'choir_public_detail_screen.dart';
 import 'create_choir_screen.dart';
 import 'edit_choir_screen.dart';
 import 'join_requests_screen.dart';
+import 'request_choir_screen.dart';
 
-/// The choirs a person can see, with search, a filter for inactive ones, and
-/// the actions they are allowed to take on each.
+/// Where choirs are found and managed: every registered choir can be searched
+/// and filtered, people can ask to join, see the choirs they belong to and
+/// switch between them, and those allowed can manage a choir. The list is read
+/// a page at a time from the database, so nothing depends on what is already
+/// on the screen.
 class ChoirListScreen extends StatefulWidget {
-  const ChoirListScreen({super.key});
+  const ChoirListScreen({super.key, this.directory, this.testUserId});
+
+  /// For tests: where choirs are read from.
+  final ChoirDirectoryService? directory;
+
+  /// For tests: who is signed in, when there is no signed-in account.
+  @visibleForTesting
+  final String? testUserId;
 
   @override
   State<ChoirListScreen> createState() => _ChoirListScreenState();
 }
 
 class _ChoirListScreenState extends State<ChoirListScreen> {
-  final TextEditingController _searchController = TextEditingController();
-  String _filter = 'all'; // all, active, inactive
+  late final ChoirDirectoryService _directory =
+      widget.directory ?? ChoirDirectoryService();
+  final _joins = JoinRequestController();
+  final _search = TextEditingController();
+  Timer? _debounce;
+
+  ChoirFilter _filter = ChoirFilter.all;
+  String? _diocese;
+  String? _parish;
+
+  List<ChoirModel> _items = [];
+  int _page = 0;
+  bool _hasMore = false;
+  bool _loading = true;
+  bool _loadingMore = false;
+  Object? _error;
+  String? _busyChoir;
+
+  ChoirRelations _relations = const ChoirRelations();
+  ChoirFacets _facets = const ChoirFacets({});
+  int? _total;
+  bool _totalFailed = false;
+
+  String? get _userId =>
+      widget.testUserId ?? context.read<AuthController>().currentUser?.id;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _loadChoirs());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _start());
   }
 
   @override
   void dispose() {
-    _searchController.dispose();
+    _debounce?.cancel();
+    _search.dispose();
+    _joins.dispose();
     super.dispose();
   }
 
-  Future<void> _loadChoirs() async {
+  /// Loads everything the first time, and again on a refresh.
+  Future<void> _start() async {
+    if (!mounted) return;
     final auth = context.read<AuthController>();
+    final choirs = context.read<ChoirController>();
     final user = auth.currentUser;
-    if (user == null) return;
-    await context.read<ChoirController>().loadChoirs(
-      userId: user.id,
-      adminView: auth.isAdmin,
-    );
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    // The choirs this person looks after, for what they may manage here.
+    if (user != null) {
+      await choirs.loadChoirs(userId: user.id, adminView: auth.isAdmin);
+    }
+    final id = _userId;
+    final results = await Future.wait([
+      id == null ? Future.value(const ChoirRelations()) : _relationsOf(id),
+      _directory.totalActive(),
+      _directory.facets(),
+    ]);
+    if (!mounted) return;
+    setState(() {
+      _relations = results[0] as ChoirRelations;
+      _total = results[1] as int?;
+      _totalFailed = _total == null;
+      _facets = results[2] as ChoirFacets;
+    });
+    await _reload();
   }
 
-  // ------------------------------------------------------------ who may do what
+  Future<ChoirRelations> _relationsOf(String id) async {
+    try {
+      return await _directory.relations(id);
+    } catch (e) {
+      debugPrint('Choirs: relations: $e');
+      return _relations;
+    }
+  }
+
+  /// Starts again from the first page with the current search and filters.
+  Future<void> _reload() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+      _page = 0;
+    });
+    try {
+      final page = await _directory.search(
+        query: _search.text,
+        filter: _filter,
+        diocese: _diocese,
+        parish: _parish,
+        relations: _relations,
+      );
+      if (!mounted) return;
+      setState(() {
+        _items = page.choirs;
+        _hasMore = page.hasMore;
+        _loading = false;
+      });
+    } catch (e) {
+      debugPrint('Choirs: search: $e');
+      if (!mounted) return;
+      setState(() {
+        _error = e;
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _loadMore() async {
+    if (_loadingMore || !_hasMore) return;
+    setState(() => _loadingMore = true);
+    try {
+      final page = await _directory.search(
+        query: _search.text,
+        filter: _filter,
+        diocese: _diocese,
+        parish: _parish,
+        relations: _relations,
+        page: _page + 1,
+      );
+      if (!mounted) return;
+      setState(() {
+        _page++;
+        _items = [..._items, ...page.choirs];
+        _hasMore = page.hasMore;
+        _loadingMore = false;
+      });
+    } catch (e) {
+      debugPrint('Choirs: more: $e');
+      if (!mounted) return;
+      setState(() => _loadingMore = false);
+      Helpers.showErrorSnackbar(context.tr('chLoadFailed'));
+    }
+  }
+
+  /// Search after typing pauses, so each key press does not ask the database.
+  void _onSearchChanged(String _) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 350), _reload);
+    setState(() {}); // for the clear button
+  }
+
+  Future<void> _refreshRelations() async {
+    final id = _userId;
+    if (id == null) return;
+    final next = await _relationsOf(id);
+    if (!mounted) return;
+    setState(() => _relations = next);
+  }
+
+  // ------------------------------------------------------ who may do what
   bool _isOwner(ChoirModel choir, AuthController auth) =>
       auth.isAdmin ||
       choir.adminId == auth.currentUser?.id ||
       choir.leaderId == auth.currentUser?.id;
 
-  /// Edit the choir, switch it on or off: its admin and leader, account
-  /// Admins, and anyone whose role lets them manage its members.
-  bool _canEdit(ChoirModel choir, AuthController auth) =>
+  /// Edit, switch on or off, and see the members of a choir: its admin and
+  /// leader, account Admins, and anyone whose role lets them manage members.
+  bool _canManage(ChoirModel choir, AuthController auth) =>
       _isOwner(choir, auth) ||
       context.read<MyChoirPermissions>().can(
         ChoirPermission.manageMembers,
         choir.id,
       );
 
-  bool _canSeeRequests(ChoirModel choir) => context
-      .read<MyChoirPermissions>()
-      .can(ChoirPermission.approveJoinRequests, choir.id);
+  bool _canApprove(ChoirModel choir) => context.read<MyChoirPermissions>().can(
+    ChoirPermission.approveJoinRequests,
+    choir.id,
+  );
 
-  // ---------------------------------------------------------------- build
+  ChoirRelation _relation(ChoirModel choir, AuthController auth) => relationOf(
+    choir: choir,
+    isMember: _relations.memberOf.contains(choir.id),
+    isManager: _canManage(choir, auth),
+    hasPending: _relations.pending.containsKey(choir.id),
+  );
+
+  // --------------------------------------------------------------- build
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(context.tr('choirs'))),
+      appBar: AppBar(
+        title: Text(context.tr('choirs')),
+        backgroundColor: Dash.navy,
+        foregroundColor: Colors.white,
+        actions: [
+          Consumer<AuthController>(
+            builder: (context, auth, _) => auth.isAdmin
+                ? IconButton(
+                    tooltip: context.tr('clTitle'),
+                    icon: const Icon(Icons.travel_explore),
+                    onPressed: () => Get.to(() => const ChoirLocationsScreen()),
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ],
+      ),
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
+        color: Dash.paper,
         child: PageColumn(
-          child: Consumer2<ChoirController, AuthController>(
-            builder: (context, choirController, auth, child) {
-              final all = choirController.choirs;
-
-              if (choirController.isLoading && all.isEmpty) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              if (choirController.errorMessage != null && all.isEmpty) {
-                return _buildError(choirController);
-              }
-
-              final shown =
-                  [
-                    for (final c in all)
-                      if (choirMatchesQuery(c, _searchController.text) &&
-                          (_filter == 'all' ||
-                              (_filter == 'active') == c.isActive))
-                        c,
-                  ]..sort((a, b) {
-                    // Inactive choirs go last, then by name.
-                    if (a.isActive != b.isActive) return a.isActive ? -1 : 1;
-                    return a.name.toLowerCase().compareTo(b.name.toLowerCase());
-                  });
-              final hasInactive = all.any((c) => !c.isActive);
-
-              return RefreshIndicator(
-                onRefresh: _loadChoirs,
-                child: ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-                  children: [
-                    if (choirController.isLoading)
-                      const Padding(
-                        padding: EdgeInsets.only(bottom: 8),
-                        child: LinearProgressIndicator(),
-                      ),
-                    HeroHeader(
-                      icon: Icons.music_note_rounded,
-                      title: context.tr('choirs'),
-                      subtitle: context.tr('choirListSubtitle'),
-                      stats: [
-                        HeroStat('${all.length}', context.tr('choirs')),
-                        HeroStat(
-                          '${all.fold<int>(0, (n, c) => n + c.memberCount)}',
-                          context.tr('members'),
-                        ),
-                        HeroStat(
-                          '${all.where((c) => c.isActive).length}',
-                          context.tr('active'),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    TextField(
-                      controller: _searchController,
-                      onChanged: (_) => setState(() {}),
-                      decoration: InputDecoration(
-                        hintText: context.tr('choirSearchHint'),
-                        prefixIcon: const Icon(Icons.search),
-                        suffixIcon: _searchController.text.isEmpty
-                            ? null
-                            : IconButton(
-                                icon: const Icon(Icons.clear),
-                                onPressed: () =>
-                                    setState(_searchController.clear),
-                              ),
-                      ),
-                    ),
-                    if (hasInactive) ...[
-                      const SizedBox(height: 10),
-                      Wrap(
-                        spacing: 8,
-                        children: [
-                          for (final f in const ['all', 'active', 'inactive'])
-                            ChoiceChip(
-                              label: Text(context.tr('chFilter_$f')),
-                              selected: _filter == f,
-                              onSelected: (_) => setState(() => _filter = f),
-                            ),
-                        ],
-                      ),
-                    ],
-                    const SizedBox(height: 12),
-                    if (shown.isEmpty)
-                      _buildEmpty(auth, searching: all.isNotEmpty)
-                    else
-                      for (final choir in shown) _buildChoirCard(choir, auth),
-                  ],
-                ),
-              );
-            },
+          maxWidth: 1100,
+          child: Consumer3<AuthController, ChoirController, MyChoirPermissions>(
+            builder: (context, auth, choirs, _, _) => RefreshIndicator(
+              onRefresh: _start,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+                children: [
+                  _header(auth),
+                  const SizedBox(height: 14),
+                  _summary(auth, choirs),
+                  const SizedBox(height: 14),
+                  _searchBox(),
+                  const SizedBox(height: 10),
+                  _filters(),
+                  const SizedBox(height: 14),
+                  _body(auth, choirs),
+                ],
+              ),
+            ),
           ),
         ),
-      ),
-      floatingActionButton: Consumer<AuthController>(
-        builder: (context, auth, child) {
-          if (!auth.isAdmin) return const SizedBox.shrink();
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              FloatingActionButton.small(
-                heroTag: 'choir_locations',
-                backgroundColor: const Color(0xFF38BDF8),
-                onPressed: () => Get.to(() => const ChoirLocationsScreen()),
-                tooltip: context.tr('clTitle'),
-                child: const Icon(Icons.travel_explore, color: Colors.white),
-              ),
-              const SizedBox(height: 12),
-              FloatingActionButton(
-                heroTag: 'choir_create',
-                backgroundColor: AppColors.primary,
-                onPressed: _openCreate,
-                tooltip: context.tr('choirCreateNewTooltip'),
-                child: const Icon(Icons.add, color: Colors.white),
-              ),
-            ],
-          );
-        },
       ),
     );
   }
 
-  Widget _buildError(ChoirController controller) {
-    // The technical message is in the log; the person gets plain words.
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
+  Widget _header(AuthController auth) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    context.tr('choirs'),
+                    style: const TextStyle(
+                      fontSize: 26,
+                      fontWeight: FontWeight.w800,
+                      color: Dash.navy,
+                    ),
+                  ),
+                  Text(
+                    context.tr('chSubtitle'),
+                    style: const TextStyle(color: Dash.mute),
+                  ),
+                ],
+              ),
+            ),
+            // Account Admins add a choir directly; everyone else sends a
+            // request, which an Admin approves before the choir exists.
+            FilledButton.icon(
+              onPressed: _createOrRequest,
+              icon: const Icon(Icons.add_rounded, size: 18),
+              label: Text(
+                context.tr(
+                  auth.isAdmin ? 'choirCreateButton' : 'chRequestChoir',
+                ),
+              ),
+              style: FilledButton.styleFrom(backgroundColor: Dash.navy),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _summary(AuthController auth, ChoirController choirs) {
+    final managed = [
+      for (final c in choirs.choirs)
+        if (_canManage(c, auth)) c,
+    ].length;
+    final tiles = <Widget>[
+      DashStatTile(
+        label: context.tr('chSumTotal'),
+        icon: Icons.church_rounded,
+        value: _total?.toString(),
+        unavailable: _totalFailed,
+        loading: _loading && _total == null && !_totalFailed,
+        onTap: () => _setFilter(ChoirFilter.all),
+      ),
+      DashStatTile(
+        label: context.tr('chSumMine'),
+        icon: Icons.groups_rounded,
+        value: '${_relations.memberOf.length}',
+        onTap: () => _setFilter(ChoirFilter.mine),
+      ),
+      DashStatTile(
+        label: context.tr('chSumPending'),
+        icon: Icons.hourglass_top_rounded,
+        value: '${_relations.pending.length}',
+        onTap: () => _setFilter(ChoirFilter.pending),
+      ),
+      if (managed > 0)
+        DashStatTile(
+          label: context.tr('chSumManage'),
+          icon: Icons.admin_panel_settings_rounded,
+          value: '$managed',
+          onTap: () => _setFilter(ChoirFilter.mine),
+        ),
+    ];
+    return LayoutBuilder(
+      builder: (context, box) {
+        final columns = box.maxWidth >= 700 ? tiles.length : 2;
+        final rows = <Widget>[];
+        for (var i = 0; i < tiles.length; i += columns) {
+          final row = tiles.skip(i).take(columns).toList();
+          rows.add(
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var j = 0; j < row.length; j++) ...[
+                    if (j > 0) const SizedBox(width: 12),
+                    Expanded(child: row[j]),
+                  ],
+                ],
+              ),
+            ),
+          );
+          if (i + columns < tiles.length) rows.add(const SizedBox(height: 12));
+        }
+        return Column(children: rows);
+      },
+    );
+  }
+
+  Widget _searchBox() {
+    return TextField(
+      controller: _search,
+      onChanged: _onSearchChanged,
+      textInputAction: TextInputAction.search,
+      onSubmitted: (_) {
+        _debounce?.cancel();
+        _reload();
+      },
+      decoration: InputDecoration(
+        hintText: context.tr('chSearchHint'),
+        prefixIcon: const Icon(Icons.search),
+        filled: true,
+        fillColor: Colors.white,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: Dash.line),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: Dash.line),
+        ),
+        suffixIcon: _search.text.isEmpty
+            ? null
+            : IconButton(
+                icon: const Icon(Icons.clear),
+                onPressed: () {
+                  _search.clear();
+                  _debounce?.cancel();
+                  _reload();
+                },
+              ),
+      ),
+    );
+  }
+
+  void _setFilter(ChoirFilter f) {
+    if (_filter == f) return;
+    setState(() => _filter = f);
+    _reload();
+  }
+
+  Widget _filters() {
+    final dioceses = _facets.dioceses;
+    final parishes = _facets.parishes(_diocese);
+    final anyPlaceFilter = _diocese != null || _parish != null;
+    Widget place(
+      String hint,
+      List<String> options,
+      String? value,
+      ValueChanged<String?> onChanged,
+    ) {
+      return SizedBox(
+        width: 220,
+        child: DropdownButtonFormField<String?>(
+          initialValue: options.contains(value) ? value : null,
+          isExpanded: true,
+          decoration: InputDecoration(
+            labelText: hint,
+            isDense: true,
+            filled: true,
+            fillColor: Colors.white,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Dash.line),
+            ),
+          ),
+          items: [
+            DropdownMenuItem<String?>(
+              value: null,
+              child: Text(context.tr('chAny')),
+            ),
+            for (final o in options)
+              DropdownMenuItem<String?>(
+                value: o,
+                child: Text(o, overflow: TextOverflow.ellipsis),
+              ),
+          ],
+          onChanged: onChanged,
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          children: [
+            for (final f in ChoirFilter.values)
+              ChoiceChip(
+                label: Text(context.tr('chFilter2_${f.name}')),
+                selected: _filter == f,
+                selectedColor: Dash.goldSoft,
+                onSelected: (_) => _setFilter(f),
+              ),
+          ],
+        ),
+        if (dioceses.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              place(context.tr('chDiocese'), dioceses, _diocese, (v) {
+                setState(() {
+                  _diocese = v;
+                  _parish = null; // a parish belongs to one diocese
+                });
+                _reload();
+              }),
+              if (parishes.isNotEmpty)
+                place(context.tr('chParish'), parishes, _parish, (v) {
+                  setState(() => _parish = v);
+                  _reload();
+                }),
+              if (anyPlaceFilter)
+                TextButton(
+                  onPressed: () {
+                    setState(() {
+                      _diocese = null;
+                      _parish = null;
+                    });
+                    _reload();
+                  },
+                  child: Text(context.tr('chClearFilters')),
+                ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _body(AuthController auth, ChoirController choirs) {
+    if (_loading) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 48),
+        child: Center(child: CircularProgressIndicator(color: Dash.navyLight)),
+      );
+    }
+    if (_error != null) {
+      return DashPanel(
+        title: context.tr('chLoadFailed'),
+        icon: Icons.cloud_off_rounded,
+        unavailable: true,
+        onRetry: _reload,
+        child: const SizedBox.shrink(),
+      );
+    }
+    if (_items.isEmpty) {
+      return DashMessage(
+        icon: Icons.search_off_rounded,
+        text: context.tr(switch ((_filter, _search.text.trim().isNotEmpty)) {
+          (_, true) => 'chEmptySearch',
+          (ChoirFilter.mine, _) => 'chEmptyMine',
+          (ChoirFilter.pending, _) => 'chEmptyPending',
+          (ChoirFilter.available, _) => 'chEmptyAvailable',
+          _ => 'chEmptyNone',
+        }),
+      );
+    }
+    final cards = [for (final c in _items) _card(c, auth, choirs)];
+    return LayoutBuilder(
+      builder: (context, box) {
+        final wide = box.maxWidth >= 860;
+        Widget list;
+        if (wide) {
+          final left = <Widget>[], right = <Widget>[];
+          for (var i = 0; i < cards.length; i++) {
+            (i.isEven ? left : right).add(cards[i]);
+          }
+          list = Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: Column(children: left)),
+              const SizedBox(width: 14),
+              Expanded(child: Column(children: right)),
+            ],
+          );
+        } else {
+          list = Column(children: cards);
+        }
+        return Column(
+          children: [
+            list,
+            if (_hasMore)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: OutlinedButton(
+                  onPressed: _loadingMore ? null : _loadMore,
+                  child: _loadingMore
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(context.tr('chLoadMore')),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _card(ChoirModel choir, AuthController auth, ChoirController choirs) {
+    final relation = _relation(choir, auth);
+    return ChoirCard(
+      choir: choir,
+      relation: relation,
+      roles: _relations.roles[choir.id] ?? const [],
+      selected: choirs.selectedChoir?.id == choir.id,
+      busy: _busyChoir == choir.id,
+      actions: actionsFor(relation, canApproveRequests: _canApprove(choir)),
+      onAction: (a) => _act(choir, relation, a),
+    );
+  }
+
+  // --------------------------------------------------------------- actions
+  Future<void> _act(
+    ChoirModel choir,
+    ChoirRelation relation,
+    ChoirAction action,
+  ) async {
+    switch (action) {
+      case ChoirAction.openDashboard:
+        await context.read<ChoirController>().selectChoir(choir);
+        Get.offAllNamed('/dashboard');
+      case ChoirAction.viewChoir:
+      case ChoirAction.viewMembers:
+        await context.read<ChoirController>().selectChoir(choir);
+        await Get.to(() => ChoirDetailScreen(choir: choir));
+        await _reload();
+      case ChoirAction.viewDetails:
+        await Get.to(
+          () => ChoirPublicDetailScreen(
+            choir: choir,
+            relation: relation,
+            onAction: (a) => _publicAction(choir, a),
+          ),
+        );
+      case ChoirAction.requestToJoin:
+        await _requestToJoin(choir);
+      case ChoirAction.cancelRequest:
+        await _cancelRequest(choir);
+      case ChoirAction.manage:
+        await _manage(choir);
+      case ChoirAction.manageRequests:
+        await Get.to(
+          () => JoinRequestsScreen(choirId: choir.id, choirName: choir.name),
+        );
+        await _refreshRelations();
+    }
+  }
+
+  /// The join and cancel buttons on the details screen.
+  Future<bool> _publicAction(ChoirModel choir, ChoirAction action) =>
+      action == ChoirAction.requestToJoin
+      ? _requestToJoin(choir)
+      : _cancelRequest(choir);
+
+  /// Shows the form, then sends the request. Returns whether it was sent.
+  Future<bool> _requestToJoin(ChoirModel choir) async {
+    final userId = _userId;
+    if (userId == null) return false;
+    final message = await showJoinRequestSheet(
+      context,
+      choir: choir,
+      user: context.read<AuthController>().currentUser,
+    );
+    if (message == null || !mounted) return false;
+
+    setState(() => _busyChoir = choir.id);
+    await _joins.loadMyRequests(userId);
+    final outcome = await _joins.requestToJoin(
+      choirId: choir.id,
+      userId: userId,
+      message: message.isEmpty ? null : message,
+    );
+    await _refreshRelations();
+    if (!mounted) return false;
+    setState(() => _busyChoir = null);
+    switch (outcome) {
+      case JoinOutcome.sent:
+        Helpers.showSuccessSnackbar(context.tr('chJoinSent'));
+        if (_filter == ChoirFilter.available) await _reload();
+        return true;
+      case JoinOutcome.alreadyPending:
+        Helpers.showInfoSnackbar(context.tr('chJoinAlready'));
+      case JoinOutcome.alreadyMember:
+        Helpers.showInfoSnackbar(context.tr('chJoinMember'));
+      case JoinOutcome.failed:
+        Helpers.showErrorSnackbar(context.tr('chJoinFailed'));
+    }
+    return false;
+  }
+
+  Future<bool> _cancelRequest(ChoirModel choir) async {
+    final userId = _userId;
+    final requestId = _relations.pending[choir.id];
+    if (userId == null || requestId == null) return false;
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: Text(d.tr('chCancelTitle')),
+        content: Text(choir.name),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(d, false),
+            child: Text(d.tr('chKeep')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(d, true),
+            child: Text(d.tr('chActCancel')),
+          ),
+        ],
+      ),
+    );
+    if (go != true || !mounted) return false;
+    setState(() => _busyChoir = choir.id);
+    final ok = await _joins.cancel(requestId, userId);
+    await _refreshRelations();
+    if (!mounted) return false;
+    setState(() => _busyChoir = null);
+    if (ok) {
+      Helpers.showSuccessSnackbar(context.tr('chJoinCancelled'));
+      if (_filter == ChoirFilter.pending) await _reload();
+    } else {
+      Helpers.showErrorSnackbar(context.tr('chCancelFailed'));
+    }
+    return ok;
+  }
+
+  Future<void> _createOrRequest() async {
+    final admin = context.read<AuthController>().isAdmin;
+    await Get.to(
+      () => admin ? const CreateChoirScreen() : const RequestChoirScreen(),
+    );
+    await _start();
+  }
+
+  /// What can be done to a choir by those who manage it. A choir is switched
+  /// off, never deleted from here, so its history stays.
+  Future<void> _manage(ChoirModel choir) async {
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.error_outline, size: 56, color: AppColors.error),
-            const SizedBox(height: 16),
-            Text(
-              context.tr('choirLoadError'),
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            ListTile(
+              leading: const Icon(Icons.edit_outlined),
+              title: Text(sheet.tr('chManageEdit')),
+              onTap: () => Navigator.pop(sheet, 'edit'),
             ),
-            const SizedBox(height: 8),
-            Text(
-              context.tr('choirLoadErrorHelp'),
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.gray500),
+            ListTile(
+              leading: const Icon(Icons.groups_rounded),
+              title: Text(sheet.tr('chManageMembers')),
+              onTap: () => Navigator.pop(sheet, 'members'),
             ),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: () {
-                controller.clearError();
-                _loadChoirs();
-              },
-              child: Text(context.tr('retry')),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildEmpty(AuthController auth, {required bool searching}) {
-    return Column(
-      children: [
-        EmptyState(
-          icon: Icons.music_note_outlined,
-          text: searching
-              ? context.tr('choirTryDifferentSearch')
-              : context.tr('choirCreateFirstPrompt'),
-        ),
-        if (!searching && auth.isAdmin)
-          FilledButton.icon(
-            onPressed: _openCreate,
-            icon: const Icon(Icons.add, size: 18),
-            label: Text(context.tr('choirCreateButton')),
-          ),
-      ],
-    );
-  }
-
-  Widget _buildChoirCard(ChoirModel choir, AuthController auth) {
-    final place = choirPlace(choir);
-    final hasImage = (choir.imageUrl ?? '').isNotEmpty;
-    final canEdit = _canEdit(choir, auth);
-    final canRequests = _canSeeRequests(choir);
-
-    return Opacity(
-      opacity: choir.isActive ? 1 : 0.65,
-      child: SoftCard(
-        padding: const EdgeInsets.all(14),
-        onTap: () => Get.to(() => ChoirDetailScreen(choir: choir)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 52,
-                  height: 52,
-                  decoration: BoxDecoration(
-                    color: AppColors.primary.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: hasImage
-                      ? ClipRRect(
-                          borderRadius: BorderRadius.circular(14),
-                          child: Image.network(
-                            choir.imageUrl!,
-                            width: 52,
-                            height: 52,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) =>
-                                const Icon(
-                                  Icons.music_note,
-                                  color: AppColors.primary,
-                                ),
-                          ),
-                        )
-                      : const Icon(Icons.music_note, color: AppColors.primary),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        choir.name,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.gray800,
-                        ),
-                      ),
-                      if (choir.code != null) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          choir.code!,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 1,
-                            color: AppColors.primary,
-                          ),
-                        ),
-                      ],
-                      if (place.isNotEmpty) ...[
-                        const SizedBox(height: 2),
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.place_outlined,
-                              size: 14,
-                              color: AppColors.gray500,
-                            ),
-                            const SizedBox(width: 4),
-                            Expanded(
-                              child: Text(
-                                place,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  color: AppColors.gray600,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                      if (choir.description.isNotEmpty) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          choir.description,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            color: AppColors.gray500,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                if (canEdit || canRequests || auth.isAdmin)
-                  PopupMenuButton<String>(
-                    onSelected: (v) => _handleAction(choir, v),
-                    itemBuilder: (context) => [
-                      if (canRequests)
-                        _menuItem(
-                          'requests',
-                          Icons.how_to_reg,
-                          context.tr('joinRequests'),
-                        ),
-                      if (canEdit)
-                        _menuItem('edit', Icons.edit, context.tr('edit')),
-                      if (canEdit)
-                        _menuItem(
-                          choir.isActive ? 'deactivate' : 'reactivate',
-                          choir.isActive
-                              ? Icons.pause_circle_outline
-                              : Icons.play_circle_outline,
-                          choir.isActive
-                              ? context.tr('chDeactivate')
-                              : context.tr('chReactivate'),
-                        ),
-                      if (auth.isAdmin)
-                        _menuItem(
-                          'delete',
-                          Icons.delete_outline,
-                          context.tr('delete'),
-                          color: AppColors.error,
-                        ),
-                    ],
-                  )
-                else
-                  const Icon(Icons.chevron_right, color: AppColors.gray400),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                StatusPill(
-                  '${choir.memberCount} ${context.tr('choirMembersSuffix')}',
-                  AppColors.primary,
-                ),
-                const SizedBox(width: 8),
-                StatusPill(
-                  choir.isActive
-                      ? context.tr('active')
-                      : context.tr('inactive'),
-                  choir.isActive ? AppColors.success : AppColors.warning,
-                ),
-                if (choir.code == null && canEdit) ...[
-                  const SizedBox(width: 8),
-                  StatusPill(context.tr('chNoCode'), AppColors.gray500),
-                ],
-              ],
+            ListTile(
+              leading: Icon(
+                choir.isActive
+                    ? Icons.pause_circle_outline
+                    : Icons.play_circle_outline,
+              ),
+              title: Text(
+                sheet.tr(choir.isActive ? 'chDeactivate' : 'chReactivate'),
+              ),
+              onTap: () => Navigator.pop(
+                sheet,
+                choir.isActive ? 'deactivate' : 'reactivate',
+              ),
             ),
           ],
         ),
       ),
     );
-  }
-
-  PopupMenuItem<String> _menuItem(
-    String value,
-    IconData icon,
-    String label, {
-    Color? color,
-  }) => PopupMenuItem(
-    value: value,
-    child: Row(
-      children: [
-        Icon(icon, size: 18, color: color),
-        const SizedBox(width: 10),
-        Text(label, style: TextStyle(color: color)),
-      ],
-    ),
-  );
-
-  // -------------------------------------------------------------- actions
-  Future<void> _openCreate() async {
-    await Get.to(() => const CreateChoirScreen());
-    await _loadChoirs();
-  }
-
-  Future<void> _handleAction(ChoirModel choir, String action) async {
+    if (action == null || !mounted) return;
     switch (action) {
-      case 'requests':
-        Get.to(
-          () => JoinRequestsScreen(choirId: choir.id, choirName: choir.name),
-        );
       case 'edit':
         final result = await Get.to(() => EditChoirScreen(choir: choir));
-        if (result == true) await _loadChoirs();
+        if (result == true) await _start();
+      case 'members':
+        await context.read<ChoirController>().selectChoir(choir);
+        await Get.to(() => ChoirDetailScreen(choir: choir));
+        await _reload();
       case 'deactivate':
         await _deactivate(choir);
       case 'reactivate':
         await _setActive(choir, true);
-      case 'delete':
-        await _confirmDelete(choir);
     }
   }
 
   Future<void> _deactivate(ChoirModel choir) async {
     final go = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(context.tr('chDeactivateTitle')),
-        content: Text('${choir.name}\n\n${context.tr('chDeactivateBody')}'),
+      builder: (d) => AlertDialog(
+        title: Text(d.tr('chDeactivateTitle')),
+        content: Text('${choir.name}\n\n${d.tr('chDeactivateBody')}'),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(context.tr('cancel')),
+            onPressed: () => Navigator.pop(d, false),
+            child: Text(d.tr('cancel')),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(context.tr('chDeactivate')),
+            onPressed: () => Navigator.pop(d, true),
+            child: Text(d.tr('chDeactivate')),
           ),
         ],
       ),
@@ -494,108 +808,9 @@ class _ChoirListScreenState extends State<ChoirListScreen> {
       Helpers.showSuccessSnackbar(
         context.tr(active ? 'chReactivated' : 'chDeactivated'),
       );
+      await _start();
     } else {
       Helpers.showErrorSnackbar(context.tr('chChangeFailed'));
-    }
-  }
-
-  /// Deleting is for good, so it says what goes with the choir and asks for
-  /// its name. Deactivating is offered first as the usual choice.
-  Future<void> _confirmDelete(ChoirModel choir) async {
-    final impact = await ChoirService().deletionImpact(choir.id);
-    if (!mounted) return;
-
-    final choice = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) {
-        final typed = TextEditingController();
-        return StatefulBuilder(
-          builder: (context, setState) {
-            final matches = typed.text.trim() == choir.name.trim();
-            return AlertDialog(
-              title: Text(context.tr('chDeleteWarnTitle')),
-              content: SizedBox(
-                width: 420,
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        choir.name,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      const SizedBox(height: 10),
-                      Text(context.tr('chDeleteWarnBody')),
-                      const SizedBox(height: 8),
-                      if (impact.isEmpty)
-                        Text(context.tr('chImpactNone'))
-                      else
-                        for (final e in impact.entries)
-                          Text(
-                            '•  ${e.value} ${context.tr('chImpact_${e.key}')}',
-                          ),
-                      const SizedBox(height: 12),
-                      Text(
-                        context.tr('chDeleteAdvice'),
-                        style: const TextStyle(
-                          color: AppColors.gray600,
-                          fontSize: 13,
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      TextField(
-                        controller: typed,
-                        onChanged: (_) => setState(() {}),
-                        decoration: InputDecoration(
-                          labelText: context.tr('chDeleteTypeName'),
-                          hintText: choir.name,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(dialogContext),
-                  child: Text(context.tr('cancel')),
-                ),
-                if (choir.isActive)
-                  OutlinedButton(
-                    onPressed: () => Navigator.pop(dialogContext, 'deactivate'),
-                    child: Text(context.tr('chDeactivateInstead')),
-                  ),
-                FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.error,
-                  ),
-                  onPressed: matches
-                      ? () => Navigator.pop(dialogContext, 'delete')
-                      : null,
-                  child: Text(context.tr('chDeleteForever')),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-    if (!mounted || choice == null) return;
-
-    if (choice == 'deactivate') {
-      await _setActive(choir, false);
-      return;
-    }
-
-    final controller = context.read<ChoirController>();
-    final ok = await controller.deleteChoir(choir.id);
-    if (!mounted) return;
-    if (ok) {
-      Helpers.showSuccessSnackbar(context.tr('choirDeletedMessage'));
-    } else {
-      controller.clearError();
-      Helpers.showErrorSnackbar(context.tr('choirDeleteFailedMessage'));
     }
   }
 }

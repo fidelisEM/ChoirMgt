@@ -214,6 +214,19 @@ class _NoticeRow extends StatelessWidget {
                     fontWeight: FontWeight.w500,
                   ),
                 ),
+                // Why it was declined, when the reviewer said.
+                if (request.status == JoinRequestStatus.rejected &&
+                    (request.response ?? '').trim().isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      request.response!.trim(),
+                      style: const TextStyle(
+                        color: AppColors.gray600,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),

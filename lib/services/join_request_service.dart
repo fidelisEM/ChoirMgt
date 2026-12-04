@@ -93,28 +93,41 @@ class JoinRequestService {
     return rows.map<String>((r) => (r['choir_id'] ?? '') as String).toSet();
   }
 
-  /// Marks a pending request approved or rejected. Returns false if nothing was
-  /// updated, for example because it was already reviewed.
-  Future<bool> review({
-    required String requestId,
-    required JoinRequestStatus status,
-    required String reviewerId,
-  }) async {
+  /// Approves a request on the server: the person becomes a member and the
+  /// request is marked approved together, or neither happens. The server also
+  /// refuses anyone answering their own request, or without the right to.
+  /// Returns null when it worked, otherwise the reason to show.
+  Future<String?> approve(String requestId) async {
     try {
-      final updated = await _supabase
-          .from('choir_join_requests')
-          .update({
-            'status': status.name,
-            'reviewed_by': reviewerId,
-            'reviewed_at': DateTime.now().toIso8601String(),
-          })
-          .eq('id', requestId)
-          .eq('status', 'pending')
-          .select('id');
-      return updated.isNotEmpty;
+      await _supabase.rpc(
+        'approve_join_request',
+        params: {'p_request': requestId},
+      );
+      return null;
+    } on PostgrestException catch (e) {
+      Logger.error('Error approving join request: ${e.message}');
+      return e.message;
     } catch (e) {
-      Logger.error('Error reviewing join request: $e');
-      return false;
+      Logger.error('Error approving join request: $e');
+      return '$e';
+    }
+  }
+
+  /// Rejects a request, with an optional [response] the person can read.
+  /// Returns null when it worked, otherwise the reason to show.
+  Future<String?> reject(String requestId, {String? response}) async {
+    try {
+      await _supabase.rpc(
+        'reject_join_request',
+        params: {'p_request': requestId, 'p_response': response},
+      );
+      return null;
+    } on PostgrestException catch (e) {
+      Logger.error('Error rejecting join request: ${e.message}');
+      return e.message;
+    } catch (e) {
+      Logger.error('Error rejecting join request: $e');
+      return '$e';
     }
   }
 

@@ -2,25 +2,15 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/models.dart';
 import '../services/join_request_service.dart';
-import '../services/member_service.dart';
 
-/// Adds [userId] to [choirId] as a member. Succeeds without changes when the
-/// person is already a member.
 /// What happened when someone asked to join a choir.
 enum JoinOutcome { sent, alreadyMember, alreadyPending, failed }
 
-typedef AddMemberCallback =
-    Future<bool> Function({required String userId, required String choirId});
-
 class JoinRequestController extends ChangeNotifier {
-  JoinRequestController({
-    JoinRequestService? service,
-    AddMemberCallback? addMember,
-  }) : _service = service ?? JoinRequestService(),
-       _addMember = addMember ?? _addWithMemberService;
+  JoinRequestController({JoinRequestService? service})
+    : _service = service ?? JoinRequestService();
 
   final JoinRequestService _service;
-  final AddMemberCallback _addMember;
 
   static const _seenKey = 'seen_join_request_ids';
 
@@ -54,25 +44,6 @@ class JoinRequestController extends ChangeNotifier {
 
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
-
-  static Future<bool> _addWithMemberService({
-    required String userId,
-    required String choirId,
-  }) async {
-    final members = MemberService();
-    final already = await members.isUserAlreadyMember(
-      userId: userId,
-      choirId: choirId,
-    );
-    if (already) return true;
-    final number = await members.generateRegistrationNumber(choirId);
-    final member = await members.addMemberToChoir(
-      userId: userId,
-      choirId: choirId,
-      registrationNumber: number,
-    );
-    return member != null;
-  }
 
   Future<void> loadChoirRequests(String choirId) async {
     _isLoading = true;
@@ -143,45 +114,27 @@ class JoinRequestController extends ChangeNotifier {
     return JoinOutcome.sent;
   }
 
-  /// Adds the person as a member first, then marks the request approved. If
-  /// the second step fails the person is still a member and the request stays
-  /// pending, so approving it again is safe.
-  Future<bool> approve(JoinRequestModel request, String reviewerId) async {
+  /// Approves a request. The server adds the person and marks the request
+  /// approved in one step, and refuses a person answering their own request.
+  Future<bool> approve(JoinRequestModel request) async {
     _errorMessage = null;
-    final added = await _addMember(
-      userId: request.userId,
-      choirId: request.choirId,
-    );
-    if (!added) {
-      _errorMessage = 'Could not add ${request.userName} to the choir';
-      notifyListeners();
-      return false;
-    }
-    final marked = await _service.review(
-      requestId: request.id,
-      status: JoinRequestStatus.approved,
-      reviewerId: reviewerId,
-    );
+    final error = await _service.approve(request.id);
     await loadChoirRequests(request.choirId);
-    if (!marked) {
-      _errorMessage = 'Added to the choir, but the request was not updated';
+    if (error != null) {
+      _errorMessage = error;
       notifyListeners();
     }
-    return marked;
+    return error == null;
   }
 
-  Future<bool> reject(JoinRequestModel request, String reviewerId) async {
+  Future<bool> reject(JoinRequestModel request, {String? response}) async {
     _errorMessage = null;
-    final marked = await _service.review(
-      requestId: request.id,
-      status: JoinRequestStatus.rejected,
-      reviewerId: reviewerId,
-    );
+    final error = await _service.reject(request.id, response: response);
     await loadChoirRequests(request.choirId);
-    if (!marked) {
-      _errorMessage = 'Could not reject the request';
+    if (error != null) {
+      _errorMessage = error;
       notifyListeners();
     }
-    return marked;
+    return error == null;
   }
 }

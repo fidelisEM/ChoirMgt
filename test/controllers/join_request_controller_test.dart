@@ -17,14 +17,27 @@ class FakeJoinRequestService implements JoinRequestService {
     JoinRequestStatus? status,
   }) async => rows.where((r) => r.choirId == choirId).toList();
 
+  /// The reason a reviewer's answer is refused; null when it works.
+  String? refusal;
+  final answered = <String>[];
+
   @override
-  Future<bool> review({
-    required String requestId,
-    required JoinRequestStatus status,
-    required String reviewerId,
+  Future<String?> approve(String requestId) =>
+      _answer(requestId, JoinRequestStatus.approved);
+
+  @override
+  Future<String?> reject(String requestId, {String? response}) =>
+      _answer(requestId, JoinRequestStatus.rejected, response: response);
+
+  Future<String?> _answer(
+    String requestId,
+    JoinRequestStatus status, {
+    String? response,
   }) async {
-    reviews.add('$requestId:${status.name}');
-    if (!reviewSucceeds) return false;
+    answered.add(
+      '$requestId:${status.name}${response == null ? '' : ':$response'}',
+    );
+    if (refusal != null) return refusal;
     rows = [
       for (final r in rows)
         if (r.id == requestId)
@@ -39,7 +52,7 @@ class FakeJoinRequestService implements JoinRequestService {
         else
           r,
     ];
-    return true;
+    return null;
   }
 
   Set<String> memberOf = {};
@@ -142,78 +155,53 @@ void main() {
   });
 
   group('JoinRequestController', () {
-    test('approve adds the member, then marks the request approved', () async {
-      final service = FakeJoinRequestService([request('r1')]);
-      final added = <String>[];
-      final controller = JoinRequestController(
-        service: service,
-        addMember: ({required userId, required choirId}) async {
-          added.add('$userId@$choirId');
-          return true;
-        },
-      );
-
-      final ok = await controller.approve(request('r1'), 'boss');
-
-      expect(ok, isTrue);
-      expect(added, ['u1@c1']);
-      expect(service.reviews, ['r1:approved']);
-      expect(controller.pending, isEmpty);
-    });
-
     test(
-      'approve leaves the request pending when adding the member fails',
+      'approve is answered by the server and the request leaves the list',
       () async {
         final service = FakeJoinRequestService([request('r1')]);
-        final controller = JoinRequestController(
-          service: service,
-          addMember: ({required userId, required choirId}) async => false,
-        );
+        final controller = JoinRequestController(service: service);
 
-        final ok = await controller.approve(request('r1'), 'boss');
+        final ok = await controller.approve(request('r1'));
 
-        expect(ok, isFalse);
-        expect(service.reviews, isEmpty);
-        expect(controller.errorMessage, contains('Asha'));
+        expect(ok, isTrue);
+        expect(service.answered, ['r1:approved']);
+        expect(controller.pending, isEmpty);
       },
     );
 
-    test(
-      'approve reports a problem if the request could not be marked',
-      () async {
-        final service = FakeJoinRequestService([request('r1')])
-          ..reviewSucceeds = false;
-        final controller = JoinRequestController(
-          service: service,
-          addMember: ({required userId, required choirId}) async => true,
-        );
+    test('a refused approval keeps the request and says why', () async {
+      final service = FakeJoinRequestService([request('r1')])
+        ..refusal = 'You cannot answer your own request';
+      final controller = JoinRequestController(service: service);
 
-        final ok = await controller.approve(request('r1'), 'boss');
+      final ok = await controller.approve(request('r1'));
 
-        expect(ok, isFalse);
-        expect(controller.errorMessage, contains('Added to the choir'));
-      },
-    );
+      expect(ok, isFalse);
+      expect(controller.errorMessage, 'You cannot answer your own request');
+      expect(controller.pending.map((r) => r.id), ['r1']);
+    });
 
-    test('reject marks the request rejected without adding a member', () async {
+    test('reject sends the reason and leaves the others waiting', () async {
       final service = FakeJoinRequestService([
         request('r1'),
         request('r2', user: 'u2'),
       ]);
-      var addCalls = 0;
-      final controller = JoinRequestController(
-        service: service,
-        addMember: ({required userId, required choirId}) async {
-          addCalls++;
-          return true;
-        },
-      );
+      final controller = JoinRequestController(service: service);
 
-      final ok = await controller.reject(request('r1'), 'boss');
+      final ok = await controller.reject(request('r1'), response: 'Full');
 
       expect(ok, isTrue);
-      expect(addCalls, 0);
+      expect(service.answered, ['r1:rejected:Full']);
       expect(controller.pending.map((r) => r.id), ['r2']);
+    });
+
+    test('a refused rejection is reported', () async {
+      final service = FakeJoinRequestService([request('r1')])
+        ..refusal = 'This request was already answered';
+      final controller = JoinRequestController(service: service);
+
+      expect(await controller.reject(request('r1')), isFalse);
+      expect(controller.errorMessage, contains('already answered'));
     });
   });
 
