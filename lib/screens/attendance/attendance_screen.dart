@@ -15,6 +15,7 @@ import '../../services/sheet_export.dart';
 import '../../utils/app_translations.dart';
 import '../../utils/attendance_figures.dart';
 import '../../utils/choir_permissions.dart';
+import '../../widgets/choir_pick_list.dart';
 import '../../widgets/dashboard/dash_basics.dart';
 import '../../widgets/dashboard/dash_palette.dart';
 import '../../widgets/page_column.dart';
@@ -1068,23 +1069,6 @@ class _NoChoir extends StatelessWidget {
   final ValueChanged<ChoirModel> onPicked;
 
   @override
-  Widget build(BuildContext context) {
-    final choirs = context.watch<ChoirController>().choirs;
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        _Message(
-          icon: Icons.groups_outlined,
-          title: context.tr('memberSelectChoirPrompt'),
-          body: context.tr('memberChooseChoirHint'),
-        ),
-        for (final c in choirs)
-          ListTile(
-            leading: Icon(Icons.music_note, color: Dash.heading),
-            title: Text(c.name),
-            onTap: () => onPicked(c),
-          ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) =>
+      ChoirPickList(icon: Icons.groups_outlined, onPicked: onPicked);
 }

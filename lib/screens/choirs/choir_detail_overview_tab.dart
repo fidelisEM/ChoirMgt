@@ -70,7 +70,7 @@ extension _ChoirDetailOverview on _ChoirDetailScreenState {
       ),
       child: Row(
         children: [
-          const Icon(Icons.event, color: MusicLibraryColors.midiAccent),
+          Icon(Icons.event, color: MusicLibraryColors.midiAccent),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

@@ -1434,7 +1434,7 @@ class _MusicListScreenState extends State<MusicListScreen> {
       music.hasMidi
           ? Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.piano,
                   size: 18,
                   color: MusicLibraryColors.midiAccent,

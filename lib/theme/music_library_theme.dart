@@ -24,7 +24,8 @@ class MusicLibraryColors {
   static const Color success = Color(0xFF10B981);
   static const Color warning = Color(0xFFF59E0B);
   static const Color danger = Color(0xFFEF4444);
-  static const Color midiAccent = Color(0xFF7C3AED);
+  static Color get midiAccent =>
+      AppBrightness.pick(const Color(0xFF7C3AED), const Color(0xFFB794FF));
 
   /// A soft blue-tinted wash for the page background -- flat white/gray
   /// read as too plain once seen live, so this keeps the "predominantly
@@ -39,12 +40,24 @@ class MusicLibraryColors {
   );
 }
 
+/// Draw the music screens' text with the default font instead of Inter. Only
+/// tests set this: they cannot download the font.
+bool mlPlainFont = false;
+
 TextStyle mlText({
   double size = 14,
   FontWeight weight = FontWeight.normal,
   Color? color,
   double? height,
 }) {
+  if (mlPlainFont) {
+    return TextStyle(
+      fontSize: size,
+      fontWeight: weight,
+      color: color ?? MusicLibraryColors.textPrimary,
+      height: height,
+    );
+  }
   return GoogleFonts.inter(
     fontSize: size,
     fontWeight: weight,

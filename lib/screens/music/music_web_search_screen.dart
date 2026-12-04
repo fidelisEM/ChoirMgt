@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -9,6 +11,7 @@ import '../../models/web_music_search_result.dart';
 import '../../services/music_service.dart';
 import '../../theme/music_library_theme.dart';
 import '../../utils/app_translations.dart';
+import '../../utils/web_music_bulk.dart';
 import '../../utils/responsive_utils.dart';
 import '../../widgets/page_column.dart';
 
@@ -44,7 +47,15 @@ Future<void> openMusicWebSearch(BuildContext context) async {
 /// result: open the PDF, download it without saving, or download it (and
 /// the MIDI, if present) permanently into this app's own library.
 class MusicWebSearchScreen extends StatefulWidget {
-  const MusicWebSearchScreen({super.key});
+  const MusicWebSearchScreen({super.key, this.saveZip});
+
+  /// Hands the finished zip to the person (a save dialog). Tests replace it.
+  final Future<void> Function({
+    required String dialogTitle,
+    required String fileName,
+    required Uint8List bytes,
+  })?
+  saveZip;
 
   @override
   State<MusicWebSearchScreen> createState() => _MusicWebSearchScreenState();
@@ -55,6 +66,15 @@ class _MusicWebSearchScreenState extends State<MusicWebSearchScreen> {
   final FocusNode _queryFocusNode = FocusNode();
   final Set<String> _savingUrls = {};
   final Set<String> _downloadingUrls = {};
+
+  /// The results the person has marked (by their address on the site), for
+  /// saving or downloading together.
+  final Set<String> _marked = {};
+  bool _bulkBusy = false;
+  bool _bulkStop = false;
+  int _bulkDone = 0;
+  int _bulkTotal = 0;
+  String _bulkWhat = '';
 
   @override
   void initState() {
@@ -81,11 +101,13 @@ class _MusicWebSearchScreenState extends State<MusicWebSearchScreen> {
       return;
     }
     _queryFocusNode.unfocus();
+    _marked.clear();
     Provider.of<MusicController>(context, listen: false).searchWeb(query);
   }
 
   void _clearSearch() {
     _queryController.clear();
+    _marked.clear();
     Provider.of<MusicController>(context, listen: false).clearWebSearch();
     _queryFocusNode.requestFocus();
   }
@@ -184,6 +206,171 @@ class _MusicWebSearchScreenState extends State<MusicWebSearchScreen> {
     }
   }
 
+  bool _hasFiles(WebMusicSearchResult r) => r.hasPdf || r.hasMidi;
+
+  List<WebMusicSearchResult> _markedResults(MusicController c) => [
+    for (final r in c.webSearchResults)
+      if (_marked.contains(r.sourceUrl) && _hasFiles(r)) r,
+  ];
+
+  void _toggleAll(MusicController c, bool on) {
+    setState(() {
+      _marked.clear();
+      if (on) {
+        _marked.addAll([
+          for (final r in c.webSearchResults)
+            if (_hasFiles(r)) r.sourceUrl,
+        ]);
+      }
+    });
+  }
+
+  void _startBulk(String what, int total) => setState(() {
+    _bulkBusy = true;
+    _bulkStop = false;
+    _bulkDone = 0;
+    _bulkTotal = total;
+    _bulkWhat = what;
+  });
+
+  void _endBulk() {
+    if (mounted) setState(() => _bulkBusy = false);
+  }
+
+  /// Saves every marked song into the library, one after another.
+  Future<void> _saveMarked() async {
+    final controller = Provider.of<MusicController>(context, listen: false);
+    final items = _markedResults(controller);
+    if (items.isEmpty || _bulkBusy) return;
+    _startBulk(context.tr('musicBulkSaving'), items.length);
+    final summary = await controller.saveWebSearchResultsBulk(
+      items,
+      onProgress: (done, total) {
+        if (mounted) setState(() => _bulkDone = done);
+      },
+      cancelled: () => _bulkStop,
+    );
+    _endBulk();
+    if (!mounted) return;
+    setState(() {
+      // What went in or was already there is done; the rest stay marked so
+      // they can be tried again.
+      final left = {...summary.failed, ...summary.notTried};
+      _marked.removeWhere((url) {
+        final r = items.where((i) => i.sourceUrl == url).firstOrNull;
+        return r != null && !left.contains(r.title);
+      });
+    });
+    await _showSummary(summary);
+  }
+
+  Future<void> _showSummary(BulkSaveSummary s) {
+    Widget line(String key, List<String> titles) => titles.isEmpty
+        ? const SizedBox.shrink()
+        : Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              '${titles.length} ${context.tr(key)}'
+              '${titles.length <= 6 ? ': ${titles.join(', ')}' : ''}',
+              style: mlText(size: 13),
+            ),
+          );
+    return showDialog<void>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: Text(d.tr('musicBulkDone')),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              line('musicBulkSummarySaved', s.saved),
+              line('musicBulkSummaryAlready', s.alreadyThere),
+              line('musicBulkSummaryFailed', s.failed),
+              line('musicBulkSummaryStopped', s.notTried),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(d),
+            child: Text(d.tr('close')),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Fetches every marked song's files and downloads them as one zip.
+  Future<void> _downloadMarkedZip() async {
+    final controller = Provider.of<MusicController>(context, listen: false);
+    final items = _markedResults(controller);
+    if (items.isEmpty || _bulkBusy) return;
+    final zipFailedText = context.tr('musicDownloadFailed');
+    final saveTitle = context.tr('musicSaveZipTitle');
+    _startBulk(context.tr('musicBulkPreparing'), items.length);
+    final failed = <String>[];
+    final bytes = await controller.zipWebSearchResults(
+      items,
+      failed: failed,
+      onProgress: (done, total) {
+        if (mounted) setState(() => _bulkDone = done);
+      },
+      cancelled: () => _bulkStop,
+    );
+    _endBulk();
+    if (!mounted) return;
+    if (bytes == null) {
+      _say(
+        _bulkStop ? zipFailedText : context.tr('musicBulkNothingFetched'),
+        error: true,
+      );
+      return;
+    }
+    final now = DateTime.now();
+    final stamp =
+        '${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}';
+    final save = widget.saveZip ?? _pickAndSave;
+    await save(
+      dialogTitle: saveTitle,
+      fileName: 'swahili-music-$stamp.zip',
+      bytes: bytes,
+    );
+    if (!mounted) return;
+    final inZip = items.length - failed.length;
+    _say(
+      failed.isEmpty
+          ? '$inZip ${context.tr('musicBulkInZip')}'
+          : '$inZip ${context.tr('musicBulkInZip')}, '
+                '${failed.length} ${context.tr('musicBulkSummaryFailed')}: ${failed.join(', ')}',
+    );
+  }
+
+  Future<void> _pickAndSave({
+    required String dialogTitle,
+    required String fileName,
+    required Uint8List bytes,
+  }) async {
+    await FilePicker.platform.saveFile(
+      dialogTitle: dialogTitle,
+      fileName: fileName,
+      type: FileType.custom,
+      allowedExtensions: const ['zip'],
+      bytes: bytes,
+    );
+  }
+
+  void _say(String text, {bool error = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(text),
+        backgroundColor: error
+            ? MusicLibraryColors.danger
+            : MusicLibraryColors.success,
+      ),
+    );
+  }
+
   String _safeFileName(String title) {
     final base = title
         .toLowerCase()
@@ -256,7 +443,10 @@ class _MusicWebSearchScreenState extends State<MusicWebSearchScreen> {
                       itemCount: results.length + 1,
                       itemBuilder: (context, index) {
                         if (index == 0) {
-                          return _buildResultsHeader(results.length);
+                          return _buildResultsHeader(
+                            results.length,
+                            controller,
+                          );
                         }
                         return _buildResultCard(results[index - 1]);
                       },
@@ -340,18 +530,102 @@ class _MusicWebSearchScreenState extends State<MusicWebSearchScreen> {
     );
   }
 
-  Widget _buildResultsHeader(int count) {
+  Widget _buildResultsHeader(int count, MusicController controller) {
+    final usable = controller.webSearchResults.where(_hasFiles).length;
+    final marked = _markedResults(controller).length;
+    final allMarked = usable > 0 && marked == usable;
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 4, 4, 12),
-      child: Text(
-        count == 1
-            ? '1 ${context.tr('musicSongFoundSingular')}'
-            : '$count ${context.tr('musicSongsFoundPlural')}',
-        style: mlText(
-          size: 13,
-          weight: FontWeight.w600,
-          color: MusicLibraryColors.textSecondary,
-        ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            count == 1
+                ? '1 ${context.tr('musicSongFoundSingular')}'
+                : '$count ${context.tr('musicSongsFoundPlural')}',
+            style: mlText(
+              size: 13,
+              weight: FontWeight.w600,
+              color: MusicLibraryColors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              InkWell(
+                key: const Key('markAll'),
+                onTap: usable == 0 || _bulkBusy
+                    ? null
+                    : () => _toggleAll(controller, !allMarked),
+                borderRadius: BorderRadius.circular(6),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Checkbox(
+                      value: allMarked ? true : (marked == 0 ? false : null),
+                      tristate: true,
+                      onChanged: usable == 0 || _bulkBusy
+                          ? null
+                          : (_) => _toggleAll(controller, !allMarked),
+                    ),
+                    Text(
+                      marked == 0
+                          ? context.tr('musicSelectAll')
+                          : '$marked ${context.tr('musicMarked')}',
+                      style: mlText(size: 13, weight: FontWeight.w600),
+                    ),
+                  ],
+                ),
+              ),
+              ElevatedButton.icon(
+                key: const Key('saveMarked'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: MusicLibraryColors.primary,
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: marked == 0 || _bulkBusy ? null : _saveMarked,
+                icon: const Icon(Icons.save_alt, size: 16),
+                label: Text(context.tr('musicSaveMarked')),
+              ),
+              OutlinedButton.icon(
+                key: const Key('zipMarked'),
+                onPressed: marked == 0 || _bulkBusy ? null : _downloadMarkedZip,
+                icon: const Icon(Icons.folder_zip_outlined, size: 16),
+                label: Text(context.tr('musicDownloadZip')),
+              ),
+            ],
+          ),
+          if (_bulkBusy) ...[
+            const SizedBox(height: 10),
+            LinearProgressIndicator(
+              value: _bulkTotal == 0 ? null : _bulkDone / _bulkTotal,
+            ),
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '$_bulkWhat $_bulkDone ${context.tr('musicOf')} $_bulkTotal',
+                    style: mlText(
+                      size: 12,
+                      color: MusicLibraryColors.textSecondary,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  key: const Key('stopBulk'),
+                  onPressed: _bulkStop
+                      ? null
+                      : () => setState(() => _bulkStop = true),
+                  child: Text(context.tr('cancel')),
+                ),
+              ],
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -417,6 +691,19 @@ class _MusicWebSearchScreenState extends State<MusicWebSearchScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Checkbox(
+            key: Key('mark_${result.sourceUrl}'),
+            value: _marked.contains(result.sourceUrl),
+            onChanged: !_hasFiles(result) || _bulkBusy
+                ? null
+                : (on) => setState(() {
+                    if (on == true) {
+                      _marked.add(result.sourceUrl);
+                    } else {
+                      _marked.remove(result.sourceUrl);
+                    }
+                  }),
+          ),
           Container(
             width: 44,
             height: 44,

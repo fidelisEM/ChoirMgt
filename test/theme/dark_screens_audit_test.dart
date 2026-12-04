@@ -33,12 +33,12 @@ import 'package:choir_management_system/screens/reports/reports_screen.dart';
 import 'package:choir_management_system/screens/settings/choir_settings_screen.dart';
 import 'package:choir_management_system/screens/settings/member_roles_screen.dart';
 import 'package:choir_management_system/theme/app_brightness.dart';
+import 'package:choir_management_system/theme/music_library_theme.dart';
 import 'package:choir_management_system/theme/app_dark_theme.dart';
 import 'package:choir_management_system/utils/choir_permissions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
@@ -91,7 +91,7 @@ class _Perms extends MyChoirPermissions {
 void main() {
   setUpAll(() async {
     // No downloading fonts in a test: the default font stands in.
-    GoogleFonts.config.allowRuntimeFetching = false;
+    mlPlainFont = true;
     SharedPreferences.setMockInitialValues({});
     await Supabase.initialize(
       url: 'http://supabase.test',
@@ -179,10 +179,6 @@ void main() {
   }
 
   for (final entry in screens.entries) {
-    // These two draw their text with a font that is downloaded when the app
-    // runs, which a test cannot do; their colours come from the same palette
-    // checked in dark_mode_test.dart.
-    final needsFont = const {'music hub', 'add music'}.contains(entry.key);
     testWidgets('dark mode: ${entry.key} is no harder to read than light', (
       tester,
     ) async {
@@ -191,6 +187,6 @@ void main() {
       final dark = await measure(tester, entry.value, dark: true);
       final worse = madeWorseByDark(light, dark);
       expect(worse, isEmpty, reason: worse.join('\n'));
-    }, skip: needsFont);
+    });
   }
 }

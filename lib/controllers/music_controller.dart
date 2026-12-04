@@ -1,8 +1,11 @@
+import 'dart:typed_data';
+
 import 'package:flutter/foundation.dart';
 import '../models/music_model.dart';
 import '../models/web_music_search_result.dart';
 import '../services/music_service.dart';
 import '../utils/logger.dart';
+import '../utils/web_music_bulk.dart';
 
 class MusicController extends ChangeNotifier {
   final MusicService _musicService = MusicService();
@@ -288,6 +291,61 @@ class MusicController extends ChangeNotifier {
       Logger.error('Error saving web search result: $e');
       return null;
     }
+  }
+
+  /// Saves many search results into the library, one after another. A song
+  /// already in the library is left as it is and counted as such.
+  Future<BulkSaveSummary> saveWebSearchResultsBulk(
+    List<WebMusicSearchResult> items, {
+    void Function(int done, int total)? onProgress,
+    bool Function()? cancelled,
+  }) async {
+    final summary = await saveManyWebSongs(
+      items,
+      (r) async {
+        final existing = await _musicService.findDuplicate(
+          r.title,
+          r.composer ?? 'Unknown',
+        );
+        if (existing != null) return BulkOutcome.alreadyThere;
+        final saved = await _musicService.saveWebMusicResult(r);
+        return saved == null ? BulkOutcome.failed : BulkOutcome.saved;
+      },
+      onProgress: onProgress,
+      cancelled: cancelled,
+    );
+    if (summary.saved.isNotEmpty) await loadPublicMusic();
+    return summary;
+  }
+
+  /// The PDFs (and MIDI files) of [items] gathered into one zip to download,
+  /// or null when none could be fetched. Files that cannot be fetched are
+  /// left out and named in [failed].
+  Future<Uint8List?> zipWebSearchResults(
+    List<WebMusicSearchResult> items, {
+    List<String>? failed,
+    void Function(int done, int total)? onProgress,
+    bool Function()? cancelled,
+  }) async {
+    final files = <SongFiles>[];
+    var done = 0;
+    onProgress?.call(0, items.length);
+    for (final r in items) {
+      if (cancelled?.call() ?? false) break;
+      final pdf = r.hasPdf
+          ? await _musicService.downloadFileBytes(r.pdfUrl!)
+          : null;
+      final midi = r.hasMidi
+          ? await _musicService.downloadFileBytes(r.midiUrl!)
+          : null;
+      if (pdf == null && midi == null) {
+        failed?.add(r.title);
+      } else {
+        files.add(SongFiles(title: r.title, pdf: pdf, midi: midi));
+      }
+      onProgress?.call(++done, items.length);
+    }
+    return zipSongFiles(files);
   }
 
   // Refresh all data
