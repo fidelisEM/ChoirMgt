@@ -47,19 +47,19 @@ class CommunicationService {
       final response = await query;
       debugPrint('CommunicationService: Fetched ${response.length} messages');
 
-      final List<MessageModel> messages = [];
+      final parsed = [for (final d in response) MessageModel.fromJson(d)];
 
-      for (final messageData in response) {
-        final message = MessageModel.fromJson(messageData);
-
-        // Fetch replies if requested
-        List<MessageReplyModel> replies = [];
-        if (includeReplies) {
-          replies = await getMessageReplies(message.id);
-        }
-
-        messages.add(message.copyWith(replies: replies));
+      // Every message's replies in one request (not one request each).
+      final repliesByMessage = <String, List<MessageReplyModel>>{};
+      if (includeReplies && parsed.isNotEmpty) {
+        repliesByMessage.addAll(
+          await getRepliesForMessages([for (final m in parsed) m.id]),
+        );
       }
+      final messages = [
+        for (final m in parsed)
+          m.copyWith(replies: repliesByMessage[m.id] ?? const []),
+      ];
 
       return messages;
     } catch (e, stackTrace) {
@@ -67,6 +67,38 @@ class CommunicationService {
       debugPrint('Stack trace: $stackTrace');
       rethrow;
     }
+  }
+
+  /// The replies of several messages in one request, oldest first, grouped
+  /// by message. The ids go in groups so the address stays short.
+  Future<Map<String, List<MessageReplyModel>>> getRepliesForMessages(
+    List<String> messageIds,
+  ) async {
+    final out = <String, List<MessageReplyModel>>{};
+    try {
+      const perRequest = 100;
+      final requests = [
+        for (var i = 0; i < messageIds.length; i += perRequest)
+          _supabase
+              .from('message_replies')
+              .select('*')
+              .inFilter(
+                'message_id',
+                messageIds.skip(i).take(perRequest).toList(),
+              )
+              .eq('is_active', true)
+              .order('created_at', ascending: true),
+      ];
+      for (final rows in await Future.wait(requests)) {
+        for (final r in rows) {
+          final reply = MessageReplyModel.fromJson(r);
+          out.putIfAbsent(reply.messageId, () => []).add(reply);
+        }
+      }
+    } catch (e) {
+      debugPrint('CommunicationService: Error fetching replies: $e');
+    }
+    return out;
   }
 
   /// Get replies for a specific message

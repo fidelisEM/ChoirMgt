@@ -4,7 +4,10 @@ import '../services/communication_service.dart';
 import '../utils/logger.dart';
 
 class CommunicationController extends ChangeNotifier {
-  final CommunicationService _communicationService = CommunicationService();
+  CommunicationController({CommunicationService? service})
+    : _communicationService = service ?? CommunicationService();
+
+  final CommunicationService _communicationService;
 
   List<MessageModel> _messages = [];
   final List<MessageModel> _sentMessages = [];
@@ -175,15 +178,19 @@ class CommunicationController extends ChangeNotifier {
     }
   }
 
-  // Mark message as read
+  // Mark message as read. The local copy changes only when the database
+  // accepted it, so the list never shows a read state that was refused.
   Future<void> markAsRead(String messageId, String userId) async {
     try {
-      await _communicationService.markMessageAsRead(messageId, userId);
-
-      // Update local message
-      final messageIndex = _messages.indexWhere((m) => m.id == messageId);
-      if (messageIndex != -1) {
-        // Update read status locally
+      final saved = await _communicationService.markMessageAsRead(
+        messageId,
+        userId,
+      );
+      final i = _messages.indexWhere((m) => m.id == messageId);
+      if (saved && i != -1 && !_messages[i].readBy.contains(userId)) {
+        _messages[i] = _messages[i].copyWith(
+          readBy: [..._messages[i].readBy, userId],
+        );
         notifyListeners();
       }
     } catch (e, stackTrace) {

@@ -9,7 +9,10 @@ import '../../controllers/member_controller.dart';
 import '../../models/communication_model.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/app_translations.dart';
+import '../../controllers/my_choir_permissions.dart';
+import '../../utils/choir_permissions.dart';
 import '../../utils/helpers.dart';
+import '../../utils/message_types.dart';
 import '../../utils/validators.dart';
 import '../../widgets/custom_widgets.dart';
 import '../../widgets/page_column.dart';
@@ -79,7 +82,18 @@ class _ComposeMessageScreenState extends State<ComposeMessageScreen> {
     },
   ];
 
-  List<Map<String, dynamic>> get _messageTypes => [
+  List<Map<String, dynamic>> get _messageTypes {
+    final allowed = messageTypesFor(
+      canSend: context.can(ChoirPermission.sendMessages),
+      current: widget.editMessage?.type,
+    );
+    return [
+      for (final t in _allMessageTypes)
+        if (allowed.contains(t['value'])) t,
+    ];
+  }
+
+  List<Map<String, dynamic>> get _allMessageTypes => [
     {
       'value': 'announcement',
       'label': context.tr('msgTypeAnnouncement'),
