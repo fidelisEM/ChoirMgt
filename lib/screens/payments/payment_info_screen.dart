@@ -217,7 +217,7 @@ class _PaymentInfoScreenState extends State<PaymentInfoScreen> {
                 children: [
                   Text(
                     context.tr('piHelp'),
-                    style: const TextStyle(color: Sky.mute, fontSize: 12),
+                    style: TextStyle(color: Sky.mute, fontSize: 12),
                   ),
                   const SizedBox(height: 12),
                   if (_methods.isEmpty)
@@ -239,7 +239,7 @@ class _PaymentInfoScreenState extends State<PaymentInfoScreen> {
                                   m.kind == 'cash' && m.provider.isEmpty
                                       ? context.tr('payCash')
                                       : m.title,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontWeight: FontWeight.w800,
                                     color: Sky.ink,
                                   ),
@@ -248,7 +248,7 @@ class _PaymentInfoScreenState extends State<PaymentInfoScreen> {
                                 if (m.name.isNotEmpty)
                                   Text(
                                     m.name,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 12,
                                       color: Sky.mute,
                                     ),

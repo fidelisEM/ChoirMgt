@@ -411,7 +411,7 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
                                                   .isNotEmpty)
                                                 songsList[n].musicalKey,
                                             ].join('  ·  '),
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontSize: 12,
                                               color: AppColors.gray500,
                                             ),
@@ -783,7 +783,7 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
                     Expanded(
                       child: Text(
                         _details.where((d) => d.isNotEmpty).join('   |   '),
-                        style: const TextStyle(color: AppColors.gray500),
+                        style: TextStyle(color: AppColors.gray500),
                       ),
                     ),
                     if (widget.logoUrl != null && widget.logoUrl!.isNotEmpty)
@@ -802,7 +802,7 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
                 const SizedBox(height: 12),
                 Table(
                   columnWidths: const {0: FlexColumnWidth(2.2)},
-                  border: const TableBorder(
+                  border: TableBorder(
                     horizontalInside: BorderSide(color: AppColors.gray200),
                   ),
                   children: [
@@ -1011,7 +1011,7 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
         ],
       ),
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
+        decoration: BoxDecoration(gradient: AppColors.backgroundGradient),
         child: PageColumn(
           child: _loading
               ? const Center(child: CircularProgressIndicator())
@@ -1273,7 +1273,7 @@ class _ItemRow extends StatelessWidget {
           if (canManage)
             ReorderableDragStartListener(
               index: index,
-              child: const Padding(
+              child: Padding(
                 padding: EdgeInsets.all(6),
                 child: Icon(Icons.drag_indicator, color: AppColors.gray400),
               ),
@@ -1323,10 +1323,7 @@ class _ItemRow extends StatelessWidget {
                       if (item.leader.isNotEmpty) item.leader,
                       if (item.notes.isNotEmpty) item.notes,
                     ].join('  ·  '),
-                    style: const TextStyle(
-                      color: AppColors.gray500,
-                      fontSize: 12,
-                    ),
+                    style: TextStyle(color: AppColors.gray500, fontSize: 12),
                   ),
               ],
             ),

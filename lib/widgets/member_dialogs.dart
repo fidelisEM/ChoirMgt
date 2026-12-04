@@ -96,7 +96,7 @@ class _StatusDialogState extends State<_StatusDialog> {
               ],
               Text(
                 context.tr('mdStatusKept'),
-                style: const TextStyle(fontSize: 12, color: Dash.mute),
+                style: TextStyle(fontSize: 12, color: Dash.mute),
               ),
             ],
           ),
@@ -145,7 +145,7 @@ Future<({String? voice})?> showMemberVoiceDialog(
         onPressed: () => Navigator.pop(dialog, (voice: null)),
         child: Text(
           dialog.tr('mdVoiceClear'),
-          style: const TextStyle(color: Dash.mute),
+          style: TextStyle(color: Dash.mute),
         ),
       ),
     ],

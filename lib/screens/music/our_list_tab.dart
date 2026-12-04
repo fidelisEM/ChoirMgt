@@ -587,7 +587,7 @@ class _OurListTabState extends State<OurListTab> {
                       children: [
                         Text(
                           s.title,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.w600,
                             color: AppColors.gray800,
                           ),
@@ -606,7 +606,7 @@ class _OurListTabState extends State<OurListTab> {
                               if (s.musicalKey.isNotEmpty)
                                 '${context.tr('olKey')} ${s.musicalKey}',
                             ].join('  ·  '),
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: AppColors.gray500,
                               fontSize: 13,
                             ),
@@ -633,7 +633,7 @@ class _OurListTabState extends State<OurListTab> {
                 children: [
                   Text(
                     '${first + 1}–${first + onPage.length} ${context.tr('olOf')} ${shown.length} ${context.tr('olSongs').toLowerCase()}',
-                    style: const TextStyle(color: AppColors.gray500),
+                    style: TextStyle(color: AppColors.gray500),
                   ),
                   Row(
                     mainAxisSize: MainAxisSize.min,

@@ -87,7 +87,7 @@ class _NewRequestScreenState extends State<NewRequestScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(memberRequestTypeLabel(context, widget.type))),
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
+        decoration: BoxDecoration(gradient: AppColors.backgroundGradient),
         child: PageColumn(
           child: ListView(
             padding: const EdgeInsets.all(16),

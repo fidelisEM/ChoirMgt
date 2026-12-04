@@ -170,7 +170,7 @@ class _ChoirRequestsScreenState extends State<ChoirRequestsScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('crQueueTitle'))),
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
+        decoration: BoxDecoration(gradient: AppColors.backgroundGradient),
         child: PageColumn(
           child: _loading
               ? const Center(child: CircularProgressIndicator())
@@ -206,7 +206,7 @@ class _ChoirRequestsScreenState extends State<ChoirRequestsScreen> {
                             children: [
                               Text(
                                 r.choirName,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontWeight: FontWeight.w700,
                                   fontSize: 16,
                                   color: AppColors.gray800,
@@ -215,9 +215,7 @@ class _ChoirRequestsScreenState extends State<ChoirRequestsScreen> {
                               if (r.place.isNotEmpty)
                                 Text(
                                   r.place,
-                                  style: const TextStyle(
-                                    color: AppColors.gray600,
-                                  ),
+                                  style: TextStyle(color: AppColors.gray600),
                                 ),
                               const SizedBox(height: 8),
                               _line(

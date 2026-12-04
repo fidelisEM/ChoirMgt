@@ -1,3 +1,4 @@
+import '../../theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -207,7 +208,7 @@ class _ProjectExtrasState extends State<ProjectExtras> {
               Expanded(
                 child: Text(
                   context.tr('pjStatusHelp_${_p.status.value}'),
-                  style: const TextStyle(color: Dash.mute, fontSize: 12),
+                  style: TextStyle(color: Dash.mute, fontSize: 12),
                 ),
               ),
             ],
@@ -238,7 +239,7 @@ class _ProjectExtrasState extends State<ProjectExtras> {
               padding: const EdgeInsets.only(top: 8),
               child: Text(
                 context.tr('pjOwnProposal'),
-                style: const TextStyle(color: Dash.mute, fontSize: 12),
+                style: TextStyle(color: Dash.mute, fontSize: 12),
               ),
             ),
           if (actions.contains(ProjectAction.complete) &&
@@ -460,7 +461,7 @@ class _ProjectExtrasState extends State<ProjectExtras> {
       child: _milestones.isEmpty
           ? Text(
               context.tr('pjNoMilestones'),
-              style: const TextStyle(color: Dash.mute),
+              style: TextStyle(color: Dash.mute),
             )
           : Column(
               children: [
@@ -663,7 +664,7 @@ class _ProjectExtrasState extends State<ProjectExtras> {
         children: [
           Text(
             context.tr('pjOneCurrency').replaceAll('{c}', cur),
-            style: const TextStyle(fontSize: 12, color: Dash.mute),
+            style: TextStyle(fontSize: 12, color: Dash.mute),
           ),
           const SizedBox(height: 6),
           if (_p.budget != null)
@@ -851,10 +852,7 @@ class _ProjectExtrasState extends State<ProjectExtras> {
             )
           : null,
       child: _updates.isEmpty
-          ? Text(
-              context.tr('pjNoUpdates'),
-              style: const TextStyle(color: Dash.mute),
-            )
+          ? Text(context.tr('pjNoUpdates'), style: TextStyle(color: Dash.mute))
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -870,10 +868,7 @@ class _ProjectExtrasState extends State<ProjectExtras> {
                         ),
                         Text(
                           '${f.format(u.at)}${(u.by ?? '').isEmpty ? '' : ' · ${u.by}'}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Dash.mute,
-                          ),
+                          style: TextStyle(fontSize: 12, color: Dash.mute),
                         ),
                         if (u.body.isNotEmpty) Text(u.body),
                         for (final (key, text) in [
@@ -939,7 +934,7 @@ class _ProjectExtrasState extends State<ProjectExtras> {
                       if ((c.by ?? '').isNotEmpty) c.by!,
                       if ((c.note ?? '').isNotEmpty) c.note!,
                     ].join(' · '),
-                    style: const TextStyle(fontSize: 12, color: Dash.mute),
+                    style: TextStyle(fontSize: 12, color: Dash.mute),
                   ),
                 ],
               ),
@@ -984,10 +979,10 @@ class _Box extends StatelessWidget {
     width: double.infinity,
     margin: const EdgeInsets.only(top: 12),
     child: Material(
-      color: Colors.white,
+      color: AppColors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: Dash.line),
+        side: BorderSide(color: Dash.line),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -1061,10 +1056,7 @@ class _PromptDialogState extends State<_PromptDialog> {
           if (widget.helper != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: Text(
-                widget.helper!,
-                style: const TextStyle(color: Dash.mute),
-              ),
+              child: Text(widget.helper!, style: TextStyle(color: Dash.mute)),
             ),
           TextField(
             controller: _c,

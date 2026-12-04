@@ -149,21 +149,21 @@ class _ChoirClaimFormScreenState extends State<ChoirClaimFormScreen> {
                 children: [
                   Text(
                     b.title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w800,
                       color: Sky.ink,
                     ),
                   ),
                   Text(
                     '${b.choirName} · ${context.tr('ctOutstanding')}: ${formatMoney(b.outstanding, b.currency)}',
-                    style: const TextStyle(color: Sky.mute, fontSize: 12),
+                    style: TextStyle(color: Sky.mute, fontSize: 12),
                   ),
                 ],
               ),
             ),
             Text(
               context.tr('ccHelp'),
-              style: const TextStyle(color: Sky.mute, fontSize: 12),
+              style: TextStyle(color: Sky.mute, fontSize: 12),
             ),
             const SizedBox(height: 12),
             SkySection(
@@ -283,7 +283,7 @@ class _ChoirClaimFormScreenState extends State<ChoirClaimFormScreen> {
                       width: double.infinity,
                       margin: const EdgeInsets.only(bottom: 8),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: AppColors.surface,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: Sky.line),
                       ),

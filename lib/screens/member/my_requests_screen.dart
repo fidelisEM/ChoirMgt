@@ -83,7 +83,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
         ],
       ),
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
+        decoration: BoxDecoration(gradient: AppColors.backgroundGradient),
         child: PageColumn(
           child: _loading
               ? const Center(child: CircularProgressIndicator())
@@ -159,7 +159,7 @@ class _Tile extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.surface,
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
@@ -182,7 +182,7 @@ class _Tile extends StatelessWidget {
                           memberRequestTypeLabel(context, request.type),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.w600,
                             color: AppColors.gray800,
                           ),
@@ -216,15 +216,12 @@ class _Tile extends StatelessWidget {
                     request.message,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: AppColors.gray500),
+                    style: TextStyle(color: AppColors.gray500),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     DateFormat.yMMMd().format(request.createdAt),
-                    style: const TextStyle(
-                      color: AppColors.gray400,
-                      fontSize: 12,
-                    ),
+                    style: TextStyle(color: AppColors.gray400, fontSize: 12),
                   ),
                 ],
               ),

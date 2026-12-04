@@ -81,7 +81,7 @@ class _AttendanceManagementScreenState
         ],
       ),
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
+        decoration: BoxDecoration(gradient: AppColors.backgroundGradient),
         child: PageColumn(
           child: _isLoading
               ? const Center(child: CircularProgressIndicator())
@@ -201,10 +201,7 @@ class _AttendanceManagementScreenState
                         color: AppColors.success,
                       ),
                     ),
-                    const Text(
-                      'Present',
-                      style: TextStyle(color: AppColors.gray600),
-                    ),
+                    Text('Present', style: TextStyle(color: AppColors.gray600)),
                   ],
                 ),
               ),
@@ -225,10 +222,7 @@ class _AttendanceManagementScreenState
                         color: AppColors.error,
                       ),
                     ),
-                    const Text(
-                      'Absent',
-                      style: TextStyle(color: AppColors.gray600),
-                    ),
+                    Text('Absent', style: TextStyle(color: AppColors.gray600)),
                   ],
                 ),
               ),
@@ -249,10 +243,7 @@ class _AttendanceManagementScreenState
                         color: _getPercentageColor(percentage),
                       ),
                     ),
-                    const Text(
-                      'Rate',
-                      style: TextStyle(color: AppColors.gray600),
-                    ),
+                    Text('Rate', style: TextStyle(color: AppColors.gray600)),
                   ],
                 ),
               ),
@@ -468,8 +459,8 @@ class _AttendanceManagementScreenState
       isScrollControlled: true,
       builder: (context) => Container(
         height: MediaQuery.of(context).size.height * 0.7,
-        decoration: const BoxDecoration(
-          color: Colors.white,
+        decoration: BoxDecoration(
+          color: AppColors.surface,
           borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         ),
         child: Column(
@@ -539,11 +530,11 @@ class _AttendanceManagementScreenState
                   ),
                   Text(
                     '${record.eventDate.day}/${record.eventDate.month}/${record.eventDate.year}',
-                    style: const TextStyle(color: AppColors.gray500),
+                    style: TextStyle(color: AppColors.gray500),
                   ),
                   Text(
                     '${record.status.toString().split('.').last} - ${record.recordedBy}',
-                    style: const TextStyle(color: AppColors.gray600),
+                    style: TextStyle(color: AppColors.gray600),
                   ),
                 ],
               ),

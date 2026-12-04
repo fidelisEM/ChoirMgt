@@ -93,9 +93,7 @@ class _SongDetailScreenState extends State<SongDetailScreen> {
           ],
         ),
         body: Container(
-          decoration: const BoxDecoration(
-            gradient: AppColors.backgroundGradient,
-          ),
+          decoration: BoxDecoration(gradient: AppColors.backgroundGradient),
           child: PageColumn(
             child: ListView(
               padding: const EdgeInsets.all(16),
@@ -146,9 +144,7 @@ class _SongDetailScreenState extends State<SongDetailScreen> {
                                 width: 120,
                                 child: Text(
                                   label,
-                                  style: const TextStyle(
-                                    color: AppColors.gray500,
-                                  ),
+                                  style: TextStyle(color: AppColors.gray500),
                                 ),
                               ),
                               Expanded(
@@ -165,7 +161,7 @@ class _SongDetailScreenState extends State<SongDetailScreen> {
                       const Divider(height: 24),
                       Text(
                         context.tr('olRecordNote'),
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.gray500,
                           fontSize: 13,
                         ),

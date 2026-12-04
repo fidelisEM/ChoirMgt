@@ -297,7 +297,7 @@ class _ClaimsQueueScreenState extends State<ClaimsQueueScreen> {
                                     _names[c.userId]?.isNotEmpty == true
                                         ? _names[c.userId]!
                                         : context.tr('ysMember'),
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontWeight: FontWeight.w800,
                                       color: Sky.ink,
                                     ),
@@ -319,18 +319,12 @@ class _ClaimsQueueScreenState extends State<ClaimsQueueScreen> {
                                 context.tr('ctMethod_${c.method}'),
                                 if (c.reference.isNotEmpty) '#${c.reference}',
                               ].where((x) => x.isNotEmpty).join(' · '),
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: Sky.mute,
-                              ),
+                              style: TextStyle(fontSize: 12, color: Sky.mute),
                             ),
                             if (c.assignmentId.isNotEmpty)
                               Text(
                                 context.tr('clNamedContribution'),
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: Sky.mute,
-                                ),
+                                style: TextStyle(fontSize: 12, color: Sky.mute),
                               ),
                             if (c.note.isNotEmpty)
                               Padding(
@@ -380,7 +374,7 @@ class _ClaimsQueueScreenState extends State<ClaimsQueueScreen> {
                         padding: const EdgeInsets.only(top: 14, bottom: 6),
                         child: Text(
                           context.tr('ccQueueHeading'),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.w800,
                             color: Sky.ink,
                           ),
@@ -403,7 +397,7 @@ class _ClaimsQueueScreenState extends State<ClaimsQueueScreen> {
                                 Expanded(
                                   child: Text(
                                     c.choirName,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontWeight: FontWeight.w800,
                                       color: Sky.ink,
                                     ),
@@ -425,10 +419,7 @@ class _ClaimsQueueScreenState extends State<ClaimsQueueScreen> {
                                 context.tr('ctMethod_${c.method}'),
                                 if (c.reference.isNotEmpty) '#${c.reference}',
                               ].where((x) => x.isNotEmpty).join(' · '),
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: Sky.mute,
-                              ),
+                              style: TextStyle(fontSize: 12, color: Sky.mute),
                             ),
                             if (c.note.isNotEmpty)
                               Padding(

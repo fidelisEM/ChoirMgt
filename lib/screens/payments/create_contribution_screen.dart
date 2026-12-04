@@ -395,10 +395,7 @@ class _CreateContributionScreenState extends State<CreateContributionScreen> {
                       ),
                     Text(
                       context.tr('ctExcludedLegend'),
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: AppColors.gray600,
-                      ),
+                      style: TextStyle(fontSize: 11, color: AppColors.gray600),
                     ),
                   ],
                 ),
@@ -471,14 +468,14 @@ class _CreateContributionScreenState extends State<CreateContributionScreen> {
 
     final field = InputDecorationTheme(
       filled: true,
-      fillColor: Colors.white,
+      fillColor: AppColors.surface,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Sky.line),
+        borderSide: BorderSide(color: Sky.line),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Sky.line),
+        borderSide: BorderSide(color: Sky.line),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
@@ -571,7 +568,7 @@ class _CreateContributionScreenState extends State<CreateContributionScreen> {
                       const SizedBox(height: 8),
                       Text(
                         context.tr('ctSeparateNote'),
-                        style: const TextStyle(fontSize: 12, color: Sky.mute),
+                        style: TextStyle(fontSize: 12, color: Sky.mute),
                       ),
                     ],
                   ),
@@ -828,7 +825,7 @@ class _CreateContributionScreenState extends State<CreateContributionScreen> {
                                     Text(
                                       r.title,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontWeight: FontWeight.w700,
                                         color: Sky.ink,
                                       ),
@@ -837,7 +834,7 @@ class _CreateContributionScreenState extends State<CreateContributionScreen> {
                                       Text(
                                         r.subtitle,
                                         overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 12,
                                           color: Sky.mute,
                                         ),

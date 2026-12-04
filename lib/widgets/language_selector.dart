@@ -108,7 +108,7 @@ class LanguageSelector extends StatelessWidget {
                         ),
                         Text(
                           L10n.getLanguageName(locale.languageCode),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 14,
                             color: AppColors.gray500,
                           ),
@@ -177,14 +177,14 @@ class LanguageSelectorButton extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 L10n.getLanguageName(languageController.currentLanguageCode),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
                   color: AppColors.gray700,
                 ),
               ),
               const SizedBox(width: 4),
-              const Icon(
+              Icon(
                 Icons.keyboard_arrow_down_rounded,
                 size: 16,
                 color: AppColors.gray600,

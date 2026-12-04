@@ -110,7 +110,7 @@ class _MessageDetailScreenState extends State<MessageDetailScreen> {
         ],
       ),
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
+        decoration: BoxDecoration(gradient: AppColors.backgroundGradient),
         child: PageColumn(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(16),
@@ -162,7 +162,7 @@ class _MessageDetailScreenState extends State<MessageDetailScreen> {
                   children: [
                     Text(
                       message.subject,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
                         color: AppColors.gray800,
@@ -248,7 +248,7 @@ class _MessageDetailScreenState extends State<MessageDetailScreen> {
             children: [
               Text(
                 label,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                   color: AppColors.gray500,
@@ -257,7 +257,7 @@ class _MessageDetailScreenState extends State<MessageDetailScreen> {
               const SizedBox(height: 2),
               Text(
                 value,
-                style: const TextStyle(fontSize: 14, color: AppColors.gray700),
+                style: TextStyle(fontSize: 14, color: AppColors.gray700),
               ),
             ],
           ),
@@ -277,7 +277,7 @@ class _MessageDetailScreenState extends State<MessageDetailScreen> {
               const SizedBox(width: 8),
               Text(
                 context.tr('msgMessageContent'),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
                   color: AppColors.gray800,
@@ -296,7 +296,7 @@ class _MessageDetailScreenState extends State<MessageDetailScreen> {
             ),
             child: Text(
               message.content,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
                 color: AppColors.gray700,
                 height: 1.6,
@@ -319,7 +319,7 @@ class _MessageDetailScreenState extends State<MessageDetailScreen> {
               const SizedBox(width: 8),
               Text(
                 context.tr('msgMessageStatistics'),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
                   color: AppColors.gray800,
@@ -419,7 +419,7 @@ class _MessageDetailScreenState extends State<MessageDetailScreen> {
           const SizedBox(height: 4),
           Text(
             value,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w500,
               color: AppColors.gray700,
@@ -876,7 +876,7 @@ class _MessageDetailScreenState extends State<MessageDetailScreen> {
               const SizedBox(width: 8),
               Text(
                 context.tr('msgConversationThread'),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
                   color: AppColors.gray800,
@@ -964,7 +964,7 @@ class _MessageDetailScreenState extends State<MessageDetailScreen> {
               ),
               Text(
                 _formatThreadDateTime(threadMessage.createdAt),
-                style: const TextStyle(fontSize: 11, color: AppColors.gray500),
+                style: TextStyle(fontSize: 11, color: AppColors.gray500),
               ),
             ],
           ),
@@ -972,7 +972,7 @@ class _MessageDetailScreenState extends State<MessageDetailScreen> {
             const SizedBox(height: 4),
             Text(
               threadMessage.subject,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
                 color: AppColors.gray600,
@@ -984,7 +984,7 @@ class _MessageDetailScreenState extends State<MessageDetailScreen> {
             threadMessage.content.length > 150
                 ? '${threadMessage.content.substring(0, 150)}...'
                 : threadMessage.content,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               color: AppColors.gray700,
               height: 1.4,

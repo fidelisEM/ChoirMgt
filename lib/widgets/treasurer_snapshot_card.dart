@@ -1,3 +1,4 @@
+import 'dashboard/dash_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
@@ -111,7 +112,7 @@ class _TreasurerSnapshotCardState extends State<TreasurerSnapshotCard> {
     final month = DateFormat('MMMM y').format(DateTime.now());
     Widget title(String text) => Text(
       text,
-      style: const TextStyle(fontWeight: FontWeight.w800, color: Sky.ink),
+      style: TextStyle(fontWeight: FontWeight.w800, color: Sky.ink),
     );
 
     return Padding(
@@ -176,7 +177,7 @@ class _TreasurerSnapshotCardState extends State<TreasurerSnapshotCard> {
                 Text(
                   '${context.tr('trCollected')}: ${(s.collectedShare * 100).round()}%'
                   '${s.notCounted > 0 ? '  ·  ${context.tr('trNotCounted')}: ${formatMoney(s.notCounted, cur)}' : ''}',
-                  style: const TextStyle(fontSize: 12, color: Sky.mute),
+                  style: TextStyle(fontSize: 12, color: Sky.mute),
                 ),
                 const SizedBox(height: 12),
                 Wrap(
@@ -224,10 +225,7 @@ class _TreasurerSnapshotCardState extends State<TreasurerSnapshotCard> {
               onTap: () => _open(const PaymentReviewScreen()),
               child: Row(
                 children: [
-                  const Icon(
-                    Icons.fact_check_outlined,
-                    color: Color(0xFFB45309),
-                  ),
+                  Icon(Icons.fact_check_outlined, color: Dash.amberInk),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(

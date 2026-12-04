@@ -129,7 +129,7 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
         foregroundColor: Colors.white,
       ),
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
+        decoration: BoxDecoration(gradient: AppColors.backgroundGradient),
         child: PageColumn(
           child: SafeArea(
             child: SingleChildScrollView(
@@ -171,7 +171,7 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
           const SizedBox(height: 16),
           Text(
             context.tr('memberEditProfileHeader'),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.bold,
               color: AppColors.gray800,
@@ -180,7 +180,7 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
           const SizedBox(height: 8),
           Text(
             context.tr('memberEditProfileSubtitle'),
-            style: const TextStyle(color: AppColors.gray600, fontSize: 16),
+            style: TextStyle(color: AppColors.gray600, fontSize: 16),
           ),
         ],
       ),
@@ -194,7 +194,7 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
         children: [
           Text(
             context.tr('memberPersonalInfoSection'),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.bold,
               color: AppColors.gray800,
@@ -245,7 +245,7 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
         children: [
           Text(
             context.tr('memberMembershipInfoSection'),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.bold,
               color: AppColors.gray800,
@@ -376,7 +376,7 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
           const SizedBox(height: 4),
           Text(
             context.tr('memberExtraRolesHint'),
-            style: const TextStyle(color: Colors.grey, fontSize: 12),
+            style: TextStyle(color: AppColors.gray500, fontSize: 12),
           ),
           const SizedBox(height: 16),
           DropdownButtonFormField<String?>(
@@ -655,7 +655,7 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
       case 'suspended':
         return Colors.red;
       default:
-        return Colors.grey;
+        return AppColors.gray500;
     }
   }
 

@@ -26,7 +26,7 @@ class MusicHubScreen extends StatelessWidget {
       child: Column(
         children: [
           Container(
-            color: Colors.white,
+            color: AppColors.surface,
             child: TabBar(
               isScrollable: true,
               tabAlignment: TabAlignment.start,

@@ -1,3 +1,4 @@
+import '../../theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:provider/provider.dart';
@@ -69,11 +70,15 @@ class _AttendanceListScreenState extends State<AttendanceListScreen> {
                 final selectedChoir = choirController.selectedChoir;
 
                 if (selectedChoir == null) {
-                  return const Center(
+                  return Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.info_outline, size: 64, color: Colors.grey),
+                        Icon(
+                          Icons.info_outline,
+                          size: 64,
+                          color: AppColors.gray500,
+                        ),
                         SizedBox(height: 16),
                         Text('No Choir Selected'),
                         Text('Please select a choir from the Choirs tab first'),
@@ -104,7 +109,7 @@ class _AttendanceListScreenState extends State<AttendanceListScreen> {
                         const SizedBox(height: 8),
                         Text(
                           attendanceController.errorMessage!,
-                          style: TextStyle(color: Colors.grey[600]),
+                          style: TextStyle(color: AppColors.gray600),
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 16),
@@ -167,7 +172,7 @@ class _AttendanceListScreenState extends State<AttendanceListScreen> {
                                   Icon(
                                     Icons.event_note_outlined,
                                     size: 64,
-                                    color: Colors.grey[400],
+                                    color: AppColors.gray400,
                                   ),
                                   const SizedBox(height: 16),
                                   Text(
@@ -175,12 +180,12 @@ class _AttendanceListScreenState extends State<AttendanceListScreen> {
                                     style: Theme.of(context)
                                         .textTheme
                                         .titleLarge
-                                        ?.copyWith(color: Colors.grey[600]),
+                                        ?.copyWith(color: AppColors.gray600),
                                   ),
                                   const SizedBox(height: 8),
-                                  const Text(
+                                  Text(
                                     'Create your first attendance session',
-                                    style: TextStyle(color: Colors.grey),
+                                    style: TextStyle(color: AppColors.gray500),
                                   ),
                                   if (context.can(
                                     ChoirPermission.takeAttendance,
@@ -246,7 +251,7 @@ class _AttendanceListScreenState extends State<AttendanceListScreen> {
             color: color,
           ),
         ),
-        Text(label, style: TextStyle(fontSize: 12, color: Colors.grey[600])),
+        Text(label, style: TextStyle(fontSize: 12, color: AppColors.gray600)),
       ],
     );
   }
@@ -297,7 +302,7 @@ class _AttendanceListScreenState extends State<AttendanceListScreen> {
                         Text(
                           _formatSessionDateTime(session),
                           style: TextStyle(
-                            color: Colors.grey[600],
+                            color: AppColors.gray600,
                             fontSize: 14,
                           ),
                         ),
@@ -329,7 +334,7 @@ class _AttendanceListScreenState extends State<AttendanceListScreen> {
                 const SizedBox(height: 8),
                 Text(
                   session.description!,
-                  style: TextStyle(color: Colors.grey[600], fontSize: 14),
+                  style: TextStyle(color: AppColors.gray600, fontSize: 14),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -420,7 +425,7 @@ class _AttendanceListScreenState extends State<AttendanceListScreen> {
       case EventType.meeting:
         return Colors.orange;
       case EventType.other:
-        return Colors.grey;
+        return AppColors.gray500;
     }
   }
 
@@ -503,8 +508,8 @@ class _AttendanceListScreenState extends State<AttendanceListScreen> {
     Get.bottomSheet(
       Container(
         padding: const EdgeInsets.all(20),
-        decoration: const BoxDecoration(
-          color: Colors.white,
+        decoration: BoxDecoration(
+          color: AppColors.surface,
           borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         ),
         child: Column(

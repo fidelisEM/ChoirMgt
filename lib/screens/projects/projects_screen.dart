@@ -1,3 +1,4 @@
+import '../../theme/app_colors.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -329,7 +330,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                       children: [
                         Text(
                           context.tr('pjSubtitle'),
-                          style: const TextStyle(color: Dash.mute),
+                          style: TextStyle(color: Dash.mute),
                         ),
                         const SizedBox(height: 12),
                         _tiles(wide),
@@ -419,7 +420,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
       Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.surface,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: Dash.line),
         ),
@@ -436,7 +437,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
             const SizedBox(height: 4),
             Text(
               context.tr('pjMoneyNote'),
-              style: const TextStyle(fontSize: 12, color: Dash.mute),
+              style: TextStyle(fontSize: 12, color: Dash.mute),
             ),
             const SizedBox(height: 8),
             for (final m in money)
@@ -475,10 +476,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
     crossAxisAlignment: CrossAxisAlignment.start,
     mainAxisSize: MainAxisSize.min,
     children: [
-      Text(
-        context.tr(key),
-        style: const TextStyle(fontSize: 11, color: Dash.mute),
-      ),
+      Text(context.tr(key), style: TextStyle(fontSize: 11, color: Dash.mute)),
       Text(
         value,
         style: TextStyle(
@@ -497,7 +495,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
       isDense: true,
       border: const OutlineInputBorder(),
       filled: true,
-      fillColor: Colors.white,
+      fillColor: AppColors.surface,
     );
     final currencies = [
       for (final m in _summary?.money ?? const <CurrencyMoney>[]) m.currency,
@@ -750,7 +748,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                   if (p.priority == 'high' || p.priority == 'urgent')
                     context.tr('pjPriority_${p.priority}'),
                 ].join(' · '),
-                style: const TextStyle(fontSize: 12, color: Dash.mute),
+                style: TextStyle(fontSize: 12, color: Dash.mute),
               ),
               const SizedBox(height: 8),
               Row(
@@ -780,13 +778,13 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                   if (p.startsOn != null) fmt.format(p.startsOn!),
                   if (p.endsOn != null) '→ ${fmt.format(p.endsOn!)}',
                 ].join('  '),
-                style: const TextStyle(fontSize: 12, color: Dash.mute),
+                style: TextStyle(fontSize: 12, color: Dash.mute),
               ),
               if (p.tasksTotal != null && (p.tasksTotal ?? 0) > 0)
                 Text(
                   '${context.tr('pjTasks')} ${p.tasksDone}/${p.tasksTotal}'
                   '${(p.overdueTasks ?? 0) > 0 ? ' · ${context.tr('pjOverdue')} ${p.overdueTasks}' : ''}',
-                  style: const TextStyle(fontSize: 12, color: Dash.mute),
+                  style: TextStyle(fontSize: 12, color: Dash.mute),
                 ),
               if (p.budget != null && p.budget! > 0)
                 Padding(
@@ -846,7 +844,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
         children: [
           Text(
             context.tr('pjTotalShown').replaceAll('{n}', '${page.total}'),
-            style: const TextStyle(color: Dash.mute),
+            style: TextStyle(color: Dash.mute),
           ),
           Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
@@ -923,7 +921,7 @@ class _Message extends StatelessWidget {
           Text(
             body,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: Dash.mute),
+            style: TextStyle(color: Dash.mute),
           ),
         ],
         if (action != null) action!,

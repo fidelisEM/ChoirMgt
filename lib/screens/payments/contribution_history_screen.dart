@@ -1,3 +1,4 @@
+import '../../widgets/dashboard/dash_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -421,7 +422,7 @@ class _ContributionHistoryScreenState extends State<ContributionHistoryScreen> {
                                   Expanded(
                                     child: Text(
                                       l.payer,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontWeight: FontWeight.w700,
                                         color: Sky.ink,
                                       ),
@@ -451,10 +452,7 @@ class _ContributionHistoryScreenState extends State<ContributionHistoryScreen> {
                                     context.tr('ctMethod_${l.method}'),
                                   if (l.reference.isNotEmpty) l.reference,
                                 ].join(' · '),
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: Sky.mute,
-                                ),
+                                style: TextStyle(fontSize: 12, color: Sky.mute),
                               ),
                               if (l.reversed)
                                 Padding(
@@ -473,8 +471,8 @@ class _ContributionHistoryScreenState extends State<ContributionHistoryScreen> {
                                   padding: const EdgeInsets.only(top: 6),
                                   child: Text(
                                     '${context.tr('histUnallocated')}: ${formatMoney(l.unallocated, l.paymentCurrency)}',
-                                    style: const TextStyle(
-                                      color: Color(0xFFB45309),
+                                    style: TextStyle(
+                                      color: Dash.amberInk,
                                       fontSize: 12,
                                       fontWeight: FontWeight.w700,
                                     ),

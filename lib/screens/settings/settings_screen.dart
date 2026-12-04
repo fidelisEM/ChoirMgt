@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../config/app_config.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/language_controller.dart';
+import '../../controllers/theme_controller.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/account_roles.dart';
 import '../../utils/app_translations.dart';
@@ -35,7 +36,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         foregroundColor: Colors.white,
       ),
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
+        decoration: BoxDecoration(gradient: AppColors.backgroundGradient),
         child: PageColumn(
           child: Consumer2<AuthController, LanguageController>(
             builder: (context, authController, languageController, child) {
@@ -162,15 +163,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               subtitle: Text(context.tr('settingsThemeSystemDesc')),
               value: ThemeMode.system,
-              groupValue: ThemeMode
-                  .system, // This will be updated with proper implementation
+              groupValue: context.read<ThemeController>().themeMode,
               onChanged: (value) {
                 if (value != null) {
-                  // Update theme here
+                  context.read<ThemeController>().setThemeMode(value);
                   Get.back();
-                  Helpers.showSuccessSnackbar(
-                    context.tr('settingsThemeUpdated'),
-                  );
                 }
               },
             ),
@@ -184,15 +181,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               subtitle: Text(context.tr('settingsThemeLightDesc')),
               value: ThemeMode.light,
-              groupValue: ThemeMode
-                  .system, // This will be updated with proper implementation
+              groupValue: context.read<ThemeController>().themeMode,
               onChanged: (value) {
                 if (value != null) {
-                  // Update theme here
+                  context.read<ThemeController>().setThemeMode(value);
                   Get.back();
-                  Helpers.showSuccessSnackbar(
-                    context.tr('settingsThemeUpdated'),
-                  );
                 }
               },
             ),
@@ -206,15 +199,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               subtitle: Text(context.tr('settingsThemeDarkDesc')),
               value: ThemeMode.dark,
-              groupValue: ThemeMode
-                  .system, // This will be updated with proper implementation
+              groupValue: context.read<ThemeController>().themeMode,
               onChanged: (value) {
                 if (value != null) {
-                  // Update theme here
+                  context.read<ThemeController>().setThemeMode(value);
                   Get.back();
-                  Helpers.showSuccessSnackbar(
-                    context.tr('settingsThemeUpdated'),
-                  );
                 }
               },
             ),

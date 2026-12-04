@@ -55,7 +55,7 @@ class _JoinRequestSheetState extends State<JoinRequestSheet> {
               text,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 13, color: Dash.ink),
+              style: TextStyle(fontSize: 13, color: Dash.ink),
             ),
           ),
         ],
@@ -79,14 +79,11 @@ class _JoinRequestSheetState extends State<JoinRequestSheet> {
                 ),
               ),
               if (place.isNotEmpty)
-                Text(
-                  place,
-                  style: const TextStyle(fontSize: 12, color: Dash.mute),
-                ),
+                Text(place, style: TextStyle(fontSize: 12, color: Dash.mute)),
               const SizedBox(height: 12),
               Text(
                 context.tr('chJoinIntro'),
-                style: const TextStyle(fontSize: 13, color: Dash.mute),
+                style: TextStyle(fontSize: 13, color: Dash.mute),
               ),
               if (user != null) ...[
                 const SizedBox(height: 10),
@@ -102,7 +99,7 @@ class _JoinRequestSheetState extends State<JoinRequestSheet> {
                     children: [
                       Text(
                         context.tr('chJoinSentWith'),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           color: Dash.mute,

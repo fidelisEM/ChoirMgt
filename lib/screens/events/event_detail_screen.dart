@@ -320,7 +320,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
         ],
       ),
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
+        decoration: BoxDecoration(gradient: AppColors.backgroundGradient),
         child: PageColumn(
           child: _loading
               ? const Center(child: CircularProgressIndicator())
@@ -487,7 +487,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                     ? 'evNoAttendanceYet'
                     : 'evAttendanceEmpty',
               ),
-              style: const TextStyle(color: AppColors.gray500),
+              style: TextStyle(color: AppColors.gray500),
             )
           else ...[
             Wrap(
@@ -558,10 +558,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                   ),
                   Text(
                     '${f.format(c.at)}${c.by == null || c.by!.isEmpty ? '' : ' · ${c.by}'}',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppColors.gray500,
-                    ),
+                    style: TextStyle(fontSize: 12, color: AppColors.gray500),
                   ),
                 ],
               ),
@@ -591,7 +588,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
           if (_event.registrationDeadline != null)
             Text(
               '${context.tr('evDeadlineOn')}: ${DateFormat('EEE d MMM yyyy, HH:mm').format(_event.registrationDeadline!)}',
-              style: const TextStyle(color: AppColors.gray500),
+              style: TextStyle(color: AppColors.gray500),
             ),
           if (_event.capacity != null)
             Padding(
@@ -698,7 +695,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
 }
 
 BoxDecoration _card({Color? border}) => BoxDecoration(
-  color: Colors.white,
+  color: AppColors.surface,
   borderRadius: BorderRadius.circular(16),
   border: border == null
       ? null

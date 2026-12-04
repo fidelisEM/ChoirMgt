@@ -213,7 +213,7 @@ class _HandoverScreenState extends State<HandoverScreen> {
     padding: const EdgeInsets.only(top: 14, bottom: 6),
     child: Text(
       text,
-      style: const TextStyle(fontWeight: FontWeight.w800, color: Sky.ink),
+      style: TextStyle(fontWeight: FontWeight.w800, color: Sky.ink),
     ),
   );
 
@@ -237,7 +237,7 @@ class _HandoverScreenState extends State<HandoverScreen> {
                   children: [
                     Text(
                       context.tr('hoHelp'),
-                      style: const TextStyle(color: Sky.mute, fontSize: 12),
+                      style: TextStyle(color: Sky.mute, fontSize: 12),
                     ),
                     _heading(context.tr('hoBefore')),
                     _item(
@@ -276,10 +276,7 @@ class _HandoverScreenState extends State<HandoverScreen> {
                           const SizedBox(height: 6),
                           Text(
                             context.tr('hoAccessHelp'),
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: Sky.mute,
-                            ),
+                            style: TextStyle(fontSize: 12, color: Sky.mute),
                           ),
                           Align(
                             alignment: Alignment.centerLeft,

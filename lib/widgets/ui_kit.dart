@@ -170,7 +170,7 @@ class SoftCard extends StatelessWidget {
       margin: margin,
       padding: padding,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         border: accent == null
             ? null
@@ -183,7 +183,9 @@ class SoftCard extends StatelessWidget {
           ),
         ],
       ),
-      child: child,
+      // So a tile inside (a switch, a list row) can paint its ink on top of
+      // the card instead of being hidden behind its colour.
+      child: Material(type: MaterialType.transparency, child: child),
     );
     if (onTap == null) return card;
     return InkWell(
@@ -210,7 +212,7 @@ class SectionTitle extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w700,
                 fontSize: 16,
                 color: AppColors.gray800,
@@ -280,7 +282,7 @@ class EmptyState extends StatelessWidget {
           Text(
             text,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.gray500, fontSize: 15),
+            style: TextStyle(color: AppColors.gray500, fontSize: 15),
           ),
         ],
       ),
@@ -313,7 +315,7 @@ class FormSection extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: 15,
                   color: AppColors.gray800,
@@ -389,7 +391,7 @@ class ChipChoice<T> extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(color: AppColors.gray500)),
+        Text(label, style: TextStyle(color: AppColors.gray500)),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,

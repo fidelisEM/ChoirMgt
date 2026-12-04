@@ -1,3 +1,4 @@
+import '../../theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:provider/provider.dart';
@@ -80,7 +81,7 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
               _formatSessionDateTime(widget.session),
               style: TextStyle(
                 fontSize: 12,
-                color: Colors.grey[600],
+                color: AppColors.gray600,
                 fontWeight: FontWeight.normal,
               ),
             ),
@@ -195,7 +196,7 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
                             const SizedBox(height: 8),
                             Text(
                               attendanceController.errorMessage!,
-                              style: TextStyle(color: Colors.grey[600]),
+                              style: TextStyle(color: AppColors.gray600),
                               textAlign: TextAlign.center,
                             ),
                             const SizedBox(height: 16),
@@ -214,23 +215,23 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.people_outline,
                               size: 64,
-                              color: Colors.grey,
+                              color: AppColors.gray500,
                             ),
                             const SizedBox(height: 16),
                             Text(
                               context.tr('attNoMembersFound'),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 18,
-                                color: Colors.grey,
+                                color: AppColors.gray500,
                               ),
                             ),
                             const SizedBox(height: 8),
                             Text(
                               context.tr('attAddMembersPrompt'),
-                              style: const TextStyle(color: Colors.grey),
+                              style: TextStyle(color: AppColors.gray500),
                             ),
                           ],
                         ),
@@ -304,7 +305,7 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
                                             Text(
                                               widget.session.description!,
                                               style: TextStyle(
-                                                color: Colors.grey[600],
+                                                color: AppColors.gray600,
                                                 fontSize: 14,
                                               ),
                                             ),
@@ -370,7 +371,7 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
                               ? Center(
                                   child: Text(
                                     context.tr('attNoMembersFoundFiltered'),
-                                    style: const TextStyle(color: Colors.grey),
+                                    style: TextStyle(color: AppColors.gray500),
                                   ),
                                 )
                               : ListView.builder(
@@ -548,7 +549,7 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
                   ),
                   Text(
                     _getMemberRegistration(member),
-                    style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                    style: TextStyle(color: AppColors.gray600, fontSize: 12),
                   ),
                   if (attendanceRecord?.absenceReason != null)
                     Text(
@@ -561,7 +562,7 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
                   if (checkInTime != null)
                     Text(
                       '${context.tr('attCheckedInPrefix')} ${_formatTime(checkInTime)}',
-                      style: TextStyle(color: Colors.grey[500], fontSize: 11),
+                      style: TextStyle(color: AppColors.gray500, fontSize: 11),
                     ),
                 ],
               ),
@@ -772,8 +773,8 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
     Get.bottomSheet(
       Container(
         padding: const EdgeInsets.all(20),
-        decoration: const BoxDecoration(
-          color: Colors.white,
+        decoration: BoxDecoration(
+          color: AppColors.surface,
           borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         ),
         child: Material(
@@ -791,7 +792,7 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
               const SizedBox(height: 8),
               Text(
                 '${context.tr('attChooseExportFormatPrefix')} "${widget.session.title}"',
-                style: TextStyle(color: Colors.grey[600]),
+                style: TextStyle(color: AppColors.gray600),
               ),
               const SizedBox(height: 20),
 
@@ -1074,7 +1075,7 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
       case EventType.meeting:
         return Colors.orange;
       case EventType.other:
-        return Colors.grey;
+        return AppColors.gray500;
     }
   }
 

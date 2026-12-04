@@ -1,3 +1,4 @@
+import '../../theme/app_colors.dart';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -255,7 +256,7 @@ class _CreateChoirScreenState extends State<CreateChoirScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(context.tr('choirCreateNewTitle')),
-        iconTheme: const IconThemeData(color: Colors.black),
+        iconTheme: IconThemeData(color: AppColors.gray900),
         foregroundColor: Colors.black,
         leading: IconButton(
           icon: const Icon(Icons.close),
@@ -322,10 +323,10 @@ class _CreateChoirScreenState extends State<CreateChoirScreen> {
                                 : Container(
                                     width: 120,
                                     height: 120,
-                                    color: Colors.grey[300],
-                                    child: const Icon(
+                                    color: AppColors.gray300,
+                                    child: Icon(
                                       Icons.image,
-                                      color: Colors.grey,
+                                      color: AppColors.gray500,
                                     ),
                                   ),
                           ),
@@ -345,7 +346,7 @@ class _CreateChoirScreenState extends State<CreateChoirScreen> {
 
                 Text(
                   context.tr('choirFillDetailsPrompt'),
-                  style: TextStyle(color: Colors.grey[600], fontSize: 16),
+                  style: TextStyle(color: AppColors.gray600, fontSize: 16),
                 ),
 
                 const SizedBox(height: 32),
@@ -523,7 +524,9 @@ class _CreateChoirScreenState extends State<CreateChoirScreen> {
                                     Container(
                                       height: 200,
                                       decoration: BoxDecoration(
-                                        border: Border.all(color: Colors.grey),
+                                        border: Border.all(
+                                          color: AppColors.gray500,
+                                        ),
                                         borderRadius: BorderRadius.circular(8),
                                       ),
                                       child: ListView.builder(
@@ -786,22 +789,24 @@ class _CreateChoirScreenState extends State<CreateChoirScreen> {
                                 return Container(
                                   padding: const EdgeInsets.all(16),
                                   decoration: BoxDecoration(
-                                    border: Border.all(color: Colors.grey),
+                                    border: Border.all(
+                                      color: AppColors.gray500,
+                                    ),
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Row(
                                     children: [
-                                      const Icon(
+                                      Icon(
                                         Icons.info,
-                                        color: Colors.grey,
+                                        color: AppColors.gray500,
                                       ),
                                       const SizedBox(width: 8),
                                       Text(
                                         context.tr(
                                           'choirSelectCountryDioceseFirstMessage',
                                         ),
-                                        style: const TextStyle(
-                                          color: Colors.grey,
+                                        style: TextStyle(
+                                          color: AppColors.gray500,
                                         ),
                                       ),
                                     ],
@@ -878,7 +883,9 @@ class _CreateChoirScreenState extends State<CreateChoirScreen> {
                                         maxHeight: 200,
                                       ),
                                       decoration: BoxDecoration(
-                                        border: Border.all(color: Colors.grey),
+                                        border: Border.all(
+                                          color: AppColors.gray500,
+                                        ),
                                         borderRadius: BorderRadius.circular(8),
                                       ),
                                       child: ListView(
@@ -1048,7 +1055,7 @@ class _CreateChoirScreenState extends State<CreateChoirScreen> {
                               Text(
                                 context.tr('choirAdminNoteMessage'),
                                 style: TextStyle(
-                                  color: Colors.grey[600],
+                                  color: AppColors.gray600,
                                   fontSize: 14,
                                 ),
                               ),

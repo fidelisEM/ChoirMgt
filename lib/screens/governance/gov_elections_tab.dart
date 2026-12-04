@@ -467,7 +467,7 @@ class _GovElectionScreenState extends State<GovElectionScreen> {
                   child: _noms.isEmpty
                       ? Text(
                           context.tr('gvNoNominations'),
-                          style: const TextStyle(color: Dash.mute),
+                          style: TextStyle(color: Dash.mute),
                         )
                       : Column(
                           children: [

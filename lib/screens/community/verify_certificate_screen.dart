@@ -29,7 +29,7 @@ class _VerifyCertificateScreenState extends State<VerifyCertificateScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('cmVerifyTitle'))),
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
+        decoration: BoxDecoration(gradient: AppColors.backgroundGradient),
         child: PageColumn(
           child: FutureBuilder<Map<String, dynamic>?>(
             future: _result,
@@ -68,7 +68,7 @@ class _VerifyCertificateScreenState extends State<VerifyCertificateScreen> {
                         children: [
                           Text(
                             (data['title'] ?? '') as String,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 18,
                               color: AppColors.gray800,
@@ -120,7 +120,7 @@ class _Row extends StatelessWidget {
       children: [
         SizedBox(
           width: 110,
-          child: Text(label, style: const TextStyle(color: AppColors.gray500)),
+          child: Text(label, style: TextStyle(color: AppColors.gray500)),
         ),
         Expanded(
           child: Text(

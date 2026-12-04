@@ -70,13 +70,13 @@ class ChoirPublicDetailScreen extends StatelessWidget {
                   width: 96,
                   child: Text(
                     label,
-                    style: const TextStyle(fontSize: 12, color: Dash.mute),
+                    style: TextStyle(fontSize: 12, color: Dash.mute),
                   ),
                 ),
                 Expanded(
                   child: Text(
                     value!.trim(),
-                    style: const TextStyle(fontSize: 14, color: Dash.ink),
+                    style: TextStyle(fontSize: 14, color: Dash.ink),
                   ),
                 ),
               ],
@@ -178,7 +178,7 @@ class ChoirPublicDetailScreen extends StatelessWidget {
                     (choir.location ?? '').trim().isEmpty)
                   Text(
                     context.tr('chDetailNoPlace'),
-                    style: const TextStyle(color: Dash.mute),
+                    style: TextStyle(color: Dash.mute),
                   ),
               ]),
               if ((choir.schedule ?? '').trim().isNotEmpty)
@@ -189,12 +189,12 @@ class ChoirPublicDetailScreen extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Row(
                   children: [
-                    const Icon(Icons.lock_outline, size: 16, color: Dash.mute),
+                    Icon(Icons.lock_outline, size: 16, color: Dash.mute),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         context.tr('chDetailPrivate'),
-                        style: const TextStyle(fontSize: 12, color: Dash.mute),
+                        style: TextStyle(fontSize: 12, color: Dash.mute),
                       ),
                     ),
                   ],

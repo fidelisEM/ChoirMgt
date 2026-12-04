@@ -1,16 +1,23 @@
+import '../theme/app_brightness.dart';
+import '../theme/app_colors.dart';
 import 'package:flutter/material.dart';
 
 /// The light blue palette of the Payments and Contributions screens.
 class Sky {
-  static const Color bg = Color(0xFFF0F9FF);
-  static const Color tint = Color(0xFFE0F2FE);
-  static const Color line = Color(0xFFBAE6FD);
+  static Color get bg =>
+      AppBrightness.pick(Color(0xFFF0F9FF), const Color(0xFF0B1220));
+  static Color get tint =>
+      AppBrightness.pick(Color(0xFFE0F2FE), const Color(0xFF14263A));
+  static Color get line =>
+      AppBrightness.pick(Color(0xFFBAE6FD), const Color(0xFF1E3A52));
   static const Color soft = Color(0xFF7DD3FC);
   static const Color main = Color(0xFF38BDF8);
   static const Color strong = Color(0xFF0EA5E9);
   static const Color deep = Color(0xFF0284C7);
-  static const Color ink = Color(0xFF0C4A6E);
-  static const Color mute = Color(0xFF527A94);
+  static Color get ink =>
+      AppBrightness.pick(Color(0xFF0C4A6E), const Color(0xFFD6EAF8));
+  static Color get mute =>
+      AppBrightness.pick(Color(0xFF527A94), const Color(0xFF8FB0C8));
 
   static const LinearGradient gradient = LinearGradient(
     begin: Alignment.topLeft,
@@ -18,10 +25,10 @@ class Sky {
     colors: [Color(0xFF7DD3FC), Color(0xFF38BDF8)],
   );
 
-  static const LinearGradient hero = LinearGradient(
+  static LinearGradient get hero => LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFFE0F2FE), Color(0xFFBAE6FD)],
+    colors: [tint, line],
   );
 
   static List<BoxShadow> get shadow => [
@@ -214,7 +221,7 @@ class SkyToggle<T> extends StatelessWidget {
                   width: w,
                   child: Container(
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: AppColors.surface,
                       borderRadius: BorderRadius.circular(26),
                       boxShadow: Sky.shadow,
                     ),
@@ -400,17 +407,17 @@ class SkyButton extends StatelessWidget {
 
 /// A small label with a value under it, for the figures.
 class SkyStat extends StatelessWidget {
-  const SkyStat({
+  SkyStat({
     super.key,
     required this.label,
     required this.value,
-    this.color = Sky.ink,
+    this.color,
     this.big = false,
   });
 
   final String label;
   final String value;
-  final Color color;
+  final Color? color;
   final bool big;
 
   @override
@@ -418,14 +425,14 @@ class SkyStat extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontSize: 11, color: Sky.mute)),
+        Text(label, style: TextStyle(fontSize: 11, color: Sky.mute)),
         const SizedBox(height: 2),
         Text(
           value,
           style: TextStyle(
             fontSize: big ? 22 : 14,
             fontWeight: FontWeight.w800,
-            color: color,
+            color: color ?? Sky.ink,
           ),
         ),
       ],
@@ -505,7 +512,7 @@ class SkySection extends StatelessWidget {
               const SizedBox(width: 10),
               Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.w800,
                   fontSize: 15,
                   color: Sky.ink,

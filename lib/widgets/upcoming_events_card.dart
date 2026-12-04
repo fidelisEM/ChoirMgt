@@ -65,7 +65,7 @@ class _UpcomingEventsCardState extends State<UpcomingEventsCard> {
               Expanded(
                 child: Text(
                   context.tr('evUpcomingEvents'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w600,
                     fontSize: 16,
                     color: AppColors.gray800,

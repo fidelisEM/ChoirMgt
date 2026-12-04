@@ -193,7 +193,7 @@ class _MessagesListScreenState extends State<MessagesListScreen>
         ),
       ),
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
+        decoration: BoxDecoration(gradient: AppColors.backgroundGradient),
         child: PageColumn(
           child: Consumer2<CommunicationController, ChoirController>(
             builder:
@@ -219,7 +219,7 @@ class _MessagesListScreenState extends State<MessagesListScreen>
       return Center(
         child: Text(
           context.tr('msgSelectChoirToView'),
-          style: const TextStyle(fontSize: 16, color: AppColors.gray600),
+          style: TextStyle(fontSize: 16, color: AppColors.gray600),
         ),
       );
     }
@@ -319,7 +319,7 @@ class _MessagesListScreenState extends State<MessagesListScreen>
           children: [
             Container(
               padding: const EdgeInsets.all(20),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: AppColors.gray200,
                 shape: BoxShape.circle,
               ),
@@ -334,7 +334,7 @@ class _MessagesListScreenState extends State<MessagesListScreen>
               _searchQuery.isNotEmpty
                   ? context.tr('msgNoMessagesFound')
                   : context.tr('msgNoMessagesYet'),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.bold,
                 color: AppColors.gray700,
@@ -345,7 +345,7 @@ class _MessagesListScreenState extends State<MessagesListScreen>
               _searchQuery.isNotEmpty
                   ? context.tr('msgTryAdjustingSearch')
                   : context.tr('msgStartConversation'),
-              style: const TextStyle(color: AppColors.gray500, fontSize: 16),
+              style: TextStyle(color: AppColors.gray500, fontSize: 16),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 24),
@@ -416,7 +416,7 @@ class _MessagesListScreenState extends State<MessagesListScreen>
                     const SizedBox(height: 4),
                     Text(
                       message.senderName,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         color: AppColors.gray500,
                         fontWeight: FontWeight.w500,
@@ -430,10 +430,7 @@ class _MessagesListScreenState extends State<MessagesListScreen>
                 children: [
                   Text(
                     _formatMessageTime(message.createdAt),
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppColors.gray400,
-                    ),
+                    style: TextStyle(fontSize: 12, color: AppColors.gray400),
                   ),
                   if (!_isMessageRead(message)) ...[
                     const SizedBox(height: 4),
@@ -453,7 +450,7 @@ class _MessagesListScreenState extends State<MessagesListScreen>
           const SizedBox(height: 12),
           Text(
             message.content,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
               color: AppColors.gray600,
               height: 1.4,
@@ -486,7 +483,7 @@ class _MessagesListScreenState extends State<MessagesListScreen>
                 message.recipients.isEmpty
                     ? context.tr('msgAllMembers')
                     : '${message.recipients.length} ${context.tr('msgRecipientsSuffix')}',
-                style: const TextStyle(fontSize: 10, color: AppColors.gray400),
+                style: TextStyle(fontSize: 10, color: AppColors.gray400),
               ),
             ],
           ),

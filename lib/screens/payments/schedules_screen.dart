@@ -86,7 +86,7 @@ class _SchedulesScreenState extends State<SchedulesScreen> {
                 children: [
                   Text(
                     context.tr('scHelp'),
-                    style: const TextStyle(fontSize: 12, color: Sky.mute),
+                    style: TextStyle(fontSize: 12, color: Sky.mute),
                   ),
                   const SizedBox(height: 12),
                   TextField(
@@ -258,14 +258,14 @@ class _SchedulesScreenState extends State<SchedulesScreen> {
                                 children: [
                                   Text(
                                     s.title,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontWeight: FontWeight.w800,
                                       color: Sky.ink,
                                     ),
                                   ),
                                   Text(
                                     '${formatMoney(s.amount, s.currency)} · ${context.tr('scDueDay')} ${s.dueDay}',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 12,
                                       color: Sky.mute,
                                     ),
@@ -274,7 +274,7 @@ class _SchedulesScreenState extends State<SchedulesScreen> {
                                     s.lastPeriod == null
                                         ? '${context.tr('scStarts')} ${DateFormat('MMMM y').format(s.startMonth)}'
                                         : '${context.tr('scLast')}: ${DateFormat('MMMM y').format(s.lastPeriod!)}',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 12,
                                       color: Sky.mute,
                                     ),

@@ -409,7 +409,7 @@ class _EventsScreenState extends State<EventsScreen> {
                       children: [
                         Text(
                           context.tr('evSubtitle'),
-                          style: const TextStyle(color: Dash.mute),
+                          style: TextStyle(color: Dash.mute),
                         ),
                         const SizedBox(height: 12),
                         _tiles(wide),
@@ -477,7 +477,7 @@ class _EventsScreenState extends State<EventsScreen> {
       isDense: true,
       border: const OutlineInputBorder(),
       filled: true,
-      fillColor: Colors.white,
+      fillColor: AppColors.surface,
     );
     final listOnly = _view == _View.list;
     return Column(
@@ -691,7 +691,7 @@ class _EventsScreenState extends State<EventsScreen> {
         children: [
           Text(
             context.tr('evTotalShown').replaceAll('{n}', '${page.total}'),
-            style: const TextStyle(color: Dash.mute),
+            style: TextStyle(color: Dash.mute),
           ),
           Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
@@ -798,7 +798,7 @@ class _EventsScreenState extends State<EventsScreen> {
                 child: Center(
                   child: Text(
                     n,
-                    style: const TextStyle(color: Dash.mute, fontSize: 12),
+                    style: TextStyle(color: Dash.mute, fontSize: 12),
                   ),
                 ),
               ),
@@ -865,7 +865,7 @@ class _EventsScreenState extends State<EventsScreen> {
                     ),
                   ),
                   if (dayEvents.isEmpty)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.only(bottom: 4),
                       child: Text('—', style: TextStyle(color: Dash.mute)),
                     ),
@@ -929,7 +929,7 @@ class _Message extends StatelessWidget {
           Text(
             body,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: Dash.mute),
+            style: TextStyle(color: Dash.mute),
           ),
         ],
         if (action != null) action!,

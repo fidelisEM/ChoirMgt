@@ -208,7 +208,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
         if (widget.label != null) ...[
           Text(
             widget.label!,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,
               color: AppColors.gray700,
@@ -231,11 +231,11 @@ class _CustomTextFieldState extends State<CustomTextField> {
             fillColor: widget.fillColor ?? AppColors.gray50,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColors.gray300),
+              borderSide: BorderSide(color: AppColors.gray300),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColors.gray300),
+              borderSide: BorderSide(color: AppColors.gray300),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
@@ -263,7 +263,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
               horizontal: 16,
               vertical: 16,
             ),
-            hintStyle: const TextStyle(fontSize: 14, color: AppColors.gray400),
+            hintStyle: TextStyle(fontSize: 14, color: AppColors.gray400),
           ),
         ),
       ],
@@ -314,17 +314,14 @@ class AnimatedStatCard extends StatelessWidget {
               if (subtitle != null)
                 Text(
                   subtitle!,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: AppColors.gray500,
-                  ),
+                  style: TextStyle(fontSize: 12, color: AppColors.gray500),
                 ),
             ],
           ),
           const SizedBox(height: 12),
           Text(
             value,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.bold,
               color: AppColors.gray800,
@@ -333,7 +330,7 @@ class AnimatedStatCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
               color: AppColors.gray600,
               fontWeight: FontWeight.w500,
@@ -478,7 +475,7 @@ class LoadingOverlay extends StatelessWidget {
                       const SizedBox(height: 16),
                       Text(
                         loadingText!,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 16,
                           color: AppColors.gray700,
                         ),
@@ -511,7 +508,7 @@ class CustomBottomSheet extends StatelessWidget {
     // their background and tap effects on the nearest Material, and a coloured
     // box in between hides them (Flutter asserts about that in debug builds).
     return Material(
-      color: Colors.white,
+      color: AppColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -539,7 +536,7 @@ class CustomBottomSheet extends StatelessWidget {
                       Expanded(
                         child: Text(
                           title,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w600,
                             color: AppColors.gray800,
@@ -548,7 +545,7 @@ class CustomBottomSheet extends StatelessWidget {
                       ),
                       IconButton(
                         onPressed: () => Navigator.pop(context),
-                        icon: const Icon(Icons.close, color: AppColors.gray600),
+                        icon: Icon(Icons.close, color: AppColors.gray600),
                       ),
                     ],
                   ),

@@ -156,7 +156,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 const SizedBox(height: 18),
                 Text(
                   context.tr('reportCategoriesLabel'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w800,
                     color: RColors.ink,
                     fontSize: 15,
@@ -198,7 +198,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
           initialValue: choirController.selectedChoir?.id,
           decoration: InputDecoration(
             labelText: context.tr('reportSelectChoirLabel'),
-            labelStyle: const TextStyle(fontSize: 13, color: RColors.mute),
+            labelStyle: TextStyle(fontSize: 13, color: RColors.mute),
             border: InputBorder.none,
             prefixIcon: const Icon(
               Icons.groups_2_outlined,
@@ -274,10 +274,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
           ),
         ],
         const SizedBox(height: 6),
-        Text(
-          _periodText,
-          style: const TextStyle(fontSize: 12, color: RColors.mute),
-        ),
+        Text(_periodText, style: TextStyle(fontSize: 12, color: RColors.mute)),
       ],
     );
   }
@@ -412,7 +409,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                         children: [
                           Text(
                             tile.title,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontWeight: FontWeight.w800,
                               color: RColors.ink,
                             ),
@@ -421,10 +418,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                             tile.description,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: RColors.mute,
-                            ),
+                            style: TextStyle(fontSize: 11, color: RColors.mute),
                           ),
                           const SizedBox(height: 4),
                           Text(
@@ -440,7 +434,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                         ],
                       ),
                     ),
-                    const Icon(Icons.chevron_right, color: RColors.mute),
+                    Icon(Icons.chevron_right, color: RColors.mute),
                   ],
                 ),
               ),

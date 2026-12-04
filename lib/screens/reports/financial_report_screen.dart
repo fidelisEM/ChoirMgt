@@ -292,10 +292,7 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
           ),
         ],
         const SizedBox(height: 6),
-        Text(
-          _periodText,
-          style: const TextStyle(fontSize: 12, color: RColors.mute),
-        ),
+        Text(_periodText, style: TextStyle(fontSize: 12, color: RColors.mute)),
       ],
     );
   }

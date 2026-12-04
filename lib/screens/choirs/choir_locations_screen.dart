@@ -107,7 +107,7 @@ class _ChoirLocationsScreenState extends State<ChoirLocationsScreen> {
                         children: [
                           Text(
                             context.tr('clIntro'),
-                            style: const TextStyle(color: Sky.ink),
+                            style: TextStyle(color: Sky.ink),
                           ),
                           const SizedBox(height: 12),
                           Row(
@@ -146,7 +146,7 @@ class _ChoirLocationsScreenState extends State<ChoirLocationsScreen> {
                     const SizedBox(height: 8),
                     Text(
                       context.tr('clMissingTitle'),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 16,
                         color: Sky.ink,
@@ -170,7 +170,7 @@ class _ChoirLocationsScreenState extends State<ChoirLocationsScreen> {
                                   children: [
                                     Text(
                                       c.name,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontWeight: FontWeight.w700,
                                         color: Sky.ink,
                                       ),
@@ -221,7 +221,7 @@ class _ChoirLocationsScreenState extends State<ChoirLocationsScreen> {
                     const SizedBox(height: 16),
                     Text(
                       context.tr('clSpellingTitle'),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 16,
                         color: Sky.ink,
@@ -230,7 +230,7 @@ class _ChoirLocationsScreenState extends State<ChoirLocationsScreen> {
                     const SizedBox(height: 4),
                     Text(
                       context.tr('clSpellingHelp'),
-                      style: const TextStyle(fontSize: 12, color: Sky.mute),
+                      style: TextStyle(fontSize: 12, color: Sky.mute),
                     ),
                     const SizedBox(height: 8),
                     ..._spellingSections(fields),

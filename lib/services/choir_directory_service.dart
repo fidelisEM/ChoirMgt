@@ -19,6 +19,7 @@ class ChoirRelations {
     this.memberOf = const {},
     this.roles = const {},
     this.pending = const {},
+    this.managed = const {},
   });
 
   /// Choirs they are an active member of.
@@ -29,6 +30,17 @@ class ChoirRelations {
 
   /// Choir id to the id of the request they are waiting on.
   final Map<String, String> pending;
+
+  /// Choirs they run or may manage. They need not be a member of these: a
+  /// leader or an account Admin looks after choirs without belonging to them.
+  final Set<String> managed;
+
+  ChoirRelations withManaged(Set<String> managed) => ChoirRelations(
+    memberOf: memberOf,
+    roles: roles,
+    pending: pending,
+    managed: managed,
+  );
 }
 
 /// Dioceses and the parishes known in each, for the filters.
@@ -72,7 +84,11 @@ class ChoirDirectoryService {
   }) async {
     final mine = relations.memberOf;
     final waiting = relations.pending.keys.toSet();
+    final managed = relations.managed;
     if (filter == ChoirFilter.mine && mine.isEmpty) {
+      return const ChoirPage([], hasMore: false);
+    }
+    if (filter == ChoirFilter.managed && managed.isEmpty) {
       return const ChoirPage([], hasMore: false);
     }
     if (filter == ChoirFilter.pending && waiting.isEmpty) {
@@ -80,14 +96,19 @@ class ChoirDirectoryService {
     }
 
     var q = _supabase.from('choirs').select();
-    if (filter != ChoirFilter.mine) q = q.eq('is_active', true);
+    // Switched-off choirs show only to the people they belong to or run.
+    if (filter != ChoirFilter.mine && filter != ChoirFilter.managed) {
+      q = q.eq('is_active', true);
+    }
     switch (filter) {
       case ChoirFilter.mine:
         q = q.inFilter('id', mine.toList());
+      case ChoirFilter.managed:
+        q = q.inFilter('id', managed.toList());
       case ChoirFilter.pending:
         q = q.inFilter('id', waiting.toList());
       case ChoirFilter.available:
-        final out = {...mine, ...waiting};
+        final out = {...mine, ...waiting, ...managed};
         if (out.isNotEmpty) q = q.not('id', 'in', '(${out.join(',')})');
       case ChoirFilter.all:
         break;

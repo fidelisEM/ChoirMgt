@@ -445,7 +445,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         ],
       ),
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
+        decoration: BoxDecoration(gradient: AppColors.backgroundGradient),
         child: PageColumn(
           child: _loading
               ? const Center(child: CircularProgressIndicator())
@@ -860,7 +860,7 @@ class _Card extends StatelessWidget {
     width: double.infinity,
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: AppColors.surface,
       borderRadius: BorderRadius.circular(16),
       boxShadow: [
         BoxShadow(
@@ -899,7 +899,7 @@ class _Line extends StatelessWidget {
     child: Row(
       children: [
         Expanded(
-          child: Text(label, style: const TextStyle(color: AppColors.gray500)),
+          child: Text(label, style: TextStyle(color: AppColors.gray500)),
         ),
         Text(
           value,

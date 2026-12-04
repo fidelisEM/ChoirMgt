@@ -43,87 +43,90 @@ class DashPanel extends StatelessWidget {
         border: Border.all(color: Dash.line),
         boxShadow: Dash.shadow,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 4,
-                height: 20,
-                decoration: BoxDecoration(
-                  color: Dash.gold,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              const SizedBox(width: 10),
-              if (icon != null) ...[
-                Icon(icon, size: 18, color: Dash.navyMid),
-                const SizedBox(width: 6),
-              ],
-              Expanded(
-                child: Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 16,
-                    color: Dash.navy,
-                  ),
-                ),
-              ),
-              if (period != null)
+      child: Material(
+        type: MaterialType.transparency,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 3,
-                  ),
+                  width: 4,
+                  height: 20,
                   decoration: BoxDecoration(
-                    color: Dash.goldSoft,
-                    borderRadius: BorderRadius.circular(20),
+                    color: Dash.gold,
+                    borderRadius: BorderRadius.circular(2),
                   ),
+                ),
+                const SizedBox(width: 10),
+                if (icon != null) ...[
+                  Icon(icon, size: 18, color: Dash.navyMid),
+                  const SizedBox(width: 6),
+                ],
+                Expanded(
                   child: Text(
-                    period!,
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF7A5C14),
+                      fontWeight: FontWeight.w800,
+                      fontSize: 16,
+                      color: Dash.navy,
                     ),
                   ),
                 ),
-              ?trailing,
-            ],
-          ),
-          const SizedBox(height: 14),
-          if (loading)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 28),
-              child: Center(
-                child: SizedBox(
-                  width: 26,
-                  height: 26,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.5,
-                    color: Dash.navyLight,
+                if (period != null)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Dash.goldSoft,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      period!,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: Dash.goldInk,
+                      ),
+                    ),
+                  ),
+                ?trailing,
+              ],
+            ),
+            const SizedBox(height: 14),
+            if (loading)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 28),
+                child: Center(
+                  child: SizedBox(
+                    width: 26,
+                    height: 26,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      color: Dash.navyLight,
+                    ),
                   ),
                 ),
-              ),
-            )
-          else if (unavailable)
-            DashMessage(
-              icon: Icons.cloud_off_rounded,
-              text: context.tr('dashUnavailable'),
-              action: onRetry == null
-                  ? null
-                  : TextButton(
-                      onPressed: onRetry,
-                      child: Text(context.tr('retry')),
-                    ),
-            )
-          else
-            child,
-        ],
+              )
+            else if (unavailable)
+              DashMessage(
+                icon: Icons.cloud_off_rounded,
+                text: context.tr('dashUnavailable'),
+                action: onRetry == null
+                    ? null
+                    : TextButton(
+                        onPressed: onRetry,
+                        child: Text(context.tr('retry')),
+                      ),
+              )
+            else
+              child,
+          ],
+        ),
       ),
     );
   }
@@ -155,7 +158,7 @@ class DashMessage extends StatelessWidget {
             Text(
               text,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Dash.mute, fontSize: 13),
+              style: TextStyle(color: Dash.mute, fontSize: 13),
             ),
             ?action,
           ],
@@ -228,7 +231,7 @@ class DashStatTile extends StatelessWidget {
                     if (unavailable)
                       Tooltip(
                         message: context.tr('dashUnavailable'),
-                        child: const Icon(
+                        child: Icon(
                           Icons.info_outline_rounded,
                           size: 18,
                           color: Dash.mute,
@@ -274,7 +277,7 @@ class DashStatTile extends StatelessWidget {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                     color: Dash.ink,
@@ -284,7 +287,7 @@ class DashStatTile extends StatelessWidget {
                   unavailable ? context.tr('dashUnavailable') : subtitle ?? '',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 11, color: Dash.mute),
+                  style: TextStyle(fontSize: 11, color: Dash.mute),
                 ),
               ],
             ),
@@ -343,7 +346,7 @@ class DashBars extends StatelessWidget {
                               child: Text(
                                 format?.call(values[i]!) ??
                                     values[i]!.toStringAsFixed(0),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 10,
                                   color: Dash.mute,
                                 ),
@@ -370,7 +373,7 @@ class DashBars extends StatelessWidget {
                       labels[i],
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 10, color: Dash.mute),
+                      style: TextStyle(fontSize: 10, color: Dash.mute),
                     ),
                   ],
                 ),
@@ -413,7 +416,7 @@ class DashHBars extends StatelessWidget {
                     r.label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12, color: Dash.mute),
+                    style: TextStyle(fontSize: 12, color: Dash.mute),
                   ),
                 ),
                 Expanded(
@@ -483,7 +486,7 @@ class DashMini extends StatelessWidget {
               color: value == null ? Dash.mute : color,
             ),
           ),
-          Text(label, style: const TextStyle(fontSize: 11, color: Dash.mute)),
+          Text(label, style: TextStyle(fontSize: 11, color: Dash.mute)),
         ],
       ),
     ),

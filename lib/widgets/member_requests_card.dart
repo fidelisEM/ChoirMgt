@@ -64,7 +64,7 @@ class _MemberRequestsCardState extends State<MemberRequestsCard> {
           Expanded(
             child: Text(
               context.tr('reqWaiting'),
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w600,
                 color: AppColors.gray800,
               ),

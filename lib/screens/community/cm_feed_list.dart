@@ -1,3 +1,4 @@
+import '../../theme/app_colors.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -252,7 +253,7 @@ class _CmFeedListState extends State<CmFeedList> {
                       context.tr(
                         widget.prayer ? 'cmSharePrayer' : 'cmShareSomething',
                       ),
-                      style: const TextStyle(color: Dash.mute),
+                      style: TextStyle(color: Dash.mute),
                     ),
                   ),
                   FilledButton.icon(
@@ -274,7 +275,7 @@ class _CmFeedListState extends State<CmFeedList> {
               padding: const EdgeInsets.only(bottom: 10),
               child: Text(
                 context.tr('cmPrayerIntro'),
-                style: const TextStyle(color: Dash.mute, fontSize: 12),
+                style: TextStyle(color: Dash.mute, fontSize: 12),
               ),
             ),
           Wrap(
@@ -293,7 +294,7 @@ class _CmFeedListState extends State<CmFeedList> {
                     isDense: true,
                     border: const OutlineInputBorder(),
                     filled: true,
-                    fillColor: Colors.white,
+                    fillColor: AppColors.surface,
                   ),
                 ),
               ),

@@ -184,7 +184,7 @@ class _MemberRequestsScreenState extends State<MemberRequestsScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('reqMemberRequests'))),
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
+        decoration: BoxDecoration(gradient: AppColors.backgroundGradient),
         child: PageColumn(
           child: _loading
               ? const Center(child: CircularProgressIndicator())
@@ -213,7 +213,7 @@ class _MemberRequestsScreenState extends State<MemberRequestsScreen> {
                           child: Center(
                             child: Text(
                               context.tr('reqNoOpen'),
-                              style: const TextStyle(color: AppColors.gray500),
+                              style: TextStyle(color: AppColors.gray500),
                             ),
                           ),
                         ),
@@ -231,7 +231,7 @@ class _MemberRequestsScreenState extends State<MemberRequestsScreen> {
                         const SizedBox(height: 16),
                         Text(
                           context.tr('joinReviewed'),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.w600,
                             color: AppColors.gray800,
                           ),
@@ -278,7 +278,7 @@ class _RequestCard extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.surface,
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
@@ -301,7 +301,7 @@ class _RequestCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               '${context.tr('reqFrom')}: $who  ·  $choirName  ·  ${DateFormat.yMMMd().format(request.createdAt)}',
-              style: const TextStyle(color: AppColors.gray500, fontSize: 13),
+              style: TextStyle(color: AppColors.gray500, fontSize: 13),
             ),
             if (request.subject.isNotEmpty) ...[
               const SizedBox(height: 8),
@@ -316,7 +316,7 @@ class _RequestCard extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 request.response!,
-                style: const TextStyle(
+                style: TextStyle(
                   fontStyle: FontStyle.italic,
                   color: AppColors.gray500,
                 ),

@@ -207,16 +207,16 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
       children: [
         Text(
           context.tr('memberRoleLabel'),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w600,
-            color: Colors.black87,
+            color: AppColors.gray800,
           ),
         ),
         const SizedBox(height: 12),
         Container(
           decoration: BoxDecoration(
-            border: Border.all(color: Colors.grey.shade300),
+            border: Border.all(color: AppColors.gray300),
             borderRadius: BorderRadius.circular(8),
           ),
           padding: const EdgeInsets.all(8),
@@ -373,7 +373,7 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
         const SizedBox(height: 8),
         Container(
           decoration: BoxDecoration(
-            border: Border.all(color: Colors.grey.shade300),
+            border: Border.all(color: AppColors.gray300),
             borderRadius: BorderRadius.circular(8),
           ),
           padding: const EdgeInsets.all(8),
@@ -596,10 +596,10 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.search_off,
                                 size: 64,
-                                color: Colors.grey,
+                                color: AppColors.gray500,
                               ),
                               const SizedBox(height: 16),
                               Text(context.tr('memberNoUsersFound')),
@@ -645,7 +645,7 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
                                       user.phoneNumber,
                                       style: TextStyle(
                                         fontSize: 12,
-                                        color: Colors.grey[600],
+                                        color: AppColors.gray600,
                                       ),
                                     ),
                                 ],
@@ -708,14 +708,14 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
                                       Text(
                                         _selectedUser!.email,
                                         style: TextStyle(
-                                          color: Colors.grey[600],
+                                          color: AppColors.gray600,
                                         ),
                                       ),
                                       if (_selectedUser!.phoneNumber.isNotEmpty)
                                         Text(
                                           _selectedUser!.phoneNumber,
                                           style: TextStyle(
-                                            color: Colors.grey[600],
+                                            color: AppColors.gray600,
                                           ),
                                         ),
                                       if (_selectedUser!
@@ -726,13 +726,13 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
                                             Icon(
                                               Icons.music_note,
                                               size: 14,
-                                              color: Colors.grey[600],
+                                              color: AppColors.gray600,
                                             ),
                                             const SizedBox(width: 4),
                                             Text(
                                               '${context.tr('memberSuggestedChoirLabel')}: ${_selectedUser!.suggestedChoir}',
                                               style: TextStyle(
-                                                color: Colors.grey[600],
+                                                color: AppColors.gray600,
                                                 fontSize: 12,
                                               ),
                                             ),

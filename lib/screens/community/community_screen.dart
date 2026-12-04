@@ -232,7 +232,7 @@ class _CommunityScreenState extends State<CommunityScreen>
                       alignment: Alignment.centerLeft,
                       child: Text(
                         context.tr('cmSubtitle'),
-                        style: const TextStyle(color: Dash.mute),
+                        style: TextStyle(color: Dash.mute),
                       ),
                     ),
                   ),
@@ -310,7 +310,7 @@ class _CommunityScreenState extends State<CommunityScreen>
                   ),
                   Text(
                     context.tr('cmOfficial'),
-                    style: const TextStyle(fontSize: 11, color: Dash.mute),
+                    style: TextStyle(fontSize: 11, color: Dash.mute),
                   ),
                 ],
               ),

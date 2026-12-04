@@ -1,3 +1,4 @@
+import '../../widgets/dashboard/dash_palette.dart';
 import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
@@ -205,7 +206,7 @@ class _StatementMatchScreenState extends State<StatementMatchScreen> {
                 children: [
                   Text(
                     context.tr('smHelp'),
-                    style: const TextStyle(color: Sky.mute, fontSize: 12),
+                    style: TextStyle(color: Sky.mute, fontSize: 12),
                   ),
                   const SizedBox(height: 10),
                   Text(
@@ -245,7 +246,7 @@ class _StatementMatchScreenState extends State<StatementMatchScreen> {
                       padding: const EdgeInsets.only(top: 10),
                       child: Text(
                         '${s.lines.length} ${context.tr('smLinesRead')} · ${s.skipped} ${context.tr('smSkipped')}',
-                        style: const TextStyle(fontSize: 12, color: Sky.mute),
+                        style: TextStyle(fontSize: 12, color: Sky.mute),
                       ),
                     ),
                     _heading(
@@ -255,7 +256,7 @@ class _StatementMatchScreenState extends State<StatementMatchScreen> {
                     if (r.safeMatches.isEmpty)
                       Text(
                         context.tr('smNoneReady'),
-                        style: const TextStyle(color: Sky.mute),
+                        style: TextStyle(color: Sky.mute),
                       ),
                     for (final m in r.safeMatches)
                       SkyCard(
@@ -300,10 +301,7 @@ class _StatementMatchScreenState extends State<StatementMatchScreen> {
                         ),
                       ),
                     if (r.matches.any((m) => !m.safe)) ...[
-                      _heading(
-                        context.tr('smCheck'),
-                        color: const Color(0xFFB45309),
-                      ),
+                      _heading(context.tr('smCheck'), color: Dash.amberInk),
                       for (final m in r.matches.where((m) => !m.safe))
                         SkyCard(
                           accent: AppColors.warning,
@@ -319,17 +317,14 @@ class _StatementMatchScreenState extends State<StatementMatchScreen> {
                               ),
                               Text(
                                 _why(m),
-                                style: const TextStyle(
-                                  color: Color(0xFFB45309),
+                                style: TextStyle(
+                                  color: Dash.amberInk,
                                   fontSize: 12,
                                 ),
                               ),
                               Text(
                                 '${m.line.reference} · ${_date(m.line.date)} · ${m.line.details}',
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: Sky.mute,
-                                ),
+                                style: TextStyle(fontSize: 12, color: Sky.mute),
                               ),
                             ],
                           ),
@@ -360,7 +355,7 @@ class _StatementMatchScreenState extends State<StatementMatchScreen> {
                       _heading(context.tr('smUnreported')),
                       Text(
                         context.tr('smUnreportedHelp'),
-                        style: const TextStyle(fontSize: 12, color: Sky.mute),
+                        style: TextStyle(fontSize: 12, color: Sky.mute),
                       ),
                       const SizedBox(height: 6),
                       for (final l in r.linesWithoutClaim)

@@ -164,7 +164,7 @@ class _CmModerationTabState extends State<CmModerationTab> {
                       ),
                       Text(
                         '${context.tr('cmReportedBy')} ${r.reporterName} · ${f.format(r.createdAt)}',
-                        style: const TextStyle(fontSize: 12, color: Dash.mute),
+                        style: TextStyle(fontSize: 12, color: Dash.mute),
                       ),
                       if ((r.details ?? '').isNotEmpty) Text('“${r.details}”'),
                       const Divider(),
@@ -180,7 +180,7 @@ class _CmModerationTabState extends State<CmModerationTab> {
                       if ((r.resolutionNote ?? '').isNotEmpty)
                         Text(
                           '${context.tr('cmResolution')}: ${r.resolutionNote}',
-                          style: const TextStyle(color: Dash.mute),
+                          style: TextStyle(color: Dash.mute),
                         ),
                       if (r.status == 'open')
                         Wrap(
@@ -259,7 +259,7 @@ class _CmModerationTabState extends State<CmModerationTab> {
                   if (q.log.isEmpty)
                     Text(
                       context.tr('cmNoLog'),
-                      style: const TextStyle(color: Dash.mute),
+                      style: TextStyle(color: Dash.mute),
                     ),
                   for (final l in q.log)
                     ListTile(

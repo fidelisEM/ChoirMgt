@@ -326,15 +326,12 @@ class _YearStatementScreenState extends State<YearStatementScreen> {
           children: [
             Text(
               '${context.tr('ysTitle')} ${s.year}',
-              style: const TextStyle(
-                fontWeight: FontWeight.w800,
-                color: Sky.ink,
-              ),
+              style: TextStyle(fontWeight: FontWeight.w800, color: Sky.ink),
             ),
             const SizedBox(height: 6),
             Text(
               s.name,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w800,
                 color: Sky.ink,
@@ -346,14 +343,14 @@ class _YearStatementScreenState extends State<YearStatementScreen> {
                 s.choir,
                 if (s.parish.isNotEmpty) s.parish,
               ].where((x) => x.isNotEmpty).join(' · '),
-              style: const TextStyle(color: Sky.mute),
+              style: TextStyle(color: Sky.mute),
             ),
             if (s.generatedAt != null)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
                   '${context.tr('ysPrepared')} ${DateFormat('d MMM y').format(s.generatedAt!)}',
-                  style: const TextStyle(fontSize: 11, color: Sky.mute),
+                  style: TextStyle(fontSize: 11, color: Sky.mute),
                 ),
               ),
           ],

@@ -89,7 +89,7 @@ class _EventReportScreenState extends State<EventReportScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('evReport'))),
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
+        decoration: BoxDecoration(gradient: AppColors.backgroundGradient),
         child: PageColumn(
           child: _loading
               ? const Center(child: CircularProgressIndicator())
@@ -123,7 +123,7 @@ class _EventReportScreenState extends State<EventReportScreen> {
                     if (!hasAttendance)
                       Text(
                         context.tr('evNoAttendanceYet'),
-                        style: const TextStyle(color: AppColors.gray500),
+                        style: TextStyle(color: AppColors.gray500),
                       )
                     else ...[
                       _Block(
@@ -178,10 +178,7 @@ class _Block extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: Text(
-                    r.$1,
-                    style: const TextStyle(color: AppColors.gray500),
-                  ),
+                  child: Text(r.$1, style: TextStyle(color: AppColors.gray500)),
                 ),
                 Text(r.$2, style: const TextStyle(fontWeight: FontWeight.bold)),
               ],
@@ -215,7 +212,7 @@ class _Names extends StatelessWidget {
 }
 
 BoxDecoration _card() => BoxDecoration(
-  color: Colors.white,
+  color: AppColors.surface,
   borderRadius: BorderRadius.circular(16),
   boxShadow: [
     BoxShadow(

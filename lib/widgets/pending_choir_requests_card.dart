@@ -61,7 +61,7 @@ class _PendingChoirRequestsCardState extends State<PendingChoirRequestsCard> {
               children: [
                 Text(
                   context.tr('crQueueTitle'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 16,
                     color: AppColors.gray800,
@@ -69,12 +69,12 @@ class _PendingChoirRequestsCardState extends State<PendingChoirRequestsCard> {
                 ),
                 Text(
                   '$_count ${context.tr('crWaiting').toLowerCase()}',
-                  style: const TextStyle(color: AppColors.gray600),
+                  style: TextStyle(color: AppColors.gray600),
                 ),
               ],
             ),
           ),
-          const Icon(Icons.chevron_right, color: AppColors.gray400),
+          Icon(Icons.chevron_right, color: AppColors.gray400),
         ],
       ),
     );

@@ -1,3 +1,4 @@
+import '../../theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_form_builder/flutter_form_builder.dart';
 import 'package:form_builder_validators/form_builder_validators.dart';
@@ -332,7 +333,7 @@ class _CreateSessionScreenState extends State<CreateSessionScreen> {
       case EventType.meeting:
         return Colors.orange;
       case EventType.other:
-        return Colors.grey;
+        return AppColors.gray500;
     }
   }
 

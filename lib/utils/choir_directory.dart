@@ -1,7 +1,7 @@
 import '../models/choir_model.dart';
 
 /// Which choirs the list shows, by the person's relation to them.
-enum ChoirFilter { all, mine, available, pending }
+enum ChoirFilter { all, mine, managed, available, pending }
 
 /// How one person stands with one choir. Exactly one applies, so a card never
 /// offers conflicting actions (nobody is asked to join a choir they are in).
@@ -43,7 +43,9 @@ ChoirRelation relationOf({
   if (isManager) return ChoirRelation.manager;
   if (isMember) return ChoirRelation.member;
   if (hasPending) return ChoirRelation.pending;
-  return choir.isActive ? ChoirRelation.available : ChoirRelation.closed;
+  return choir.isActive && choir.acceptsRequests
+      ? ChoirRelation.available
+      : ChoirRelation.closed;
 }
 
 /// The actions for [relation], in the order shown. Managing is offered only to

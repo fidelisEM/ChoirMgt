@@ -80,7 +80,7 @@ class _PendingRequestsCardState extends State<PendingRequestsCard> {
               Expanded(
                 child: Text(
                   context.tr('joinPendingRequests'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
                     color: AppColors.gray800,
@@ -90,7 +90,7 @@ class _PendingRequestsCardState extends State<PendingRequestsCard> {
               IconButton(
                 tooltip: context.tr('joinRefresh'),
                 onPressed: _load,
-                icon: const Icon(Icons.refresh, color: AppColors.gray500),
+                icon: Icon(Icons.refresh, color: AppColors.gray500),
               ),
             ],
           ),
@@ -125,7 +125,7 @@ class _PendingRequestsCardState extends State<PendingRequestsCard> {
                       ),
                     ),
                   ),
-                  const Icon(Icons.chevron_right, color: AppColors.gray400),
+                  Icon(Icons.chevron_right, color: AppColors.gray400),
                 ],
               ),
             ),

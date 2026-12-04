@@ -128,7 +128,7 @@ class _SampleDataScreenState extends State<SampleDataScreen> {
         foregroundColor: Colors.white,
       ),
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
+        decoration: BoxDecoration(gradient: AppColors.backgroundGradient),
         child: PageColumn(
           child: SafeArea(
             child: Padding(
@@ -301,10 +301,10 @@ class _SampleDataScreenState extends State<SampleDataScreen> {
                                   width: double.infinity,
                                   padding: const EdgeInsets.all(12),
                                   decoration: BoxDecoration(
-                                    color: Colors.grey[100],
+                                    color: AppColors.gray100,
                                     borderRadius: BorderRadius.circular(8),
                                     border: Border.all(
-                                      color: Colors.grey[300]!,
+                                      color: AppColors.gray300,
                                     ),
                                   ),
                                   child: SingleChildScrollView(
@@ -313,7 +313,7 @@ class _SampleDataScreenState extends State<SampleDataScreen> {
                                       style: TextStyle(
                                         fontFamily: 'monospace',
                                         fontSize: 12,
-                                        color: Colors.grey[800],
+                                        color: AppColors.gray800,
                                       ),
                                     ),
                                   ),

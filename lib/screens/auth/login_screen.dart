@@ -243,7 +243,7 @@ class _LoginScreenState extends State<LoginScreen>
                                       label: context.tr('emailAddress'),
                                       hint: context.tr('enterEmail'),
                                       keyboardType: TextInputType.emailAddress,
-                                      prefixIcon: const Icon(
+                                      prefixIcon: Icon(
                                         Icons.email_rounded,
                                         color: AppColors.gray500,
                                       ),
@@ -257,7 +257,7 @@ class _LoginScreenState extends State<LoginScreen>
                                       label: context.tr('password'),
                                       hint: context.tr('enterPassword'),
                                       obscureText: true,
-                                      prefixIcon: const Icon(
+                                      prefixIcon: Icon(
                                         Icons.lock_rounded,
                                         color: AppColors.gray500,
                                       ),
@@ -318,9 +318,7 @@ class _LoginScreenState extends State<LoginScreen>
                               children: [
                                 Text(
                                   context.tr('dontHaveAccount'),
-                                  style: const TextStyle(
-                                    color: AppColors.gray600,
-                                  ),
+                                  style: TextStyle(color: AppColors.gray600),
                                 ),
                                 GestureDetector(
                                   onTap: () =>

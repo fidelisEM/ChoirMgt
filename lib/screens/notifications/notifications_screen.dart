@@ -44,7 +44,7 @@ class NotificationsScreen extends StatelessWidget {
         ],
       ),
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
+        decoration: BoxDecoration(gradient: AppColors.backgroundGradient),
         child: PageColumn(
           child: RefreshIndicator(
             onRefresh: controller.refresh,
@@ -129,7 +129,7 @@ class NotificationsScreen extends StatelessWidget {
                                     padding: const EdgeInsets.only(top: 2),
                                     child: Text(
                                       _body(context, n),
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         color: AppColors.gray600,
                                         fontSize: 13,
                                       ),
@@ -141,7 +141,7 @@ class NotificationsScreen extends StatelessWidget {
                           const SizedBox(width: 8),
                           Text(
                             notificationTime(n.createdAt, now),
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: AppColors.gray500,
                               fontSize: 12,
                             ),

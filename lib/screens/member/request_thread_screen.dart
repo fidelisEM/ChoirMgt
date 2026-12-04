@@ -202,7 +202,7 @@ class _RequestThreadScreenState extends State<RequestThreadScreen> {
               mine
                   ? context.tr('reqTaken')
                   : context.tr('reqAssignedElsewhere'),
-              style: const TextStyle(color: AppColors.gray500, fontSize: 12),
+              style: TextStyle(color: AppColors.gray500, fontSize: 12),
             ),
           for (final note in _notes)
             Padding(
@@ -260,7 +260,7 @@ class _RequestThreadScreenState extends State<RequestThreadScreen> {
         ],
       ),
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
+        decoration: BoxDecoration(gradient: AppColors.backgroundGradient),
         child: PageColumn(
           child: Column(
             children: [
@@ -294,7 +294,7 @@ class _RequestThreadScreenState extends State<RequestThreadScreen> {
                               if (_request.handledAt != null)
                                 Text(
                                   '${context.tr('reqUpdated')} ${DateFormat.yMMMd().add_Hm().format(_request.handledAt!.toLocal())}',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     color: AppColors.gray500,
                                     fontSize: 12,
                                   ),
@@ -331,9 +331,7 @@ class _RequestThreadScreenState extends State<RequestThreadScreen> {
                               child: Center(
                                 child: Text(
                                   context.tr('reqClosed'),
-                                  style: const TextStyle(
-                                    color: AppColors.gray500,
-                                  ),
+                                  style: TextStyle(color: AppColors.gray500),
                                 ),
                               ),
                             ),
@@ -345,7 +343,7 @@ class _RequestThreadScreenState extends State<RequestThreadScreen> {
                   top: false,
                   child: Container(
                     padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
-                    color: Colors.white,
+                    color: AppColors.surface,
                     child: Row(
                       children: [
                         Expanded(
@@ -416,7 +414,7 @@ class _Bubble extends StatelessWidget {
           children: [
             Text(
               '$who  ·  ${DateFormat.yMMMd().add_Hm().format(at.toLocal())}',
-              style: const TextStyle(color: AppColors.gray500, fontSize: 12),
+              style: TextStyle(color: AppColors.gray500, fontSize: 12),
             ),
             const SizedBox(height: 4),
             Text(body),

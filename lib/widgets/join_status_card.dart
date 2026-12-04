@@ -80,7 +80,7 @@ class _JoinStatusCardState extends State<JoinStatusCard> {
                   Expanded(
                     child: Text(
                       context.tr('joinYourRequests'),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                         color: AppColors.gray800,
@@ -90,7 +90,7 @@ class _JoinStatusCardState extends State<JoinStatusCard> {
                   IconButton(
                     tooltip: context.tr('joinRefresh'),
                     onPressed: _refresh,
-                    icon: const Icon(Icons.refresh, color: AppColors.gray500),
+                    icon: Icon(Icons.refresh, color: AppColors.gray500),
                   ),
                 ],
               ),
@@ -106,7 +106,7 @@ class _JoinStatusCardState extends State<JoinStatusCard> {
                   child: Text(
                     context.tr('joinNoRequestsYet'),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: AppColors.gray600),
+                    style: TextStyle(color: AppColors.gray600),
                   ),
                 ),
               for (final request in notices)
@@ -200,7 +200,7 @@ class _NoticeRow extends StatelessWidget {
                   request.choirName.isEmpty ? '—' : request.choirName,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w600,
                     color: AppColors.gray800,
                   ),
@@ -221,10 +221,7 @@ class _NoticeRow extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(
                       request.response!.trim(),
-                      style: const TextStyle(
-                        color: AppColors.gray600,
-                        fontSize: 12,
-                      ),
+                      style: TextStyle(color: AppColors.gray600, fontSize: 12),
                     ),
                   ),
               ],

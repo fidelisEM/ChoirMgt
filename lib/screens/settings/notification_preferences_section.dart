@@ -100,7 +100,7 @@ class _NotificationPreferencesSectionState
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
           child: Text(
             context.tr('npEssential'),
-            style: const TextStyle(fontSize: 12, color: AppColors.gray500),
+            style: TextStyle(fontSize: 12, color: AppColors.gray500),
           ),
         ),
       ],

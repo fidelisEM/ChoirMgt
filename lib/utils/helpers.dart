@@ -1,3 +1,4 @@
+import '../theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
@@ -63,7 +64,7 @@ class Helpers {
       case 'suspended':
         return Colors.red;
       default:
-        return Colors.grey;
+        return AppColors.gray500;
     }
   }
 

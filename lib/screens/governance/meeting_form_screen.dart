@@ -142,7 +142,7 @@ class _MeetingFormScreenState extends State<MeetingFormScreen> {
         ),
       ),
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
+        decoration: BoxDecoration(gradient: AppColors.backgroundGradient),
         child: PageColumn(
           child: Form(
             key: _formKey,

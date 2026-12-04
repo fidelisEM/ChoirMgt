@@ -193,10 +193,7 @@ class _RegisterScreenState extends State<RegisterScreen>
           controller: _choirSearchController,
           label: context.tr('choirOptional'),
           hint: context.tr('searchChoirs'),
-          prefixIcon: const Icon(
-            Icons.music_note_rounded,
-            color: AppColors.gray500,
-          ),
+          prefixIcon: Icon(Icons.music_note_rounded, color: AppColors.gray500),
           onChanged: _filterChoirs,
         ),
         if (_showChoirResults)
@@ -582,7 +579,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                                       controller: _fullNameController,
                                       label: context.tr('fullName'),
                                       hint: context.tr('enterFullName'),
-                                      prefixIcon: const Icon(
+                                      prefixIcon: Icon(
                                         Icons.person_rounded,
                                         color: AppColors.gray500,
                                       ),
@@ -599,7 +596,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                                       label: context.tr('emailAddress'),
                                       hint: context.tr('enterEmail'),
                                       keyboardType: TextInputType.emailAddress,
-                                      prefixIcon: const Icon(
+                                      prefixIcon: Icon(
                                         Icons.email_rounded,
                                         color: AppColors.gray500,
                                       ),
@@ -613,7 +610,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                                       label: context.tr('phoneNumber'),
                                       hint: context.tr('enterPhoneNumber'),
                                       keyboardType: TextInputType.phone,
-                                      prefixIcon: const Icon(
+                                      prefixIcon: Icon(
                                         Icons.phone_rounded,
                                         color: AppColors.gray500,
                                       ),
@@ -634,7 +631,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                                       label: context.tr('password'),
                                       hint: context.tr('enterPassword'),
                                       obscureText: true,
-                                      prefixIcon: const Icon(
+                                      prefixIcon: Icon(
                                         Icons.lock_rounded,
                                         color: AppColors.gray500,
                                       ),
@@ -649,7 +646,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                                       label: context.tr('confirmPassword'),
                                       hint: context.tr('confirmPassword'),
                                       obscureText: true,
-                                      prefixIcon: const Icon(
+                                      prefixIcon: Icon(
                                         Icons.lock_outline_rounded,
                                         color: AppColors.gray500,
                                       ),
@@ -692,9 +689,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                               children: [
                                 Text(
                                   context.tr('alreadyHaveAccount'),
-                                  style: const TextStyle(
-                                    color: AppColors.gray600,
-                                  ),
+                                  style: TextStyle(color: AppColors.gray600),
                                 ),
                                 GestureDetector(
                                   onTap: () => Get.back(),

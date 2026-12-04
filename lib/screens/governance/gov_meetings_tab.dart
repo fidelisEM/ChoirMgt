@@ -1,3 +1,4 @@
+import '../../theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -158,7 +159,7 @@ class _GovMeetingsTabState extends State<GovMeetingsTab> {
       isDense: true,
       border: const OutlineInputBorder(),
       filled: true,
-      fillColor: Colors.white,
+      fillColor: AppColors.surface,
     );
     final shown = _shown;
     return RefreshIndicator(
@@ -563,7 +564,7 @@ class _GovMeetingScreenState extends State<GovMeetingScreen> {
                   child: _marks.isEmpty
                       ? Text(
                           context.tr('gvNoInvitees'),
-                          style: const TextStyle(color: Dash.mute),
+                          style: TextStyle(color: Dash.mute),
                         )
                       : Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -642,7 +643,7 @@ class _GovMeetingScreenState extends State<GovMeetingScreen> {
                   child: _m.minutes.isEmpty
                       ? Text(
                           context.tr('gvNoMinutes'),
-                          style: const TextStyle(color: Dash.mute),
+                          style: TextStyle(color: Dash.mute),
                         )
                       : Column(
                           crossAxisAlignment: CrossAxisAlignment.start,

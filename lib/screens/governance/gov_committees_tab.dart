@@ -376,7 +376,7 @@ class _GovCommitteeScreenState extends State<GovCommitteeScreen> {
                           cm.description,
                           cm.responsibilities,
                         ].where((s) => s.isNotEmpty).join('\n'),
-                        style: const TextStyle(color: Dash.mute),
+                        style: TextStyle(color: Dash.mute),
                       ),
                     ),
                   ),

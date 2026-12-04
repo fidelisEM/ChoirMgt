@@ -69,7 +69,7 @@ class _MyMembershipCardState extends State<MyMembershipCard> {
         children: [
           Text(
             context.tr('reqMyMembership'),
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.w600,
               fontSize: 16,
               color: AppColors.gray800,
@@ -154,15 +154,12 @@ class _Row extends StatelessWidget {
         children: [
           SizedBox(
             width: 140,
-            child: Text(
-              label,
-              style: const TextStyle(color: AppColors.gray500),
-            ),
+            child: Text(label, style: TextStyle(color: AppColors.gray500)),
           ),
           Expanded(
             child: Text(
               value,
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w600,
                 color: AppColors.gray800,
               ),

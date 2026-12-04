@@ -774,7 +774,7 @@ class _ContributionDetailScreenState extends State<ContributionDetailScreen> {
                         padding: const EdgeInsets.only(top: 14, bottom: 6),
                         child: Text(
                           context.tr('woWrittenOff'),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.w800,
                             color: Sky.ink,
                           ),
@@ -801,7 +801,7 @@ class _ContributionDetailScreenState extends State<ContributionDetailScreen> {
                                     ),
                                     Text(
                                       w.reason,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 12,
                                         color: Sky.mute,
                                       ),
@@ -809,7 +809,7 @@ class _ContributionDetailScreenState extends State<ContributionDetailScreen> {
                                     if (w.undone && w.undoReason.isNotEmpty)
                                       Text(
                                         w.undoReason,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 12,
                                           color: Sky.mute,
                                         ),

@@ -96,20 +96,17 @@ class _ReminderStatusCardState extends State<ReminderStatusCard> {
               children: [
                 Text(
                   line,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: Sky.ink,
-                  ),
+                  style: TextStyle(fontWeight: FontWeight.w700, color: Sky.ink),
                 ),
                 if (details.isNotEmpty)
                   Text(
                     details,
-                    style: const TextStyle(fontSize: 12, color: Sky.mute),
+                    style: TextStyle(fontSize: 12, color: Sky.mute),
                   ),
                 if (s.state == ReminderState.unavailable)
                   Text(
                     context.tr('rmHowToEnable'),
-                    style: const TextStyle(fontSize: 12, color: Sky.mute),
+                    style: TextStyle(fontSize: 12, color: Sky.mute),
                   ),
                 if (_error != null)
                   Text(

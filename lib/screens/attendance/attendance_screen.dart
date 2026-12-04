@@ -1,3 +1,4 @@
+import '../../theme/app_colors.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -93,6 +94,17 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       return;
     }
     await _reload();
+  }
+
+  /// Picks one of the person's choirs when none is chosen yet.
+  Future<void> _pickChoir(ChoirModel choir) async {
+    context.read<ChoirController>().selectChoir(choir);
+    setState(() {
+      _choirId = choir.id;
+      _loading = true;
+    });
+    await _reload();
+    if (mounted) setState(() => _loading = false);
   }
 
   String get _choirName => widget.testChoirId != null
@@ -343,11 +355,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       body: PageColumn(
         maxWidth: 1200,
         child: !hasChoir && !_loading
-            ? _Message(
-                icon: Icons.groups_outlined,
-                title: context.tr('memberSelectChoirPrompt'),
-                body: context.tr('memberChooseChoirHint'),
-              )
+            ? _NoChoir(onPicked: _pickChoir)
             : RefreshIndicator(
                 onRefresh: _reload,
                 child: LayoutBuilder(
@@ -358,7 +366,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                       children: [
                         Text(
                           context.tr('atSubtitle'),
-                          style: const TextStyle(color: Dash.mute),
+                          style: TextStyle(color: Dash.mute),
                         ),
                         const SizedBox(height: 12),
                         _periodBar(),
@@ -412,7 +420,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         const SizedBox(height: 6),
         Text(
           '${context.tr('atPeriod')}: $_periodLabel',
-          style: const TextStyle(fontSize: 12, color: Dash.mute),
+          style: TextStyle(fontSize: 12, color: Dash.mute),
         ),
       ],
     );
@@ -493,7 +501,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                   isDense: true,
                   border: const OutlineInputBorder(),
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: AppColors.surface,
                 ),
               ),
             ),
@@ -507,7 +515,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                   isDense: true,
                   border: const OutlineInputBorder(),
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: AppColors.surface,
                 ),
                 items: [
                   DropdownMenuItem(
@@ -600,10 +608,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                               ].join(' · '),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: Dash.mute,
-                              ),
+                              style: TextStyle(fontSize: 12, color: Dash.mute),
                             ),
                             const SizedBox(height: 6),
                             Wrap(
@@ -691,7 +696,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       children: [
         Text(
           context.tr('atTotalSessions').replaceAll('{n}', '${page.total}'),
-          style: const TextStyle(color: Dash.mute),
+          style: TextStyle(color: Dash.mute),
         ),
         Wrap(
           crossAxisAlignment: WrapCrossAlignment.center,
@@ -825,7 +830,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               .tr('atRankNote')
               .replaceAll('{n}', '$minMarksToRank')
               .replaceAll('{k}', '$repeatThreshold'),
-          style: const TextStyle(fontSize: 12, color: Dash.mute),
+          style: TextStyle(fontSize: 12, color: Dash.mute),
         ),
         const SizedBox(height: 10),
         LayoutBuilder(
@@ -846,7 +851,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   Widget _panel(String title, Widget child) => Container(
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: AppColors.surface,
       borderRadius: BorderRadius.circular(12),
       border: Border.all(color: Dash.line),
     ),
@@ -979,10 +984,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     int note = 0,
   }) {
     if (list.isEmpty) {
-      return Text(
-        context.tr('atNobody'),
-        style: const TextStyle(color: Dash.mute),
-      );
+      return Text(context.tr('atNobody'), style: TextStyle(color: Dash.mute));
     }
     return Column(
       children: [
@@ -1011,7 +1013,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             padding: const EdgeInsets.only(top: 4),
             child: Text(
               context.tr('atTooFew').replaceAll('{n}', '$note'),
-              style: const TextStyle(fontSize: 11, color: Dash.mute),
+              style: TextStyle(fontSize: 11, color: Dash.mute),
             ),
           ),
       ],
@@ -1053,11 +1055,39 @@ class _Message extends StatelessWidget {
           Text(
             body,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: Dash.mute),
+            style: TextStyle(color: Dash.mute),
           ),
         ],
         if (action != null) action!,
       ],
     ),
   );
+}
+
+/// Shown when no choir is chosen yet: the person's choirs to pick from.
+class _NoChoir extends StatelessWidget {
+  const _NoChoir({required this.onPicked});
+
+  final ValueChanged<ChoirModel> onPicked;
+
+  @override
+  Widget build(BuildContext context) {
+    final choirs = context.watch<ChoirController>().choirs;
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        _Message(
+          icon: Icons.groups_outlined,
+          title: context.tr('memberSelectChoirPrompt'),
+          body: context.tr('memberChooseChoirHint'),
+        ),
+        for (final c in choirs)
+          ListTile(
+            leading: Icon(Icons.music_note, color: Dash.navy),
+            title: Text(c.name),
+            onTap: () => onPicked(c),
+          ),
+      ],
+    );
+  }
 }

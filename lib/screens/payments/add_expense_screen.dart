@@ -143,11 +143,11 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
       fillColor: Colors.white,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Sky.line),
+        borderSide: BorderSide(color: Sky.line),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Sky.line),
+        borderSide: BorderSide(color: Sky.line),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),

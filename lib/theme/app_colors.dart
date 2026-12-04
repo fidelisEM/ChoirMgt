@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'app_brightness.dart';
+
 class AppColors {
   // Primary Colors
   static const Color primary = Color(0xFF6366F1);
@@ -24,16 +26,30 @@ class AppColors {
 
   // Neutral Colors - Light Theme
   static const Color white = Color(0xFFFFFFFF);
-  static const Color gray50 = Color(0xFFF8FAFC);
-  static const Color gray100 = Color(0xFFF1F5F9);
-  static const Color gray200 = Color(0xFFE2E8F0);
-  static const Color gray300 = Color(0xFFCBD5E1);
-  static const Color gray400 = Color(0xFF94A3B8);
-  static const Color gray500 = Color(0xFF64748B);
-  static const Color gray600 = Color(0xFF475569);
-  static const Color gray700 = Color(0xFF334155);
-  static const Color gray800 = Color(0xFF1E293B);
-  static const Color gray900 = Color(0xFF0F172A);
+  static Color get gray50 =>
+      AppBrightness.pick(const Color(0xFFF8FAFC), const Color(0xFF0B1220));
+  static Color get gray100 =>
+      AppBrightness.pick(const Color(0xFFF1F5F9), const Color(0xFF131D30));
+  static Color get gray200 =>
+      AppBrightness.pick(const Color(0xFFE2E8F0), const Color(0xFF26324A));
+  static Color get gray300 =>
+      AppBrightness.pick(const Color(0xFFCBD5E1), const Color(0xFF334155));
+  static Color get gray400 =>
+      AppBrightness.pick(const Color(0xFF94A3B8), const Color(0xFF8494AB));
+  static Color get gray500 =>
+      AppBrightness.pick(const Color(0xFF64748B), const Color(0xFF9AA8BC));
+  static Color get gray600 =>
+      AppBrightness.pick(const Color(0xFF475569), const Color(0xFFB4C0D1));
+  static Color get gray700 =>
+      AppBrightness.pick(const Color(0xFF334155), const Color(0xFFCBD5E1));
+  static Color get gray800 =>
+      AppBrightness.pick(const Color(0xFF1E293B), const Color(0xFFE2E8F0));
+  static Color get gray900 =>
+      AppBrightness.pick(const Color(0xFF0F172A), const Color(0xFFF1F5F9));
+
+  /// The colour of a card or sheet: white, or the dark card colour.
+  static Color get surface =>
+      AppBrightness.pick(Colors.white, const Color(0xFF131D30));
 
   // Dark Theme Colors
   static const Color darkBackground = Color(0xFF0F172A);
@@ -53,7 +69,7 @@ class AppColors {
     colors: [secondary, secondaryLight],
   );
 
-  static const LinearGradient backgroundGradient = LinearGradient(
+  static LinearGradient get backgroundGradient => LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
     colors: [gray50, gray100],

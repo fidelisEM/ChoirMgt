@@ -75,7 +75,7 @@ class _VerifyReceiptScreenState extends State<VerifyReceiptScreen> {
                           ((d['amount'] ?? 0) as num).toDouble(),
                           '${d['currency'] ?? ''}',
                         ),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 28,
                           fontWeight: FontWeight.w800,
                           color: Sky.ink,
@@ -149,12 +149,12 @@ class _VerifyReceiptScreenState extends State<VerifyReceiptScreen> {
       children: [
         SizedBox(
           width: 110,
-          child: Text(label, style: const TextStyle(color: Sky.mute)),
+          child: Text(label, style: TextStyle(color: Sky.mute)),
         ),
         Expanded(
           child: Text(
             value,
-            style: const TextStyle(fontWeight: FontWeight.w600, color: Sky.ink),
+            style: TextStyle(fontWeight: FontWeight.w600, color: Sky.ink),
           ),
         ),
       ],

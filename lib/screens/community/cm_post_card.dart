@@ -78,7 +78,7 @@ class _CmPostCardState extends State<CmPostCard> {
                     Text(
                       '${timeAgo(context, p.createdAt, now)}'
                       '${p.editedAt == null ? '' : ' · ${context.tr('cmEdited')}'}',
-                      style: const TextStyle(fontSize: 12, color: Dash.mute),
+                      style: TextStyle(fontSize: 12, color: Dash.mute),
                     ),
                   ],
                 ),
@@ -192,7 +192,7 @@ class _CmPostCardState extends State<CmPostCard> {
                       if ((p.reactions[r] ?? 0) > 0)
                         '${p.reactions[r]} ${context.tr('cmReaction_$r')}',
                   ].join(' · '),
-                  style: const TextStyle(fontSize: 12, color: Dash.mute),
+                  style: TextStyle(fontSize: 12, color: Dash.mute),
                 ),
               const Spacer(),
               if (p.commentsEnabled && !p.isDraft)
@@ -210,7 +210,7 @@ class _CmPostCardState extends State<CmPostCard> {
               else if (!p.commentsEnabled)
                 Text(
                   context.tr('cmCommentsOff'),
-                  style: const TextStyle(fontSize: 12, color: Dash.mute),
+                  style: TextStyle(fontSize: 12, color: Dash.mute),
                 ),
             ],
           ),
@@ -255,7 +255,7 @@ class _CmPostCardState extends State<CmPostCard> {
           padding: const EdgeInsets.only(top: 8),
           child: Text(
             context.tr('cmMediaUnavailable'),
-            style: const TextStyle(color: Dash.mute),
+            style: TextStyle(color: Dash.mute),
           ),
         );
       }

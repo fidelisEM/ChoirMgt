@@ -243,11 +243,11 @@ class _AddMusicScreenState extends State<AddMusicScreen> {
       fillColor: MusicLibraryColors.background,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: const BorderSide(color: MusicLibraryColors.border),
+        borderSide: BorderSide(color: MusicLibraryColors.border),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
-        borderSide: const BorderSide(color: MusicLibraryColors.border),
+        borderSide: BorderSide(color: MusicLibraryColors.border),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),
@@ -574,7 +574,7 @@ class _AddMusicScreenState extends State<AddMusicScreen> {
         Expanded(
           child: OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
-              side: const BorderSide(color: MusicLibraryColors.border),
+              side: BorderSide(color: MusicLibraryColors.border),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(8),
               ),
@@ -594,7 +594,7 @@ class _AddMusicScreenState extends State<AddMusicScreen> {
           const SizedBox(width: 8),
           IconButton(
             tooltip: context.tr('remove'),
-            icon: const Icon(
+            icon: Icon(
               Icons.close,
               size: 18,
               color: MusicLibraryColors.textSecondary,

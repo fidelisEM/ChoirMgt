@@ -157,7 +157,7 @@ class _ResolutionFormScreenState extends State<ResolutionFormScreen> {
         ],
       ),
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
+        decoration: BoxDecoration(gradient: AppColors.backgroundGradient),
         child: PageColumn(
           child: Form(
             key: _formKey,

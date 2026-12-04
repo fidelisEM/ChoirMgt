@@ -543,7 +543,7 @@ class _CashBookScreenState extends State<CashBookScreen> {
         children: [
           Text(
             '${context.tr('payCurrencyLabel')}: ',
-            style: const TextStyle(color: Sky.mute),
+            style: TextStyle(color: Sky.mute),
           ),
           DropdownButton<String>(
             value: _currency,
@@ -563,7 +563,7 @@ class _CashBookScreenState extends State<CashBookScreen> {
               _periodText,
               textAlign: TextAlign.end,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12, color: Sky.mute),
+              style: TextStyle(fontSize: 12, color: Sky.mute),
             ),
           ),
         ],
@@ -627,7 +627,7 @@ class _CashBookScreenState extends State<CashBookScreen> {
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
                   '${context.tr('cbClosedUpTo')} ${DateFormat('d MMM y').format(b.lastClosed!)}',
-                  style: const TextStyle(fontSize: 12, color: Sky.mute),
+                  style: TextStyle(fontSize: 12, color: Sky.mute),
                 ),
               ),
             if (!b.hasOpening)
@@ -635,7 +635,7 @@ class _CashBookScreenState extends State<CashBookScreen> {
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
                   context.tr('cbNoOpening'),
-                  style: const TextStyle(fontSize: 12, color: Sky.mute),
+                  style: TextStyle(fontSize: 12, color: Sky.mute),
                 ),
               ),
           ],
@@ -668,7 +668,7 @@ class _CashBookScreenState extends State<CashBookScreen> {
                       e.title.isEmpty
                           ? context.tr('cbKind_${e.kind}')
                           : e.title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w700,
                         color: Sky.ink,
                       ),
@@ -676,7 +676,7 @@ class _CashBookScreenState extends State<CashBookScreen> {
                     ),
                     Text(
                       '${fmt.format(e.date)} · ${context.tr('cbKind_${e.kind}')}${e.reference.isEmpty ? '' : ' · ${e.reference}'}',
-                      style: const TextStyle(fontSize: 12, color: Sky.mute),
+                      style: TextStyle(fontSize: 12, color: Sky.mute),
                     ),
                   ],
                 ),
@@ -695,7 +695,7 @@ class _CashBookScreenState extends State<CashBookScreen> {
                   ),
                   Text(
                     formatMoney(e.balance, b.currency),
-                    style: const TextStyle(fontSize: 11, color: Sky.mute),
+                    style: TextStyle(fontSize: 11, color: Sky.mute),
                   ),
                 ],
               ),
@@ -707,7 +707,7 @@ class _CashBookScreenState extends State<CashBookScreen> {
           padding: const EdgeInsets.only(top: 12, bottom: 6),
           child: Text(
             context.tr('cbClosedDays'),
-            style: const TextStyle(fontWeight: FontWeight.w800, color: Sky.ink),
+            style: TextStyle(fontWeight: FontWeight.w800, color: Sky.ink),
           ),
         ),
         for (final c in b.closings)
@@ -726,7 +726,7 @@ class _CashBookScreenState extends State<CashBookScreen> {
                       ),
                       Text(
                         '${context.tr('cbBookBalance')} ${formatMoney(c.bookBalance, b.currency)} · ${context.tr('cbCounted')} ${formatMoney(c.counted, b.currency)}',
-                        style: const TextStyle(fontSize: 12, color: Sky.mute),
+                        style: TextStyle(fontSize: 12, color: Sky.mute),
                       ),
                       if (c.note.isNotEmpty)
                         Text(c.note, style: const TextStyle(fontSize: 12)),

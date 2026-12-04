@@ -137,8 +137,8 @@ class _BasicPaymentsScreenState extends State<BasicPaymentsScreen> {
                 c,
           ];
           return Container(
-            decoration: const BoxDecoration(
-              color: Colors.white,
+            decoration: BoxDecoration(
+              color: AppColors.surface,
               borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
             ),
             padding: const EdgeInsets.only(top: 12),
@@ -192,7 +192,7 @@ class _BasicPaymentsScreenState extends State<BasicPaymentsScreen> {
                               color:
                                   choir.id == choirController.selectedChoir?.id
                                   ? AppColors.primary
-                                  : Colors.grey,
+                                  : AppColors.gray500,
                             ),
                             title: Text(choir.name),
                             subtitle: (choir.parish ?? '').isEmpty
@@ -243,9 +243,7 @@ class _BasicPaymentsScreenState extends State<BasicPaymentsScreen> {
 
         if (selectedChoir == null) {
           return Container(
-            decoration: const BoxDecoration(
-              gradient: AppColors.backgroundGradient,
-            ),
+            decoration: BoxDecoration(gradient: AppColors.backgroundGradient),
             child: Center(
               child: Padding(
                 padding: const EdgeInsets.all(32),
@@ -274,7 +272,7 @@ class _BasicPaymentsScreenState extends State<BasicPaymentsScreen> {
                     Text(
                       context.tr('paySelectChoirSubtitle'),
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.grey[600], fontSize: 16),
+                      style: TextStyle(color: AppColors.gray600, fontSize: 16),
                     ),
                     const SizedBox(height: 32),
                     if (choirController.choirs.isNotEmpty) ...[
@@ -313,7 +311,10 @@ class _BasicPaymentsScreenState extends State<BasicPaymentsScreen> {
                       const SizedBox(height: 16),
                       Text(
                         context.tr('or'),
-                        style: TextStyle(color: Colors.grey[500], fontSize: 14),
+                        style: TextStyle(
+                          color: AppColors.gray500,
+                          fontSize: 14,
+                        ),
                       ),
                       const SizedBox(height: 16),
                     ] else if (choirController.isLoading) ...[
@@ -364,9 +365,7 @@ class _BasicPaymentsScreenState extends State<BasicPaymentsScreen> {
             : 32.0;
 
         return Container(
-          decoration: const BoxDecoration(
-            gradient: AppColors.backgroundGradient,
-          ),
+          decoration: BoxDecoration(gradient: AppColors.backgroundGradient),
           child: SafeArea(
             child: Column(
               children: [
@@ -430,14 +429,14 @@ class _BasicPaymentsScreenState extends State<BasicPaymentsScreen> {
                                     children: [
                                       Text(
                                         context.tr('payTotalRevenue'),
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           color: AppColors.gray600,
                                           fontSize: 12,
                                         ),
                                         textAlign: TextAlign.center,
                                       ),
                                       const SizedBox(width: 4),
-                                      const Icon(
+                                      Icon(
                                         Icons.arrow_forward_ios,
                                         size: 12,
                                         color: AppColors.gray400,
@@ -553,7 +552,7 @@ class _BasicPaymentsScreenState extends State<BasicPaymentsScreen> {
                                       context.tr('payRecentPayments'),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 18,
                                         fontWeight: FontWeight.bold,
                                         color: AppColors.gray800,
@@ -665,17 +664,17 @@ class _BasicPaymentsScreenState extends State<BasicPaymentsScreen> {
                                       mainAxisAlignment:
                                           MainAxisAlignment.center,
                                       children: [
-                                        const Icon(
+                                        Icon(
                                           Icons.payment,
                                           size: 64,
-                                          color: Colors.grey,
+                                          color: AppColors.gray500,
                                         ),
                                         const SizedBox(height: 16),
                                         Text(
                                           context.tr('payNoPaymentsFound'),
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 18,
-                                            color: Colors.grey,
+                                            color: AppColors.gray500,
                                             fontWeight: FontWeight.w500,
                                           ),
                                         ),
@@ -779,10 +778,7 @@ class _BasicPaymentsScreenState extends State<BasicPaymentsScreen> {
                   const SizedBox(height: 4),
                   Text(
                     _getPaymentTypeLabel(type),
-                    style: const TextStyle(
-                      color: AppColors.gray600,
-                      fontSize: 14,
-                    ),
+                    style: TextStyle(color: AppColors.gray600, fontSize: 14),
                   ),
                   const SizedBox(height: 4),
                   Row(
@@ -792,7 +788,7 @@ class _BasicPaymentsScreenState extends State<BasicPaymentsScreen> {
                           '${Helpers.formatDate(date)} • ${id.length > 8 ? id.substring(0, 8) : id}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.gray500,
                             fontSize: 12,
                           ),
@@ -833,7 +829,7 @@ class _BasicPaymentsScreenState extends State<BasicPaymentsScreen> {
               ),
             IconButton(
               tooltip: context.tr('histReceipt'),
-              icon: const Icon(Icons.receipt_long, color: AppColors.gray600),
+              icon: Icon(Icons.receipt_long, color: AppColors.gray600),
               onPressed: () =>
                   saveReceipt(context, paymentId: id, isChoir: false),
             ),
@@ -973,8 +969,8 @@ class _BasicPaymentsScreenState extends State<BasicPaymentsScreen> {
     Get.bottomSheet(
       Container(
         height: MediaQuery.of(context).size.height * 0.8,
-        decoration: const BoxDecoration(
-          color: Colors.white,
+        decoration: BoxDecoration(
+          color: AppColors.surface,
           borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         ),
         child: Column(
@@ -985,7 +981,7 @@ class _BasicPaymentsScreenState extends State<BasicPaymentsScreen> {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: Colors.grey[300],
+                color: AppColors.gray300,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -1001,7 +997,7 @@ class _BasicPaymentsScreenState extends State<BasicPaymentsScreen> {
                     status == 'pending'
                         ? context.tr('pending')
                         : context.tr('paymentHistory'),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.bold,
                       color: AppColors.gray800,
@@ -1010,10 +1006,7 @@ class _BasicPaymentsScreenState extends State<BasicPaymentsScreen> {
                   const Spacer(),
                   Text(
                     '${completedPayments.length} ${context.tr('payPaymentsCountSuffix')}',
-                    style: const TextStyle(
-                      color: AppColors.gray600,
-                      fontSize: 16,
-                    ),
+                    style: TextStyle(color: AppColors.gray600, fontSize: 16),
                   ),
                 ],
               ),
@@ -1139,7 +1132,7 @@ class _BasicPaymentsScreenState extends State<BasicPaymentsScreen> {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColors.gray200),
         boxShadow: [
@@ -1186,7 +1179,7 @@ class _BasicPaymentsScreenState extends State<BasicPaymentsScreen> {
                         memberName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 16,
                           color: AppColors.gray800,
@@ -1213,21 +1206,14 @@ class _BasicPaymentsScreenState extends State<BasicPaymentsScreen> {
                   spacing: 4,
                   runSpacing: 4,
                   children: [
-                    const Icon(
-                      Icons.category,
-                      size: 14,
-                      color: AppColors.gray500,
-                    ),
+                    Icon(Icons.category, size: 14, color: AppColors.gray500),
                     const SizedBox(width: 4),
                     Text(
                       _getPaymentTypeLabel(type),
-                      style: const TextStyle(
-                        color: AppColors.gray600,
-                        fontSize: 14,
-                      ),
+                      style: TextStyle(color: AppColors.gray600, fontSize: 14),
                     ),
                     const SizedBox(width: 8),
-                    const Icon(
+                    Icon(
                       Icons.calendar_today,
                       size: 14,
                       color: AppColors.gray500,
@@ -1235,10 +1221,7 @@ class _BasicPaymentsScreenState extends State<BasicPaymentsScreen> {
                     const SizedBox(width: 4),
                     Text(
                       Helpers.formatDate(date),
-                      style: const TextStyle(
-                        color: AppColors.gray600,
-                        fontSize: 14,
-                      ),
+                      style: TextStyle(color: AppColors.gray600, fontSize: 14),
                     ),
                   ],
                 ),
@@ -1247,10 +1230,7 @@ class _BasicPaymentsScreenState extends State<BasicPaymentsScreen> {
                   '${context.tr('payIdPrefix')}: $id',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppColors.gray400,
-                    fontSize: 12,
-                  ),
+                  style: TextStyle(color: AppColors.gray400, fontSize: 12),
                 ),
               ],
             ),
@@ -1296,8 +1276,8 @@ class _ChoirPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
-      shape: const StadiumBorder(side: BorderSide(color: Sky.line)),
+      color: AppColors.surface,
+      shape: StadiumBorder(side: BorderSide(color: Sky.line)),
       child: InkWell(
         customBorder: const StadiumBorder(),
         onTap: canSwitch ? onTap : null,
@@ -1312,10 +1292,7 @@ class _ChoirPill extends StatelessWidget {
                 child: Text(
                   name,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: Sky.ink,
-                  ),
+                  style: TextStyle(fontWeight: FontWeight.w700, color: Sky.ink),
                 ),
               ),
               if (canSwitch) ...[
@@ -1397,14 +1374,11 @@ class _OwedTileState extends State<_OwedTile> {
                   child: Text(
                     context.tr('tdStillOwed'),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: AppColors.gray600,
-                      fontSize: 12,
-                    ),
+                    style: TextStyle(color: AppColors.gray600, fontSize: 12),
                   ),
                 ),
                 const SizedBox(width: 4),
-                const Icon(
+                Icon(
                   Icons.arrow_forward_ios,
                   size: 12,
                   color: AppColors.gray400,

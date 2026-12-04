@@ -127,14 +127,14 @@ extension _ChoirDetailReports on _ChoirDetailScreenState {
             subtitle: context.tr('choirFullPerformanceReportLabel'),
             onTap: () => _navigateToReport('comprehensive'),
           ),
-          const Divider(color: MusicLibraryColors.border),
+          Divider(color: MusicLibraryColors.border),
           _buildDetailedReportTile(
             icon: Icons.trending_up,
             title: context.tr('choirGrowthTrendsLabel'),
             subtitle: context.tr('choirMemberActivityGrowthLabel'),
             onTap: () => _navigateToReport('trends'),
           ),
-          const Divider(color: MusicLibraryColors.border),
+          Divider(color: MusicLibraryColors.border),
           _buildDetailedReportTile(
             icon: Icons.download,
             title: context.tr('choirExportDataLabel'),
@@ -162,7 +162,7 @@ extension _ChoirDetailReports on _ChoirDetailScreenState {
           subtitle,
           style: mlText(size: 12, color: MusicLibraryColors.textSecondary),
         ),
-        trailing: const Icon(
+        trailing: Icon(
           Icons.arrow_forward_ios,
           size: 14,
           color: MusicLibraryColors.textSecondary,

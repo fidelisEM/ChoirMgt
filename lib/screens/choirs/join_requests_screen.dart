@@ -42,7 +42,7 @@ class _JoinRequestsView extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('joinRequests'))),
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
+        decoration: BoxDecoration(gradient: AppColors.backgroundGradient),
         child: controller.isLoading && controller.requests.isEmpty
             ? const Center(child: CircularProgressIndicator())
             : RefreshIndicator(
@@ -73,7 +73,7 @@ class _JoinRequestsView extends StatelessWidget {
                       const SizedBox(height: 16),
                       Text(
                         context.tr('joinReviewed'),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w600,
                           color: AppColors.gray800,
                         ),
@@ -104,7 +104,7 @@ String _initial(String name) =>
     name.trim().isEmpty ? '?' : name.trim()[0].toUpperCase();
 
 BoxDecoration _cardDecoration() => BoxDecoration(
-  color: Colors.white,
+  color: AppColors.surface,
   borderRadius: BorderRadius.circular(16),
   boxShadow: [
     BoxShadow(
@@ -190,7 +190,7 @@ class _EmptyState extends StatelessWidget {
           Text(
             context.tr('joinNoPending'),
             textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.gray500),
+            style: TextStyle(color: AppColors.gray500),
           ),
         ],
       ),
@@ -216,7 +216,7 @@ class _InfoRow extends StatelessWidget {
             child: Text(
               text,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: AppColors.gray500, fontSize: 13),
+              style: TextStyle(color: AppColors.gray500, fontSize: 13),
             ),
           ),
         ],
@@ -326,7 +326,7 @@ class _PendingTile extends StatelessWidget {
                       name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w600,
                         fontSize: 16,
                         color: AppColors.gray800,
@@ -363,7 +363,7 @@ class _PendingTile extends StatelessWidget {
               ),
               child: Text(
                 message,
-                style: const TextStyle(
+                style: TextStyle(
                   fontStyle: FontStyle.italic,
                   color: AppColors.gray800,
                 ),
@@ -451,7 +451,7 @@ class _ReviewedTile extends StatelessWidget {
               name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: AppColors.gray800),
+              style: TextStyle(color: AppColors.gray800),
             ),
           ),
           const SizedBox(width: 8),

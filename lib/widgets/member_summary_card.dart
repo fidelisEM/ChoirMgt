@@ -68,7 +68,7 @@ class _MemberSummaryCardState extends State<MemberSummaryCard> {
         children: [
           Text(
             context.tr('portalMyChoirLife'),
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.w600,
               fontSize: 16,
               color: AppColors.gray800,
@@ -170,7 +170,7 @@ class _Tile extends StatelessWidget {
               Text(
                 label,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: AppColors.gray500, fontSize: 12),
+                style: TextStyle(color: AppColors.gray500, fontSize: 12),
               ),
             ],
           ),

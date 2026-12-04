@@ -1,3 +1,4 @@
+import '../../controllers/choir_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:provider/provider.dart';
@@ -28,7 +29,6 @@ class _ChoirSettingsScreenState extends State<ChoirSettingsScreen> {
   final _nameController = TextEditingController();
   final _descriptionController = TextEditingController();
   final _locationController = TextEditingController();
-  final _contactController = TextEditingController();
 
   bool _isPublic = true;
   bool _allowSelfRegistration = false;
@@ -41,9 +41,10 @@ class _ChoirSettingsScreenState extends State<ChoirSettingsScreen> {
     _nameController.text = widget.choir.name;
     _descriptionController.text = widget.choir.description;
     // These are placeholder fields for future implementation
-    _locationController.text = '';
-    _contactController.text = '';
-    _isPublic = true;
+    _locationController.text = widget.choir.location ?? '';
+    _isPublic = widget.choir.isListed;
+    _allowSelfRegistration = widget.choir.acceptsRequests;
+    _requireApproval = !widget.choir.autoApprove;
     // Set other settings to default values for now
   }
 
@@ -52,7 +53,6 @@ class _ChoirSettingsScreenState extends State<ChoirSettingsScreen> {
     _nameController.dispose();
     _descriptionController.dispose();
     _locationController.dispose();
-    _contactController.dispose();
     super.dispose();
   }
 
@@ -115,11 +115,6 @@ class _ChoirSettingsScreenState extends State<ChoirSettingsScreen> {
                       CustomTextField(
                         controller: _locationController,
                         label: context.tr('settingsLocation'),
-                      ),
-                      const SizedBox(height: 16),
-                      CustomTextField(
-                        controller: _contactController,
-                        label: context.tr('settingsContactInformation'),
                       ),
                     ],
                   ),
@@ -254,7 +249,7 @@ class _ChoirSettingsScreenState extends State<ChoirSettingsScreen> {
                     children: [
                       _buildSectionHeader(context.tr('settingsDangerZone')),
                       Card(
-                        color: Colors.red[50],
+                        color: AppColors.error.withValues(alpha: 0.1),
                         child: Padding(
                           padding: const EdgeInsets.all(16),
                           child: Column(
@@ -301,7 +296,7 @@ class _ChoirSettingsScreenState extends State<ChoirSettingsScreen> {
       padding: const EdgeInsets.fromLTRB(0, 24, 0, 8),
       child: Text(
         title,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 14,
           fontWeight: FontWeight.w600,
           color: AppColors.gray600,
@@ -328,12 +323,32 @@ class _ChoirSettingsScreenState extends State<ChoirSettingsScreen> {
         adminId: widget.choir.adminId,
         createdAt: widget.choir.createdAt,
         isActive: widget.choir.isActive,
+        location: _locationController.text.trim(),
       );
 
-      final success = await choirService.updateChoir(updatedChoir);
+      var success = await choirService.updateChoir(updatedChoir);
+      // Who can find the choir and how people join it. Joining without
+      // approval only applies while requests are accepted.
+      if (success) {
+        success = await choirService.saveJoinPolicy(
+          widget.choir.id,
+          listed: _isPublic,
+          acceptsRequests: _allowSelfRegistration,
+          autoApprove: _allowSelfRegistration && !_requireApproval,
+        );
+      }
       if (!mounted) return;
 
       if (success) {
+        context.read<ChoirController>().applySettings(
+          widget.choir.id,
+          name: updatedChoir.name,
+          description: updatedChoir.description,
+          location: _locationController.text.trim(),
+          listed: _isPublic,
+          acceptsRequests: _allowSelfRegistration,
+          autoApprove: _allowSelfRegistration && !_requireApproval,
+        );
         final updatedMessage = context.tr('settingsChoirSettingsUpdated');
         Get.back(); // pop before the snackbar, which is itself a route
         Helpers.showSuccessSnackbar(updatedMessage);

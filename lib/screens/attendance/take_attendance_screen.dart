@@ -300,7 +300,7 @@ class _TakeAttendanceScreenState extends State<TakeAttendanceScreen> {
         ),
       ),
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
+        decoration: BoxDecoration(gradient: AppColors.backgroundGradient),
         child: PageColumn(
           child: _loadingMembers
               ? const Center(child: CircularProgressIndicator())
@@ -389,7 +389,7 @@ class _TakeAttendanceScreenState extends State<TakeAttendanceScreen> {
                         _titleController.text,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 16,
                           color: AppColors.gray800,
@@ -397,7 +397,7 @@ class _TakeAttendanceScreenState extends State<TakeAttendanceScreen> {
                       ),
                       Text(
                         '${context.tr('attType_${_eventType.name}')}  ·  ${DateFormat('EEE d MMM').format(date)}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.gray500,
                           fontSize: 13,
                         ),
@@ -633,7 +633,7 @@ class _TakeAttendanceScreenState extends State<TakeAttendanceScreen> {
                   p.name.isEmpty ? context.tr('attUnknownMember') : p.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w600,
                     color: AppColors.gray800,
                   ),
@@ -652,10 +652,7 @@ class _TakeAttendanceScreenState extends State<TakeAttendanceScreen> {
                         : p.email,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.gray500,
-                      fontSize: 12,
-                    ),
+                    style: TextStyle(color: AppColors.gray500, fontSize: 12),
                   ),
               ],
             ),
@@ -713,7 +710,7 @@ class _TakeAttendanceScreenState extends State<TakeAttendanceScreen> {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.08),
@@ -733,7 +730,7 @@ class _TakeAttendanceScreenState extends State<TakeAttendanceScreen> {
                 children: [
                   Text(
                     '$done / $total ${context.tr('attMarkedSuffix')}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w600,
                       color: AppColors.gray800,
                     ),

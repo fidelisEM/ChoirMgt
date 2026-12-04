@@ -207,7 +207,7 @@ class _CertificatesTabState extends State<CertificatesTab> {
     margin: const EdgeInsets.only(bottom: 8),
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: AppColors.surface,
       borderRadius: BorderRadius.circular(14),
       boxShadow: [
         BoxShadow(
@@ -235,7 +235,7 @@ class _CertificatesTabState extends State<CertificatesTab> {
                   DateFormat('d MMM yyyy').format(c.issuedOn),
                   c.certificateNo,
                 ].where((s) => s.isNotEmpty).join('  ·  '),
-                style: const TextStyle(color: AppColors.gray500, fontSize: 13),
+                style: TextStyle(color: AppColors.gray500, fontSize: 13),
               ),
             ],
           ),

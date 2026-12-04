@@ -145,7 +145,7 @@ class _RequestChoirScreenState extends State<RequestChoirScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('crTitle'))),
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
+        decoration: BoxDecoration(gradient: AppColors.backgroundGradient),
         child: PageColumn(
           child: ListView(
             padding: const EdgeInsets.all(16),
@@ -372,7 +372,7 @@ class _RequestChoirScreenState extends State<RequestChoirScreen> {
             children: [
               Text(
                 context.tr('crPreviewTitle'),
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.w700,
                   color: AppColors.gray800,
                 ),
@@ -387,7 +387,7 @@ class _RequestChoirScreenState extends State<RequestChoirScreen> {
               const SizedBox(height: 8),
               Text(
                 context.tr('crPreviewNote'),
-                style: const TextStyle(color: AppColors.gray500, fontSize: 12),
+                style: TextStyle(color: AppColors.gray500, fontSize: 12),
               ),
             ],
           ),
@@ -399,7 +399,7 @@ class _RequestChoirScreenState extends State<RequestChoirScreen> {
   Widget _previewRow(String label, String value) => Row(
     children: [
       Expanded(
-        child: Text(label, style: const TextStyle(color: AppColors.gray600)),
+        child: Text(label, style: TextStyle(color: AppColors.gray600)),
       ),
       AnimatedSwitcher(
         duration: const Duration(milliseconds: 180),
@@ -431,7 +431,7 @@ class _RequestChoirScreenState extends State<RequestChoirScreen> {
       children: [
         Text(
           context.tr('crWhereHint'),
-          style: const TextStyle(color: AppColors.gray500, fontSize: 13),
+          style: TextStyle(color: AppColors.gray500, fontSize: 13),
         ),
         const SizedBox(height: 12),
         ChoirLocationFields(
@@ -494,7 +494,7 @@ class _RequestChoirScreenState extends State<RequestChoirScreen> {
             children: [
               Text(
                 context.tr('crReview'),
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.w700,
                   color: AppColors.gray800,
                 ),
@@ -631,17 +631,14 @@ class _RequestChoirScreenState extends State<RequestChoirScreen> {
           const SizedBox(height: 14),
           Text(
             context.tr('crDoneTitle'),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.bold,
               color: AppColors.gray800,
             ),
           ),
           const SizedBox(height: 4),
-          Text(
-            _name.text.trim(),
-            style: const TextStyle(color: AppColors.gray600),
-          ),
+          Text(_name.text.trim(), style: TextStyle(color: AppColors.gray600)),
           const SizedBox(height: 14),
           Align(
             alignment: Alignment.centerLeft,
@@ -726,7 +723,7 @@ class _RequestChoirScreenState extends State<RequestChoirScreen> {
               Expanded(
                 child: Text(
                   r.choirName,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w700,
                     color: AppColors.gray800,
                   ),
@@ -738,7 +735,7 @@ class _RequestChoirScreenState extends State<RequestChoirScreen> {
           const SizedBox(height: 2),
           Text(
             DateFormat('d MMM yyyy').format(r.createdAt),
-            style: const TextStyle(color: AppColors.gray500, fontSize: 12),
+            style: TextStyle(color: AppColors.gray500, fontSize: 12),
           ),
           if (r.status != 'cancelled') ...[
             const SizedBox(height: 12),

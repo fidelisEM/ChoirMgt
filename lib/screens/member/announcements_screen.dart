@@ -49,7 +49,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('portalAnnouncements'))),
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
+        decoration: BoxDecoration(gradient: AppColors.backgroundGradient),
         child: PageColumn(
           child: controller.isLoading && items.isEmpty
               ? const Center(child: CircularProgressIndicator())
@@ -112,7 +112,7 @@ class _AnnouncementCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border(left: BorderSide(color: color, width: 4)),
         boxShadow: [
@@ -128,7 +128,7 @@ class _AnnouncementCard extends StatelessWidget {
         children: [
           Text(
             message.subject,
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.w600,
               fontSize: 16,
               color: AppColors.gray800,
@@ -137,7 +137,7 @@ class _AnnouncementCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             '${message.senderName}  ·  ${DateFormat.yMMMd().format(message.createdAt)}',
-            style: const TextStyle(color: AppColors.gray500, fontSize: 13),
+            style: TextStyle(color: AppColors.gray500, fontSize: 13),
           ),
           const SizedBox(height: 8),
           Text(message.content),

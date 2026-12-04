@@ -1,3 +1,4 @@
+import '../../theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -146,7 +147,7 @@ class CmMessage extends StatelessWidget {
           Text(
             body,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: Dash.mute),
+            style: TextStyle(color: Dash.mute),
           ),
         ],
         if (action != null) action!,
@@ -167,10 +168,10 @@ class CmCard extends StatelessWidget {
     width: double.infinity,
     margin: margin ?? const EdgeInsets.only(bottom: 12),
     child: Material(
-      color: Colors.white,
+      color: AppColors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: Dash.line),
+        side: BorderSide(color: Dash.line),
       ),
       child: Padding(padding: const EdgeInsets.all(14), child: child),
     ),

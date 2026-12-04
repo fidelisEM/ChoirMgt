@@ -234,6 +234,33 @@ class ChoirController extends ChangeNotifier {
     }
   }
 
+  /// Shows what Choir Settings just saved, in the lists and the selected
+  /// choir, without another read.
+  void applySettings(
+    String choirId, {
+    required String name,
+    required String description,
+    required String location,
+    required bool listed,
+    required bool acceptsRequests,
+    required bool autoApprove,
+  }) {
+    ChoirModel apply(ChoirModel c) => c.copyWith(
+      name: name,
+      description: description,
+      location: location,
+      isListed: listed,
+      acceptsRequests: acceptsRequests,
+      autoApprove: autoApprove,
+    );
+    final index = _choirs.indexWhere((c) => c.id == choirId);
+    if (index != -1) _choirs[index] = apply(_choirs[index]);
+    if (_selectedChoir?.id == choirId) {
+      _selectedChoir = apply(_selectedChoir!);
+    }
+    notifyListeners();
+  }
+
   // Delete choir
   /// Makes a choir active or inactive, keeping everything else as it is.
   Future<bool> setChoirActive(String choirId, bool active) async {

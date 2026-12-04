@@ -280,7 +280,7 @@ class _UnitCashScreenState extends State<UnitCashScreen> {
         children: [
           Text(
             '${context.tr('payCurrencyLabel')}: ',
-            style: const TextStyle(color: Sky.mute),
+            style: TextStyle(color: Sky.mute),
           ),
           DropdownButton<String>(
             value: _currency,
@@ -300,7 +300,7 @@ class _UnitCashScreenState extends State<UnitCashScreen> {
               _periodText,
               textAlign: TextAlign.end,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12, color: Sky.mute),
+              style: TextStyle(fontSize: 12, color: Sky.mute),
             ),
           ),
         ],
@@ -314,7 +314,7 @@ class _UnitCashScreenState extends State<UnitCashScreen> {
       padding: const EdgeInsets.only(top: 6, bottom: 8),
       child: Text(
         text,
-        style: const TextStyle(fontWeight: FontWeight.w800, color: Sky.ink),
+        style: TextStyle(fontWeight: FontWeight.w800, color: Sky.ink),
       ),
     );
     return [
@@ -351,7 +351,7 @@ class _UnitCashScreenState extends State<UnitCashScreen> {
             const SizedBox(height: 8),
             Text(
               context.tr('ucNote'),
-              style: const TextStyle(fontSize: 11, color: Sky.mute),
+              style: TextStyle(fontSize: 11, color: Sky.mute),
             ),
           ],
         ),
@@ -364,10 +364,7 @@ class _UnitCashScreenState extends State<UnitCashScreen> {
           children: [
             Text(
               '${context.tr('ucUnitBook')}: ${scopeLevelLabel(context, _level)}',
-              style: const TextStyle(
-                fontWeight: FontWeight.w800,
-                color: Sky.ink,
-              ),
+              style: TextStyle(fontWeight: FontWeight.w800, color: Sky.ink),
             ),
             const SizedBox(height: 8),
             SkyStatRow(
@@ -423,7 +420,7 @@ class _UnitCashScreenState extends State<UnitCashScreen> {
                       child: Text(
                         c.choir,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w700,
                           color: Sky.ink,
                         ),
@@ -440,7 +437,7 @@ class _UnitCashScreenState extends State<UnitCashScreen> {
                   '${context.tr('ucReceived')}: ${formatMoney(c.received, u.currency)}'
                   '  ·  ${context.tr('ucRemitted')}: ${formatMoney(c.remitted, u.currency)}'
                   '  ·  ${context.tr('trSpent')}: ${formatMoney(c.spent, u.currency)}',
-                  style: const TextStyle(fontSize: 12, color: Sky.mute),
+                  style: TextStyle(fontSize: 12, color: Sky.mute),
                 ),
               ],
             ),
@@ -465,7 +462,7 @@ class _UnitCashScreenState extends State<UnitCashScreen> {
                       ),
                       Text(
                         '${fmt.format(c.date)} · ${c.title}${c.reference.isEmpty ? '' : ' · ${c.reference}'}',
-                        style: const TextStyle(fontSize: 12, color: Sky.mute),
+                        style: TextStyle(fontSize: 12, color: Sky.mute),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ],
@@ -483,7 +480,7 @@ class _UnitCashScreenState extends State<UnitCashScreen> {
                     ),
                     Text(
                       formatMoney(c.running, u.currency),
-                      style: const TextStyle(fontSize: 11, color: Sky.mute),
+                      style: TextStyle(fontSize: 11, color: Sky.mute),
                     ),
                   ],
                 ),

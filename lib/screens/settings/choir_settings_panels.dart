@@ -112,7 +112,7 @@ class _SettingsPageState extends State<_SettingsPage> {
                       padding: const EdgeInsets.only(bottom: 12),
                       child: Text(
                         context.tr('csOnlyLeaders'),
-                        style: const TextStyle(color: AppColors.gray500),
+                        style: TextStyle(color: AppColors.gray500),
                       ),
                     ),
                   ...widget.build(
@@ -233,7 +233,7 @@ class ReminderSettingsScreen extends StatelessWidget {
         padding: const EdgeInsets.only(top: 12),
         child: Text(
           context.tr('csReminderNote'),
-          style: const TextStyle(fontSize: 12, color: AppColors.gray500),
+          style: TextStyle(fontSize: 12, color: AppColors.gray500),
         ),
       ),
     ],

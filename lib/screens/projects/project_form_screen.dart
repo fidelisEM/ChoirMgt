@@ -219,7 +219,7 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
               const SizedBox(width: 8),
               Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: 15,
                   color: AppColors.gray800,
@@ -256,7 +256,7 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
         title: Text(_editing ? context.tr('pjEdit') : context.tr('pjNew')),
       ),
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
+        decoration: BoxDecoration(gradient: AppColors.backgroundGradient),
         child: PageColumn(
           child: Form(
             key: _formKey,
@@ -294,7 +294,7 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
                   const SizedBox(height: 14),
                   Text(
                     context.tr('pjArea'),
-                    style: const TextStyle(color: AppColors.gray500),
+                    style: TextStyle(color: AppColors.gray500),
                   ),
                   const SizedBox(height: 8),
                   Wrap(
@@ -447,7 +447,7 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
                     const SizedBox(height: 14),
                     Text(
                       context.tr('pjPriority'),
-                      style: const TextStyle(color: AppColors.gray500),
+                      style: TextStyle(color: AppColors.gray500),
                     ),
                     const SizedBox(height: 8),
                     Wrap(
@@ -471,10 +471,7 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
                       _editing
                           ? context.tr('pjStatusFromPage')
                           : context.tr('pjNewIsDraft'),
-                      style: const TextStyle(
-                        color: AppColors.gray500,
-                        fontSize: 12,
-                      ),
+                      style: TextStyle(color: AppColors.gray500, fontSize: 12),
                     ),
                     const SizedBox(height: 14),
                     Row(
@@ -482,7 +479,7 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
                         Expanded(
                           child: Text(
                             '${context.tr('pjProgress')} ($_manual%)',
-                            style: const TextStyle(color: AppColors.gray500),
+                            style: TextStyle(color: AppColors.gray500),
                           ),
                         ),
                       ],
@@ -496,10 +493,7 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
                     ),
                     Text(
                       context.tr('pjProgressNote'),
-                      style: const TextStyle(
-                        color: AppColors.gray400,
-                        fontSize: 12,
-                      ),
+                      style: TextStyle(color: AppColors.gray400, fontSize: 12),
                     ),
                   ],
                 ),

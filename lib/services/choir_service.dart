@@ -157,6 +157,32 @@ class ChoirService {
     ];
   }
 
+  /// Saves who can find the choir, whether it takes join requests and whether
+  /// they need approval. Only the choir's admin or leader can; the database
+  /// refuses anyone else.
+  Future<bool> saveJoinPolicy(
+    String choirId, {
+    required bool listed,
+    required bool acceptsRequests,
+    required bool autoApprove,
+  }) async {
+    try {
+      await _supabase.rpc(
+        'save_choir_join_policy',
+        params: {
+          'p_choir': choirId,
+          'p_listed': listed,
+          'p_accepts': acceptsRequests,
+          'p_auto': autoApprove,
+        },
+      );
+      return true;
+    } catch (e) {
+      Logger.error('Error saving the join policy: $e');
+      return false;
+    }
+  }
+
   Future<List<ChoirModel>> searchChoirs(String query) async {
     try {
       final response = await _supabase

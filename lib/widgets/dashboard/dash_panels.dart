@@ -139,7 +139,7 @@ class _DashFinancePanelState extends State<DashFinancePanel> {
       const SizedBox(height: 14),
       Text(
         context.tr('dashRecentPayments'),
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w700,
           color: Dash.mute,
@@ -157,12 +157,12 @@ class _DashFinancePanelState extends State<DashFinancePanel> {
                       : pay.description,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 13, color: Dash.ink),
+                  style: TextStyle(fontSize: 13, color: Dash.ink),
                 ),
               ),
               Text(
                 DateFormat('d MMM').format(pay.paidAt),
-                style: const TextStyle(fontSize: 11, color: Dash.mute),
+                style: TextStyle(fontSize: 11, color: Dash.mute),
               ),
               const SizedBox(width: 10),
               Text(
@@ -186,7 +186,7 @@ class _DashFinancePanelState extends State<DashFinancePanel> {
       children: [
         Text(
           '${context.tr('dashTrend')} · ${context.tr('dashPeriodLast6Months')}',
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w700,
             color: Dash.mute,
@@ -213,7 +213,7 @@ class _DashFinancePanelState extends State<DashFinancePanel> {
         if (trend.unavailable)
           Text(
             context.tr('dashUnavailable'),
-            style: const TextStyle(color: Dash.mute, fontSize: 12),
+            style: TextStyle(color: Dash.mute, fontSize: 12),
           )
         else if (c == null)
           const SizedBox.shrink()
@@ -312,7 +312,7 @@ class _Performance extends StatelessWidget {
     if (totals.due <= 0) {
       return Text(
         context.tr('dashNoDue'),
-        style: const TextStyle(fontSize: 11, color: Dash.mute),
+        style: TextStyle(fontSize: 11, color: Dash.mute),
       );
     }
     final share = (totals.paid / totals.due).clamp(0, 1).toDouble();
@@ -324,7 +324,7 @@ class _Performance extends StatelessWidget {
             Expanded(
               child: Text(
                 context.tr('dashPerformance'),
-                style: const TextStyle(fontSize: 11, color: Dash.mute),
+                style: TextStyle(fontSize: 11, color: Dash.mute),
               ),
             ),
             Text(
@@ -373,7 +373,7 @@ class _Metric extends StatelessWidget {
             color: value == '—' ? Dash.mute : color,
           ),
         ),
-        Text(label, style: const TextStyle(fontSize: 11, color: Dash.mute)),
+        Text(label, style: TextStyle(fontSize: 11, color: Dash.mute)),
       ],
     ),
   );
@@ -444,10 +444,7 @@ class DashAttendancePanel extends StatelessWidget {
                           context.tr('dashStatAttendance'),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Dash.mute,
-                            fontSize: 12,
-                          ),
+                          style: TextStyle(color: Dash.mute, fontSize: 12),
                         ),
                       ),
                     ),
@@ -469,7 +466,7 @@ class DashAttendancePanel extends StatelessWidget {
                 const SizedBox(height: 16),
                 Text(
                   '${context.tr('dashTrend')} · ${context.tr('dashPeriodLast6Weeks')}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: Dash.mute,
@@ -494,7 +491,7 @@ class DashAttendancePanel extends StatelessWidget {
                   const SizedBox(height: 14),
                   Text(
                     context.tr('dashRecentSessions'),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: Dash.mute,
@@ -510,26 +507,17 @@ class DashAttendancePanel extends StatelessWidget {
                               s.title.isEmpty ? '—' : s.title,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 13,
-                                color: Dash.ink,
-                              ),
+                              style: TextStyle(fontSize: 13, color: Dash.ink),
                             ),
                           ),
                           Text(
                             DateFormat('d MMM').format(s.date),
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: Dash.mute,
-                            ),
+                            style: TextStyle(fontSize: 11, color: Dash.mute),
                           ),
                           const SizedBox(width: 10),
                           Text(
                             '${s.present}/${s.late}/${s.absent}/${s.excused}',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: Dash.mute,
-                            ),
+                            style: TextStyle(fontSize: 11, color: Dash.mute),
                           ),
                           const SizedBox(width: 8),
                           SizedBox(
@@ -615,7 +603,7 @@ class _Legend extends StatelessWidget {
         style: const TextStyle(fontWeight: FontWeight.w800, color: Dash.navy),
       ),
       const SizedBox(width: 4),
-      Text(label, style: const TextStyle(fontSize: 12, color: Dash.mute)),
+      Text(label, style: TextStyle(fontSize: 12, color: Dash.mute)),
     ],
   );
 }
@@ -742,7 +730,7 @@ class _EventRow extends StatelessWidget {
                     event.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w700,
                       color: Dash.ink,
                     ),
@@ -752,10 +740,10 @@ class _EventRow extends StatelessWidget {
                       padding: const EdgeInsets.only(bottom: 2),
                       child: Text(
                         _category!,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF7A5C14),
+                          color: Dash.goldInk,
                         ),
                       ),
                     ),
@@ -767,12 +755,12 @@ class _EventRow extends StatelessWidget {
                     ].join(' · '),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12, color: Dash.mute),
+                    style: TextStyle(fontSize: 12, color: Dash.mute),
                   ),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, color: Dash.mute),
+            Icon(Icons.chevron_right_rounded, color: Dash.mute),
           ],
         ),
       ),
@@ -857,7 +845,7 @@ class DashActivityPanel extends StatelessWidget {
                           child: Icon(
                             _icon(a.type),
                             size: 18,
-                            color: const Color(0xFF7A5C14),
+                            color: Dash.goldInk,
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -869,7 +857,7 @@ class DashActivityPanel extends StatelessWidget {
                                 context.tr(a.title),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontWeight: FontWeight.w700,
                                   fontSize: 13,
                                   color: Dash.ink,
@@ -880,7 +868,7 @@ class DashActivityPanel extends StatelessWidget {
                                   a.description,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 12,
                                     color: Dash.mute,
                                   ),
@@ -890,10 +878,7 @@ class DashActivityPanel extends StatelessWidget {
                         ),
                         Text(
                           _when(a.timestamp),
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: Dash.mute,
-                          ),
+                          style: TextStyle(fontSize: 11, color: Dash.mute),
                         ),
                       ],
                     ),
@@ -1088,7 +1073,7 @@ class DashMembershipPanel extends StatelessWidget {
                 const SizedBox(height: 14),
                 Text(
                   context.tr('dashVoiceParts'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: Dash.mute,
@@ -1098,7 +1083,7 @@ class DashMembershipPanel extends StatelessWidget {
                 if (rows.isEmpty)
                   Text(
                     context.tr('dashNoMembers'),
-                    style: const TextStyle(fontSize: 12, color: Dash.mute),
+                    style: TextStyle(fontSize: 12, color: Dash.mute),
                   )
                 else ...[
                   DashHBars(rows: rows),
@@ -1107,7 +1092,7 @@ class DashMembershipPanel extends StatelessWidget {
                       padding: const EdgeInsets.only(top: 6),
                       child: Text(
                         context.tr('dashVoiceNoneRecorded'),
-                        style: const TextStyle(fontSize: 11, color: Dash.mute),
+                        style: TextStyle(fontSize: 11, color: Dash.mute),
                       ),
                     ),
                 ],
@@ -1248,7 +1233,7 @@ class DashAnnouncementsPanel extends StatelessWidget {
                             a.title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontWeight: FontWeight.w700,
                               fontSize: 13,
                               color: Dash.ink,
@@ -1257,10 +1242,7 @@ class DashAnnouncementsPanel extends StatelessWidget {
                         ),
                         Text(
                           DateFormat('d MMM').format(a.sentAt),
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: Dash.mute,
-                          ),
+                          style: TextStyle(fontSize: 11, color: Dash.mute),
                         ),
                       ],
                     ),

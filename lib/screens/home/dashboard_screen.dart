@@ -56,6 +56,7 @@ import '../../widgets/treasurer_snapshot_card.dart';
 import '../../utils/dashboard_access.dart';
 import '../../widgets/dashboard/dash_header.dart';
 import '../../widgets/dashboard/dash_palette.dart';
+import 'global_search_screen.dart';
 import '../../widgets/dashboard/dash_panels.dart';
 import '../../widgets/dashboard/executive_dashboard.dart';
 import '../../services/event_service.dart';
@@ -426,9 +427,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           extendBodyBehindAppBar: true,
           appBar: _buildAppBar(user),
           body: Container(
-            decoration: const BoxDecoration(
-              gradient: AppColors.backgroundGradient,
-            ),
+            decoration: BoxDecoration(gradient: AppColors.backgroundGradient),
             child: SafeArea(child: _buildBody(user)),
           ),
           bottomNavigationBar: _buildBottomNav(user),
@@ -441,6 +440,25 @@ class _DashboardScreenState extends State<DashboardScreen>
   /// Wide-window layout: a persistent sidebar in place of the mobile bottom
   /// nav, plus a top header (search/notifications/profile) above the same
   /// tab content the mobile layout shows via [_buildBody].
+  /// Opens the search page with what was typed in the header. Choosing a
+  /// result switches to the part of the app it belongs to.
+  void _openSearch(UserModel user, String query) {
+    final tabs = _visibleTabs(user).toSet();
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => GlobalSearchScreen(
+          initialQuery: query,
+          allowedTabs: tabs,
+          onOpenTab: (tab) {
+            if (mounted && tabs.contains(tab)) {
+              setState(() => _selectedIndex = tab);
+            }
+          },
+        ),
+      ),
+    );
+  }
+
   Widget _buildDesktopShell(UserModel user) {
     return Scaffold(
       body: Row(
@@ -458,6 +476,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                 AppTopHeader(
                   user: user,
                   searchHint: context.tr('dashSearchHint'),
+                  onSearchSubmitted: (q) => _openSearch(user, q),
                   onProfileTap: () => _showUserMenu(user),
                   onNotificationsTap: () => _openNotifications(user),
                   notificationCount: context
@@ -466,9 +485,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                 ),
                 Expanded(
                   child: Container(
-                    color: _selectedIndex == 0
-                        ? Dash.paper
-                        : const Color(0xFFF5F8FC),
+                    color: _selectedIndex == 0 ? Dash.paper : Dash.paper,
                     // Wider than other pages: the dashboard has stat cards and
                     // grids that use the space, but still stop short of the
                     // full window.
@@ -493,10 +510,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       elevation: 0,
       title: Text(
         _getPageTitle(context),
-        style: const TextStyle(
-          fontWeight: FontWeight.w600,
-          color: AppColors.gray800,
-        ),
+        style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.gray800),
       ),
       actions: [
         Consumer<NotificationController>(
@@ -506,7 +520,7 @@ class _DashboardScreenState extends State<DashboardScreen>
             icon: Badge(
               isLabelVisible: notifications.unread > 0,
               label: Text('${notifications.unread}'),
-              child: const Icon(
+              child: Icon(
                 Icons.notifications_none_rounded,
                 color: AppColors.gray800,
               ),
@@ -586,7 +600,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                     children: [
                       Text(
                         user.fullName,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w600,
                           fontSize: 12,
                           color: AppColors.gray800,
@@ -594,7 +608,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                       ),
                       Text(
                         _getRoleDisplayName(context, user.role),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 10,
                           color: AppColors.gray500,
                         ),
@@ -602,7 +616,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                     ],
                   ),
                   const SizedBox(width: 4),
-                  const Icon(
+                  Icon(
                     Icons.keyboard_arrow_down_rounded,
                     size: 16,
                     color: AppColors.gray600,
@@ -623,15 +637,11 @@ class _DashboardScreenState extends State<DashboardScreen>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
-                Icons.lock_rounded,
-                size: 64,
-                color: AppColors.gray400,
-              ),
+              Icon(Icons.lock_rounded, size: 64, color: AppColors.gray400),
               const SizedBox(height: 16),
               Text(
                 context.tr('accessRestricted'),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
                   color: AppColors.gray700,
@@ -640,7 +650,7 @@ class _DashboardScreenState extends State<DashboardScreen>
               const SizedBox(height: 8),
               Text(
                 context.tr('noPermission'),
-                style: const TextStyle(color: AppColors.gray500),
+                style: TextStyle(color: AppColors.gray500),
                 textAlign: TextAlign.center,
               ),
             ],
@@ -1257,7 +1267,7 @@ class _DashboardScreenState extends State<DashboardScreen>
             action.title,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.w600,
               color: AppColors.gray700,
               fontSize: 14,
@@ -1409,10 +1419,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                 },
               ),
             ListTile(
-              leading: const Icon(
-                Icons.settings_rounded,
-                color: AppColors.gray600,
-              ),
+              leading: Icon(Icons.settings_rounded, color: AppColors.gray600),
               title: Text(context.tr('settings')),
               onTap: () {
                 Navigator.pop(context);

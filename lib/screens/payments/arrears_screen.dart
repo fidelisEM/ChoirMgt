@@ -215,7 +215,7 @@ class _ArrearsScreenState extends State<ArrearsScreen> {
                 children: [
                   Text(
                     '${context.tr('payCurrencyLabel')}: ',
-                    style: const TextStyle(color: Sky.mute),
+                    style: TextStyle(color: Sky.mute),
                   ),
                   DropdownButton<String>(
                     value: _currency,
@@ -269,7 +269,7 @@ class _ArrearsScreenState extends State<ArrearsScreen> {
             const SizedBox(height: 4),
             Text(
               '${r.totalPeople} ${context.tr('arPeople')}',
-              style: const TextStyle(fontSize: 12, color: Sky.mute),
+              style: TextStyle(fontSize: 12, color: Sky.mute),
             ),
           ],
         ),
@@ -310,7 +310,7 @@ class _ArrearsScreenState extends State<ArrearsScreen> {
                     ),
                     Text(
                       formatMoney(r.totalFor(b).amount, r.currency),
-                      style: const TextStyle(fontSize: 11, color: Sky.mute),
+                      style: TextStyle(fontSize: 11, color: Sky.mute),
                     ),
                   ],
                 ),
@@ -324,10 +324,7 @@ class _ArrearsScreenState extends State<ArrearsScreen> {
           Expanded(
             child: Text(
               '${context.tr('arBucket_${_bucket.code}')} · ${group.people}',
-              style: const TextStyle(
-                fontWeight: FontWeight.w800,
-                color: Sky.ink,
-              ),
+              style: TextStyle(fontWeight: FontWeight.w800, color: Sky.ink),
             ),
           ),
           if (_bucket.isLate && group.people > 0)
@@ -363,7 +360,7 @@ class _ArrearsScreenState extends State<ArrearsScreen> {
                     Text(
                       l.name,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w700,
                         color: Sky.ink,
                       ),
@@ -376,7 +373,7 @@ class _ArrearsScreenState extends State<ArrearsScreen> {
                         if (!l.isChoir && !l.reachable)
                           context.tr('arNoAccountShort'),
                       ].join(' · '),
-                      style: const TextStyle(fontSize: 12, color: Sky.mute),
+                      style: TextStyle(fontSize: 12, color: Sky.mute),
                     ),
                   ],
                 ),

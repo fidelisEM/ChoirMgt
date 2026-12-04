@@ -142,7 +142,7 @@ class SettingsSection extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(4, 22, 4, 8),
           child: Text(
             title.toUpperCase(),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               letterSpacing: 0.8,
               fontWeight: FontWeight.w700,
@@ -216,7 +216,7 @@ class SettingsTile extends StatelessWidget {
       leading: SettingsIcon(icon, color),
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
       subtitle: Text(subtitle),
-      trailing: const Icon(Icons.chevron_right, color: AppColors.gray400),
+      trailing: Icon(Icons.chevron_right, color: AppColors.gray400),
       onTap: onTap,
     );
   }

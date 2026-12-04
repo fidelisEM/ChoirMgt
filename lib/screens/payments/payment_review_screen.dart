@@ -1,3 +1,4 @@
+import '../../widgets/dashboard/dash_palette.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/contribution_service.dart';
@@ -83,7 +84,7 @@ class _PaymentReviewScreenState extends State<PaymentReviewScreen> {
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.w800,
               fontSize: 16,
               color: Sky.ink,
@@ -102,7 +103,7 @@ class _PaymentReviewScreenState extends State<PaymentReviewScreen> {
                     Expanded(
                       child: Text(
                         i.payer,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w700,
                           color: Sky.ink,
                         ),
@@ -110,9 +111,9 @@ class _PaymentReviewScreenState extends State<PaymentReviewScreen> {
                     ),
                     Text(
                       formatMoney(i.unallocated, i.currency),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w800,
-                        color: Color(0xFFB45309),
+                        color: Dash.amberInk,
                       ),
                     ),
                   ],
@@ -128,7 +129,7 @@ class _PaymentReviewScreenState extends State<PaymentReviewScreen> {
                     ),
                     '${context.tr('histPaid')} ${formatMoney(i.amount, i.currency)}',
                   ].join(' · '),
-                  style: const TextStyle(fontSize: 12, color: Sky.mute),
+                  style: TextStyle(fontSize: 12, color: Sky.mute),
                 ),
                 const SizedBox(height: 6),
                 Wrap(
@@ -184,7 +185,7 @@ class _PaymentReviewScreenState extends State<PaymentReviewScreen> {
                   children: [
                     Text(
                       context.tr('reviewIntro'),
-                      style: const TextStyle(fontSize: 12, color: Sky.mute),
+                      style: TextStyle(fontSize: 12, color: Sky.mute),
                     ),
                     _group(context.tr('ctFromMembersTitle'), [
                       for (final i in items)

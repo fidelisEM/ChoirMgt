@@ -108,7 +108,7 @@ class _ChoirGetStartedCardState extends State<ChoirGetStartedCard> {
                   children: [
                     Text(
                       '${choir.name} ${context.tr('gsReady')}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: 16,
                         color: AppColors.gray800,
@@ -119,10 +119,7 @@ class _ChoirGetStartedCardState extends State<ChoirGetStartedCard> {
                         if (choir.code != null) choir.code!,
                         '$_members ${context.tr('gsMembersSoFar')}',
                       ].join('  ·  '),
-                      style: const TextStyle(
-                        color: AppColors.gray600,
-                        fontSize: 13,
-                      ),
+                      style: TextStyle(color: AppColors.gray600, fontSize: 13),
                     ),
                   ],
                 ),

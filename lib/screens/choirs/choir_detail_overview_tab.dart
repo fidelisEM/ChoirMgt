@@ -175,7 +175,7 @@ extension _ChoirDetailOverview on _ChoirDetailScreenState {
             ],
           ),
           const SizedBox(height: 20),
-          const Divider(color: MusicLibraryColors.border),
+          Divider(color: MusicLibraryColors.border),
           const SizedBox(height: 16),
           _buildInfoRow(
             context.tr('choirCreatedLabel'),
@@ -217,7 +217,7 @@ extension _ChoirDetailOverview on _ChoirDetailScreenState {
               _getCurrentChoir().parish != null &&
                   _getCurrentChoir().parish!.isNotEmpty) ...[
             const SizedBox(height: 16),
-            const Divider(color: MusicLibraryColors.border),
+            Divider(color: MusicLibraryColors.border),
             const SizedBox(height: 16),
             Text(
               context.tr('choirLocationLabel'),
@@ -328,7 +328,7 @@ extension _ChoirDetailOverview on _ChoirDetailScreenState {
             ],
           ),
           if (_lastSession != null) ...[
-            const Divider(height: 28, color: MusicLibraryColors.border),
+            Divider(height: 28, color: MusicLibraryColors.border),
             _buildInfoRow(
               context.tr('choirLastSessionLabel'),
               _formatDate(_lastSession!),
@@ -582,14 +582,14 @@ extension _ChoirDetailOverview on _ChoirDetailScreenState {
                     const Spacer(),
                     IconButton(
                       onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.close,
                         color: MusicLibraryColors.textSecondary,
                       ),
                     ),
                   ],
                 ),
-                const Divider(color: MusicLibraryColors.border),
+                Divider(color: MusicLibraryColors.border),
                 const SizedBox(height: 16),
                 Expanded(
                   child: FutureBuilder<List<ActivityModel>>(
@@ -625,7 +625,7 @@ extension _ChoirDetailOverview on _ChoirDetailScreenState {
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.history,
                                 size: 56,
                                 color: MusicLibraryColors.textSecondary,

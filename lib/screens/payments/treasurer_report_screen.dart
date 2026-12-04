@@ -1,3 +1,4 @@
+import '../../widgets/dashboard/dash_palette.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -310,7 +311,7 @@ class _TreasurerReportScreenState extends State<TreasurerReportScreen> {
         const SizedBox(height: 8),
         Text(
           '$_periodText · ${_level == 'choir' || report == null ? widget.choir.name : '${report.choirs} ${context.tr('ctChoirsShort')}'}',
-          style: const TextStyle(fontSize: 12, color: Sky.mute),
+          style: TextStyle(fontSize: 12, color: Sky.mute),
         ),
       ],
     );
@@ -354,10 +355,7 @@ class _TreasurerReportScreenState extends State<TreasurerReportScreen> {
           children: [
             Text(
               context.tr('trFromMembers'),
-              style: const TextStyle(
-                fontWeight: FontWeight.w800,
-                color: Sky.ink,
-              ),
+              style: TextStyle(fontWeight: FontWeight.w800, color: Sky.ink),
             ),
             const SizedBox(height: 6),
             SkyStat(
@@ -391,10 +389,7 @@ class _TreasurerReportScreenState extends State<TreasurerReportScreen> {
             children: [
               Text(
                 context.tr('trFromChoirs'),
-                style: const TextStyle(
-                  fontWeight: FontWeight.w800,
-                  color: Sky.ink,
-                ),
+                style: TextStyle(fontWeight: FontWeight.w800, color: Sky.ink),
               ),
               const SizedBox(height: 6),
               SkyStat(
@@ -428,10 +423,7 @@ class _TreasurerReportScreenState extends State<TreasurerReportScreen> {
             children: [
               Text(
                 context.tr('trMoneyOut'),
-                style: const TextStyle(
-                  fontWeight: FontWeight.w800,
-                  color: Sky.ink,
-                ),
+                style: TextStyle(fontWeight: FontWeight.w800, color: Sky.ink),
               ),
               const SizedBox(height: 6),
               SkyStat(
@@ -450,7 +442,7 @@ class _TreasurerReportScreenState extends State<TreasurerReportScreen> {
               ),
               Text(
                 context.tr('trNetNote'),
-                style: const TextStyle(fontSize: 11, color: Sky.mute),
+                style: TextStyle(fontSize: 11, color: Sky.mute),
               ),
             ],
           ),
@@ -462,10 +454,7 @@ class _TreasurerReportScreenState extends State<TreasurerReportScreen> {
           children: [
             Text(
               context.tr('trStillOwed'),
-              style: const TextStyle(
-                fontWeight: FontWeight.w800,
-                color: Sky.ink,
-              ),
+              style: TextStyle(fontWeight: FontWeight.w800, color: Sky.ink),
             ),
             const SizedBox(height: 6),
             SkyStat(
@@ -481,14 +470,14 @@ class _TreasurerReportScreenState extends State<TreasurerReportScreen> {
             const SizedBox(height: 4),
             Text(
               '${context.tr('trCollected')}: ${due <= 0 ? 0 : (paid / due * 100).round()}%  ·  ${formatMoney(paid, _currency)} / ${formatMoney(due, _currency)}',
-              style: const TextStyle(fontSize: 12, color: Sky.mute),
+              style: TextStyle(fontSize: 12, color: Sky.mute),
             ),
             if (c != null || r.choirContributions.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
                   '${context.tr('trFromMembers')}: ${formatMoney(owedMembers, _currency)}  ·  ${context.tr('trFromChoirs')}: ${formatMoney(owedChoirs, _currency)}',
-                  style: const TextStyle(fontSize: 12, color: Sky.mute),
+                  style: TextStyle(fontSize: 12, color: Sky.mute),
                 ),
               ),
           ],
@@ -500,7 +489,7 @@ class _TreasurerReportScreenState extends State<TreasurerReportScreen> {
           onTap: () => Get.to(() => const PaymentReviewScreen()),
           child: Row(
             children: [
-              const Icon(Icons.fact_check_outlined, color: Color(0xFFB45309)),
+              Icon(Icons.fact_check_outlined, color: Dash.amberInk),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -527,10 +516,7 @@ class _TreasurerReportScreenState extends State<TreasurerReportScreen> {
             children: [
               Text(
                 context.tr('trByMonth'),
-                style: const TextStyle(
-                  fontWeight: FontWeight.w800,
-                  color: Sky.ink,
-                ),
+                style: TextStyle(fontWeight: FontWeight.w800, color: Sky.ink),
               ),
               const SizedBox(height: 8),
               for (final x in months)
@@ -577,10 +563,7 @@ class _TreasurerReportScreenState extends State<TreasurerReportScreen> {
             children: [
               Text(
                 s.title,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w800,
-                  color: Sky.ink,
-                ),
+                style: TextStyle(fontWeight: FontWeight.w800, color: Sky.ink),
               ),
               const SizedBox(height: 8),
               SingleChildScrollView(
@@ -590,7 +573,7 @@ class _TreasurerReportScreenState extends State<TreasurerReportScreen> {
                   dataRowMinHeight: 30,
                   dataRowMaxHeight: 40,
                   columnSpacing: 22,
-                  headingTextStyle: const TextStyle(
+                  headingTextStyle: TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 12,
                     color: Sky.ink,

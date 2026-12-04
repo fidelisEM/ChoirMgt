@@ -101,7 +101,7 @@ class _MemberRolesScreenState extends State<MemberRolesScreen> {
         'rolesPermViewOwnProfile',
         'rolesPermViewAttendance',
       ],
-      'color': Colors.grey,
+      'color': AppColors.gray500,
       'icon': Icons.person,
     },
   ];
@@ -179,7 +179,7 @@ class _MemberRolesScreenState extends State<MemberRolesScreen> {
       children: [
         Text(
           context.tr('rolesDefinitionsTitle'),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.bold,
             color: AppColors.gray800,
@@ -223,7 +223,10 @@ class _MemberRolesScreenState extends State<MemberRolesScreen> {
                       ),
                       Text(
                         context.tr(role['descriptionKey'] as String),
-                        style: TextStyle(color: Colors.grey[600], fontSize: 14),
+                        style: TextStyle(
+                          color: AppColors.gray600,
+                          fontSize: 14,
+                        ),
                       ),
                     ],
                   ),
@@ -281,7 +284,7 @@ class _MemberRolesScreenState extends State<MemberRolesScreen> {
           children: [
             Text(
               context.tr('rolesAssignMemberRoles'),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
                 color: AppColors.gray800,
@@ -290,7 +293,7 @@ class _MemberRolesScreenState extends State<MemberRolesScreen> {
             const Spacer(),
             Text(
               '${members.length} ${context.tr('members')}',
-              style: TextStyle(color: Colors.grey[600], fontSize: 14),
+              style: TextStyle(color: AppColors.gray600, fontSize: 14),
             ),
           ],
         ),
@@ -311,20 +314,20 @@ class _MemberRolesScreenState extends State<MemberRolesScreen> {
         padding: const EdgeInsets.all(24),
         child: Column(
           children: [
-            Icon(Icons.people_outline, size: 48, color: Colors.grey[400]),
+            Icon(Icons.people_outline, size: 48, color: AppColors.gray400),
             const SizedBox(height: 16),
             Text(
               context.tr('rolesNoMembersFound'),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w500,
-                color: Colors.grey,
+                color: AppColors.gray500,
               ),
             ),
             const SizedBox(height: 8),
             Text(
               context.tr('rolesAddMembersHint'),
-              style: TextStyle(color: Colors.grey[600], fontSize: 14),
+              style: TextStyle(color: AppColors.gray600, fontSize: 14),
               textAlign: TextAlign.center,
             ),
           ],
@@ -395,7 +398,7 @@ class _MemberRolesScreenState extends State<MemberRolesScreen> {
                   if (email.isNotEmpty)
                     Text(
                       email,
-                      style: TextStyle(color: Colors.grey[600], fontSize: 14),
+                      style: TextStyle(color: AppColors.gray600, fontSize: 14),
                     ),
                   const SizedBox(height: 4),
                   Row(

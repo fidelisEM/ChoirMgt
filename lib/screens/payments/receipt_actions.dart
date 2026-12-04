@@ -305,7 +305,7 @@ class _ReceiptSheetState extends State<_ReceiptSheet> {
                 Expanded(
                   child: Text(
                     d.receiptNo,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w800,
                       color: Sky.ink,
@@ -339,7 +339,7 @@ class _ReceiptSheetState extends State<_ReceiptSheet> {
             if (d.reissueCount > 0)
               Text(
                 '${context.tr('rcReissued')} ${d.reissueCount}',
-                style: const TextStyle(fontSize: 12, color: Sky.mute),
+                style: TextStyle(fontSize: 12, color: Sky.mute),
               ),
             if (d.voided && d.voidReason.isNotEmpty)
               Text(

@@ -352,7 +352,7 @@ class _ChoirLocationFieldsState extends State<ChoirLocationFields> {
                 _allParishes.isEmpty
                     ? context.tr('locNoParishes')
                     : context.tr('locNoParishMatch'),
-                style: const TextStyle(color: AppColors.gray500, fontSize: 13),
+                style: TextStyle(color: AppColors.gray500, fontSize: 13),
               ),
             ),
         ],

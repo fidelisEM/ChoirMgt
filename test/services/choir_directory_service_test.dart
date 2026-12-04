@@ -128,6 +128,33 @@ void main() {
       },
     );
 
+    test(
+      'Choirs I manage asks for those, even ones I am not a member of',
+      () async {
+        const mgr = ChoirRelations(
+          memberOf: {'c1'},
+          managed: {'c1', 'c7', 'c8'},
+        );
+        await service.search(filter: ChoirFilter.managed, relations: mgr);
+        final id = lastQuery()['id']!;
+        expect(id, startsWith('in.('));
+        expect(id, allOf(contains('c1'), contains('c7'), contains('c8')));
+        expect(lastQuery().containsKey('is_active'), isFalse);
+      },
+    );
+
+    test('Available leaves out the choirs I manage', () async {
+      const mgr = ChoirRelations(memberOf: {'c1'}, managed: {'c7'});
+      await service.search(filter: ChoirFilter.available, relations: mgr);
+      expect(lastQuery()['id'], allOf(startsWith('not.in.('), contains('c7')));
+    });
+
+    test('managing nothing does not ask the database', () async {
+      final page = await service.search(filter: ChoirFilter.managed);
+      expect(page.choirs, isEmpty);
+      expect(asked, isEmpty);
+    });
+
     test('Pending asks for the choirs with a waiting request', () async {
       await service.search(filter: ChoirFilter.pending, relations: relations);
       expect(lastQuery()['id'], allOf(startsWith('in.('), contains('c3')));

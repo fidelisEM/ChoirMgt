@@ -1,3 +1,4 @@
+import '../theme/app_brightness.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
@@ -9,14 +10,19 @@ import '../theme/app_colors.dart';
 class RColors {
   static const Color navy = Color(0xFF142B49);
   static const Color navyDeep = Color(0xFF0C1E33);
-  static const Color navyMute = Color(0xFF5B6B82);
+  static Color get navyMute =>
+      AppBrightness.pick(Color(0xFF5B6B82), const Color(0xFF9AA8BC));
   static const Color gold = Color(0xFFC6A04A);
-  static const Color goldSoft = Color(0xFFF3E9D2);
-  static const Color bg = Color(0xFFF4F6F9);
-  static const Color card = Colors.white;
-  static const Color line = Color(0xFFDDE2E9);
-  static const Color ink = navy;
-  static const Color mute = navyMute;
+  static Color get goldSoft =>
+      AppBrightness.pick(Color(0xFFF3E9D2), const Color(0xFF3A3220));
+  static Color get bg =>
+      AppBrightness.pick(Color(0xFFF4F6F9), const Color(0xFF0B1220));
+  static Color get card =>
+      AppBrightness.pick(Colors.white, const Color(0xFF131D30));
+  static Color get line =>
+      AppBrightness.pick(Color(0xFFDDE2E9), const Color(0xFF26324A));
+  static Color get ink => AppBrightness.pick(navy, const Color(0xFFE6EBF4));
+  static Color get mute => navyMute;
 
   /// The eight categorical hues of the project's data-visualisation
   /// palette, in a fixed order that is never reassigned when a filter
@@ -179,11 +185,11 @@ class RChip extends StatelessWidget {
 /// A label with a value under it, for a summary/KPI tile. An optional
 /// [onSurfaceDark] draws it in white, for use on a navy card.
 class RStat extends StatelessWidget {
-  const RStat({
+  RStat({
     super.key,
     required this.label,
     required this.value,
-    this.color = RColors.ink,
+    this.color,
     this.big = false,
     this.onSurfaceDark = false,
     this.icon,
@@ -191,7 +197,7 @@ class RStat extends StatelessWidget {
 
   final String label;
   final String value;
-  final Color color;
+  final Color? color;
   final bool big;
   final bool onSurfaceDark;
   final IconData? icon;
@@ -204,21 +210,27 @@ class RStat extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            if (icon != null) ...[
-              Icon(icon, size: 14, color: labelColor),
-              const SizedBox(width: 4),
-            ],
-            Flexible(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 11, color: labelColor),
-              ),
-            ),
-          ],
+        // Beside other children of a Row there is no width limit to share, so
+        // the label may only be made flexible when there is one.
+        LayoutBuilder(
+          builder: (context, box) {
+            final text = Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 11, color: labelColor),
+            );
+            return Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null) ...[
+                  Icon(icon, size: 14, color: labelColor),
+                  const SizedBox(width: 4),
+                ],
+                if (box.hasBoundedWidth) Flexible(child: text) else text,
+              ],
+            );
+          },
         ),
         const SizedBox(height: 3),
         Text(
@@ -228,7 +240,7 @@ class RStat extends StatelessWidget {
           style: TextStyle(
             fontSize: big ? 22 : 15,
             fontWeight: FontWeight.w800,
-            color: onSurfaceDark ? Colors.white : color,
+            color: onSurfaceDark ? Colors.white : (color ?? RColors.ink),
           ),
         ),
       ],
@@ -290,7 +302,7 @@ class RSectionTitle extends StatelessWidget {
           Expanded(
             child: Text(
               title,
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w800,
                 fontSize: 15,
                 color: RColors.ink,
@@ -341,7 +353,7 @@ class RBarRow extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12, color: RColors.ink),
+              style: TextStyle(fontSize: 12, color: RColors.ink),
             ),
           ),
           Expanded(
@@ -378,7 +390,7 @@ class RBarRow extends StatelessWidget {
               textAlign: TextAlign.right,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
                 color: RColors.ink,
@@ -467,14 +479,14 @@ class RErrorState extends StatelessWidget {
       child: Center(
         child: Column(
           children: [
-            const Icon(Icons.cloud_off, size: 44, color: RColors.mute),
+            Icon(Icons.cloud_off, size: 44, color: RColors.mute),
             const SizedBox(height: 12),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: Text(
                 message,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: RColors.mute),
+                style: TextStyle(color: RColors.mute),
               ),
             ),
             if (onRetry != null) ...[
@@ -515,7 +527,7 @@ class REmptyState extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: RColors.mute),
+              style: TextStyle(color: RColors.mute),
             ),
           ],
         ),
@@ -688,11 +700,7 @@ class _RDataTableState extends State<RDataTable> {
               decoration: InputDecoration(
                 isDense: true,
                 hintText: widget.searchHint,
-                prefixIcon: const Icon(
-                  Icons.search,
-                  size: 18,
-                  color: RColors.mute,
-                ),
+                prefixIcon: Icon(Icons.search, size: 18, color: RColors.mute),
                 filled: true,
                 fillColor: RColors.bg,
                 border: OutlineInputBorder(
@@ -723,7 +731,7 @@ class _RDataTableState extends State<RDataTable> {
               dataRowMinHeight: 36,
               dataRowMaxHeight: 44,
               columnSpacing: 22,
-              headingTextStyle: const TextStyle(
+              headingTextStyle: TextStyle(
                 fontWeight: FontWeight.w700,
                 fontSize: 12,
                 color: RColors.ink,
@@ -765,7 +773,7 @@ class _RDataTableState extends State<RDataTable> {
                 sorted.isEmpty
                     ? '0'
                     : '${start + 1}–${(start + pageRows.length).clamp(0, sorted.length)} of ${sorted.length}',
-                style: const TextStyle(fontSize: 12, color: RColors.mute),
+                style: TextStyle(fontSize: 12, color: RColors.mute),
               ),
               Row(
                 mainAxisSize: MainAxisSize.min,
@@ -785,7 +793,7 @@ class _RDataTableState extends State<RDataTable> {
                   ),
                   Text(
                     '${page + 1} / $totalPages',
-                    style: const TextStyle(fontSize: 12, color: RColors.mute),
+                    style: TextStyle(fontSize: 12, color: RColors.mute),
                   ),
                   IconButton(
                     tooltip: 'Next page',

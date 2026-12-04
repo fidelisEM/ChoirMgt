@@ -1,3 +1,4 @@
+import '../../theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -150,7 +151,7 @@ class _CmAnnouncementsTabState extends State<CmAnnouncementsTab> {
                 margin: const EdgeInsets.only(bottom: 12),
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: AppColors.surface,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(color: Dash.line),
                 ),
@@ -283,7 +284,7 @@ class _CmAnnouncementsTabState extends State<CmAnnouncementsTab> {
                                   if (a.expiresAt != null)
                                     '${context.tr(a.isExpired(now) ? 'cmExpired' : 'cmExpires')} ${f.format(a.expiresAt!)}',
                                 ].join(' · '),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12,
                                   color: Dash.mute,
                                 ),
@@ -495,7 +496,7 @@ class _AnnouncementDialogState extends State<_AnnouncementDialog> {
             if (widget.announcement == null)
               Text(
                 context.tr('cmAnnouncementNotifies'),
-                style: const TextStyle(fontSize: 11, color: Dash.mute),
+                style: TextStyle(fontSize: 11, color: Dash.mute),
               ),
             if (_error != null)
               Padding(

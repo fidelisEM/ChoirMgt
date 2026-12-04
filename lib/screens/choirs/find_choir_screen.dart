@@ -140,7 +140,7 @@ class _FindChoirViewState extends State<_FindChoirView> {
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('joinFindChoirTitle'))),
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
+        decoration: BoxDecoration(gradient: AppColors.backgroundGradient),
         child: PageColumn(
           child: Column(
             children: [
@@ -153,7 +153,7 @@ class _FindChoirViewState extends State<_FindChoirView> {
                     hintText: context.tr('joinSearchHint'),
                     prefixIcon: const Icon(Icons.search),
                     filled: true,
-                    fillColor: Colors.white,
+                    fillColor: AppColors.surface,
                     contentPadding: const EdgeInsets.symmetric(vertical: 14),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
@@ -170,7 +170,7 @@ class _FindChoirViewState extends State<_FindChoirView> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.search_off,
                               size: 48,
                               color: AppColors.gray400,
@@ -243,7 +243,7 @@ class _ChoirTile extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -276,7 +276,7 @@ class _ChoirTile extends StatelessWidget {
                   choir.name,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w600,
                     color: AppColors.gray800,
                   ),
@@ -286,10 +286,7 @@ class _ChoirTile extends StatelessWidget {
                     place,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.gray500,
-                      fontSize: 13,
-                    ),
+                    style: TextStyle(color: AppColors.gray500, fontSize: 13),
                   ),
               ],
             ),

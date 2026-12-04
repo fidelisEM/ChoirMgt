@@ -21,6 +21,9 @@ class ChoirModel {
     this.decania,
     this.acronym,
     this.choirNumber,
+    this.isListed = true,
+    this.acceptsRequests = true,
+    this.autoApprove = false,
   });
 
   factory ChoirModel.fromJson(Map<String, dynamic> json) {
@@ -50,8 +53,20 @@ class ChoirModel {
       decania: json['decania'],
       acronym: json['acronym'],
       choirNumber: json['choir_number'],
+      isListed: json['is_listed'] != false,
+      acceptsRequests: json['accepts_requests'] != false,
+      autoApprove: json['auto_approve'] == true,
     );
   }
+
+  /// Whether people with no tie to the choir can find it.
+  final bool isListed;
+
+  /// Whether the choir takes join requests.
+  final bool acceptsRequests;
+
+  /// Whether a request joins the person straight away.
+  final bool autoApprove;
   final String id;
   final String name;
   final String description;
@@ -135,6 +150,9 @@ class ChoirModel {
     String? decania,
     String? acronym,
     int? choirNumber,
+    bool? isListed,
+    bool? acceptsRequests,
+    bool? autoApprove,
   }) {
     return ChoirModel(
       id: id ?? this.id,
@@ -156,6 +174,9 @@ class ChoirModel {
       decania: decania ?? this.decania,
       acronym: acronym ?? this.acronym,
       choirNumber: choirNumber ?? this.choirNumber,
+      isListed: isListed ?? this.isListed,
+      acceptsRequests: acceptsRequests ?? this.acceptsRequests,
+      autoApprove: autoApprove ?? this.autoApprove,
     );
   }
 }

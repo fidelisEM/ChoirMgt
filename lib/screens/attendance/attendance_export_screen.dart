@@ -72,7 +72,7 @@ class _AttendanceExportScreenState extends State<AttendanceExportScreen> {
         foregroundColor: Colors.white,
       ),
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
+        decoration: BoxDecoration(gradient: AppColors.backgroundGradient),
         child: PageColumn(
           child: SafeArea(
             child: SingleChildScrollView(
@@ -121,7 +121,7 @@ class _AttendanceExportScreenState extends State<AttendanceExportScreen> {
           const SizedBox(height: 16),
           Text(
             context.tr('attExportAttendanceDataHeading'),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.bold,
               color: AppColors.gray800,
@@ -130,7 +130,7 @@ class _AttendanceExportScreenState extends State<AttendanceExportScreen> {
           const SizedBox(height: 8),
           Text(
             context.tr('attExportHeaderSubtitle'),
-            style: const TextStyle(color: AppColors.gray600, fontSize: 16),
+            style: TextStyle(color: AppColors.gray600, fontSize: 16),
             textAlign: TextAlign.center,
           ),
         ],
@@ -145,7 +145,7 @@ class _AttendanceExportScreenState extends State<AttendanceExportScreen> {
         children: [
           Text(
             context.tr('attDateRangeHeading'),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
               color: AppColors.gray800,
@@ -211,7 +211,7 @@ class _AttendanceExportScreenState extends State<AttendanceExportScreen> {
       children: [
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontWeight: FontWeight.w600,
             fontSize: 14,
             color: AppColors.gray700,
@@ -223,16 +223,12 @@ class _AttendanceExportScreenState extends State<AttendanceExportScreen> {
           child: Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              border: Border.all(color: Colors.grey[300]!),
+              border: Border.all(color: AppColors.gray300),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Row(
               children: [
-                const Icon(
-                  Icons.calendar_today,
-                  size: 20,
-                  color: AppColors.gray600,
-                ),
+                Icon(Icons.calendar_today, size: 20, color: AppColors.gray600),
                 const SizedBox(width: 12),
                 Text(
                   date != null
@@ -241,7 +237,7 @@ class _AttendanceExportScreenState extends State<AttendanceExportScreen> {
                   style: const TextStyle(fontSize: 16),
                 ),
                 const Spacer(),
-                const Icon(Icons.arrow_drop_down, color: AppColors.gray600),
+                Icon(Icons.arrow_drop_down, color: AppColors.gray600),
               ],
             ),
           ),
@@ -257,7 +253,7 @@ class _AttendanceExportScreenState extends State<AttendanceExportScreen> {
         children: [
           Text(
             context.tr('attExportFormatHeading'),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
               color: AppColors.gray800,
@@ -338,7 +334,7 @@ class _AttendanceExportScreenState extends State<AttendanceExportScreen> {
         children: [
           Text(
             context.tr('attFilterOptionsHeading'),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
               color: AppColors.gray800,
@@ -367,7 +363,7 @@ class _AttendanceExportScreenState extends State<AttendanceExportScreen> {
           const SizedBox(height: 12),
           Text(
             _getFilterDescription(),
-            style: const TextStyle(color: AppColors.gray600, fontSize: 12),
+            style: TextStyle(color: AppColors.gray600, fontSize: 12),
           ),
         ],
       ),
@@ -398,7 +394,7 @@ class _AttendanceExportScreenState extends State<AttendanceExportScreen> {
               padding: const EdgeInsets.all(20),
               child: Column(
                 children: [
-                  const Icon(Icons.info_outline, size: 48, color: Colors.grey),
+                  Icon(Icons.info_outline, size: 48, color: AppColors.gray500),
                   const SizedBox(height: 16),
                   Text(context.tr('attNoChoirSelectedTitle')),
                   Text(context.tr('attSelectChoirExportPrompt')),
@@ -414,7 +410,7 @@ class _AttendanceExportScreenState extends State<AttendanceExportScreen> {
             children: [
               Text(
                 context.tr('attExportPreviewHeading'),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
                   color: AppColors.gray800,
@@ -483,7 +479,7 @@ class _AttendanceExportScreenState extends State<AttendanceExportScreen> {
           Text(
             label,
             style: TextStyle(
-              color: Colors.grey[600],
+              color: AppColors.gray600,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -739,7 +735,7 @@ class _AttendanceExportScreenState extends State<AttendanceExportScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.grey[100],
+                color: AppColors.gray100,
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(

@@ -215,7 +215,7 @@ class _EventFormScreenState extends State<EventFormScreen> {
         ),
       ),
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
+        decoration: BoxDecoration(gradient: AppColors.backgroundGradient),
         child: PageColumn(
           child: Form(
             key: _formKey,
@@ -266,7 +266,7 @@ class _EventFormScreenState extends State<EventFormScreen> {
                     const SizedBox(height: 14),
                     Text(
                       context.tr('evCategory'),
-                      style: const TextStyle(color: AppColors.gray500),
+                      style: TextStyle(color: AppColors.gray500),
                     ),
                     const SizedBox(height: 8),
                     Wrap(

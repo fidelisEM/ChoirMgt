@@ -40,7 +40,7 @@ void main() {
       tester,
       SkyCard(
         child: SkyStatRow(
-          stats: const [
+          stats: [
             SkyStat(
               label: 'Counted towards contributions',
               value: 'TZS 12,500,000',
@@ -61,7 +61,7 @@ void main() {
       tester,
       SkyStatRow(
         minWidth: 200,
-        stats: const [
+        stats: [
           SkyStat(label: 'A', value: 'TZS 1'),
           SkyStat(label: 'B', value: 'TZS 2'),
         ],

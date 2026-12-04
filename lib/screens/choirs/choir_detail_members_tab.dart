@@ -130,7 +130,7 @@ extension _ChoirDetailMembers on _ChoirDetailScreenState {
                 ),
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.search,
                       size: 18,
                       color: MusicLibraryColors.textSecondary,
@@ -282,7 +282,7 @@ extension _ChoirDetailMembers on _ChoirDetailScreenState {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(
+          Icon(
             Icons.people_outline,
             size: 56,
             color: MusicLibraryColors.textSecondary,
@@ -307,7 +307,7 @@ extension _ChoirDetailMembers on _ChoirDetailScreenState {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(
+          Icon(
             Icons.search_off,
             size: 56,
             color: MusicLibraryColors.textSecondary,
@@ -474,7 +474,7 @@ extension _ChoirDetailMembers on _ChoirDetailScreenState {
                   ],
                 ),
                 const SizedBox(height: 12),
-                const Divider(height: 1, color: MusicLibraryColors.border),
+                Divider(height: 1, color: MusicLibraryColors.border),
                 const SizedBox(height: 12),
                 Row(
                   children: [

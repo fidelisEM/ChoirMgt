@@ -1,3 +1,4 @@
+import '../../theme/app_colors.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -140,7 +141,7 @@ class _ChoirListScreenState extends State<ChoirListScreen> {
         filter: _filter,
         diocese: _diocese,
         parish: _parish,
-        relations: _relations,
+        relations: _queryRelations(),
       );
       if (!mounted) return;
       setState(() {
@@ -167,7 +168,7 @@ class _ChoirListScreenState extends State<ChoirListScreen> {
         filter: _filter,
         diocese: _diocese,
         parish: _parish,
-        relations: _relations,
+        relations: _queryRelations(),
         page: _page + 1,
       );
       if (!mounted) return;
@@ -219,6 +220,17 @@ class _ChoirListScreenState extends State<ChoirListScreen> {
     ChoirPermission.approveJoinRequests,
     choir.id,
   );
+
+  /// The relations with the choirs this person manages added, so the
+  /// "choirs I manage" list and the count above it always agree.
+  ChoirRelations _queryRelations() {
+    final auth = context.read<AuthController>();
+    final choirs = context.read<ChoirController>();
+    return _relations.withManaged({
+      for (final c in choirs.choirs)
+        if (_canManage(c, auth)) c.id,
+    });
+  }
 
   ChoirRelation _relation(ChoirModel choir, AuthController auth) => relationOf(
     choir: choir,
@@ -296,7 +308,7 @@ class _ChoirListScreenState extends State<ChoirListScreen> {
                   ),
                   Text(
                     context.tr('chSubtitle'),
-                    style: const TextStyle(color: Dash.mute),
+                    style: TextStyle(color: Dash.mute),
                   ),
                 ],
               ),
@@ -350,7 +362,7 @@ class _ChoirListScreenState extends State<ChoirListScreen> {
           label: context.tr('chSumManage'),
           icon: Icons.admin_panel_settings_rounded,
           value: '$managed',
-          onTap: () => _setFilter(ChoirFilter.mine),
+          onTap: () => _setFilter(ChoirFilter.managed),
         ),
     ];
     return LayoutBuilder(
@@ -392,14 +404,14 @@ class _ChoirListScreenState extends State<ChoirListScreen> {
         hintText: context.tr('chSearchHint'),
         prefixIcon: const Icon(Icons.search),
         filled: true,
-        fillColor: Colors.white,
+        fillColor: AppColors.surface,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Dash.line),
+          borderSide: BorderSide(color: Dash.line),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Dash.line),
+          borderSide: BorderSide(color: Dash.line),
         ),
         suffixIcon: _search.text.isEmpty
             ? null
@@ -440,10 +452,10 @@ class _ChoirListScreenState extends State<ChoirListScreen> {
             labelText: hint,
             isDense: true,
             filled: true,
-            fillColor: Colors.white,
+            fillColor: AppColors.surface,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: Dash.line),
+              borderSide: BorderSide(color: Dash.line),
             ),
           ),
           items: [
@@ -470,12 +482,14 @@ class _ChoirListScreenState extends State<ChoirListScreen> {
           runSpacing: 6,
           children: [
             for (final f in ChoirFilter.values)
-              ChoiceChip(
-                label: Text(context.tr('chFilter2_${f.name}')),
-                selected: _filter == f,
-                selectedColor: Dash.goldSoft,
-                onSelected: (_) => _setFilter(f),
-              ),
+              if (f != ChoirFilter.managed ||
+                  _queryRelations().managed.isNotEmpty)
+                ChoiceChip(
+                  label: Text(context.tr('chFilter2_${f.name}')),
+                  selected: _filter == f,
+                  selectedColor: Dash.goldSoft,
+                  onSelected: (_) => _setFilter(f),
+                ),
           ],
         ),
         if (dioceses.isNotEmpty) ...[
@@ -537,6 +551,7 @@ class _ChoirListScreenState extends State<ChoirListScreen> {
         text: context.tr(switch ((_filter, _search.text.trim().isNotEmpty)) {
           (_, true) => 'chEmptySearch',
           (ChoirFilter.mine, _) => 'chEmptyMine',
+          (ChoirFilter.managed, _) => 'chEmptyMine',
           (ChoirFilter.pending, _) => 'chEmptyPending',
           (ChoirFilter.available, _) => 'chEmptyAvailable',
           _ => 'chEmptyNone',

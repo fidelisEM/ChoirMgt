@@ -33,7 +33,7 @@ class EventTile extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.surface,
           borderRadius: BorderRadius.circular(14),
           border: Border(left: BorderSide(color: color, width: 4)),
           boxShadow: [
@@ -65,30 +65,21 @@ class EventTile extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     showDate ? eventWhen(event) : eventTime(event),
-                    style: const TextStyle(
-                      color: AppColors.gray500,
-                      fontSize: 13,
-                    ),
+                    style: TextStyle(color: AppColors.gray500, fontSize: 13),
                   ),
                   if (event.venue.isNotEmpty)
                     Text(
                       event.venue,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.gray500,
-                        fontSize: 13,
-                      ),
+                      style: TextStyle(color: AppColors.gray500, fontSize: 13),
                     ),
                   if (event.organizerName.isNotEmpty)
                     Text(
                       '${context.tr('evOrganizer')}: ${event.organizerName}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.gray500,
-                        fontSize: 12,
-                      ),
+                      style: TextStyle(color: AppColors.gray500, fontSize: 12),
                     ),
                   if (event.category != null)
                     Padding(

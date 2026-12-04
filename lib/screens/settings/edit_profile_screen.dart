@@ -1,3 +1,4 @@
+import '../../theme/app_colors.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -86,7 +87,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           onTap: () => _viewProfileImage(),
                           child: CircleAvatar(
                             radius: 50,
-                            backgroundColor: Colors.grey[300],
+                            backgroundColor: AppColors.gray300,
                             backgroundImage: _selectedImageBytes != null
                                 ? MemoryImage(_selectedImageBytes!)
                                 : (currentUser?.profileImageUrl != null &&
@@ -137,7 +138,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   const SizedBox(height: 8),
                   Text(
                     context.tr('profileTapPhotoHint'),
-                    style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                    style: TextStyle(fontSize: 12, color: AppColors.gray600),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 24),
@@ -230,7 +231,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
                   // Delete Account Section
                   Card(
-                    color: Colors.red[50],
+                    color: AppColors.error.withValues(alpha: 0.1),
                     child: Padding(
                       padding: const EdgeInsets.all(16),
                       child: Column(

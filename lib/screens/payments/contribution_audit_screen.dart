@@ -144,7 +144,7 @@ class _ContributionAuditScreenState extends State<ContributionAuditScreen> {
                           children: [
                             Text(
                               _describe(r),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontWeight: FontWeight.w700,
                                 color: Sky.ink,
                               ),
@@ -159,10 +159,7 @@ class _ContributionAuditScreenState extends State<ContributionAuditScreen> {
                                   ).toLocal(),
                                 ),
                               ].join(' · '),
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: Sky.mute,
-                              ),
+                              style: TextStyle(fontSize: 12, color: Sky.mute),
                             ),
                           ],
                         ),

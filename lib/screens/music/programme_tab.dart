@@ -133,7 +133,7 @@ class _ProgrammeTabState extends State<ProgrammeTab> {
               children: [
                 Text(
                   p.title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w600,
                     color: AppColors.gray800,
                   ),
@@ -144,10 +144,7 @@ class _ProgrammeTabState extends State<ProgrammeTab> {
                     if (p.timeText.isNotEmpty) p.timeText,
                     if (p.venue.isNotEmpty) p.venue,
                   ].join('  ·  '),
-                  style: const TextStyle(
-                    color: AppColors.gray500,
-                    fontSize: 13,
-                  ),
+                  style: TextStyle(color: AppColors.gray500, fontSize: 13),
                 ),
               ],
             ),
@@ -159,7 +156,7 @@ class _ProgrammeTabState extends State<ProgrammeTab> {
               color: AppColors.gray500,
               onPressed: () => _open(null, p),
             ),
-          const Icon(Icons.chevron_right, color: AppColors.gray400),
+          Icon(Icons.chevron_right, color: AppColors.gray400),
         ],
       ),
     );

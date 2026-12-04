@@ -1,3 +1,4 @@
+import '../../theme/app_colors.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
@@ -190,7 +191,7 @@ class _CmComposerScreenState extends State<CmComposerScreen> {
               labelText: context.tr('cmTitleOptional'),
               border: const OutlineInputBorder(),
               filled: true,
-              fillColor: Colors.white,
+              fillColor: AppColors.surface,
             ),
           ),
           const SizedBox(height: 4),
@@ -204,7 +205,7 @@ class _CmComposerScreenState extends State<CmComposerScreen> {
               alignLabelWithHint: true,
               border: const OutlineInputBorder(),
               filled: true,
-              fillColor: Colors.white,
+              fillColor: AppColors.surface,
             ),
           ),
           if (celebrates) ...[
@@ -224,7 +225,7 @@ class _CmComposerScreenState extends State<CmComposerScreen> {
             ),
             Text(
               context.tr('cmConsentNote'),
-              style: const TextStyle(fontSize: 11, color: Dash.mute),
+              style: TextStyle(fontSize: 11, color: Dash.mute),
             ),
           ],
           const SizedBox(height: 12),
@@ -235,7 +236,7 @@ class _CmComposerScreenState extends State<CmComposerScreen> {
               labelText: context.tr('cmWhoCanSee'),
               border: const OutlineInputBorder(),
               filled: true,
-              fillColor: Colors.white,
+              fillColor: AppColors.surface,
             ),
             items: [
               for (final v in options)
@@ -254,7 +255,7 @@ class _CmComposerScreenState extends State<CmComposerScreen> {
                 labelText: context.tr('cmGroup'),
                 border: const OutlineInputBorder(),
                 filled: true,
-                fillColor: Colors.white,
+                fillColor: AppColors.surface,
               ),
               items: [
                 for (final g in c.groups.where((g) => g.mine || g.iAdmin))
@@ -268,7 +269,7 @@ class _CmComposerScreenState extends State<CmComposerScreen> {
               padding: const EdgeInsets.only(top: 6),
               child: Text(
                 context.tr('cmPrayerPrivacyNote'),
-                style: const TextStyle(fontSize: 12, color: Dash.mute),
+                style: TextStyle(fontSize: 12, color: Dash.mute),
               ),
             ),
           const SizedBox(height: 10),
@@ -318,7 +319,7 @@ class _CmComposerScreenState extends State<CmComposerScreen> {
               ),
               Text(
                 context.tr('cmAttachHelp'),
-                style: const TextStyle(fontSize: 11, color: Dash.mute),
+                style: TextStyle(fontSize: 11, color: Dash.mute),
               ),
             ],
           ),

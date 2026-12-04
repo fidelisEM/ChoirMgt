@@ -212,10 +212,7 @@ class _OverviewReportScreenState extends State<OverviewReportScreen> {
           ),
         ],
         const SizedBox(height: 6),
-        Text(
-          _periodText,
-          style: const TextStyle(fontSize: 12, color: RColors.mute),
-        ),
+        Text(_periodText, style: TextStyle(fontSize: 12, color: RColors.mute)),
       ],
     );
   }
@@ -313,19 +310,19 @@ class _OverviewReportScreenState extends State<OverviewReportScreen> {
                 children: [
                   Text(
                     context.tr('reportMembershipReportTitle'),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w800,
                       color: RColors.ink,
                     ),
                   ),
                   Text(
                     '$totalMembers ${context.tr('members')} · $activeMembers ${context.tr('active')}',
-                    style: const TextStyle(fontSize: 12, color: RColors.mute),
+                    style: TextStyle(fontSize: 12, color: RColors.mute),
                   ),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, color: RColors.mute),
+            Icon(Icons.chevron_right, color: RColors.mute),
           ],
         ),
       ),
@@ -345,19 +342,19 @@ class _OverviewReportScreenState extends State<OverviewReportScreen> {
                 children: [
                   Text(
                     context.tr('reportAttendanceReportTitle'),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w800,
                       color: RColors.ink,
                     ),
                   ),
                   Text(
                     '$totalSessions ${context.tr('attRptSessions')} · ${avgAttendance.round()}%',
-                    style: const TextStyle(fontSize: 12, color: RColors.mute),
+                    style: TextStyle(fontSize: 12, color: RColors.mute),
                   ),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, color: RColors.mute),
+            Icon(Icons.chevron_right, color: RColors.mute),
           ],
         ),
       ),
@@ -373,7 +370,7 @@ class _OverviewReportScreenState extends State<OverviewReportScreen> {
                 children: [
                   Text(
                     context.tr('reportFinancialReportTitle'),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w800,
                       color: RColors.ink,
                     ),
@@ -382,12 +379,12 @@ class _OverviewReportScreenState extends State<OverviewReportScreen> {
                     financial == null
                         ? context.tr('reportNoPaymentDataFound')
                         : '${formatMoney(financial.completedAmount, _currency)} · ${financial.collectionRate.round()}%',
-                    style: const TextStyle(fontSize: 12, color: RColors.mute),
+                    style: TextStyle(fontSize: 12, color: RColors.mute),
                   ),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, color: RColors.mute),
+            Icon(Icons.chevron_right, color: RColors.mute),
           ],
         ),
       ),

@@ -1,3 +1,4 @@
+import '../../widgets/dashboard/dash_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
@@ -202,7 +203,7 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
       ),
       label: Text(label),
       style: _pill(
-        color: count > 0 ? const Color(0xFFB45309) : null,
+        color: count > 0 ? Dash.amberInk : null,
         side: count > 0 ? AppColors.warning : null,
       ),
     );
@@ -458,7 +459,7 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
               children: [
                 Text(
                   context.tr('ctViewing'),
-                  style: const TextStyle(color: Sky.mute),
+                  style: TextStyle(color: Sky.mute),
                 ),
                 for (final l in _levels)
                   SkyChip(
@@ -494,12 +495,12 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.info_outline, size: 15, color: Sky.mute),
+                  Icon(Icons.info_outline, size: 15, color: Sky.mute),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       context.tr('ctNoAutoAllocation'),
-                      style: const TextStyle(fontSize: 12, color: Sky.mute),
+                      style: TextStyle(fontSize: 12, color: Sky.mute),
                     ),
                   ),
                 ],
@@ -567,7 +568,7 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
                               const SizedBox(height: 8),
                               Text(
                                 context.tr('ctNoContributions'),
-                                style: const TextStyle(color: Sky.mute),
+                                style: TextStyle(color: Sky.mute),
                               ),
                             ],
                           ),
@@ -605,7 +606,7 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
                   children: [
                     Text(
                       b.title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w700,
                         color: Sky.ink,
                       ),
@@ -613,7 +614,7 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
                     const SizedBox(height: 4),
                     Text(
                       '${context.tr('ctDue')} ${formatMoney(b.due, b.currency)} · ${context.tr('ctPaid')} ${formatMoney(b.paid, b.currency)}',
-                      style: const TextStyle(fontSize: 12, color: Sky.mute),
+                      style: TextStyle(fontSize: 12, color: Sky.mute),
                     ),
                     const SizedBox(height: 8),
                     SkyProgress(
@@ -688,7 +689,7 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
                   Container(
                     width: 40,
                     height: 40,
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       color: Sky.tint,
                       shape: BoxShape.circle,
                     ),
@@ -705,7 +706,7 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
                       children: [
                         Text(
                           c.title,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.w800,
                             fontSize: 15,
                             color: Sky.ink,
@@ -723,7 +724,7 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
                             if (c.dueDate != null) fmt.format(c.dueDate!),
                             '${mine.length} ${context.tr(isChoirs ? 'ctChoirsShort' : 'ctMembersShort')}',
                           ].join(' · '),
-                          style: const TextStyle(fontSize: 12, color: Sky.mute),
+                          style: TextStyle(fontSize: 12, color: Sky.mute),
                         ),
                       ],
                     ),
@@ -742,7 +743,7 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
                       ),
                       Text(
                         context.tr('ctOutstanding'),
-                        style: const TextStyle(fontSize: 10, color: Sky.mute),
+                        style: TextStyle(fontSize: 10, color: Sky.mute),
                       ),
                     ],
                   ),
@@ -781,7 +782,7 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
                     _badge(
                       '$unpaid ${context.tr('ctNotFullyPaid')}',
                       AppColors.warning.withValues(alpha: 0.14),
-                      const Color(0xFFB45309),
+                      Dash.amberInk,
                     ),
                 ],
               ),
@@ -873,14 +874,14 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
                   children: [
                     Text(
                       _names[id] ?? '-',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w700,
                         color: Sky.ink,
                       ),
                     ),
                     Text(
                       '${context.tr('ctMonthly')}: ${formatMoney(summaries[id]?.monthly.outstanding ?? 0, currency)} · ${context.tr('ctSpecial')}: ${formatMoney(summaries[id]?.special.outstanding ?? 0, currency)}',
-                      style: const TextStyle(fontSize: 12, color: Sky.mute),
+                      style: TextStyle(fontSize: 12, color: Sky.mute),
                     ),
                   ],
                 ),
@@ -945,7 +946,7 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
                       Expanded(
                         child: Text(
                           byChoir[id]!.first.choirName,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.w700,
                             color: Sky.ink,
                           ),
@@ -967,7 +968,7 @@ class _ContributionsPanelState extends State<ContributionsPanel> {
                   const SizedBox(height: 4),
                   Text(
                     '${context.tr('ctDue')} ${formatMoney(t.due, currency)} · ${context.tr('ctPaid')} ${formatMoney(t.paid, currency)}',
-                    style: const TextStyle(fontSize: 12, color: Sky.mute),
+                    style: TextStyle(fontSize: 12, color: Sky.mute),
                   ),
                 ],
               ),
@@ -1055,15 +1056,12 @@ class _TotalsCard extends StatelessWidget {
         children: [
           SizedBox(
             width: 74,
-            child: Text(
-              label,
-              style: const TextStyle(fontSize: 12, color: Sky.mute),
-            ),
+            child: Text(label, style: TextStyle(fontSize: 12, color: Sky.mute)),
           ),
           Expanded(
             child: Text(
               '${formatMoney(t.due, currency)}  ·  ${formatMoney(t.paid, currency)}  ·  ${formatMoney(t.outstanding, currency)}',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
                 color: Sky.ink,
@@ -1087,10 +1085,7 @@ class _TotalsCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    color: Sky.ink,
-                  ),
+                  style: TextStyle(fontWeight: FontWeight.w800, color: Sky.ink),
                 ),
               ),
               Text(
@@ -1134,14 +1129,14 @@ class _TotalsCard extends StatelessWidget {
               ),
             ],
           ),
-          const Divider(height: 22, color: Sky.line),
+          Divider(height: 22, color: Sky.line),
           kindRow(context.tr('ctMonthly'), of(ContributionKind.monthly)),
           kindRow(context.tr('ctSpecial'), of(ContributionKind.special)),
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Text(
               context.tr('ctColumnsNote'),
-              style: const TextStyle(fontSize: 10, color: Sky.mute),
+              style: TextStyle(fontSize: 10, color: Sky.mute),
             ),
           ),
         ],

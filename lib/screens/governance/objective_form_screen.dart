@@ -136,7 +136,7 @@ class _ObjectiveFormScreenState extends State<ObjectiveFormScreen> {
         ],
       ),
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
+        decoration: BoxDecoration(gradient: AppColors.backgroundGradient),
         child: PageColumn(
           child: Form(
             key: _formKey,
@@ -214,7 +214,7 @@ class _ObjectiveFormScreenState extends State<ObjectiveFormScreen> {
                     const SizedBox(height: 14),
                     Text(
                       '${context.tr('pjProgress')}: $_progress%',
-                      style: const TextStyle(color: AppColors.gray500),
+                      style: TextStyle(color: AppColors.gray500),
                     ),
                     Slider(
                       value: _progress.toDouble(),

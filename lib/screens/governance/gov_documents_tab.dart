@@ -1,3 +1,4 @@
+import '../../theme/app_colors.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -166,7 +167,7 @@ class _GovDocumentsTabState extends State<GovDocumentsTab> {
                   isDense: true,
                   border: const OutlineInputBorder(),
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: AppColors.surface,
                 ),
                 items: [
                   DropdownMenuItem(

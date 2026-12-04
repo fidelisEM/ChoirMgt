@@ -340,7 +340,7 @@ class _ChoirDetailScreenState extends State<ChoirDetailScreen>
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
+          Icon(
             Icons.lock_outline,
             size: 56,
             color: MusicLibraryColors.textSecondary,
@@ -427,7 +427,7 @@ class _ChoirDetailScreenState extends State<ChoirDetailScreen>
         ),
       ),
       body: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: MusicLibraryColors.backgroundGradient,
         ),
         child: PageColumn(

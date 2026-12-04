@@ -5,6 +5,7 @@ import 'package:choir_management_system/controllers/choir_controller.dart';
 import 'package:choir_management_system/controllers/language_controller.dart';
 import 'package:choir_management_system/controllers/my_choir_permissions.dart';
 import 'package:choir_management_system/screens/attendance/attendance_screen.dart';
+import 'package:choir_management_system/models/models.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -275,4 +276,71 @@ void main() {
     expect(find.text('No attendance recorded in this period'), findsOneWidget);
     expect(find.text('—'), findsWidgets);
   });
+
+  testWidgets(
+    'with no choir chosen it lists the person\'s choirs to pick from',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      tester.view.physicalSize = const Size(1280, 3000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final choirs = _Choirs([
+        ChoirModel(
+          id: 'c1',
+          name: 'St Cecilia Choir',
+          description: '',
+          leaderId: 'l',
+          adminId: 'a',
+          createdAt: DateTime(2026),
+        ),
+        ChoirModel(
+          id: 'c2',
+          name: 'Youth Choir',
+          description: '',
+          leaderId: 'l',
+          adminId: 'a',
+          createdAt: DateTime(2026),
+        ),
+      ]);
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider(create: (_) => AuthController()),
+            ChangeNotifierProvider<ChoirController>.value(value: choirs),
+            ChangeNotifierProvider(create: (_) => MyChoirPermissions()),
+            ChangeNotifierProvider(create: (_) => LanguageController()),
+          ],
+          child: const GetMaterialApp(home: AttendanceScreen()),
+        ),
+      );
+      await settle(tester);
+      // No dropdown is promised: the choirs are right there to tap.
+      expect(find.text('Choose one of your choirs below'), findsOneWidget);
+      expect(find.text('St Cecilia Choir'), findsOneWidget);
+      expect(find.text('Youth Choir'), findsOneWidget);
+
+      await tester.tap(find.text('Youth Choir'));
+      await settle(tester);
+      expect(choirs.selectedChoir?.id, 'c2');
+      expect(find.text('Choose one of your choirs below'), findsNothing);
+    },
+  );
+}
+
+class _Choirs extends ChoirController {
+  _Choirs(this._list);
+  final List<ChoirModel> _list;
+  ChoirModel? _sel;
+
+  @override
+  List<ChoirModel> get choirs => _list;
+  @override
+  ChoirModel? get selectedChoir => _sel;
+  @override
+  Future<void> initialize() async {}
+  @override
+  Future<void> selectChoir(ChoirModel choir) async {
+    _sel = choir;
+    notifyListeners();
+  }
 }

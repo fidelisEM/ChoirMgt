@@ -252,7 +252,7 @@ class _GovernanceScreenState extends State<GovernanceScreen>
         ),
       ),
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
+        decoration: BoxDecoration(gradient: AppColors.backgroundGradient),
         child: PageColumn(
           maxWidth: 1100,
           child: _loading
@@ -432,7 +432,7 @@ class _GovernanceScreenState extends State<GovernanceScreen>
             child: overview.nextMeeting == null
                 ? Text(
                     context.tr('pjNone'),
-                    style: const TextStyle(color: AppColors.gray500),
+                    style: TextStyle(color: AppColors.gray500),
                   )
                 : Text(
                     '${overview.nextMeeting!.title}\n${DateFormat('EEE d MMM yyyy, HH:mm').format(overview.nextMeeting!.heldAt)}',
@@ -586,10 +586,7 @@ class _GovernanceScreenState extends State<GovernanceScreen>
               children: [
                 Text(
                   '${context.tr('gvRisk_${r.status}')}  ·  ${context.tr('gvLikelihood')} ${context.tr('gvLevel_${r.likelihood}')}  ·  ${context.tr('gvImpact')} ${context.tr('gvLevel_${r.impact}')}',
-                  style: const TextStyle(
-                    color: AppColors.gray500,
-                    fontSize: 13,
-                  ),
+                  style: TextStyle(color: AppColors.gray500, fontSize: 13),
                 ),
                 if (r.mitigation.isNotEmpty) ...[
                   const SizedBox(height: 4),
@@ -618,7 +615,7 @@ class _Kpi extends StatelessWidget {
     width: 200,
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: AppColors.surface,
       borderRadius: BorderRadius.circular(16),
       boxShadow: [
         BoxShadow(
@@ -643,10 +640,7 @@ class _Kpi extends StatelessWidget {
           ),
         ),
         Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
-        Text(
-          note,
-          style: const TextStyle(color: AppColors.gray500, fontSize: 12),
-        ),
+        Text(note, style: TextStyle(color: AppColors.gray500, fontSize: 12)),
       ],
     ),
   );
@@ -674,7 +668,7 @@ class _Panel extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -692,7 +686,7 @@ class _Panel extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w600,
                     fontSize: 15,
                     color: AppColors.gray800,

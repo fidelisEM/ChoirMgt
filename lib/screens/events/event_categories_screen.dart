@@ -139,7 +139,7 @@ class _EventCategoriesScreenState extends State<EventCategoriesScreen> {
         actions: [IconButton(icon: const Icon(Icons.add), onPressed: _add)],
       ),
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
+        decoration: BoxDecoration(gradient: AppColors.backgroundGradient),
         child: PageColumn(
           child: _loading
               ? const Center(child: CircularProgressIndicator())

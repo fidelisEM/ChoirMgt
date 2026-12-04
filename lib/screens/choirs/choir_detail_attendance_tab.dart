@@ -163,9 +163,7 @@ extension _ChoirDetailAttendance on _ChoirDetailScreenState {
                           ),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: MusicLibraryColors.textPrimary,
-                            side: const BorderSide(
-                              color: MusicLibraryColors.border,
-                            ),
+                            side: BorderSide(color: MusicLibraryColors.border),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(8),
                             ),
@@ -224,7 +222,7 @@ extension _ChoirDetailAttendance on _ChoirDetailScreenState {
                             ),
                             style: OutlinedButton.styleFrom(
                               foregroundColor: MusicLibraryColors.textPrimary,
-                              side: const BorderSide(
+                              side: BorderSide(
                                 color: MusicLibraryColors.border,
                               ),
                               shape: RoundedRectangleBorder(
@@ -302,7 +300,7 @@ extension _ChoirDetailAttendance on _ChoirDetailScreenState {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(
+          Icon(
             Icons.event_busy,
             size: 48,
             color: MusicLibraryColors.textSecondary,
@@ -499,7 +497,7 @@ extension _ChoirDetailAttendance on _ChoirDetailScreenState {
                   ),
                   IconButton(
                     onPressed: () => Navigator.pop(context),
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.close,
                       color: MusicLibraryColors.textSecondary,
                     ),
@@ -800,7 +798,7 @@ extension _ChoirDetailAttendance on _ChoirDetailScreenState {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Colors.grey[300],
+                  color: AppColors.gray300,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -838,7 +836,7 @@ extension _ChoirDetailAttendance on _ChoirDetailScreenState {
       case AttendanceStatus.late:
         return Colors.orange;
       case AttendanceStatus.absent:
-        return Colors.grey;
+        return AppColors.gray500;
       case AttendanceStatus.excused:
         return Colors.blue;
     }

@@ -98,7 +98,7 @@ class _EventSongsCardState extends State<EventSongsCard> {
               Expanded(
                 child: Text(
                   context.tr('evSongsTitle'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 15,
                     color: AppColors.gray800,
@@ -118,7 +118,7 @@ class _EventSongsCardState extends State<EventSongsCard> {
               padding: const EdgeInsets.only(top: 6),
               child: Text(
                 context.tr('evNoSongsYet'),
-                style: const TextStyle(color: AppColors.gray500),
+                style: TextStyle(color: AppColors.gray500),
               ),
             ),
           for (var i = 0; i < _songs.length; i++)
@@ -160,7 +160,7 @@ class _EventSongsCardState extends State<EventSongsCard> {
                                 _songs[i].musicalKey,
                               if (_songs[i].rhythm.isNotEmpty) _songs[i].rhythm,
                             ].join('  ·  '),
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: AppColors.gray500,
                               fontSize: 12,
                             ),

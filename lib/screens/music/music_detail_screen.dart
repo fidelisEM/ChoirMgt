@@ -43,9 +43,7 @@ class _MusicDetailScreenState extends State<MusicDetailScreen>
           _buildAppBar(),
           SliverToBoxAdapter(
             child: Container(
-              decoration: const BoxDecoration(
-                gradient: AppColors.backgroundGradient,
-              ),
+              decoration: BoxDecoration(gradient: AppColors.backgroundGradient),
               child: Column(
                 children: [
                   _buildMusicHeader(),
@@ -147,7 +145,7 @@ class _MusicDetailScreenState extends State<MusicDetailScreen>
                   children: [
                     Text(
                       widget.music.artist,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 16,
                         color: AppColors.gray600,
                         fontWeight: FontWeight.w500,
@@ -156,10 +154,7 @@ class _MusicDetailScreenState extends State<MusicDetailScreen>
                     const SizedBox(height: 4),
                     Text(
                       widget.music.composer,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: AppColors.gray500,
-                      ),
+                      style: TextStyle(fontSize: 14, color: AppColors.gray500),
                     ),
                     const SizedBox(height: 12),
                     Row(
@@ -192,15 +187,11 @@ class _MusicDetailScreenState extends State<MusicDetailScreen>
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(
-                  Icons.access_time,
-                  size: 16,
-                  color: AppColors.gray500,
-                ),
+                Icon(Icons.access_time, size: 16, color: AppColors.gray500),
                 const SizedBox(width: 8),
                 Text(
                   'Duration: ${widget.music.formattedDuration}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.gray600,
                     fontWeight: FontWeight.w500,
                   ),
@@ -325,7 +316,7 @@ class _MusicDetailScreenState extends State<MusicDetailScreen>
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
+                Text(
                   'Lyrics',
                   style: TextStyle(
                     fontSize: 20,
@@ -354,7 +345,7 @@ class _MusicDetailScreenState extends State<MusicDetailScreen>
                   widget.music.lyrics.isNotEmpty
                       ? widget.music.lyrics
                       : 'No lyrics available for this song.',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
                     height: 1.8,
                     color: AppColors.gray700,
@@ -398,7 +389,7 @@ class _MusicDetailScreenState extends State<MusicDetailScreen>
           if ((widget.music.sheetMusicUrl == null ||
                   widget.music.sheetMusicUrl!.isEmpty) &&
               widget.music.musicNotes.isEmpty)
-            const Expanded(
+            Expanded(
               child: GlassCard(
                 child: Center(
                   child: Column(
@@ -525,7 +516,7 @@ class _MusicDetailScreenState extends State<MusicDetailScreen>
                   }).toList(),
                 ),
               ] else ...[
-                const Text(
+                Text(
                   'No tags available',
                   style: TextStyle(
                     color: AppColors.gray500,
@@ -547,7 +538,7 @@ class _MusicDetailScreenState extends State<MusicDetailScreen>
         children: [
           Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
               color: AppColors.gray800,
@@ -625,7 +616,7 @@ class _MusicDetailScreenState extends State<MusicDetailScreen>
             width: 100,
             child: Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 color: AppColors.gray600,
                 fontWeight: FontWeight.w500,

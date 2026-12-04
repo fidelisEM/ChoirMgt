@@ -168,7 +168,7 @@ class _MusicListScreenState extends State<MusicListScreen> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: MusicLibraryColors.backgroundGradient,
       ),
       child: Consumer<MusicController>(
@@ -273,7 +273,7 @@ class _MusicListScreenState extends State<MusicListScreen> {
       style: OutlinedButton.styleFrom(
         foregroundColor: MusicLibraryColors.primary,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        side: const BorderSide(color: MusicLibraryColors.border),
+        side: BorderSide(color: MusicLibraryColors.border),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
       onPressed: _openWebSearch,
@@ -440,7 +440,7 @@ class _MusicListScreenState extends State<MusicListScreen> {
                 size: 13,
                 color: MusicLibraryColors.textSecondary,
               ),
-              prefixIcon: const Icon(
+              prefixIcon: Icon(
                 Icons.search,
                 size: 18,
                 color: MusicLibraryColors.textSecondary,
@@ -649,7 +649,7 @@ class _MusicListScreenState extends State<MusicListScreen> {
       alignment: Alignment.center,
       child: Column(
         children: [
-          const Icon(
+          Icon(
             Icons.cloud_off,
             size: 48,
             color: MusicLibraryColors.textSecondary,
@@ -677,7 +677,7 @@ class _MusicListScreenState extends State<MusicListScreen> {
       alignment: Alignment.center,
       child: Column(
         children: [
-          const Icon(
+          Icon(
             Icons.music_off,
             size: 48,
             color: MusicLibraryColors.textSecondary,
@@ -1045,7 +1045,7 @@ class _MusicListScreenState extends State<MusicListScreen> {
         if (_canEdit(context, music))
           IconButton(
             tooltip: context.tr('edit'),
-            icon: const Icon(
+            icon: Icon(
               Icons.edit_outlined,
               color: MusicLibraryColors.textSecondary,
             ),
@@ -1064,7 +1064,7 @@ class _MusicListScreenState extends State<MusicListScreen> {
           // The one who added the song can fix it but not remove it.
           IconButton(
             tooltip: context.tr('musicContactAdminToDelete'),
-            icon: const Icon(
+            icon: Icon(
               Icons.delete_outline,
               color: MusicLibraryColors.textSecondary,
             ),
@@ -1074,10 +1074,7 @@ class _MusicListScreenState extends State<MusicListScreen> {
           ),
         IconButton(
           tooltip: context.tr('close'),
-          icon: const Icon(
-            Icons.close,
-            color: MusicLibraryColors.textSecondary,
-          ),
+          icon: Icon(Icons.close, color: MusicLibraryColors.textSecondary),
           onPressed: () => setState(() => _selected = null),
         ),
       ],
@@ -1361,7 +1358,7 @@ class _MusicListScreenState extends State<MusicListScreen> {
           const SizedBox(height: 12),
           OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
-              side: const BorderSide(color: MusicLibraryColors.border),
+              side: BorderSide(color: MusicLibraryColors.border),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(8),
               ),
@@ -1542,7 +1539,7 @@ class _MusicListScreenState extends State<MusicListScreen> {
     return OutlinedButton.icon(
       style: OutlinedButton.styleFrom(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        side: const BorderSide(color: MusicLibraryColors.border),
+        side: BorderSide(color: MusicLibraryColors.border),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
         minimumSize: Size.zero,
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,

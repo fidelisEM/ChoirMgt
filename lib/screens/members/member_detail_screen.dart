@@ -1,3 +1,4 @@
+import '../../theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:provider/provider.dart';
@@ -159,7 +160,7 @@ class _MemberDetailScreenState extends State<MemberDetailScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(name),
-        iconTheme: const IconThemeData(color: Colors.black),
+        iconTheme: IconThemeData(color: AppColors.gray900),
         foregroundColor: Colors.black,
         actions: [
           if (context.can(ChoirPermission.manageMembers))
@@ -218,7 +219,7 @@ class _MemberDetailScreenState extends State<MemberDetailScreen> {
                             Text(
                               '${context.tr('memberIdLabel')}: $regNumber',
                               style: TextStyle(
-                                color: Colors.grey[600],
+                                color: AppColors.gray600,
                                 fontSize: 14,
                               ),
                             ),
@@ -457,7 +458,7 @@ class _MemberDetailScreenState extends State<MemberDetailScreen> {
           Text(
             label,
             style: TextStyle(
-              color: Colors.grey[600],
+              color: AppColors.gray600,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -555,7 +556,7 @@ class _MemberDetailScreenState extends State<MemberDetailScreen> {
       case 'suspended':
         return Colors.red;
       default:
-        return Colors.grey;
+        return AppColors.gray500;
     }
   }
 
@@ -575,8 +576,8 @@ class _MemberDetailScreenState extends State<MemberDetailScreen> {
     Get.bottomSheet(
       Container(
         height: MediaQuery.of(context).size.height * 0.8,
-        decoration: const BoxDecoration(
-          color: Colors.white,
+        decoration: BoxDecoration(
+          color: AppColors.surface,
           borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         ),
         child: Column(
@@ -587,7 +588,7 @@ class _MemberDetailScreenState extends State<MemberDetailScreen> {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: Colors.grey[300],
+                color: AppColors.gray300,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -601,10 +602,10 @@ class _MemberDetailScreenState extends State<MemberDetailScreen> {
                   const SizedBox(width: 12),
                   Text(
                     '$name${context.tr('memberHistorySuffix')}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF1F2937),
+                      color: AppColors.gray800,
                     ),
                   ),
                 ],
@@ -619,7 +620,7 @@ class _MemberDetailScreenState extends State<MemberDetailScreen> {
                   children: [
                     TabBar(
                       labelColor: const Color(0xFF6366F1),
-                      unselectedLabelColor: Colors.grey,
+                      unselectedLabelColor: AppColors.gray500,
                       indicatorColor: const Color(0xFF6366F1),
                       tabs: [
                         Tab(text: context.tr('attendance')),
@@ -649,7 +650,7 @@ class _MemberDetailScreenState extends State<MemberDetailScreen> {
   Widget _empty(String text) => Center(
     child: Padding(
       padding: const EdgeInsets.all(24),
-      child: Text(text, style: TextStyle(color: Colors.grey[600])),
+      child: Text(text, style: TextStyle(color: AppColors.gray600)),
     ),
   );
 
@@ -760,7 +761,7 @@ class _MemberDetailScreenState extends State<MemberDetailScreen> {
       case 'excused':
         return Colors.blue;
       default:
-        return Colors.grey;
+        return AppColors.gray500;
     }
   }
 

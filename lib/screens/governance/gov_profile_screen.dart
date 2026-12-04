@@ -143,7 +143,7 @@ class _GovProfileScreenState extends State<GovProfileScreen> {
                   child: _seats.isEmpty
                       ? Text(
                           context.tr('gvNoAppointments'),
-                          style: const TextStyle(color: Dash.mute),
+                          style: TextStyle(color: Dash.mute),
                         )
                       : Column(
                           children: [
@@ -177,7 +177,7 @@ class _GovProfileScreenState extends State<GovProfileScreen> {
                   child: _marks.isEmpty
                       ? Text(
                           context.tr('gvNoAttendanceYet'),
-                          style: const TextStyle(color: Dash.mute),
+                          style: TextStyle(color: Dash.mute),
                         )
                       : Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -237,7 +237,7 @@ class _GovProfileScreenState extends State<GovProfileScreen> {
                   child: _decisions.isEmpty
                       ? Text(
                           context.tr('gvNoDecisions'),
-                          style: const TextStyle(color: Dash.mute),
+                          style: TextStyle(color: Dash.mute),
                         )
                       : Column(
                           children: [
@@ -260,7 +260,7 @@ class _GovProfileScreenState extends State<GovProfileScreen> {
                   child: _history.isEmpty
                       ? Text(
                           context.tr('gvNoHistory'),
-                          style: const TextStyle(color: Dash.mute),
+                          style: TextStyle(color: Dash.mute),
                         )
                       : Column(
                           children: [

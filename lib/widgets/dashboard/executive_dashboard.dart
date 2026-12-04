@@ -339,7 +339,7 @@ class DashScopeNote extends StatelessWidget {
       padding: const EdgeInsets.only(top: 4),
       child: Text(
         context.tr('dashScope').replaceAll('{n}', '$choirs'),
-        style: const TextStyle(fontSize: 12, color: Dash.mute),
+        style: TextStyle(fontSize: 12, color: Dash.mute),
       ),
     );
   }

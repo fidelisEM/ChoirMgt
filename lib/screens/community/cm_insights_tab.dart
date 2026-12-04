@@ -100,7 +100,7 @@ class _CmInsightsTabState extends State<CmInsightsTab> {
         const SizedBox(height: 12),
         Text(
           context.tr('cmInsNote'),
-          style: const TextStyle(fontSize: 12, color: Dash.mute),
+          style: TextStyle(fontSize: 12, color: Dash.mute),
         ),
         if (!_loading && s == null)
           CmMessage(

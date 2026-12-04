@@ -185,7 +185,7 @@ class _ClaimFormScreenState extends State<ClaimFormScreen> {
           children: [
             Text(
               context.tr('clHelp'),
-              style: const TextStyle(color: Sky.mute, fontSize: 12),
+              style: TextStyle(color: Sky.mute, fontSize: 12),
             ),
             const SizedBox(height: 12),
             PaymentInfoCard(choirId: _membership.choirId),
@@ -351,7 +351,7 @@ class _ClaimFormScreenState extends State<ClaimFormScreen> {
                       width: double.infinity,
                       margin: const EdgeInsets.only(bottom: 8),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: AppColors.surface,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: Sky.line),
                       ),

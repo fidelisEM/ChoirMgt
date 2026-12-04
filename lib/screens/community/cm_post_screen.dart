@@ -1,3 +1,4 @@
+import '../../theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -212,7 +213,7 @@ class _CmPostScreenState extends State<CmPostScreen> {
                                 Expanded(
                                   child: Text(
                                     '${k.authorName} · ${f.format(k.createdAt)}${k.editedAt == null ? '' : ' · ${context.tr('cmEdited')}'}',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 12,
                                       color: Dash.mute,
                                     ),
@@ -277,7 +278,7 @@ class _CmPostScreenState extends State<CmPostScreen> {
                                       ? 'cmCommentHidden'
                                       : 'cmCommentWithdrawn',
                                 ),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: Dash.mute,
                                   fontStyle: FontStyle.italic,
                                 ),
@@ -300,7 +301,7 @@ class _CmPostScreenState extends State<CmPostScreen> {
             SafeArea(
               top: false,
               child: Container(
-                color: Colors.white,
+                color: AppColors.surface,
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -313,10 +314,7 @@ class _CmPostScreenState extends State<CmPostScreen> {
                               context
                                   .tr('cmReplyingTo')
                                   .replaceAll('{name}', _replyTo!.authorName),
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: Dash.mute,
-                              ),
+                              style: TextStyle(fontSize: 12, color: Dash.mute),
                             ),
                           ),
                           IconButton(

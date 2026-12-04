@@ -64,7 +64,7 @@ class CmGroupsTab extends StatelessWidget {
                   ? const Icon(Icons.chevron_right)
                   : Text(
                       context.tr('cmNotMember'),
-                      style: const TextStyle(color: Dash.mute, fontSize: 12),
+                      style: TextStyle(color: Dash.mute, fontSize: 12),
                     ),
               onTap: g.mine || g.iAdmin
                   ? () async {

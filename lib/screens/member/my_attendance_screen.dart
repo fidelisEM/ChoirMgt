@@ -47,7 +47,7 @@ class _MyAttendanceScreenState extends State<MyAttendanceScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('portalMyAttendance'))),
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
+        decoration: BoxDecoration(gradient: AppColors.backgroundGradient),
         child: PageColumn(
           child: FutureBuilder<List<Map<String, dynamic>>>(
             future: _rows,
@@ -74,7 +74,7 @@ class _MyAttendanceScreenState extends State<MyAttendanceScreen> {
                     const SizedBox(height: 20),
                     Text(
                       context.tr('portalAttendanceHistory'),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w600,
                         color: AppColors.gray800,
                       ),
@@ -139,7 +139,7 @@ class AttendanceStats extends StatelessWidget {
               Expanded(
                 child: Text(
                   context.tr('portalAttendanceRate'),
-                  style: const TextStyle(color: AppColors.gray500),
+                  style: TextStyle(color: AppColors.gray500),
                 ),
               ),
             ],
@@ -204,10 +204,7 @@ class _Count extends StatelessWidget {
               color: color,
             ),
           ),
-          Text(
-            label,
-            style: const TextStyle(color: AppColors.gray500, fontSize: 13),
-          ),
+          Text(label, style: TextStyle(color: AppColors.gray500, fontSize: 13)),
         ],
       ),
     );
@@ -246,7 +243,7 @@ class _AttendanceTile extends StatelessWidget {
                   title.isEmpty ? context.tr('portalEvent') : title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w600,
                     color: AppColors.gray800,
                   ),
@@ -262,10 +259,7 @@ class _AttendanceTile extends StatelessWidget {
                 if (date != null)
                   Text(
                     DateFormat.yMMMEd().format(date),
-                    style: const TextStyle(
-                      color: AppColors.gray500,
-                      fontSize: 13,
-                    ),
+                    style: TextStyle(color: AppColors.gray500, fontSize: 13),
                   ),
               ],
             ),
@@ -298,7 +292,7 @@ class _AttendanceTile extends StatelessWidget {
 }
 
 BoxDecoration _cardDecoration() => BoxDecoration(
-  color: Colors.white,
+  color: AppColors.surface,
   borderRadius: BorderRadius.circular(16),
   boxShadow: [
     BoxShadow(

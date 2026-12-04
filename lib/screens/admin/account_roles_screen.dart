@@ -151,7 +151,7 @@ class _AccountRolesScreenState extends State<AccountRolesScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('arTitle'))),
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
+        decoration: BoxDecoration(gradient: AppColors.backgroundGradient),
         child: PageColumn(
           child: _loading
               ? const Center(child: CircularProgressIndicator())
@@ -245,7 +245,7 @@ class _AccountRolesScreenState extends State<AccountRolesScreen> {
                                           : person.fullName,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontWeight: FontWeight.w600,
                                         color: AppColors.gray800,
                                       ),
@@ -254,7 +254,7 @@ class _AccountRolesScreenState extends State<AccountRolesScreen> {
                                       person.email,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         color: AppColors.gray500,
                                         fontSize: 12,
                                       ),
@@ -271,7 +271,7 @@ class _AccountRolesScreenState extends State<AccountRolesScreen> {
                               if (person.id == me?.id)
                                 Text(
                                   context.tr('arYou'),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     color: AppColors.gray500,
                                     fontSize: 12,
                                   ),

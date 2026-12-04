@@ -142,7 +142,7 @@ class _MyContributionsScreenState extends State<MyContributionsScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('portalMyContributions'))),
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
+        decoration: BoxDecoration(gradient: AppColors.backgroundGradient),
         child: PageColumn(
           child: FutureBuilder<_Loaded>(
             future: _data,
@@ -311,7 +311,7 @@ class ContributionStats extends StatelessWidget {
         children: [
           Text(
             context.tr('portalTotalPaid'),
-            style: const TextStyle(color: AppColors.gray500),
+            style: TextStyle(color: AppColors.gray500),
           ),
           const SizedBox(height: 4),
           Text(
@@ -376,7 +376,7 @@ class BalanceTile extends StatelessWidget {
               Expanded(
                 child: Text(
                   b.title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w600,
                     color: AppColors.gray800,
                   ),
@@ -406,7 +406,7 @@ class BalanceTile extends StatelessWidget {
           Text(
             '${context.tr('myPaidOf')} ${formatMoney(b.paid, b.currency)} / ${formatMoney(b.due, b.currency)}'
             '${b.dueDate == null ? '' : '  ·  ${context.tr('myDueOn')} ${DateFormat.yMMMd().format(b.dueDate!)}'}',
-            style: const TextStyle(color: AppColors.gray500, fontSize: 13),
+            style: TextStyle(color: AppColors.gray500, fontSize: 13),
           ),
           if (!done)
             Text(
@@ -431,10 +431,7 @@ class _Title extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     text,
-    style: const TextStyle(
-      fontWeight: FontWeight.w600,
-      color: AppColors.gray800,
-    ),
+    style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.gray800),
   );
 }
 
@@ -452,10 +449,7 @@ class _Line extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(
-              label,
-              style: const TextStyle(color: AppColors.gray500),
-            ),
+            child: Text(label, style: TextStyle(color: AppColors.gray500)),
           ),
           Text(
             value,
@@ -513,7 +507,7 @@ class _PaymentTile extends StatelessWidget {
                       : description,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w600,
                     color: AppColors.gray800,
                   ),
@@ -523,10 +517,7 @@ class _PaymentTile extends StatelessWidget {
                     if (date != null) DateFormat.yMMMd().format(date),
                     if (reference.isNotEmpty) '#$reference',
                   ].join('  ·  '),
-                  style: const TextStyle(
-                    color: AppColors.gray500,
-                    fontSize: 13,
-                  ),
+                  style: TextStyle(color: AppColors.gray500, fontSize: 13),
                 ),
                 if (status == 'completed' && amount > 0)
                   Text(
@@ -550,7 +541,7 @@ class _PaymentTile extends StatelessWidget {
             children: [
               Text(
                 formatMoney(amount, currency),
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.bold,
                   color: AppColors.gray800,
                 ),
@@ -586,7 +577,7 @@ class _PaymentTile extends StatelessWidget {
 }
 
 BoxDecoration _cardDecoration() => BoxDecoration(
-  color: Colors.white,
+  color: AppColors.surface,
   borderRadius: BorderRadius.circular(16),
   boxShadow: [
     BoxShadow(

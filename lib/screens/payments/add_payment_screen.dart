@@ -295,11 +295,11 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
       fillColor: Colors.white,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Sky.line),
+        borderSide: BorderSide(color: Sky.line),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Sky.line),
+        borderSide: BorderSide(color: Sky.line),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
@@ -423,7 +423,7 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
       children: [
         Text(
           context.tr('payPaymentTypeLabel'),
-          style: const TextStyle(fontSize: 12, color: Sky.mute),
+          style: TextStyle(fontSize: 12, color: Sky.mute),
         ),
         const SizedBox(height: 6),
         Wrap(
@@ -505,7 +505,7 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
         const SizedBox(height: 16),
         Text(
           context.tr('payPaymentMethodLabel'),
-          style: const TextStyle(fontSize: 12, color: Sky.mute),
+          style: TextStyle(fontSize: 12, color: Sky.mute),
         ),
         const SizedBox(height: 6),
         Wrap(
@@ -589,7 +589,7 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
           children: [
             Text(
               formatMoney(amount, _selectedCurrency),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.w800,
                 color: Sky.ink,
@@ -599,7 +599,7 @@ class _AddPaymentScreenState extends State<AddPaymentScreen> {
             Text(_selectedMemberName),
             Text(
               _selectedChoirName,
-              style: const TextStyle(color: Sky.mute, fontSize: 12),
+              style: TextStyle(color: Sky.mute, fontSize: 12),
             ),
             const SizedBox(height: 8),
             Text(

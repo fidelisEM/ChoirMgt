@@ -207,7 +207,7 @@ class _OpeningBalanceScreenState extends State<OpeningBalanceScreen> {
                 children: [
                   Text(
                     context.tr('obHelp'),
-                    style: const TextStyle(color: Sky.mute, fontSize: 12),
+                    style: TextStyle(color: Sky.mute, fontSize: 12),
                   ),
                   const SizedBox(height: 12),
                   SkySection(
@@ -327,7 +327,7 @@ class _OpeningBalanceScreenState extends State<OpeningBalanceScreen> {
                         padding: const EdgeInsets.only(top: 6, bottom: 8),
                         child: Text(
                           context.tr('obProblems'),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.w800,
                             color: Sky.ink,
                           ),
@@ -360,7 +360,7 @@ class _OpeningBalanceScreenState extends State<OpeningBalanceScreen> {
                       padding: const EdgeInsets.only(top: 6, bottom: 8),
                       child: Text(
                         context.tr('obPreview'),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w800,
                           color: Sky.ink,
                         ),

@@ -256,7 +256,7 @@ class _ComposeMessageScreenState extends State<ComposeMessageScreen> {
         ],
       ),
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
+        decoration: BoxDecoration(gradient: AppColors.backgroundGradient),
         child: PageColumn(
           child: SafeArea(
             child: SingleChildScrollView(
@@ -312,7 +312,7 @@ class _ComposeMessageScreenState extends State<ComposeMessageScreen> {
                 : isForwarding
                 ? context.tr('msgForwardMessage')
                 : context.tr('msgComposeNewMessage'),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.bold,
               color: AppColors.gray800,
@@ -327,7 +327,7 @@ class _ComposeMessageScreenState extends State<ComposeMessageScreen> {
                 : isForwarding
                 ? context.tr('msgForwardSubtitle')
                 : context.tr('msgComposeSubtitle'),
-            style: const TextStyle(color: AppColors.gray600, fontSize: 16),
+            style: TextStyle(color: AppColors.gray600, fontSize: 16),
             textAlign: TextAlign.center,
           ),
         ],
@@ -342,7 +342,7 @@ class _ComposeMessageScreenState extends State<ComposeMessageScreen> {
         children: [
           Text(
             context.tr('msgSendTo'),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
               color: AppColors.gray800,
@@ -460,7 +460,7 @@ class _ComposeMessageScreenState extends State<ComposeMessageScreen> {
             padding: const EdgeInsets.all(16),
             child: Text(
               context.tr('msgSelectChoirFirst'),
-              style: const TextStyle(color: AppColors.gray600),
+              style: TextStyle(color: AppColors.gray600),
               textAlign: TextAlign.center,
             ),
           );
@@ -490,7 +490,7 @@ class _ComposeMessageScreenState extends State<ComposeMessageScreen> {
             padding: const EdgeInsets.all(16),
             child: Text(
               context.tr('msgNoMembersInChoir'),
-              style: const TextStyle(color: AppColors.gray600),
+              style: TextStyle(color: AppColors.gray600),
               textAlign: TextAlign.center,
             ),
           );
@@ -504,7 +504,7 @@ class _ComposeMessageScreenState extends State<ComposeMessageScreen> {
               children: [
                 Text(
                   context.tr('msgSelectMembersLabel'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w600,
                     color: AppColors.gray700,
                   ),
@@ -564,7 +564,7 @@ class _ComposeMessageScreenState extends State<ComposeMessageScreen> {
                                 .toUpperCase(),
                             style: TextStyle(
                               fontSize: 11,
-                              color: Colors.grey[600],
+                              color: AppColors.gray600,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -573,7 +573,7 @@ class _ComposeMessageScreenState extends State<ComposeMessageScreen> {
                               userData['email'] as String,
                               style: TextStyle(
                                 fontSize: 10,
-                                color: Colors.grey[500],
+                                color: AppColors.gray500,
                               ),
                             ),
                         ],
@@ -611,7 +611,7 @@ class _ComposeMessageScreenState extends State<ComposeMessageScreen> {
         children: [
           Text(
             context.tr('msgMessageType'),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
               color: AppColors.gray800,
@@ -689,7 +689,7 @@ class _ComposeMessageScreenState extends State<ComposeMessageScreen> {
         children: [
           Text(
             context.tr('msgSubject'),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
               color: AppColors.gray800,
@@ -718,7 +718,7 @@ class _ComposeMessageScreenState extends State<ComposeMessageScreen> {
         children: [
           Text(
             context.tr('msgMessageContent'),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
               color: AppColors.gray800,
@@ -739,12 +739,12 @@ class _ComposeMessageScreenState extends State<ComposeMessageScreen> {
           const SizedBox(height: 12),
           Row(
             children: [
-              Icon(Icons.info_outline, color: Colors.grey[600], size: 16),
+              Icon(Icons.info_outline, color: AppColors.gray600, size: 16),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   _getRecipientInfoText(),
-                  style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                  style: TextStyle(color: AppColors.gray600, fontSize: 12),
                 ),
               ),
             ],

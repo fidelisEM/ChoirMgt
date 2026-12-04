@@ -103,7 +103,7 @@ class _GovOverviewCardsState extends State<GovOverviewCards> {
             child: o.nextMeetings.isEmpty
                 ? Text(
                     context.tr('gvNoMeetings'),
-                    style: const TextStyle(color: Dash.mute),
+                    style: TextStyle(color: Dash.mute),
                   )
                 : Column(
                     children: [
@@ -126,7 +126,7 @@ class _GovOverviewCardsState extends State<GovOverviewCards> {
             child: o.recentDecisions.isEmpty
                 ? Text(
                     context.tr('gvNoDecisions'),
-                    style: const TextStyle(color: Dash.mute),
+                    style: TextStyle(color: Dash.mute),
                   )
                 : Column(
                     children: [
@@ -147,7 +147,7 @@ class _GovOverviewCardsState extends State<GovOverviewCards> {
             child: o.recentActivity.isEmpty
                 ? Text(
                     context.tr('gvNoHistory'),
-                    style: const TextStyle(color: Dash.mute),
+                    style: TextStyle(color: Dash.mute),
                   )
                 : Column(
                     children: [

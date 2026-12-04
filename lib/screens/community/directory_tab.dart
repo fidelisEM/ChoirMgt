@@ -99,7 +99,7 @@ class _DirectoryTabState extends State<DirectoryTab> {
               margin: const EdgeInsets.only(bottom: 8),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: AppColors.surface,
                 borderRadius: BorderRadius.circular(14),
                 boxShadow: [
                   BoxShadow(
@@ -133,7 +133,7 @@ class _DirectoryTabState extends State<DirectoryTab> {
                   Expanded(
                     child: Text(
                       e.fullName,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w600,
                         color: AppColors.gray800,
                       ),
@@ -142,7 +142,7 @@ class _DirectoryTabState extends State<DirectoryTab> {
                   if (e.voicePart != null)
                     Text(
                       voicePartLabel(context, e.voicePart!),
-                      style: const TextStyle(color: AppColors.gray500),
+                      style: TextStyle(color: AppColors.gray500),
                     ),
                 ],
               ),

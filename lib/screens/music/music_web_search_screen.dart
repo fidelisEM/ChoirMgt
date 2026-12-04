@@ -217,7 +217,7 @@ class _MusicWebSearchScreenState extends State<MusicWebSearchScreen> {
         ),
       ),
       body: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: MusicLibraryColors.backgroundGradient,
         ),
         child: PageColumn(
@@ -284,7 +284,7 @@ class _MusicWebSearchScreenState extends State<MusicWebSearchScreen> {
         child: Row(
           children: [
             const SizedBox(width: 8),
-            const Icon(Icons.search, color: MusicLibraryColors.textSecondary),
+            Icon(Icons.search, color: MusicLibraryColors.textSecondary),
             const SizedBox(width: 8),
             Expanded(
               child: TextField(
@@ -307,7 +307,7 @@ class _MusicWebSearchScreenState extends State<MusicWebSearchScreen> {
             ),
             if (hasText)
               IconButton(
-                icon: const Icon(
+                icon: Icon(
                   Icons.close,
                   size: 20,
                   color: MusicLibraryColors.textSecondary,
@@ -443,7 +443,7 @@ class _MusicWebSearchScreenState extends State<MusicWebSearchScreen> {
                 Row(
                   children: [
                     if (result.composer != null) ...[
-                      const Icon(
+                      Icon(
                         Icons.person_outline,
                         size: 13,
                         color: MusicLibraryColors.textSecondary,
@@ -551,7 +551,7 @@ class _MusicWebSearchScreenState extends State<MusicWebSearchScreen> {
         child: OutlinedButton(
           style: OutlinedButton.styleFrom(
             padding: EdgeInsets.zero,
-            side: const BorderSide(color: MusicLibraryColors.border),
+            side: BorderSide(color: MusicLibraryColors.border),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(8),
             ),

@@ -58,17 +58,14 @@ class _MyRequestsCardState extends State<MyRequestsCard> {
               children: [
                 Text(
                   context.tr('reqMyRequests'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w600,
                     color: AppColors.gray800,
                   ),
                 ),
                 Text(
                   _total == 0 ? context.tr('reqAskAnything') : '$_total',
-                  style: const TextStyle(
-                    color: AppColors.gray500,
-                    fontSize: 13,
-                  ),
+                  style: TextStyle(color: AppColors.gray500, fontSize: 13),
                 ),
               ],
             ),
@@ -89,7 +86,7 @@ class _MyRequestsCardState extends State<MyRequestsCard> {
                 ),
               ),
             ),
-          const Icon(Icons.chevron_right, color: AppColors.gray400),
+          Icon(Icons.chevron_right, color: AppColors.gray400),
         ],
       ),
     );

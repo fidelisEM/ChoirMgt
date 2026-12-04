@@ -100,7 +100,7 @@ class _IssueCertificateScreenState extends State<IssueCertificateScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('cmIssueCertificate'))),
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
+        decoration: BoxDecoration(gradient: AppColors.backgroundGradient),
         child: PageColumn(
           child: Form(
             key: _formKey,
@@ -263,7 +263,7 @@ class _Preview extends StatelessWidget {
           Text(
             who.swahili,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.gray500, fontSize: 8),
+            style: TextStyle(color: AppColors.gray500, fontSize: 8),
           ),
         ],
       ),
@@ -356,7 +356,7 @@ class _Preview extends StatelessWidget {
             Text(
               context.tr('cmPresentedTo'),
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: 'serif',
                 fontStyle: FontStyle.italic,
                 color: AppColors.gray500,
@@ -372,7 +372,7 @@ class _Preview extends StatelessWidget {
               child: Text(
                 holder,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: 'serif',
                   fontStyle: FontStyle.italic,
                   fontSize: 21,
@@ -401,7 +401,7 @@ class _Preview extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               DateFormat('d MMMM yyyy').format(DateTime.now()),
-              style: const TextStyle(color: AppColors.gray400, fontSize: 9),
+              style: TextStyle(color: AppColors.gray400, fontSize: 9),
             ),
           ],
         ),

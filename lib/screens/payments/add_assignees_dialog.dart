@@ -160,7 +160,7 @@ class _AddAssigneesState extends State<_AddAssignees> {
                                       Text(
                                         p.subtitle,
                                         overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 12,
                                           color: Sky.mute,
                                         ),

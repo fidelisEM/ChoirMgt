@@ -156,11 +156,11 @@ class ChoirCard extends StatelessWidget {
                                 if (choir.acronym != null) choir.acronym!,
                                 if (choir.code != null) choir.code!,
                               ].toSet().join(' · '),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: 0.8,
-                                color: Color(0xFF8A6A1A),
+                                color: Dash.goldInk,
                               ),
                             ),
                           ),
@@ -169,7 +169,7 @@ class ChoirCard extends StatelessWidget {
                             padding: const EdgeInsets.only(top: 4),
                             child: Row(
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.place_outlined,
                                   size: 14,
                                   color: Dash.mute,
@@ -180,7 +180,7 @@ class ChoirCard extends StatelessWidget {
                                     place,
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 13,
                                       color: Dash.mute,
                                     ),
@@ -196,10 +196,7 @@ class ChoirCard extends StatelessWidget {
                               choir.location!.trim(),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: Dash.mute,
-                              ),
+                              style: TextStyle(fontSize: 12, color: Dash.mute),
                             ),
                           ),
                       ],

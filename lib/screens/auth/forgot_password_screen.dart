@@ -264,7 +264,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             _codeSent ? 'forgotPwdEmailSentTitle' : 'forgotPwdHeading',
           ),
           textAlign: TextAlign.center,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 28,
             fontWeight: FontWeight.bold,
             color: AppColors.gray800,
@@ -276,7 +276,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             _codeSent ? 'forgotPwdEmailSentMessage' : 'forgotPwdInstructions',
           ),
           textAlign: TextAlign.center,
-          style: const TextStyle(color: AppColors.gray500, height: 1.4),
+          style: TextStyle(color: AppColors.gray500, height: 1.4),
         ),
       ],
     );
@@ -351,10 +351,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               label: context.tr('emailAddress'),
               hint: context.tr('enterEmail'),
               keyboardType: TextInputType.emailAddress,
-              prefixIcon: const Icon(
-                Icons.email_rounded,
-                color: AppColors.gray500,
-              ),
+              prefixIcon: Icon(Icons.email_rounded, color: AppColors.gray500),
               validator: Validators.email,
               enabled: !_sending,
               onSubmitted: (_) => _submitEmail(),
@@ -419,10 +416,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               // The code is used up once accepted.
               enabled: !_reset.codeAccepted,
               keyboardType: TextInputType.number,
-              prefixIcon: const Icon(
-                Icons.pin_rounded,
-                color: AppColors.gray500,
-              ),
+              prefixIcon: Icon(Icons.pin_rounded, color: AppColors.gray500),
               validator: (value) =>
                   RegExp(r'^\d{6,10}$').hasMatch(value?.trim() ?? '')
                   ? null
@@ -443,10 +437,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               controller: _passwordController,
               label: context.tr('forgotPwdNewPassword'),
               obscureText: true,
-              prefixIcon: const Icon(
-                Icons.lock_rounded,
-                color: AppColors.gray500,
-              ),
+              prefixIcon: Icon(Icons.lock_rounded, color: AppColors.gray500),
               validator: Validators.password,
             ),
             gap,
@@ -454,7 +445,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               controller: _confirmController,
               label: context.tr('forgotPwdConfirmPassword'),
               obscureText: true,
-              prefixIcon: const Icon(
+              prefixIcon: Icon(
                 Icons.lock_outline_rounded,
                 color: AppColors.gray500,
               ),

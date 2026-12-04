@@ -136,12 +136,12 @@ class _ReceiptSetupScreenState extends State<ReceiptSetupScreen> {
           width: double.infinity,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: AppColors.surface,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: Sky.line),
           ),
           child: bytes == null
-              ? Text(label, style: const TextStyle(color: Sky.mute))
+              ? Text(label, style: TextStyle(color: Sky.mute))
               : Image.memory(bytes, fit: BoxFit.contain),
         ),
         const SizedBox(height: 8),
@@ -189,7 +189,7 @@ class _ReceiptSetupScreenState extends State<ReceiptSetupScreen> {
                 children: [
                   Text(
                     context.tr('rsHelp'),
-                    style: const TextStyle(color: Sky.mute, fontSize: 12),
+                    style: TextStyle(color: Sky.mute, fontSize: 12),
                   ),
                   const SizedBox(height: 12),
                   SkySection(

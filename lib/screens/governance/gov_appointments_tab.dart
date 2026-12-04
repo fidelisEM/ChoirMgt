@@ -1,3 +1,4 @@
+import '../../theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -444,10 +445,7 @@ class _GovAppointmentsTabState extends State<GovAppointmentsTab> {
     crossAxisAlignment: CrossAxisAlignment.start,
     mainAxisSize: MainAxisSize.min,
     children: [
-      Text(
-        context.tr(key),
-        style: const TextStyle(fontSize: 11, color: Dash.mute),
-      ),
+      Text(context.tr(key), style: TextStyle(fontSize: 11, color: Dash.mute)),
       Text(
         value,
         style: TextStyle(
@@ -466,7 +464,7 @@ class _GovAppointmentsTabState extends State<GovAppointmentsTab> {
       isDense: true,
       border: const OutlineInputBorder(),
       filled: true,
-      fillColor: Colors.white,
+      fillColor: AppColors.surface,
     );
     return Wrap(
       spacing: 10,
@@ -1000,7 +998,7 @@ class _AppointmentDialogState extends State<AppointmentDialog> {
               ),
               Text(
                 context.tr('gvTermEndHelp'),
-                style: const TextStyle(fontSize: 11, color: Dash.mute),
+                style: TextStyle(fontSize: 11, color: Dash.mute),
               ),
               const SizedBox(height: 10),
               TextField(

@@ -156,7 +156,7 @@ class _MyClaimsScreenState extends State<MyClaimsScreen> {
                                     Expanded(
                                       child: Text(
                                         formatMoney(c.amount, c.currency),
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 18,
                                           fontWeight: FontWeight.w800,
                                           color: Sky.ink,
@@ -180,7 +180,7 @@ class _MyClaimsScreenState extends State<MyClaimsScreen> {
                                     context.tr('ctMethod_${c.method}'),
                                     if (c.reference.isNotEmpty) c.reference,
                                   ].where((x) => x.isNotEmpty).join(' · '),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 12,
                                     color: Sky.mute,
                                   ),

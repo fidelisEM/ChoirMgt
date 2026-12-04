@@ -56,10 +56,7 @@ class _GovPositionsScreenState extends State<GovPositionsScreen> {
     body: ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
       children: [
-        Text(
-          context.tr('gvPositionsHelp'),
-          style: const TextStyle(color: Dash.mute),
-        ),
+        Text(context.tr('gvPositionsHelp'), style: TextStyle(color: Dash.mute)),
         const SizedBox(height: 12),
         for (final p in _positions)
           Card(

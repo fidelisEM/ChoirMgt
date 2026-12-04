@@ -1,3 +1,4 @@
+import '../../theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -87,7 +88,7 @@ class _GovHistoryTabState extends State<GovHistoryTab> {
       isDense: true,
       border: const OutlineInputBorder(),
       filled: true,
-      fillColor: Colors.white,
+      fillColor: AppColors.surface,
     );
     return RefreshIndicator(
       onRefresh: _load,
@@ -246,7 +247,7 @@ class _GovHistoryTabState extends State<GovHistoryTab> {
               child: (_ended?.rows ?? const []).isEmpty
                   ? Text(
                       context.tr('gvNoFormer'),
-                      style: const TextStyle(color: Dash.mute),
+                      style: TextStyle(color: Dash.mute),
                     )
                   : Column(
                       children: [
@@ -285,7 +286,7 @@ class _GovHistoryTabState extends State<GovHistoryTab> {
               child: _changes.isEmpty
                   ? Text(
                       context.tr('gvNoHistory'),
-                      style: const TextStyle(color: Dash.mute),
+                      style: TextStyle(color: Dash.mute),
                     )
                   : Column(
                       children: [

@@ -1,3 +1,4 @@
+import '../../theme/app_colors.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -343,7 +344,7 @@ class _MembersListScreenState extends State<MembersListScreen> {
                       children: [
                         Text(
                           context.tr('mdSubtitle'),
-                          style: const TextStyle(color: Dash.mute),
+                          style: TextStyle(color: Dash.mute),
                         ),
                         const SizedBox(height: 12),
                         _tiles(wide),
@@ -460,7 +461,7 @@ class _MembersListScreenState extends State<MembersListScreen> {
           isDense: true,
           border: const OutlineInputBorder(),
           filled: true,
-          fillColor: Colors.white,
+          fillColor: AppColors.surface,
         ),
         items: items,
         onChanged: on,
@@ -554,7 +555,7 @@ class _MembersListScreenState extends State<MembersListScreen> {
             prefixIcon: const Icon(Icons.search),
             border: const OutlineInputBorder(),
             filled: true,
-            fillColor: Colors.white,
+            fillColor: AppColors.surface,
             isDense: true,
           ),
         ),
@@ -752,7 +753,7 @@ class _MembersListScreenState extends State<MembersListScreen> {
           constraints: const BoxConstraints(minWidth: 860),
           child: DataTable(
             showCheckboxColumn: false,
-            headingRowColor: const WidgetStatePropertyAll(Dash.paper),
+            headingRowColor: WidgetStatePropertyAll(Dash.paper),
             columns: [
               DataColumn(
                 label: Checkbox(
@@ -880,10 +881,7 @@ class _MembersListScreenState extends State<MembersListScreen> {
                             ].where((x) => x.isNotEmpty).join(' · '),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: Dash.mute,
-                            ),
+                            style: TextStyle(fontSize: 12, color: Dash.mute),
                           ),
                           const SizedBox(height: 4),
                           Wrap(
@@ -894,7 +892,7 @@ class _MembersListScreenState extends State<MembersListScreen> {
                               _statusChip(m.status),
                               Text(
                                 _roles(m),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12,
                                   color: Dash.mute,
                                 ),
@@ -934,7 +932,7 @@ class _MembersListScreenState extends State<MembersListScreen> {
                 .replaceAll('{a}', '$from')
                 .replaceAll('{b}', '$to')
                 .replaceAll('{n}', '${page.total}'),
-            style: const TextStyle(color: Dash.mute),
+            style: TextStyle(color: Dash.mute),
           ),
           Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
@@ -1006,7 +1004,7 @@ class _Message extends StatelessWidget {
         Text(
           body,
           textAlign: TextAlign.center,
-          style: const TextStyle(color: Dash.mute),
+          style: TextStyle(color: Dash.mute),
         ),
         if (action != null) action!,
       ],

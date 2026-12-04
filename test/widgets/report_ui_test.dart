@@ -35,7 +35,7 @@ void main() {
   ) async {
     await onPhone(
       tester,
-      const RCard(
+      RCard(
         child: RStatRow(
           stats: [
             RStat(label: 'Total received', value: 'TZS 12,500,000', big: true),

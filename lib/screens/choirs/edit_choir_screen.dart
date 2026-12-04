@@ -141,7 +141,7 @@ class _EditChoirScreenState extends State<EditChoirScreen> {
           const SizedBox(height: 6),
           Text(
             context.tr('choirSetAcronymBody'),
-            style: const TextStyle(fontSize: 13, color: AppColors.gray600),
+            style: TextStyle(fontSize: 13, color: AppColors.gray600),
           ),
           const SizedBox(height: 12),
           Row(
@@ -221,7 +221,7 @@ class _EditChoirScreenState extends State<EditChoirScreen> {
           width: 120,
           height: 120,
           decoration: BoxDecoration(
-            color: Colors.grey[200],
+            color: AppColors.gray200,
             borderRadius: BorderRadius.circular(60),
             border: Border.all(color: AppColors.primary, width: 2),
           ),
@@ -254,11 +254,11 @@ class _EditChoirScreenState extends State<EditChoirScreen> {
         _currentImageUrl!,
         fit: BoxFit.cover,
         errorBuilder: (context, error, stackTrace) {
-          return const Icon(Icons.music_note, size: 50, color: Colors.grey);
+          return Icon(Icons.music_note, size: 50, color: AppColors.gray500);
         },
       );
     } else {
-      return const Icon(Icons.music_note, size: 50, color: Colors.grey);
+      return Icon(Icons.music_note, size: 50, color: AppColors.gray500);
     }
   }
 

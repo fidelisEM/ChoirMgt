@@ -67,7 +67,7 @@ class _PaymentInfoCardState extends State<PaymentInfoCard> {
         children: [
           Text(
             context.tr('piHowToPay'),
-            style: const TextStyle(fontWeight: FontWeight.w800, color: Sky.ink),
+            style: TextStyle(fontWeight: FontWeight.w800, color: Sky.ink),
           ),
           const SizedBox(height: 8),
           for (final m in _methods)
@@ -91,7 +91,7 @@ class _PaymentInfoCardState extends State<PaymentInfoCard> {
                         if (m.hasNumber)
                           SelectableText(
                             m.number,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w800,
                               color: Sky.ink,
@@ -100,18 +100,12 @@ class _PaymentInfoCardState extends State<PaymentInfoCard> {
                         if (m.name.isNotEmpty)
                           Text(
                             m.name,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: Sky.mute,
-                            ),
+                            style: TextStyle(fontSize: 12, color: Sky.mute),
                           ),
                         if (m.note.isNotEmpty)
                           Text(
                             m.note,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: Sky.mute,
-                            ),
+                            style: TextStyle(fontSize: 12, color: Sky.mute),
                           ),
                       ],
                     ),

@@ -1,3 +1,4 @@
+import '../theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/validation_service.dart';
@@ -87,7 +88,7 @@ class _ValidatedTextFormFieldState extends State<ValidatedTextFormField> {
             text: widget.label,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
               fontWeight: FontWeight.w500,
-              color: Colors.grey[800],
+              color: AppColors.gray800,
             ),
             children: widget.required
                 ? [
@@ -117,7 +118,7 @@ class _ValidatedTextFormFieldState extends State<ValidatedTextFormField> {
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
-              borderSide: BorderSide(color: Colors.grey[300]!),
+              borderSide: BorderSide(color: AppColors.gray300),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
@@ -132,7 +133,7 @@ class _ValidatedTextFormFieldState extends State<ValidatedTextFormField> {
               borderSide: BorderSide(color: Colors.red[400]!),
             ),
             filled: true,
-            fillColor: widget.enabled ? Colors.grey[50] : Colors.grey[100],
+            fillColor: widget.enabled ? AppColors.gray50 : AppColors.gray100,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 16,
               vertical: 12,
@@ -358,7 +359,7 @@ class AmountFormField extends StatelessWidget {
         child: Text(
           currency,
           style: TextStyle(
-            color: Colors.grey[600],
+            color: AppColors.gray600,
             fontWeight: FontWeight.w500,
           ),
         ),
@@ -438,7 +439,7 @@ class FormSection extends StatelessWidget {
           title,
           style: Theme.of(context).textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.w600,
-            color: Colors.grey[800],
+            color: AppColors.gray800,
           ),
         ),
         if (subtitle != null) ...[
@@ -447,7 +448,7 @@ class FormSection extends StatelessWidget {
             subtitle!,
             style: Theme.of(
               context,
-            ).textTheme.bodySmall?.copyWith(color: Colors.grey[600]),
+            ).textTheme.bodySmall?.copyWith(color: AppColors.gray600),
           ),
         ],
         const SizedBox(height: 16),
@@ -469,7 +470,7 @@ class FormContainer extends StatelessWidget {
       width: double.infinity,
       padding: padding ?? const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(

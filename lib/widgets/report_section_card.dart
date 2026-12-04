@@ -18,7 +18,7 @@ class ReportSectionCard extends StatelessWidget {
         children: [
           Text(
             section.title,
-            style: const TextStyle(fontWeight: FontWeight.w800, color: Sky.ink),
+            style: TextStyle(fontWeight: FontWeight.w800, color: Sky.ink),
           ),
           const SizedBox(height: 8),
           SingleChildScrollView(
@@ -28,7 +28,7 @@ class ReportSectionCard extends StatelessWidget {
               dataRowMinHeight: 30,
               dataRowMaxHeight: 40,
               columnSpacing: 22,
-              headingTextStyle: const TextStyle(
+              headingTextStyle: TextStyle(
                 fontWeight: FontWeight.w700,
                 fontSize: 12,
                 color: Sky.ink,
