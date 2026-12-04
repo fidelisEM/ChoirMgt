@@ -7,6 +7,7 @@ import '../../controllers/choir_controller.dart';
 import '../../controllers/communication_controller.dart';
 import '../../theme/app_colors.dart';
 import 'compose_message_screen.dart';
+import '../../widgets/page_column.dart';
 
 class MessageScreen extends StatefulWidget {
   const MessageScreen({super.key});
@@ -89,41 +90,56 @@ class _MessageScreenState extends State<MessageScreen>
           ),
         ],
       ),
-      body: Consumer3<CommunicationController, ChoirController, AuthController>(
-        builder:
-            (
-              context,
-              communicationController,
-              choirController,
-              authController,
-              child,
-            ) {
-              if (choirController.selectedChoir == null) {
-                return const Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.info_outline, size: 64, color: Colors.grey),
-                      SizedBox(height: 16),
-                      Text('No Choir Selected'),
-                      Text('Please select a choir from the Choirs tab first'),
-                    ],
-                  ),
-                );
-              }
-
-              return TabBarView(
-                controller: _tabController,
-                children: [
-                  _buildAllMessagesTab(communicationController, authController),
-                  _buildAnnouncementsTab(
+      body: PageColumn(
+        child:
+            Consumer3<CommunicationController, ChoirController, AuthController>(
+              builder:
+                  (
+                    context,
                     communicationController,
+                    choirController,
                     authController,
-                  ),
-                  _buildDiscussionsTab(communicationController, authController),
-                ],
-              );
-            },
+                    child,
+                  ) {
+                    if (choirController.selectedChoir == null) {
+                      return Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.info_outline,
+                              size: 64,
+                              color: AppColors.gray500,
+                            ),
+                            SizedBox(height: 16),
+                            Text('No Choir Selected'),
+                            Text(
+                              'Please select a choir from the Choirs tab first',
+                            ),
+                          ],
+                        ),
+                      );
+                    }
+
+                    return TabBarView(
+                      controller: _tabController,
+                      children: [
+                        _buildAllMessagesTab(
+                          communicationController,
+                          authController,
+                        ),
+                        _buildAnnouncementsTab(
+                          communicationController,
+                          authController,
+                        ),
+                        _buildDiscussionsTab(
+                          communicationController,
+                          authController,
+                        ),
+                      ],
+                    );
+                  },
+            ),
       ),
       floatingActionButton: Consumer<AuthController>(
         builder: (context, authController, child) {
@@ -227,20 +243,20 @@ class _MessageScreenState extends State<MessageScreen>
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.message, size: 64, color: Colors.grey[400]),
+          Icon(Icons.message, size: 64, color: AppColors.gray400),
           const SizedBox(height: 16),
           Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w500,
-              color: Colors.grey,
+              color: AppColors.gray500,
             ),
           ),
           const SizedBox(height: 8),
           Text(
             subtitle,
-            style: TextStyle(color: Colors.grey[600]),
+            style: TextStyle(color: AppColors.gray600),
             textAlign: TextAlign.center,
           ),
           if (showAction) ...[
@@ -304,7 +320,7 @@ class _MessageScreenState extends State<MessageScreen>
                           Text(
                             'From: ${message.senderName}',
                             style: TextStyle(
-                              color: Colors.grey[600],
+                              color: AppColors.gray600,
                               fontSize: 12,
                             ),
                           ),
@@ -336,7 +352,7 @@ class _MessageScreenState extends State<MessageScreen>
                 ),
                 Text(
                   _formatDateTime(message.createdAt),
-                  style: TextStyle(color: Colors.grey[500], fontSize: 12),
+                  style: TextStyle(color: AppColors.gray500, fontSize: 12),
                 ),
               ],
             ),
@@ -348,7 +364,7 @@ class _MessageScreenState extends State<MessageScreen>
               message.content.length > 150
                   ? '${message.content.substring(0, 150)}...'
                   : message.content,
-              style: TextStyle(color: Colors.grey[700], height: 1.4),
+              style: TextStyle(color: AppColors.gray700, height: 1.4),
             ),
 
             const SizedBox(height: 12),
@@ -388,7 +404,7 @@ class _MessageScreenState extends State<MessageScreen>
                         child: Text('Delete'),
                       ),
                     ],
-                    child: const Icon(Icons.more_vert, color: Colors.grey),
+                    child: Icon(Icons.more_vert, color: AppColors.gray500),
                   ),
                 ],
               ],
@@ -410,7 +426,7 @@ class _MessageScreenState extends State<MessageScreen>
       case 'urgent':
         return AppColors.error;
       default:
-        return Colors.grey;
+        return AppColors.gray500;
     }
   }
 
@@ -459,12 +475,12 @@ class _MessageScreenState extends State<MessageScreen>
                 children: [
                   Text(
                     'From: ${message.senderName}',
-                    style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                    style: TextStyle(color: AppColors.gray600, fontSize: 12),
                   ),
                   const Spacer(),
                   Text(
                     _formatDateTime(message.createdAt),
-                    style: TextStyle(color: Colors.grey[500], fontSize: 12),
+                    style: TextStyle(color: AppColors.gray500, fontSize: 12),
                   ),
                 ],
               ),

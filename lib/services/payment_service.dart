@@ -1,4 +1,6 @@
+import '../utils/report_dates.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../utils/paged_query.dart';
 import '../models/models.dart';
 import '../utils/logger.dart';
 
@@ -10,6 +12,10 @@ class PaymentService {
   final SupabaseClient _supabase = Supabase.instance.client;
 
   String _enumName(Object value) => value.toString().split('.').last;
+
+  /// True when the last [createPayment] found that this form had already
+  /// recorded its payment, and returned that one instead of a second.
+  bool lastCreateWasDuplicate = false;
 
   // Create payment record
   Future<PaymentModel?> createPayment({
@@ -23,14 +29,24 @@ class PaymentService {
     String? reference,
     String? receivedBy,
     String currency = 'TZS',
+    DateTime? paymentDate,
+    String? notes,
+    String? requestId,
+    String? intendedAssignmentId,
   }) async {
+    lastCreateWasDuplicate = false;
     try {
       final response = await _supabase
           .from('payments')
           .insert({
+            // One id per form: sending it twice cannot record two payments.
+            if (requestId != null) 'request_id': requestId,
+            if (intendedAssignmentId != null)
+              'intended_assignment_id': intendedAssignmentId,
             'choir_id': choirId,
             'member_id': memberId,
-            'user_id': userId,
+            // A member without a login has no account to attribute it to.
+            'user_id': userId.isEmpty ? null : userId,
             'amount': amount,
             'type': _enumName(type),
             'method': _enumName(method),
@@ -38,6 +54,9 @@ class PaymentService {
             'reference': reference,
             'received_by': receivedBy,
             'currency': currency,
+            if (paymentDate != null)
+              'payment_date': paymentDate.toUtc().toIso8601String(),
+            if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
             'status': _enumName(PaymentStatus.completed),
           })
           .select()
@@ -46,9 +65,56 @@ class PaymentService {
       final payment = PaymentModel.fromJson(response);
       Logger.info('Payment created: ${payment.id} for choir $choirId');
       return payment;
+    } on PostgrestException catch (e) {
+      // The same form was submitted twice: the first one is the payment.
+      if (e.code == '23505' && requestId != null) {
+        final existing = await _supabase
+            .from('payments')
+            .select()
+            .eq('request_id', requestId)
+            .maybeSingle();
+        if (existing != null) {
+          lastCreateWasDuplicate = true;
+          return PaymentModel.fromJson(existing);
+        }
+      }
+      Logger.error('Error creating payment', e);
+      return null;
     } catch (e) {
       Logger.error('Error creating payment', e);
       return null;
+    }
+  }
+
+  /// Payments of several choirs at once (a Treasurer's whole unit), newest
+  /// first, with the member and the choir. The database only returns the ones
+  /// the person may see.
+  Future<List<Map<String, dynamic>>> getPaymentsForChoirs(
+    List<String> choirIds,
+  ) async {
+    if (choirIds.isEmpty) return [];
+    try {
+      final response = await _supabase
+          .from('payments')
+          .select('''
+            *,
+            choirs!payments_choir_id_fkey ( name ),
+            choir_members!payments_member_id_fkey (
+              registration_number,
+              users!choir_members_user_id_fkey (
+                id,
+                full_name,
+                email
+              )
+            )
+          ''')
+          .inFilter('choir_id', choirIds)
+          .order('payment_date', ascending: false)
+          .limit(500);
+      return List<Map<String, dynamic>>.from(response);
+    } catch (e) {
+      Logger.error('Error getting the unit payments', e);
+      return [];
     }
   }
 
@@ -77,10 +143,10 @@ class PaymentService {
           .eq('choir_id', choirId);
 
       if (fromDate != null) {
-        query = query.gte('payment_date', fromDate.toIso8601String());
+        query = query.gte('payment_date', periodStart(fromDate));
       }
       if (toDate != null) {
-        query = query.lte('payment_date', toDate.toIso8601String());
+        query = query.lt('payment_date', periodEndExclusive(toDate));
       }
       if (status != null) {
         query = query.eq('status', _enumName(status));
@@ -89,8 +155,14 @@ class PaymentService {
         query = query.eq('type', _enumName(type));
       }
 
-      final response = await query.order('payment_date', ascending: false);
-      return List<Map<String, dynamic>>.from(response);
+      // Read in pages: the server hands out at most 1,000 rows at a time, and
+      // the totals on the payments screen are added up from this list.
+      return await fetchAllRows(
+        (from, to) => query
+            .order('payment_date', ascending: false)
+            .order('id')
+            .range(from, to),
+      );
     } catch (e) {
       Logger.error('Error fetching choir payments', e);
       return [];
@@ -115,11 +187,11 @@ class PaymentService {
           .eq('member_id', memberId);
 
       if (fromDate != null) {
-        query = query.gte('payment_date', fromDate.toIso8601String());
+        query = query.gte('payment_date', periodStart(fromDate));
       }
 
       if (toDate != null) {
-        query = query.lte('payment_date', toDate.toIso8601String());
+        query = query.lt('payment_date', periodEndExclusive(toDate));
       }
 
       final response = await query.order('payment_date', ascending: false);

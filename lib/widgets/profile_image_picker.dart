@@ -145,11 +145,7 @@ class _ProfileImagePickerState extends State<ProfileImagePicker> {
               ],
             ),
           ),
-          const Icon(
-            Icons.arrow_forward_ios,
-            size: 16,
-            color: AppColors.gray400,
-          ),
+          Icon(Icons.arrow_forward_ios, size: 16, color: AppColors.gray400),
         ],
       ),
     );
@@ -303,7 +299,7 @@ class _ProfileImagePickerState extends State<ProfileImagePicker> {
             children: [
               Text(
                 widget.label!,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                   color: AppColors.gray700,
@@ -359,7 +355,7 @@ class _ProfileImagePickerState extends State<ProfileImagePicker> {
                   widget.initialImageUrl != null
               ? 'Tap to change photo'
               : 'Tap to add photo',
-          style: const TextStyle(fontSize: 12, color: AppColors.gray500),
+          style: TextStyle(fontSize: 12, color: AppColors.gray500),
         ),
       ],
     );

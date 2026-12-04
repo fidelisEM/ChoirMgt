@@ -12,6 +12,9 @@ class FakePaymentService implements PaymentService {
   int listCalls = 0;
 
   @override
+  bool lastCreateWasDuplicate = false;
+
+  @override
   Future<PaymentModel?> createPayment({
     required String choirId,
     required String memberId,
@@ -23,6 +26,10 @@ class FakePaymentService implements PaymentService {
     String? reference,
     String? receivedBy,
     String currency = 'TZS',
+    DateTime? paymentDate,
+    String? notes,
+    String? requestId,
+    String? intendedAssignmentId,
   }) async {
     if (!createSucceeds) return null;
     payments.add({

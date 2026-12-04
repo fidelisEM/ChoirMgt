@@ -22,10 +22,14 @@ A fully-featured Flutter application for comprehensive choir management includin
 - Attendance history and analytics
 
 ### 💰 Payment Management
-- Flexible fee structures (weekly, monthly, quarterly, annual)
-- Payment recording with multiple methods
-- Outstanding fees tracking
-- Payment history and reports
+- Payments, contributions (monthly, special) for members or choirs, and
+  multi-level Treasurers (choir, parish, decania, jimbo, taifa)
+- Numbered, QR-verifiable official receipts; reversals and corrections with a
+  reason, never deletion
+- Expenses, a cash book with daily closing, treasurer report and year-end
+  statements
+- See [docs/PAYMENTS.md](docs/PAYMENTS.md) for the rules and the database
+  design
 
 ### 🤖 Automation
 - Automatic member status updates based on attendance and payments
@@ -47,7 +51,8 @@ A fully-featured Flutter application for comprehensive choir management includin
 ## Technology Stack
 
 - **Frontend**: Flutter (Cross-platform: Android, iOS, Web)
-- **Backend**: Supabase (Database, Authentication, Real-time subscriptions)
+- **Backend**: Supabase (PostgreSQL database, Authentication, Storage, and
+  real-time subscriptions)
 - **State Management**: Provider + GetX
 - **Database**: PostgreSQL (via Supabase)
 - **Authentication**: Supabase Auth
@@ -63,7 +68,7 @@ A fully-featured Flutter application for comprehensive choir management includin
 ### Prerequisites
 
 - Flutter SDK (>= 3.9.0)
-- Firebase account
+- Supabase account
 - Android Studio / VS Code
 - Git
 
@@ -80,25 +85,16 @@ A fully-featured Flutter application for comprehensive choir management includin
    flutter pub get
    ```
 
-3. **Firebase Setup**
-   - Create a new Firebase project at [Firebase Console](https://console.firebase.google.com/)
-   - Enable Authentication (Email/Password)
-   - Create Cloud Firestore database
-   - Enable Cloud Messaging
-   - Enable Firebase Storage
+3. **Supabase setup**
+   - Create a Supabase project and apply the reviewed SQL schema and RLS
+     policies before creating any user accounts.
+   - Copy `env/development.json.example` to `env/development.json` and set
+     its `SUPABASE_URL` and `SUPABASE_ANON_KEY` values. This file is ignored
+     by Git.
 
-4. **Configure Firebase**
-   - Install Firebase CLI: `npm install -g firebase-tools`
-   - Login: `firebase login`
-   - Configure project: `flutter pub global activate flutterfire_cli`
-   - Generate config: `flutterfire configure`
-
-5. **Update Firebase Options**
-   - Replace the placeholder values in `lib/firebase_options.dart` with your actual Firebase configuration
-
-6. **Run the application**
+4. **Run the application**
    ```bash
-   flutter run
+   flutter run --dart-define-from-file=env/development.json
    ```
 
 ## Features Implementation Status
@@ -170,4 +166,31 @@ A fully-featured Flutter application for comprehensive choir management includin
 
 ---
 
-**Note**: This is a complete, production-ready choir management system. To deploy, you'll need to configure Supabase with your own project credentials. Update the values in `supabase_options.dart` with your actual Supabase configuration.
+**Deployment note**: Database schema and Row Level Security policies must be
+applied in Supabase before deployment. The browser application does not create
+or migrate database tables at startup. Build credentials are supplied with
+`--dart-define` or `--dart-define-from-file`; never commit real credentials.
+
+
+## Public address (certificate QR codes)
+
+Certificate QR codes link to `<PUBLIC_URL>/?verify=<code>`. Set `PUBLIC_URL` to
+the address the app is served from, for example `https://choirs.example.org`:
+
+- **Local run:** `PUBLIC_URL` in `env/development.json` (see the example file).
+- **Release builds:** a repository variable named `PUBLIC_URL` (Settings >
+  Secrets and variables > Actions > Variables); `release.yml` passes it to the
+  web, APK and app bundle builds.
+
+On the web, an empty `PUBLIC_URL` falls back to the address the page was
+opened from. The Android app has no such address, so it needs the variable.
+
+## Music: searching the web
+
+"Search the web" in the music library finds songs on swahilimusicnotes.com
+through two Supabase Edge Functions (`search-swahili-music` and
+`fetch-music-file`, in `supabase/functions`). It is **off by default**: the
+button is hidden unless the build is given `MUSIC_WEB_SEARCH=true` (in
+`env/development.json`, or as a `--dart-define`). Turn it on only after the two
+functions are deployed to your Supabase project. When it is on and the search
+fails, the screen says it is not available instead of "no results".

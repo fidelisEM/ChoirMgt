@@ -1,5 +1,11 @@
+import '../utils/report_dates.dart';
+import '../utils/attendance_figures.dart';
+import '../utils/report_money.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../utils/financial_report_calc.dart';
 import '../utils/logger.dart';
+import '../utils/paged_query.dart';
+import 'contribution_service.dart';
 
 class ReportService {
   factory ReportService() => _instance;
@@ -34,9 +40,18 @@ class ReportService {
       if (membershipFilter != null && membershipFilter != 'all') {
         membersQuery = membersQuery.eq('status', membershipFilter);
       }
+      // Deliberately NOT filtered by fromDate/toDate: this is the choir's
+      // current roster, not a log of events in a period. A member who
+      // joined before the chosen period (or whose join date was never
+      // recorded) is still a member today and must still be counted —
+      // filtering this by join_date once made a choir with 4 members show
+      // only the 2 who happened to join within "this year".
 
-      final membersResponse = await membersQuery;
-      final members = List<Map<String, dynamic>>.from(membersResponse);
+      // Read in pages so a long-running choir is not cut at the server's
+      // row limit.
+      final members = await fetchAllRows(
+        (from, to) => membersQuery.order('id').range(from, to),
+      );
 
       // Calculate statistics
       final totalMembers = members.length;
@@ -58,6 +73,27 @@ class ReportService {
         0,
         (sum, m) => sum + (m['total_paid'] ?? 0.0),
       );
+
+      // What members actually owe, worked out per currency from their
+      // contributions (the same figures the Treasurer Report uses), never
+      // the stored `outstanding_fees`/`total_paid` columns above: those have
+      // no currency of their own and go stale the moment a payment is
+      // reversed, corrected or reallocated. Kept separate from 'summary'
+      // (which existing exports still read) so nothing else changes.
+      final balances = await ContributionService().balanceTotalsByCurrency(
+        choirId,
+      );
+      final byCurrency = {
+        for (final entry in balances.entries)
+          entry.key: {
+            'due': entry.value.due,
+            'paid': entry.value.paid,
+            'outstanding': entry.value.outstanding,
+            'collection_rate': entry.value.due > 0
+                ? (entry.value.paid / entry.value.due) * 100
+                : 0.0,
+          },
+      };
 
       // Group by join date (monthly)
       final membersByMonth = <String, int>{};
@@ -87,6 +123,8 @@ class ReportService {
         },
         'growth_data': membersByMonth,
         'members': members,
+        'currencies': byCurrency.keys.toList()..sort(),
+        'by_currency': byCurrency,
       };
     } catch (e) {
       Logger.error('Error generating membership report', e);
@@ -104,18 +142,29 @@ class ReportService {
       // Get attendance sessions
       Logger.debug('About to query attendance_sessions for choir_id: $choirId');
 
-      // First try to get ANY attendance sessions to test connection
-      final allSessions = await _supabase.from('attendance_sessions').select();
-      Logger.debug(
-        'Total attendance sessions in database: ${allSessions.length}',
-      );
-
-      final sessionsQuery = _supabase
+      var sessionsQuery = _supabase
           .from('attendance_sessions')
           .select()
           .eq('choir_id', choirId);
 
-      final sessions = await sessionsQuery.order('date', ascending: false);
+      // Without this the date pickers on the Reports screen had no effect
+      // on the attendance report at all: every session ever recorded was
+      // always included regardless of the range picked.
+      if (fromDate != null) {
+        sessionsQuery = sessionsQuery.gte('date', dateOnly(fromDate));
+      }
+      if (toDate != null) {
+        sessionsQuery = sessionsQuery.lte('date', dateOnly(toDate));
+      }
+
+      // Read in pages so a long-running choir is not cut at the server's
+      // row limit.
+      final sessions = await fetchAllRows(
+        (from, to) => sessionsQuery
+            .order('date', ascending: false)
+            .order('id')
+            .range(from, to),
+      );
 
       // Debug: log what we're finding
       Logger.debug('Choir ID: $choirId');
@@ -126,42 +175,62 @@ class ReportService {
 
       // Get attendance records for these sessions
 
-      final Map<String, List<Map<String, dynamic>>> recordsBySession = {};
-      double totalAttendanceRate = 0.0;
+      final Map<String, List<Map<String, dynamic>>> recordsBySession = {
+        for (final session in sessions)
+          '${session['id']}': <Map<String, dynamic>>[],
+      };
       final int totalSessions = sessions.length;
 
-      for (final session in sessions) {
-        final records = await _supabase
-            .from('attendance_records')
-            .select('''
-              *,
-              choir_members!attendance_records_member_id_fkey (
-                registration_number,
-                users!choir_members_user_id_fkey (
-                  id,
-                  full_name
+      // Every session's records in a few requests, not one request each: with
+      // many sessions that was a long wait. The ids go in groups so the
+      // address stays short, and the groups are read together.
+      const idsPerRequest = 100;
+      final ids = recordsBySession.keys.toList();
+      final fetched = await Future.wait([
+        for (var i = 0; i < ids.length; i += idsPerRequest)
+          fetchAllRows(
+            (from, to) => _supabase
+                .from('attendance_records')
+                .select('''
+                  *,
+                  choir_members!attendance_records_member_id_fkey (
+                    registration_number,
+                    users!choir_members_user_id_fkey (
+                      id,
+                      full_name
+                    )
+                  )
+                ''')
+                .inFilter(
+                  'session_id',
+                  ids.skip(i).take(idsPerRequest).toList(),
                 )
-              )
-            ''')
-            .eq('session_id', session['id']);
-
-        recordsBySession[session['id']] = List<Map<String, dynamic>>.from(
-          records,
-        );
-
-        // Calculate attendance rate for this session
-        if (records.isNotEmpty) {
-          final presentCount = records
-              .where((r) => r['status'] == 'present' || r['status'] == 'late')
-              .length;
-          final sessionRate = (presentCount / records.length) * 100;
-          totalAttendanceRate += sessionRate;
-        }
+                .order('id')
+                .range(from, to),
+          ),
+      ]);
+      for (final record in fetched.expand((rows) => rows)) {
+        recordsBySession['${record['session_id']}']?.add(record);
       }
 
-      final avgAttendanceRate = totalSessions > 0
-          ? totalAttendanceRate / totalSessions
-          : 0.0;
+      // One rate for the whole period, from every mark together, the same
+      // way the Attendance screen and the dashboard work it out. A session
+      // with nothing recorded has no marks, so it is neither for nor against.
+      var pooled = const AttendanceCounts();
+      for (final records in recordsBySession.values) {
+        for (final r in records) {
+          final s = r['status'];
+          pooled =
+              pooled +
+              AttendanceCounts(
+                present: s == 'present' ? 1 : 0,
+                late: s == 'late' ? 1 : 0,
+                absent: s == 'absent' ? 1 : 0,
+                excused: s == 'excused' ? 1 : 0,
+              );
+        }
+      }
+      final avgAttendanceRate = pooled.rate ?? 0.0;
 
       // Member attendance summary
       final memberAttendance = <String, Map<String, dynamic>>{};
@@ -178,6 +247,8 @@ class ReportService {
               memberAttendance[memberId]!['present'] += 1;
             } else if (record['status'] == 'late') {
               memberAttendance[memberId]!['late'] += 1;
+            } else if (record['status'] == 'excused') {
+              memberAttendance[memberId]!['excused'] += 1;
             } else {
               memberAttendance[memberId]!['absent'] += 1;
             }
@@ -188,6 +259,7 @@ class ReportService {
               'present': record['status'] == 'present' ? 1 : 0,
               'late': record['status'] == 'late' ? 1 : 0,
               'absent': record['status'] == 'absent' ? 1 : 0,
+              'excused': record['status'] == 'excused' ? 1 : 0,
             };
           }
         }
@@ -254,19 +326,22 @@ class ReportService {
       if (fromDate != null) {
         paymentsQuery = paymentsQuery.gte(
           'payment_date',
-          fromDate.toIso8601String(),
+          periodStart(fromDate),
         );
       }
       if (toDate != null) {
-        paymentsQuery = paymentsQuery.lte(
+        paymentsQuery = paymentsQuery.lt(
           'payment_date',
-          toDate.toIso8601String(),
+          periodEndExclusive(toDate),
         );
       }
 
-      final payments = await paymentsQuery.order(
-        'payment_date',
-        ascending: false,
+      // Read in pages so a long period is not cut at the server's row limit.
+      final payments = await fetchAllRows(
+        (from, to) => paymentsQuery
+            .order('payment_date', ascending: false)
+            .order('id')
+            .range(from, to),
       );
 
       // Calculate totals
@@ -313,12 +388,16 @@ class ReportService {
             (monthlyBreakdown[monthKey] ?? 0.0) + amount;
       }
 
-      // Get outstanding fees
-      final outstandingResponse = await _supabase
-          .from('choir_members')
-          .select('outstanding_fees')
-          .eq('choir_id', choirId)
-          .gt('outstanding_fees', 0);
+      // Get outstanding fees, read in pages for the same reason as above.
+      final outstandingResponse = await fetchAllRows(
+        (from, to) => _supabase
+            .from('choir_members')
+            .select('id, outstanding_fees')
+            .eq('choir_id', choirId)
+            .gt('outstanding_fees', 0)
+            .order('id')
+            .range(from, to),
+      );
 
       final totalOutstanding = outstandingResponse.fold<double>(
         0,
@@ -337,6 +416,18 @@ class ReportService {
 
       final topPayers = memberPayments.entries.toList()
         ..sort((a, b) => b.value.compareTo(a.value));
+
+      // The figures above add every payment together regardless of its
+      // currency, which is only correct for a choir that has only ever used
+      // one. Group the same payments by currency as well, so a choir that
+      // has taken more than one is never shown a single mixed total. Kept
+      // apart from 'summary'/'breakdowns'/'top_payers' above (which existing
+      // exports still read) so nothing else changes; the Reports screens
+      // read this instead.
+      final balances = await ContributionService().balanceTotalsByCurrency(
+        choirId,
+      );
+      final byCurrency = financialsByCurrency(payments, balances);
 
       return {
         'report_type': 'financial',
@@ -361,6 +452,8 @@ class ReportService {
         },
         'top_payers': topPayers.take(10).toList(),
         'payments': payments,
+        'currencies': byCurrency.keys.toList()..sort(),
+        'by_currency': byCurrency,
       };
     } catch (e) {
       Logger.error('Error generating financial report', e);
@@ -375,29 +468,30 @@ class ReportService {
     DateTime? toDate,
   }) async {
     try {
-      final membershipData = await generateMembershipReport(
-        choirId: choirId,
-        fromDate: fromDate,
-        toDate: toDate,
-      );
-
-      final attendanceData = await generateAttendanceReport(
-        choirId: choirId,
-        fromDate: fromDate,
-        toDate: toDate,
-      );
-
-      final financialData = await generateFinancialReport(
-        choirId: choirId,
-        fromDate: fromDate,
-        toDate: toDate,
-      );
-
-      // Get choir information
-      final choirQuery = await _supabase
-          .from('choirs')
-          .select()
-          .eq('id', choirId);
+      // The three reports do not depend on each other, so they load together.
+      final parts = await Future.wait<Object?>([
+        generateMembershipReport(
+          choirId: choirId,
+          fromDate: fromDate,
+          toDate: toDate,
+        ),
+        generateAttendanceReport(
+          choirId: choirId,
+          fromDate: fromDate,
+          toDate: toDate,
+        ),
+        generateFinancialReport(
+          choirId: choirId,
+          fromDate: fromDate,
+          toDate: toDate,
+        ),
+        // The choir's own details.
+        _supabase.from('choirs').select().eq('id', choirId),
+      ]);
+      final membershipData = parts[0] as Map<String, dynamic>;
+      final attendanceData = parts[1] as Map<String, dynamic>;
+      final financialData = parts[2] as Map<String, dynamic>;
+      final choirQuery = parts[3] as List;
 
       if (choirQuery.isEmpty) {
         throw Exception('Choir not found with ID: $choirId');
@@ -415,6 +509,10 @@ class ReportService {
         'membership': membershipData['summary'],
         'attendance': attendanceData['summary'],
         'financial': financialData['summary'],
+        'currencies': {
+          ...(membershipData['currencies'] as List? ?? const []),
+          ...(financialData['currencies'] as List? ?? const []),
+        }.toList()..sort(),
         'detailed_data': {
           'membership': membershipData,
           'attendance': attendanceData,
@@ -451,9 +549,7 @@ class ReportService {
     final csv = StringBuffer();
 
     // Header
-    csv.writeln(
-      'Registration Number,Full Name,Email,Phone,Status,Join Date,Outstanding Fees,Total Paid',
-    );
+    csv.writeln('Registration Number,Full Name,Email,Phone,Status,Join Date');
 
     // Data rows
     for (final member in members) {
@@ -466,10 +562,19 @@ class ReportService {
           userData['phone_number'] ?? '',
           member['status'] ?? '',
           member['join_date'] ?? '',
-          member['outstanding_fees'] ?? 0,
-          member['total_paid'] ?? 0,
         ].join(','),
       );
+    }
+
+    final money = membershipMoney(data);
+    if (money.isNotEmpty) {
+      csv.writeln('');
+      csv.writeln('Currency,Figure,Value');
+      for (final b in money) {
+        for (final r in b.rows) {
+          csv.writeln('${b.currency},${r.label},${b.text(r)}');
+        }
+      }
     }
 
     return csv.toString();
@@ -482,7 +587,7 @@ class ReportService {
 
     // Header
     csv.writeln(
-      'Member Name,Registration Number,Total Sessions,Present,Late,Absent,Attendance Rate',
+      'Member Name,Registration Number,Total Sessions,Present,Late,Absent,Excused,Attendance Rate',
     );
 
     // Data rows
@@ -498,6 +603,7 @@ class ReportService {
           attendance['present'] ?? 0,
           attendance['late'] ?? 0,
           attendance['absent'] ?? 0,
+          attendance['excused'] ?? 0,
           '${(attendance['attendance_rate'] ?? 0).toStringAsFixed(1)}%',
         ].join(','),
       );
@@ -512,7 +618,7 @@ class ReportService {
 
     // Header
     csv.writeln(
-      'Payment Date,Member Name,Registration Number,Amount,Type,Method,Status,Reference',
+      'Payment Date,Member Name,Registration Number,Amount,Currency,Type,Method,Status,Reference',
     );
 
     // Data rows
@@ -526,12 +632,24 @@ class ReportService {
           userData['full_name'] ?? '',
           memberData['registration_number'] ?? '',
           payment['amount'] ?? 0,
+          paymentCurrency(payment),
           payment['type'] ?? '',
           payment['method'] ?? '',
           payment['status'] ?? '',
           payment['reference'] ?? '',
         ].join(','),
       );
+    }
+
+    final money = financialMoney(data);
+    if (money.isNotEmpty) {
+      csv.writeln('');
+      csv.writeln('Currency,Figure,Value');
+      for (final b in money) {
+        for (final r in b.rows) {
+          csv.writeln('${b.currency},${r.label},${b.text(r)}');
+        }
+      }
     }
 
     return csv.toString();
@@ -543,18 +661,20 @@ class ReportService {
       // Get recent stats (last 30 days)
       final thirtyDaysAgo = DateTime.now().subtract(const Duration(days: 30));
 
-      final overview = await generateChoirOverviewReport(
-        choirId: choirId,
-        fromDate: thirtyDaysAgo,
-      );
-
       // Get trends
       final sixtyDaysAgo = DateTime.now().subtract(const Duration(days: 60));
-      final previousPeriod = await generateChoirOverviewReport(
-        choirId: choirId,
-        fromDate: sixtyDaysAgo,
-        toDate: thirtyDaysAgo,
-      );
+
+      // The two periods do not depend on each other.
+      final periods = await Future.wait([
+        generateChoirOverviewReport(choirId: choirId, fromDate: thirtyDaysAgo),
+        generateChoirOverviewReport(
+          choirId: choirId,
+          fromDate: sixtyDaysAgo,
+          toDate: thirtyDaysAgo,
+        ),
+      ]);
+      final overview = periods[0];
+      final previousPeriod = periods[1];
 
       return {
         'current_period': overview,

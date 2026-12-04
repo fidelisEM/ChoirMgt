@@ -1,3 +1,4 @@
+import '../theme/app_colors.dart';
 import 'package:flutter/material.dart';
 
 class LoadingService {
@@ -36,6 +37,7 @@ class LoadingService {
 
   // Hide loading dialog
   static void hideLoadingDialog(BuildContext context) {
+    if (!context.mounted) return;
     Navigator.of(context).pop();
   }
 
@@ -50,13 +52,14 @@ class LoadingService {
 
     try {
       final result = await operation();
+      if (!context.mounted) return result;
       hideLoadingDialog(context);
 
       if (successMessage != null) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(successMessage),
-            backgroundColor: Colors.green[600],
+            backgroundColor: AppColors.readable(Colors.green[600]!),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -64,7 +67,9 @@ class LoadingService {
 
       return result;
     } catch (e) {
-      hideLoadingDialog(context);
+      if (context.mounted) {
+        hideLoadingDialog(context);
+      }
       rethrow;
     }
   }
@@ -81,7 +86,7 @@ class LoadingDialog extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.surface,
           borderRadius: BorderRadius.circular(10),
         ),
         child: Column(
@@ -166,7 +171,7 @@ class LoadingOverlay extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: AppColors.surface,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Column(
@@ -216,14 +221,14 @@ class EmptyState extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (icon != null) ...[
-              Icon(icon, size: 64, color: Colors.grey[400]),
+              Icon(icon, size: 64, color: AppColors.gray400),
               const SizedBox(height: 16),
             ],
             Text(
               title,
               style: Theme.of(
                 context,
-              ).textTheme.headlineSmall?.copyWith(color: Colors.grey[600]),
+              ).textTheme.headlineSmall?.copyWith(color: AppColors.gray600),
               textAlign: TextAlign.center,
             ),
             if (subtitle != null) ...[
@@ -232,7 +237,7 @@ class EmptyState extends StatelessWidget {
                 subtitle!,
                 style: Theme.of(
                   context,
-                ).textTheme.bodyMedium?.copyWith(color: Colors.grey[500]),
+                ).textTheme.bodyMedium?.copyWith(color: AppColors.gray500),
                 textAlign: TextAlign.center,
               ),
             ],

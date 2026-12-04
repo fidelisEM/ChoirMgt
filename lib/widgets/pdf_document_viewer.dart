@@ -195,11 +195,11 @@ class _PdfDocumentViewerState extends State<PdfDocumentViewer> {
 
   Widget _buildLoadingState() {
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: AppColors.surface,
         borderRadius: BorderRadius.all(Radius.circular(12)),
       ),
-      child: const Center(
+      child: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -219,8 +219,8 @@ class _PdfDocumentViewerState extends State<PdfDocumentViewer> {
 
   Widget _buildErrorState() {
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: AppColors.surface,
         borderRadius: BorderRadius.all(Radius.circular(12)),
       ),
       child: Center(
@@ -231,7 +231,7 @@ class _PdfDocumentViewerState extends State<PdfDocumentViewer> {
             children: [
               const Icon(Icons.error_outline, size: 64, color: AppColors.error),
               const SizedBox(height: 16),
-              const Text(
+              Text(
                 'Unable to load PDF',
                 style: TextStyle(
                   fontSize: 18,
@@ -242,7 +242,7 @@ class _PdfDocumentViewerState extends State<PdfDocumentViewer> {
               const SizedBox(height: 8),
               Text(
                 _errorMessage ?? 'Unknown error',
-                style: const TextStyle(fontSize: 14, color: AppColors.gray500),
+                style: TextStyle(fontSize: 14, color: AppColors.gray500),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 16),
@@ -279,8 +279,8 @@ class _PdfDocumentViewerState extends State<PdfDocumentViewer> {
     final hasSourceWebsite = sourceWebsite != null && sourceWebsite.isNotEmpty;
 
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: AppColors.surface,
         borderRadius: BorderRadius.all(Radius.circular(12)),
       ),
       child: Center(
@@ -289,9 +289,9 @@ class _PdfDocumentViewerState extends State<PdfDocumentViewer> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.music_off, size: 64, color: AppColors.gray400),
+              Icon(Icons.music_off, size: 64, color: AppColors.gray400),
               const SizedBox(height: 16),
-              const Text(
+              Text(
                 'No sheet music available',
                 style: TextStyle(
                   fontSize: 18,
@@ -302,7 +302,7 @@ class _PdfDocumentViewerState extends State<PdfDocumentViewer> {
               const SizedBox(height: 8),
               Text(
                 '${widget.music.title} does not have a sheet music PDF on file.',
-                style: const TextStyle(fontSize: 14, color: AppColors.gray500),
+                style: TextStyle(fontSize: 14, color: AppColors.gray500),
                 textAlign: TextAlign.center,
               ),
               if (hasSourceWebsite) ...[
@@ -327,8 +327,8 @@ class _PdfDocumentViewerState extends State<PdfDocumentViewer> {
   Widget _buildPdfViewer(PdfController controller) {
     return Container(
       clipBehavior: Clip.antiAlias,
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: AppColors.surface,
         borderRadius: BorderRadius.all(Radius.circular(12)),
         boxShadow: [
           BoxShadow(color: Colors.black12, blurRadius: 8, offset: Offset(0, 4)),
@@ -424,7 +424,7 @@ class _PdfDocumentViewerState extends State<PdfDocumentViewer> {
           if (!widget.showFullScreen)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 border: Border(top: BorderSide(color: AppColors.gray200)),
               ),
               child: Row(
@@ -455,8 +455,8 @@ class _PdfDocumentViewerState extends State<PdfDocumentViewer> {
 
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: AppColors.surface,
         boxShadow: [
           BoxShadow(
             color: Colors.black12,
@@ -479,7 +479,7 @@ class _PdfDocumentViewerState extends State<PdfDocumentViewer> {
           ),
           Text(
             '$_currentPage / $_totalPages',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w600,
               color: AppColors.gray700,

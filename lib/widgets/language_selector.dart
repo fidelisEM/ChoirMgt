@@ -49,12 +49,17 @@ class LanguageSelector extends StatelessWidget {
                     locale.languageCode,
                   );
                   if (success) {
-                    if (showAsBottomSheet && context.mounted) {
+                    if (!context.mounted) return;
+                    final languageTitle = context.tr('language');
+                    final languageChangedMessage = context.tr(
+                      'languageChanged',
+                    );
+                    if (showAsBottomSheet) {
                       Navigator.pop(context);
                     }
                     Get.snackbar(
-                      context.tr('language'),
-                      context.tr('languageChanged'),
+                      languageTitle,
+                      languageChangedMessage,
                       backgroundColor: AppColors.success,
                       colorText: Colors.white,
                       icon: const Icon(Icons.check_circle, color: Colors.white),
@@ -103,7 +108,7 @@ class LanguageSelector extends StatelessWidget {
                         ),
                         Text(
                           L10n.getLanguageName(locale.languageCode),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 14,
                             color: AppColors.gray500,
                           ),
@@ -172,14 +177,14 @@ class LanguageSelectorButton extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 L10n.getLanguageName(languageController.currentLanguageCode),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
                   color: AppColors.gray700,
                 ),
               ),
               const SizedBox(width: 4),
-              const Icon(
+              Icon(
                 Icons.keyboard_arrow_down_rounded,
                 size: 16,
                 color: AppColors.gray600,

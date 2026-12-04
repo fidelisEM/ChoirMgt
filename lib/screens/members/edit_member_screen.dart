@@ -3,13 +3,20 @@ import 'package:get/get.dart';
 import 'package:provider/provider.dart';
 
 import '../../controllers/auth_controller.dart';
-import '../../controllers/member_controller.dart';
 import '../../models/choir_member_model.dart';
 import '../../theme/app_colors.dart';
+import '../../utils/app_translations.dart';
 import '../../utils/helpers.dart';
 import '../../utils/logger.dart';
 import '../../utils/validators.dart';
 import '../../widgets/custom_widgets.dart';
+import '../../widgets/page_column.dart';
+import '../../utils/member_role_labels.dart';
+import '../../controllers/my_choir_permissions.dart';
+import '../../utils/choir_permissions.dart';
+import '../../utils/voice_part.dart';
+import '../../utils/admin_guard.dart';
+import '../../services/member_service.dart';
 
 class EditMemberScreen extends StatefulWidget {
   const EditMemberScreen({super.key, required this.member});
@@ -28,6 +35,10 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
 
   MemberStatus _selectedStatus = MemberStatus.active;
   MemberRole _selectedRole = MemberRole.choir;
+  final List<MemberRole> _extraRoles = [];
+  bool _hadExtraRoles = false;
+  String? _voicePart;
+  bool _hadVoicePart = false;
   MemberLevel _selectedLevel = MemberLevel.choir;
   bool _isLoading = false;
   String? _selectedPosition;
@@ -72,6 +83,11 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
       orElse: () => MemberLevel.choir,
     );
 
+    _extraRoles.addAll(extraRolesFromMetadata(widget.member['metadata']));
+    _hadExtraRoles = _extraRoles.isNotEmpty;
+    _voicePart = voicePartFromMetadata(widget.member['metadata']);
+    _hadVoicePart = _voicePart != null;
+
     // Initialize position/committee from metadata
     final metadata = widget.member['metadata'] as Map<String, dynamic>?;
     if (metadata != null) {
@@ -91,30 +107,47 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!context.can(ChoirPermission.manageMembers)) {
+      return Scaffold(
+        appBar: AppBar(
+          title: Text(context.tr('memberEditTitle')),
+          backgroundColor: AppColors.primary,
+          foregroundColor: Colors.white,
+        ),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(context.tr('memberOnlyLeadersCanEdit')),
+          ),
+        ),
+      );
+    }
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Edit Member'),
+        title: Text(context.tr('memberEditTitle')),
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
       ),
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
-        child: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _buildHeader(),
-                  const SizedBox(height: 24),
-                  _buildPersonalInfoSection(),
-                  const SizedBox(height: 16),
-                  _buildMembershipInfoSection(),
-                  const SizedBox(height: 32),
-                  _buildActionButtons(),
-                ],
+        decoration: BoxDecoration(gradient: AppColors.backgroundGradient),
+        child: PageColumn(
+          child: SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _buildHeader(),
+                    const SizedBox(height: 24),
+                    _buildPersonalInfoSection(),
+                    const SizedBox(height: 16),
+                    _buildMembershipInfoSection(),
+                    const SizedBox(height: 32),
+                    _buildActionButtons(),
+                  ],
+                ),
               ),
             ),
           ),
@@ -136,8 +169,8 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
             child: const Icon(Icons.edit, size: 48, color: Colors.white),
           ),
           const SizedBox(height: 16),
-          const Text(
-            'Edit Member Profile',
+          Text(
+            context.tr('memberEditProfileHeader'),
             style: TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.bold,
@@ -145,8 +178,8 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Update member information and settings',
+          Text(
+            context.tr('memberEditProfileSubtitle'),
             style: TextStyle(color: AppColors.gray600, fontSize: 16),
           ),
         ],
@@ -159,8 +192,8 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Personal Information',
+          Text(
+            context.tr('memberPersonalInfoSection'),
             style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.bold,
@@ -170,31 +203,32 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
           const SizedBox(height: 16),
           TextFormField(
             controller: _fullNameController,
-            decoration: const InputDecoration(
-              labelText: 'Full Name',
-              border: OutlineInputBorder(),
-              prefixIcon: Icon(Icons.person),
+            decoration: InputDecoration(
+              labelText: context.tr('fullName'),
+              border: const OutlineInputBorder(),
+              prefixIcon: const Icon(Icons.person),
             ),
             validator: (value) => Validators.name(value),
           ),
           const SizedBox(height: 16),
           TextFormField(
             controller: _emailController,
-            decoration: const InputDecoration(
-              labelText: 'Email Address',
-              border: OutlineInputBorder(),
-              prefixIcon: Icon(Icons.email),
+            readOnly: true,
+            decoration: InputDecoration(
+              labelText: context.tr('emailAddress'),
+              helperText: context.tr('memberEmailLoginNote'),
+              border: const OutlineInputBorder(),
+              prefixIcon: const Icon(Icons.email),
             ),
             keyboardType: TextInputType.emailAddress,
-            validator: (value) => Validators.email(value),
           ),
           const SizedBox(height: 16),
           TextFormField(
             controller: _phoneController,
-            decoration: const InputDecoration(
-              labelText: 'Phone Number',
-              border: OutlineInputBorder(),
-              prefixIcon: Icon(Icons.phone),
+            decoration: InputDecoration(
+              labelText: context.tr('phoneNumber'),
+              border: const OutlineInputBorder(),
+              prefixIcon: const Icon(Icons.phone),
             ),
             keyboardType: TextInputType.phone,
             validator: (value) => Validators.phoneNumber(value),
@@ -209,8 +243,8 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Membership Information',
+          Text(
+            context.tr('memberMembershipInfoSection'),
             style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.bold,
@@ -220,21 +254,23 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
           const SizedBox(height: 16),
           TextFormField(
             controller: _registrationNumberController,
-            decoration: const InputDecoration(
-              labelText: 'Registration Number',
-              border: OutlineInputBorder(),
-              prefixIcon: Icon(Icons.badge),
+            decoration: InputDecoration(
+              labelText: context.tr('memberRegistrationNumberLabel'),
+              border: const OutlineInputBorder(),
+              prefixIcon: const Icon(Icons.badge),
             ),
-            validator: (value) =>
-                Validators.required(value, 'registration number'),
+            validator: (value) => Validators.required(
+              value,
+              context.tr('memberRegistrationNumberFieldName'),
+            ),
           ),
           const SizedBox(height: 16),
           DropdownButtonFormField<MemberStatus>(
             initialValue: _selectedStatus,
-            decoration: const InputDecoration(
-              labelText: 'Member Status',
-              border: OutlineInputBorder(),
-              prefixIcon: Icon(Icons.info),
+            decoration: InputDecoration(
+              labelText: context.tr('memberStatusLabel'),
+              border: const OutlineInputBorder(),
+              prefixIcon: const Icon(Icons.info),
             ),
             items: _statusOptions.map((status) {
               return DropdownMenuItem<MemberStatus>(
@@ -264,49 +300,112 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
           const SizedBox(height: 16),
           DropdownButtonFormField<MemberRole>(
             initialValue: _selectedRole,
-            decoration: const InputDecoration(
-              labelText: 'Member Role',
-              border: OutlineInputBorder(),
-              prefixIcon: Icon(Icons.admin_panel_settings),
+            decoration: InputDecoration(
+              labelText: context.tr('memberRoleLabel'),
+              border: const OutlineInputBorder(),
+              prefixIcon: const Icon(Icons.admin_panel_settings),
             ),
-            items: _roleOptions.map((role) {
-              return DropdownMenuItem<MemberRole>(
-                value: role,
-                child: Row(
-                  children: [
-                    Icon(
-                      _getRoleIcon(role),
-                      size: 16,
-                      color: _getRoleColor(role),
+            items: _roleOptions
+                .where((role) {
+                  // Only an admin can hand out the choir admin role; keep it in
+                  // the list for someone who already has it.
+                  return role != MemberRole.admin ||
+                      _selectedRole == MemberRole.admin ||
+                      (context.read<AuthController>().currentUser?.isAdmin ??
+                          false);
+                })
+                .map((role) {
+                  return DropdownMenuItem<MemberRole>(
+                    value: role,
+                    child: Row(
+                      children: [
+                        Icon(
+                          _getRoleIcon(role),
+                          size: 16,
+                          color: _getRoleColor(role),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          '${_getRoleLabel(role)} - ${_getRoleDescription(role)}',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w500,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 8),
-                    Text(
-                      '${_getRoleLabel(role)} - ${_getRoleDescription(role)}',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w500,
-                        fontSize: 14,
-                      ),
-                    ),
-                  ],
+                  );
+                })
+                .toList(),
+            onChanged: !_canAssignRoles
+                ? null
+                : (value) {
+                    setState(() {
+                      _selectedRole = value!;
+                      // Clear position/committee when the role changes, unless
+                      // an extra role still needs them.
+                      if (!_extraRoles.contains(MemberRole.leader) &&
+                          !_extraRoles.contains(MemberRole.trainer)) {
+                        _selectedPosition = null;
+                      }
+                      if (!_extraRoles.contains(MemberRole.committee)) {
+                        _selectedCommittee = null;
+                      }
+                    });
+                  },
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              for (final role in _extraRoles)
+                InputChip(
+                  avatar: Icon(_getRoleIcon(role), size: 16),
+                  label: Text(memberRoleLabel(context, role)),
+                  onDeleted: () => setState(() => _extraRoles.remove(role)),
                 ),
-              );
-            }).toList(),
-            onChanged: (value) {
-              setState(() {
-                _selectedRole = value!;
-                // Clear position/committee when role changes
-                _selectedPosition = null;
-                _selectedCommittee = null;
-              });
-            },
+              OutlinedButton.icon(
+                onPressed: _canAssignRoles ? _addRole : null,
+                icon: const Icon(Icons.add, size: 18),
+                label: Text(context.tr('memberAddRole')),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            context.tr('memberExtraRolesHint'),
+            style: TextStyle(color: AppColors.gray500, fontSize: 12),
+          ),
+          const SizedBox(height: 16),
+          DropdownButtonFormField<String?>(
+            initialValue: _voicePart,
+            decoration: InputDecoration(
+              labelText: context.tr('reqVoicePart'),
+              border: const OutlineInputBorder(),
+              prefixIcon: const Icon(Icons.record_voice_over),
+            ),
+            items: [
+              DropdownMenuItem<String?>(
+                value: null,
+                child: Text(context.tr('reqVoicePartNotSet')),
+              ),
+              for (final part in voiceParts)
+                DropdownMenuItem<String?>(
+                  value: part,
+                  child: Text(voicePartLabel(context, part)),
+                ),
+            ],
+            onChanged: (value) => setState(() => _voicePart = value),
           ),
           const SizedBox(height: 16),
           DropdownButtonFormField<MemberLevel>(
             initialValue: _selectedLevel,
-            decoration: const InputDecoration(
-              labelText: 'Member Level',
-              border: OutlineInputBorder(),
-              prefixIcon: Icon(Icons.layers),
+            decoration: InputDecoration(
+              labelText: context.tr('memberLevelLabel'),
+              border: const OutlineInputBorder(),
+              prefixIcon: const Icon(Icons.layers),
             ),
             items: MemberLevel.values.map((level) {
               return DropdownMenuItem<MemberLevel>(
@@ -339,15 +438,15 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
           const SizedBox(height: 16),
 
           // Additional fields based on role
-          if (_selectedRole == MemberRole.leader)
+          if (_holds(MemberRole.leader))
             Column(
               children: [
                 DropdownButtonFormField<String>(
                   initialValue: _selectedPosition,
-                  decoration: const InputDecoration(
-                    labelText: 'Leadership Position',
-                    prefixIcon: Icon(Icons.admin_panel_settings),
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: context.tr('memberLeadershipPositionLabel'),
+                    prefixIcon: const Icon(Icons.admin_panel_settings),
+                    border: const OutlineInputBorder(),
                   ),
                   items:
                       const [
@@ -386,15 +485,15 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
               ],
             ),
 
-          if (_selectedRole == MemberRole.committee)
+          if (_holds(MemberRole.committee))
             Column(
               children: [
                 DropdownButtonFormField<String>(
                   initialValue: _selectedCommittee,
-                  decoration: const InputDecoration(
-                    labelText: 'Committee Name',
-                    prefixIcon: Icon(Icons.business_center),
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: context.tr('memberCommitteeNameLabel'),
+                    prefixIcon: const Icon(Icons.business_center),
+                    border: const OutlineInputBorder(),
                   ),
                   items:
                       const [
@@ -428,15 +527,16 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
               ],
             ),
 
-          if (_selectedRole == MemberRole.trainer)
+          // A leader's position and a trainer's share one entry; a leader wins.
+          if (_holds(MemberRole.trainer) && !_holds(MemberRole.leader))
             Column(
               children: [
                 DropdownButtonFormField<String>(
                   initialValue: _selectedPosition,
-                  decoration: const InputDecoration(
-                    labelText: 'Trainer Position',
-                    prefixIcon: Icon(Icons.school),
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: context.tr('memberTrainerPositionLabel'),
+                    prefixIcon: const Icon(Icons.school),
+                    border: const OutlineInputBorder(),
                   ),
                   items:
                       const [
@@ -473,14 +573,17 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
               color: AppColors.primary.withAlpha(30),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: const Row(
+            child: Row(
               children: [
-                Icon(Icons.info_outline, color: AppColors.primary),
-                SizedBox(width: 8),
+                const Icon(Icons.info_outline, color: AppColors.primary),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Role and status changes will affect member access and permissions',
-                    style: TextStyle(color: AppColors.primary, fontSize: 14),
+                    context.tr('memberRoleStatusChangeNotice'),
+                    style: const TextStyle(
+                      color: AppColors.primary,
+                      fontSize: 14,
+                    ),
                   ),
                 ),
               ],
@@ -503,9 +606,9 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
                 borderRadius: BorderRadius.circular(12),
               ),
             ),
-            child: const Text(
-              'Cancel',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            child: Text(
+              context.tr('cancel'),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
             ),
           ),
         ),
@@ -530,9 +633,12 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
                       valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                     ),
                   )
-                : const Text(
-                    'Save Changes',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                : Text(
+                    context.tr('memberSaveChangesButton'),
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
           ),
         ),
@@ -549,46 +655,108 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
       case 'suspended':
         return Colors.red;
       default:
-        return Colors.grey;
+        return AppColors.gray500;
     }
+  }
+
+  /// Only an admin (global or the choir's own) may assign roles and positions.
+  /// Whether the member holds [role], as the main role or an extra one.
+  bool _holds(MemberRole role) =>
+      _selectedRole == role || _extraRoles.contains(role);
+
+  bool get _canAssignRoles => context.read<MyChoirPermissions>().can(
+    ChoirPermission.assignRoles,
+    widget.member['choir_id'],
+  );
+
+  /// Roles this member could still be given on top of their main one.
+  List<MemberRole> _rolesToAdd() {
+    final isAdmin = _canAssignRoles;
+    return MemberRole.values
+        .where(
+          (role) =>
+              role != _selectedRole &&
+              role != MemberRole.choir &&
+              !_extraRoles.contains(role) &&
+              (role != MemberRole.admin || isAdmin),
+        )
+        .toList();
+  }
+
+  Future<void> _addRole() async {
+    final options = _rolesToAdd();
+    if (options.isEmpty) {
+      Helpers.showErrorSnackbar(context.tr('memberNoMoreRoles'));
+      return;
+    }
+    final picked = await showDialog<MemberRole>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: Text(context.tr('memberAddRoleTitle')),
+        children: [
+          for (final role in options)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(context, role),
+              child: Row(
+                children: [
+                  Icon(
+                    _getRoleIcon(role),
+                    size: 18,
+                    color: _getRoleColor(role),
+                  ),
+                  const SizedBox(width: 12),
+                  Text(memberRoleLabel(context, role)),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+    if (picked != null && mounted) setState(() => _extraRoles.add(picked));
   }
 
   String _getRoleLabel(MemberRole role) {
     switch (role) {
+      case MemberRole.admin:
+        return context.tr('memberRoleAdmin');
       case MemberRole.leader:
-        return 'Leader';
+        return context.tr('memberRoleLeader');
       case MemberRole.committee:
-        return 'Committee';
+        return context.tr('memberRoleCommittee');
       case MemberRole.board:
-        return 'Board';
+        return context.tr('memberRoleBoard');
       case MemberRole.choir:
-        return 'Choir Member';
+        return context.tr('memberRoleChoirMemberLabel');
       case MemberRole.patron:
-        return 'Patron';
+        return context.tr('memberRolePatron');
       case MemberRole.trainer:
-        return 'Trainer';
+        return context.tr('memberRoleTrainer');
     }
   }
 
   String _getRoleDescription(MemberRole role) {
     switch (role) {
+      case MemberRole.admin:
+        return context.tr('memberRoleDescAdminShort');
       case MemberRole.leader:
-        return 'Leadership & management';
+        return context.tr('memberRoleDescLeaderShort');
       case MemberRole.committee:
-        return 'Committee member';
+        return context.tr('memberRoleDescCommitteeShort');
       case MemberRole.board:
-        return 'Board of directors';
+        return context.tr('memberRoleDescBoardShort');
       case MemberRole.choir:
-        return 'Regular choir member';
+        return context.tr('memberRoleDescChoirShort');
       case MemberRole.patron:
-        return 'Patron & supporter';
+        return context.tr('memberRoleDescPatronShort');
       case MemberRole.trainer:
-        return 'Trainer & instructor';
+        return context.tr('memberRoleDescTrainerShort');
     }
   }
 
   IconData _getRoleIcon(MemberRole role) {
     switch (role) {
+      case MemberRole.admin:
+        return Icons.verified_user;
       case MemberRole.leader:
         return Icons.star;
       case MemberRole.committee:
@@ -606,6 +774,8 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
 
   Color _getRoleColor(MemberRole role) {
     switch (role) {
+      case MemberRole.admin:
+        return AppColors.readable(Colors.deepPurple);
       case MemberRole.leader:
         return Colors.amber;
       case MemberRole.committee:
@@ -624,26 +794,30 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
   String _getLevelLabel(MemberLevel level) {
     switch (level) {
       case MemberLevel.national:
-        return 'National';
+        return context.tr('memberLevelNational');
       case MemberLevel.diocese:
-        return 'Diocese';
+        return context.tr('memberLevelDiocese');
+      case MemberLevel.decania:
+        return context.tr('memberLevelDecania');
       case MemberLevel.parish:
-        return 'Parish';
+        return context.tr('memberLevelParish');
       case MemberLevel.choir:
-        return 'Choir';
+        return context.tr('memberLevelChoir');
     }
   }
 
   String _getLevelDescription(MemberLevel level) {
     switch (level) {
       case MemberLevel.national:
-        return 'National level oversight';
+        return context.tr('memberLevelDescNationalShort');
       case MemberLevel.diocese:
-        return 'Diocese level oversight';
+        return context.tr('memberLevelDescDioceseShort');
+      case MemberLevel.decania:
+        return context.tr('memberLevelDescDecania');
       case MemberLevel.parish:
-        return 'Parish level oversight';
+        return context.tr('memberLevelDescParishShort');
       case MemberLevel.choir:
-        return 'Choir level only';
+        return context.tr('memberLevelDescChoirShort');
     }
   }
 
@@ -653,6 +827,8 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
         return Icons.flag;
       case MemberLevel.diocese:
         return Icons.account_balance;
+      case MemberLevel.decania:
+        return Icons.holiday_village;
       case MemberLevel.parish:
         return Icons.church;
       case MemberLevel.choir:
@@ -666,6 +842,8 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
         return Colors.red;
       case MemberLevel.diocese:
         return Colors.purple;
+      case MemberLevel.decania:
+        return Colors.teal;
       case MemberLevel.parish:
         return Colors.blue;
       case MemberLevel.choir:
@@ -681,20 +859,40 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
     });
 
     try {
-      final memberController = Provider.of<MemberController>(
-        context,
-        listen: false,
-      );
       final authController = Provider.of<AuthController>(
         context,
         listen: false,
       );
 
-      if (!authController.isChoirLeader) {
-        Helpers.showErrorSnackbar(
-          'Only choir leaders can edit member profiles',
-        );
+      if (!context.can(ChoirPermission.manageMembers)) {
+        Helpers.showErrorSnackbar(context.tr('memberOnlyLeadersCanEdit'));
         return;
+      }
+
+      // A choir keeps at least one active Admin: refuse here with a clear
+      // message (the database refuses too).
+      final extraNow = {
+        if (_selectedRole == MemberRole.admin) 'admin',
+        ..._extraRoles.map((r) => r.name),
+      };
+      final original = widget.member;
+      if (losesAdminSeat(
+        roleBefore: '${original['role'] ?? 'choir'}',
+        metadataBefore: original['metadata'],
+        statusBefore: '${original['status'] ?? 'active'}',
+        roleAfter: _selectedRole.name,
+        metadataAfter: {'extra_roles': extraNow.toList()},
+        statusAfter: _selectedStatus.name,
+      )) {
+        final others = await MemberService().otherActiveAdmins(
+          '${original['choir_id']}',
+          '${original['id']}',
+        );
+        if (!mounted) return;
+        if (others == 0) {
+          Helpers.showErrorSnackbar(context.tr('memberLastAdminError'));
+          return;
+        }
       }
 
       Logger.debug('Updating member profile');
@@ -703,29 +901,25 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
       );
       Logger.debug('New name from controller: ${_fullNameController.text}');
 
-      // First update the user profile information (name, email, phone)
+      // Name and phone live on the person's profile, a different record from
+      // their membership, so they are saved separately. The email is not
+      // changed here: it is also the person's login, which only they can
+      // change.
       bool userProfileSuccess = true;
       final userData = widget.member['users'];
       if (userData != null) {
-        // Check if user profile data has changed
         final hasUserChanges =
             _fullNameController.text.trim() != (userData['full_name'] ?? '') ||
-            _emailController.text.trim() != (userData['email'] ?? '') ||
             _phoneController.text.trim() != (userData['phone_number'] ?? '');
 
         if (hasUserChanges) {
-          Logger.debug(
-            'User profile changes detected, updating user profile...',
-          );
           final userId = userData['id'];
           if (userId != null) {
             userProfileSuccess = await authController.updateUserProfileByUserId(
               userId: userId,
               displayName: _fullNameController.text.trim(),
-              email: _emailController.text.trim(),
               phoneNumber: _phoneController.text.trim(),
             );
-            Logger.debug('User profile update result: $userProfileSuccess');
           } else {
             Logger.warning('No user ID found, cannot update user profile');
             userProfileSuccess = false;
@@ -733,55 +927,50 @@ class _EditMemberScreenState extends State<EditMemberScreen> {
         }
       }
 
-      final success = await memberController.updateMemberStatus(
-        memberId: widget.member['id'],
-        choirId: widget.member['choir_id'],
-        status: _selectedStatus,
+      // Role details are kept next to the position and committee.
+      final roleDetails = roleDetailsMetadata(
+        mainRole: _selectedRole,
+        extraRoles: _extraRoles,
+        position: _selectedPosition,
+        committee: _selectedCommittee,
       );
-
-      // Prepare metadata based on role
-      Map<String, dynamic>? metadata;
-      if (_selectedRole == MemberRole.leader && _selectedPosition != null) {
-        metadata = {'position': _selectedPosition};
-      } else if (_selectedRole == MemberRole.committee &&
-          _selectedCommittee != null) {
-        metadata = {'committee': _selectedCommittee};
-      } else if (_selectedRole == MemberRole.trainer &&
-          _selectedPosition != null) {
-        metadata = {'position': _selectedPosition};
+      final merged = <String, dynamic>{...roleDetails};
+      if (_extraRoles.isNotEmpty) {
+        merged['extra_roles'] = [for (final role in _extraRoles) role.name];
       }
+      if (_voicePart != null) merged['voice_part'] = _voicePart;
+      final Map<String, dynamic>? metadata =
+          (merged.isEmpty && !_hadExtraRoles && !_hadVoicePart) ? null : merged;
 
-      final detailsSuccess = await memberController.updateMemberDetails(
+      // Everything about the membership is saved in one step, so a failure
+      // cannot leave only some of it changed.
+      final memberError = await MemberService().updateChoirMember(
         memberId: widget.member['id'],
-        choirId: widget.member['choir_id'],
+        status: _selectedStatus.name,
+        role: _selectedRole.name,
+        level: _selectedLevel.name,
         registrationNumber: _registrationNumberController.text.trim(),
         metadata: metadata,
       );
 
-      final roleSuccess = await memberController.updateMemberRole(
-        memberId: widget.member['id'],
-        choirId: widget.member['choir_id'],
-        newRole: _selectedRole.name,
-      );
-
-      final levelSuccess = await memberController.updateMemberLevel(
-        memberId: widget.member['id'],
-        choirId: widget.member['choir_id'],
-        newLevel: _selectedLevel.name,
-      );
-
-      if (success &&
-          detailsSuccess &&
-          roleSuccess &&
-          levelSuccess &&
-          userProfileSuccess) {
-        Helpers.showSuccessSnackbar('Member profile updated successfully');
+      if (userProfileSuccess && memberError == null) {
+        Helpers.showSuccessSnackbar(context.tr('memberProfileUpdateSuccess'));
         Get.back(result: true); // Return success indicator
       } else {
-        Helpers.showErrorSnackbar('Failed to update member profile');
+        final parts = [
+          if (!userProfileSuccess) context.tr('memberPartProfile'),
+          if (memberError != null) context.tr('memberPartMembership'),
+        ];
+        Helpers.showErrorSnackbar(
+          [
+            '${context.tr('memberPartsNotSaved')} ${parts.join(', ')}',
+            if (memberError != null && memberError != 'failed') memberError,
+          ].join('\n'),
+        );
       }
     } catch (e) {
-      Helpers.showErrorSnackbar('Error updating member: $e');
+      Logger.error('Could not update member: $e');
+      Helpers.showErrorSnackbar(context.tr('memberProfileUpdateFailed'));
     } finally {
       setState(() {
         _isLoading = false;

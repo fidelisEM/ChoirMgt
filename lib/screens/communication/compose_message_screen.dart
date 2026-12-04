@@ -8,10 +8,16 @@ import '../../controllers/communication_controller.dart';
 import '../../controllers/member_controller.dart';
 import '../../models/communication_model.dart';
 import '../../theme/app_colors.dart';
+import '../../services/choir_settings_service.dart';
 import '../../utils/app_translations.dart';
+import '../../utils/choir_settings.dart';
+import '../../controllers/my_choir_permissions.dart';
+import '../../utils/choir_permissions.dart';
 import '../../utils/helpers.dart';
+import '../../utils/message_types.dart';
 import '../../utils/validators.dart';
 import '../../widgets/custom_widgets.dart';
+import '../../widgets/page_column.dart';
 
 class ComposeMessageScreen extends StatefulWidget {
   const ComposeMessageScreen({
@@ -78,7 +84,18 @@ class _ComposeMessageScreenState extends State<ComposeMessageScreen> {
     },
   ];
 
-  List<Map<String, dynamic>> get _messageTypes => [
+  List<Map<String, dynamic>> get _messageTypes {
+    final allowed = messageTypesFor(
+      canSend: context.can(ChoirPermission.sendMessages),
+      current: widget.editMessage?.type,
+    );
+    return [
+      for (final t in _allMessageTypes)
+        if (allowed.contains(t['value'])) t,
+    ];
+  }
+
+  List<Map<String, dynamic>> get _allMessageTypes => [
     {
       'value': 'announcement',
       'label': context.tr('msgTypeAnnouncement'),
@@ -178,6 +195,38 @@ class _ComposeMessageScreenState extends State<ComposeMessageScreen> {
     super.dispose();
   }
 
+  Future<void> _pickTemplate() async {
+    final choir = context.read<ChoirController>().selectedChoir;
+    if (choir == null) return;
+    final templates = await ChoirSettingsService().templates(choir.id);
+    if (!mounted) return;
+    final chosen = await showModalBottomSheet<MessageTemplate>(
+      context: context,
+      builder: (sheet) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            for (final t in templates)
+              ListTile(
+                title: Text(sheet.tr(templateNameKey(t.key))),
+                subtitle: Text(
+                  t.subject,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                onTap: () => Navigator.pop(sheet, t),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (chosen == null) return;
+    setState(() {
+      _subjectController.text = chosen.subject;
+      _contentController.text = chosen.body;
+    });
+  }
+
   bool get isEditing => widget.editMessage != null;
   bool get isReplying => widget.replyTo != null;
   bool get isForwarding => widget.forwardFrom != null;
@@ -197,29 +246,39 @@ class _ComposeMessageScreenState extends State<ComposeMessageScreen> {
         ),
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
+        actions: [
+          if (!isEditing && !isReplying && !isForwarding)
+            IconButton(
+              tooltip: context.tr('csUseTemplate'),
+              icon: const Icon(Icons.article_outlined),
+              onPressed: _pickTemplate,
+            ),
+        ],
       ),
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
-        child: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _buildHeader(isEditing),
-                  const SizedBox(height: 24),
-                  _buildRecipientSelection(),
-                  const SizedBox(height: 16),
-                  _buildMessageTypeSelection(),
-                  const SizedBox(height: 16),
-                  _buildSubjectField(),
-                  const SizedBox(height: 16),
-                  _buildContentField(),
-                  const SizedBox(height: 32),
-                  _buildActionButtons(isEditing, isReplying, isForwarding),
-                ],
+        decoration: BoxDecoration(gradient: AppColors.backgroundGradient),
+        child: PageColumn(
+          child: SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _buildHeader(isEditing),
+                    const SizedBox(height: 24),
+                    _buildRecipientSelection(),
+                    const SizedBox(height: 16),
+                    _buildMessageTypeSelection(),
+                    const SizedBox(height: 16),
+                    _buildSubjectField(),
+                    const SizedBox(height: 16),
+                    _buildContentField(),
+                    const SizedBox(height: 32),
+                    _buildActionButtons(isEditing, isReplying, isForwarding),
+                  ],
+                ),
               ),
             ),
           ),
@@ -253,7 +312,7 @@ class _ComposeMessageScreenState extends State<ComposeMessageScreen> {
                 : isForwarding
                 ? context.tr('msgForwardMessage')
                 : context.tr('msgComposeNewMessage'),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.bold,
               color: AppColors.gray800,
@@ -268,7 +327,7 @@ class _ComposeMessageScreenState extends State<ComposeMessageScreen> {
                 : isForwarding
                 ? context.tr('msgForwardSubtitle')
                 : context.tr('msgComposeSubtitle'),
-            style: const TextStyle(color: AppColors.gray600, fontSize: 16),
+            style: TextStyle(color: AppColors.gray600, fontSize: 16),
             textAlign: TextAlign.center,
           ),
         ],
@@ -283,7 +342,7 @@ class _ComposeMessageScreenState extends State<ComposeMessageScreen> {
         children: [
           Text(
             context.tr('msgSendTo'),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
               color: AppColors.gray800,
@@ -401,7 +460,7 @@ class _ComposeMessageScreenState extends State<ComposeMessageScreen> {
             padding: const EdgeInsets.all(16),
             child: Text(
               context.tr('msgSelectChoirFirst'),
-              style: const TextStyle(color: AppColors.gray600),
+              style: TextStyle(color: AppColors.gray600),
               textAlign: TextAlign.center,
             ),
           );
@@ -431,7 +490,7 @@ class _ComposeMessageScreenState extends State<ComposeMessageScreen> {
             padding: const EdgeInsets.all(16),
             child: Text(
               context.tr('msgNoMembersInChoir'),
-              style: const TextStyle(color: AppColors.gray600),
+              style: TextStyle(color: AppColors.gray600),
               textAlign: TextAlign.center,
             ),
           );
@@ -445,7 +504,7 @@ class _ComposeMessageScreenState extends State<ComposeMessageScreen> {
               children: [
                 Text(
                   context.tr('msgSelectMembersLabel'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w600,
                     color: AppColors.gray700,
                   ),
@@ -505,7 +564,7 @@ class _ComposeMessageScreenState extends State<ComposeMessageScreen> {
                                 .toUpperCase(),
                             style: TextStyle(
                               fontSize: 11,
-                              color: Colors.grey[600],
+                              color: AppColors.gray600,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -514,7 +573,7 @@ class _ComposeMessageScreenState extends State<ComposeMessageScreen> {
                               userData['email'] as String,
                               style: TextStyle(
                                 fontSize: 10,
-                                color: Colors.grey[500],
+                                color: AppColors.gray500,
                               ),
                             ),
                         ],
@@ -552,7 +611,7 @@ class _ComposeMessageScreenState extends State<ComposeMessageScreen> {
         children: [
           Text(
             context.tr('msgMessageType'),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
               color: AppColors.gray800,
@@ -630,7 +689,7 @@ class _ComposeMessageScreenState extends State<ComposeMessageScreen> {
         children: [
           Text(
             context.tr('msgSubject'),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
               color: AppColors.gray800,
@@ -659,7 +718,7 @@ class _ComposeMessageScreenState extends State<ComposeMessageScreen> {
         children: [
           Text(
             context.tr('msgMessageContent'),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
               color: AppColors.gray800,
@@ -680,12 +739,12 @@ class _ComposeMessageScreenState extends State<ComposeMessageScreen> {
           const SizedBox(height: 12),
           Row(
             children: [
-              Icon(Icons.info_outline, color: Colors.grey[600], size: 16),
+              Icon(Icons.info_outline, color: AppColors.gray600, size: 16),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   _getRecipientInfoText(),
-                  style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                  style: TextStyle(color: AppColors.gray600, fontSize: 12),
                 ),
               ),
             ],

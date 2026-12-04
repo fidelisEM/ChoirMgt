@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import '../../controllers/archdiocese_controller.dart';
 import '../../controllers/parish_controller.dart';
 import '../../models/models.dart';
+import '../../widgets/page_column.dart';
 
 class ArchdioceseParishManagementScreen extends StatelessWidget {
   const ArchdioceseParishManagementScreen({super.key});
@@ -24,11 +25,13 @@ class ArchdioceseParishManagementScreen extends StatelessWidget {
             ],
           ),
         ),
-        body: TabBarView(
-          children: [
-            _buildArchdioceseTab(archdioceseController),
-            _buildParishTab(archdioceseController, parishController),
-          ],
+        body: PageColumn(
+          child: TabBarView(
+            children: [
+              _buildArchdioceseTab(archdioceseController),
+              _buildParishTab(archdioceseController, parishController),
+            ],
+          ),
         ),
       ),
     );

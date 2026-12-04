@@ -1,3 +1,4 @@
+import '../../theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_form_builder/flutter_form_builder.dart';
 import 'package:form_builder_validators/form_builder_validators.dart';
@@ -7,7 +8,9 @@ import 'package:provider/provider.dart';
 import '../../controllers/attendance_controller.dart';
 import '../../controllers/auth_controller.dart';
 import '../../models/models.dart';
+import '../../services/choir_settings_service.dart';
 import '../../utils/app_translations.dart';
+import '../../widgets/page_column.dart';
 
 class CreateSessionScreen extends StatefulWidget {
   const CreateSessionScreen({super.key, required this.choirId});
@@ -23,6 +26,17 @@ class _CreateSessionScreenState extends State<CreateSessionScreen> {
 
   final List<EventType> _eventTypes = EventType.values;
 
+  // The choir's own default; 15 until it has been read (or if it cannot be).
+  int _graceDefault = 15;
+
+  @override
+  void initState() {
+    super.initState();
+    ChoirSettingsService().load(widget.choirId).then((s) {
+      if (mounted && s != null) setState(() => _graceDefault = s.graceMinutes);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -31,177 +45,182 @@ class _CreateSessionScreenState extends State<CreateSessionScreen> {
         backgroundColor: Theme.of(context).colorScheme.surface,
         elevation: 0,
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Consumer2<AttendanceController, AuthController>(
-          builder: (context, attendanceController, authController, child) {
-            return FormBuilder(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            context.tr('attSessionDetailsHeading'),
-                            style: Theme.of(context).textTheme.titleLarge
-                                ?.copyWith(fontWeight: FontWeight.bold),
-                          ),
-                          const SizedBox(height: 16),
-
-                          FormBuilderTextField(
-                            name: 'title',
-                            decoration: InputDecoration(
-                              labelText: context.tr('attSessionTitleLabel'),
-                              hintText: context.tr('attSessionTitleHint'),
-                              prefixIcon: const Icon(Icons.title),
+      body: PageColumn(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Consumer2<AttendanceController, AuthController>(
+            builder: (context, attendanceController, authController, child) {
+              return FormBuilder(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              context.tr('attSessionDetailsHeading'),
+                              style: Theme.of(context).textTheme.titleLarge
+                                  ?.copyWith(fontWeight: FontWeight.bold),
                             ),
-                            validator: FormBuilderValidators.compose([
-                              FormBuilderValidators.required(),
-                              FormBuilderValidators.minLength(3),
-                            ]),
-                          ),
-                          const SizedBox(height: 16),
+                            const SizedBox(height: 16),
 
-                          FormBuilderDropdown<EventType>(
-                            name: 'eventType',
-                            decoration: InputDecoration(
-                              labelText: context.tr('attEventTypeLabel'),
-                              prefixIcon: const Icon(Icons.category),
+                            FormBuilderTextField(
+                              name: 'title',
+                              decoration: InputDecoration(
+                                labelText: context.tr('attSessionTitleLabel'),
+                                hintText: context.tr('attSessionTitleHint'),
+                                prefixIcon: const Icon(Icons.title),
+                              ),
+                              validator: FormBuilderValidators.compose([
+                                FormBuilderValidators.required(),
+                                FormBuilderValidators.minLength(3),
+                              ]),
                             ),
-                            validator: FormBuilderValidators.required(),
-                            items: _eventTypes.map((type) {
-                              return DropdownMenuItem(
-                                value: type,
-                                child: Row(
-                                  children: [
-                                    Icon(
-                                      _getEventTypeIcon(type),
-                                      size: 20,
-                                      color: _getEventTypeColor(type),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Text(_getEventTypeLabel(type)),
-                                  ],
+                            const SizedBox(height: 16),
+
+                            FormBuilderDropdown<EventType>(
+                              name: 'eventType',
+                              decoration: InputDecoration(
+                                labelText: context.tr('attEventTypeLabel'),
+                                prefixIcon: const Icon(Icons.category),
+                              ),
+                              validator: FormBuilderValidators.required(),
+                              items: _eventTypes.map((type) {
+                                return DropdownMenuItem(
+                                  value: type,
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        _getEventTypeIcon(type),
+                                        size: 20,
+                                        color: _getEventTypeColor(type),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(_getEventTypeLabel(type)),
+                                    ],
+                                  ),
+                                );
+                              }).toList(),
+                            ),
+                            const SizedBox(height: 16),
+
+                            FormBuilderTextField(
+                              name: 'description',
+                              decoration: InputDecoration(
+                                labelText: context.tr(
+                                  'attDescriptionOptionalLabel',
                                 ),
-                              );
-                            }).toList(),
-                          ),
-                          const SizedBox(height: 16),
-
-                          FormBuilderTextField(
-                            name: 'description',
-                            decoration: InputDecoration(
-                              labelText: context.tr(
-                                'attDescriptionOptionalLabel',
+                                hintText: context.tr('attDescriptionHint'),
+                                prefixIcon: const Icon(Icons.description),
                               ),
-                              hintText: context.tr('attDescriptionHint'),
-                              prefixIcon: const Icon(Icons.description),
+                              maxLines: 3,
                             ),
-                            maxLines: 3,
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
-                  ),
 
-                  const SizedBox(height: 16),
+                    const SizedBox(height: 16),
 
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            context.tr('attScheduleHeading'),
-                            style: Theme.of(context).textTheme.titleLarge
-                                ?.copyWith(fontWeight: FontWeight.bold),
-                          ),
-                          const SizedBox(height: 16),
-
-                          FormBuilderDateTimePicker(
-                            name: 'date',
-                            inputType: InputType.date,
-                            decoration: InputDecoration(
-                              labelText: context.tr('date'),
-                              prefixIcon: const Icon(Icons.calendar_today),
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              context.tr('attScheduleHeading'),
+                              style: Theme.of(context).textTheme.titleLarge
+                                  ?.copyWith(fontWeight: FontWeight.bold),
                             ),
-                            initialValue: DateTime.now(),
-                            validator: FormBuilderValidators.required(),
-                          ),
-                          const SizedBox(height: 16),
+                            const SizedBox(height: 16),
 
-                          FormBuilderDateTimePicker(
-                            name: 'startTime',
-                            inputType: InputType.time,
-                            decoration: InputDecoration(
-                              labelText: context.tr('attStartTimeLabel'),
-                              prefixIcon: const Icon(Icons.access_time),
+                            FormBuilderDateTimePicker(
+                              name: 'date',
+                              inputType: InputType.date,
+                              decoration: InputDecoration(
+                                labelText: context.tr('date'),
+                                prefixIcon: const Icon(Icons.calendar_today),
+                              ),
+                              initialValue: DateTime.now(),
+                              validator: FormBuilderValidators.required(),
                             ),
-                            initialValue: DateTime.now(),
-                            validator: FormBuilderValidators.required(),
-                          ),
-                          const SizedBox(height: 16),
+                            const SizedBox(height: 16),
 
-                          FormBuilderSlider(
-                            name: 'graceMinutes',
-                            decoration: InputDecoration(
-                              labelText: context.tr('attGracePeriodLabel'),
-                              helperText: context.tr('attGracePeriodHelper'),
+                            FormBuilderDateTimePicker(
+                              name: 'startTime',
+                              inputType: InputType.time,
+                              decoration: InputDecoration(
+                                labelText: context.tr('attStartTimeLabel'),
+                                prefixIcon: const Icon(Icons.access_time),
+                              ),
+                              initialValue: DateTime.now(),
+                              validator: FormBuilderValidators.required(),
                             ),
-                            min: 5,
-                            max: 60,
-                            initialValue: 15,
-                            divisions: 11,
-                            valueWidget: (value) => Text(
-                              '$value ${context.tr('attMinutesSuffix')}',
+                            const SizedBox(height: 16),
+
+                            FormBuilderSlider(
+                              key: ValueKey('grace$_graceDefault'),
+                              name: 'graceMinutes',
+                              decoration: InputDecoration(
+                                labelText: context.tr('attGracePeriodLabel'),
+                                helperText: context.tr('attGracePeriodHelper'),
+                              ),
+                              min: 5,
+                              max: 60,
+                              initialValue: _graceDefault.toDouble(),
+                              divisions: 11,
+                              valueWidget: (value) => Text(
+                                '$value ${context.tr('attMinutesSuffix')}',
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
-                  ),
 
-                  const SizedBox(height: 24),
+                    const SizedBox(height: 24),
 
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: _isLoading ? null : _createSession,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Theme.of(context).colorScheme.primary,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                      ),
-                      child: _isLoading
-                          ? const SizedBox(
-                              height: 20,
-                              width: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                valueColor: AlwaysStoppedAnimation<Color>(
-                                  Colors.white,
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: _isLoading ? null : _createSession,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Theme.of(
+                            context,
+                          ).colorScheme.primary,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                        ),
+                        child: _isLoading
+                            ? const SizedBox(
+                                height: 20,
+                                width: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    Colors.white,
+                                  ),
+                                ),
+                              )
+                            : Text(
+                                context.tr('attCreateSessionButton'),
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
                                 ),
                               ),
-                            )
-                          : Text(
-                              context.tr('attCreateSessionButton'),
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            );
-          },
+                  ],
+                ),
+              );
+            },
+          ),
         ),
       ),
     );
@@ -314,7 +333,7 @@ class _CreateSessionScreenState extends State<CreateSessionScreen> {
       case EventType.meeting:
         return Colors.orange;
       case EventType.other:
-        return Colors.grey;
+        return AppColors.gray500;
     }
   }
 

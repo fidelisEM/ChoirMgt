@@ -5,12 +5,17 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import '../utils/report_money.dart';
+
+import 'pdf_fonts.dart';
 import '../utils/logger.dart';
 
 // Platform-specific imports
 import 'export_service_web.dart'
     if (dart.library.io) 'export_service_io.dart'
     as platform;
+import 'certificate_pdf.dart';
+import '../utils/certificate_signatories.dart';
 
 class ExportService {
   factory ExportService() => _instance;
@@ -20,7 +25,7 @@ class ExportService {
   // Export membership report to PDF
   Future<String?> exportMembershipToPDF(Map<String, dynamic> reportData) async {
     try {
-      final pdf = pw.Document();
+      final pdf = pw.Document(theme: (await PdfFonts.load()).theme);
       final members =
           reportData['members'] as List<Map<String, dynamic>>? ?? [];
       final summary = reportData['summary'] as Map<String, dynamic>? ?? {};
@@ -77,15 +82,7 @@ class ExportService {
                     pw.Text(
                       'Suspended Members: ${summary['suspended_members'] ?? 0}',
                     ),
-                    pw.Text(
-                      'Total Outstanding: KSH ${(summary['total_outstanding'] ?? 0.0).toStringAsFixed(2)}',
-                    ),
-                    pw.Text(
-                      'Total Paid: KSH ${(summary['total_paid'] ?? 0.0).toStringAsFixed(2)}',
-                    ),
-                    pw.Text(
-                      'Collection Rate: ${(summary['collection_rate'] ?? 0.0).toStringAsFixed(1)}%',
-                    ),
+                    ..._pdfMoney(membershipMoney(reportData)),
                   ],
                 ),
               ),
@@ -109,7 +106,6 @@ class ExportService {
                   1: const pw.FlexColumnWidth(2), // Name
                   2: const pw.FlexColumnWidth(2.5), // Email
                   3: const pw.FlexColumnWidth(1), // Status
-                  4: const pw.FlexColumnWidth(1.5), // Outstanding
                 },
                 children: [
                   // Header row
@@ -146,13 +142,6 @@ class ExportService {
                           style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
                         ),
                       ),
-                      pw.Padding(
-                        padding: const pw.EdgeInsets.all(8),
-                        child: pw.Text(
-                          'Outstanding',
-                          style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
-                        ),
-                      ),
                     ],
                   ),
                   // Data rows
@@ -176,12 +165,6 @@ class ExportService {
                           padding: const pw.EdgeInsets.all(8),
                           child: pw.Text(member['status'] ?? ''),
                         ),
-                        pw.Padding(
-                          padding: const pw.EdgeInsets.all(8),
-                          child: pw.Text(
-                            'KSH ${(member['outstanding_fees'] ?? 0.0).toStringAsFixed(2)}',
-                          ),
-                        ),
                       ],
                     );
                   }),
@@ -202,7 +185,7 @@ class ExportService {
   // Export attendance report to PDF
   Future<String?> exportAttendanceToPDF(Map<String, dynamic> reportData) async {
     try {
-      final pdf = pw.Document();
+      final pdf = pw.Document(theme: (await PdfFonts.load()).theme);
       final memberAttendance =
           reportData['member_attendance'] as Map<String, dynamic>? ?? {};
       final summary = reportData['summary'] as Map<String, dynamic>? ?? {};
@@ -281,7 +264,8 @@ class ExportService {
                   3: const pw.FlexColumnWidth(1), // Present
                   4: const pw.FlexColumnWidth(1), // Late
                   5: const pw.FlexColumnWidth(1), // Absent
-                  6: const pw.FlexColumnWidth(1.5), // Rate
+                  6: const pw.FlexColumnWidth(1), // Excused
+                  7: const pw.FlexColumnWidth(1.5), // Rate
                 },
                 children: [
                   // Header row
@@ -335,6 +319,13 @@ class ExportService {
                       pw.Padding(
                         padding: const pw.EdgeInsets.all(6),
                         child: pw.Text(
+                          'Excused',
+                          style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+                        ),
+                      ),
+                      pw.Padding(
+                        padding: const pw.EdgeInsets.all(6),
+                        child: pw.Text(
                           'Rate',
                           style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
                         ),
@@ -381,6 +372,10 @@ class ExportService {
                         ),
                         pw.Padding(
                           padding: const pw.EdgeInsets.all(6),
+                          child: pw.Text('${attendance['excused'] ?? 0}'),
+                        ),
+                        pw.Padding(
+                          padding: const pw.EdgeInsets.all(6),
                           child: pw.Text(
                             '${(attendance['attendance_rate'] ?? 0.0).toStringAsFixed(1)}%',
                           ),
@@ -405,10 +400,9 @@ class ExportService {
   // Export financial report to PDF
   Future<String?> exportFinancialToPDF(Map<String, dynamic> reportData) async {
     try {
-      final pdf = pw.Document();
+      final pdf = pw.Document(theme: (await PdfFonts.load()).theme);
       final payments =
           reportData['payments'] as List<Map<String, dynamic>>? ?? [];
-      final summary = reportData['summary'] as Map<String, dynamic>? ?? {};
 
       pdf.addPage(
         pw.MultiPage(
@@ -452,21 +446,7 @@ class ExportService {
                       ),
                     ),
                     pw.SizedBox(height: 10),
-                    pw.Text(
-                      'Total Amount: KSH ${(summary['total_amount'] ?? 0.0).toStringAsFixed(2)}',
-                    ),
-                    pw.Text(
-                      'Completed: KSH ${(summary['completed_amount'] ?? 0.0).toStringAsFixed(2)}',
-                    ),
-                    pw.Text(
-                      'Pending: KSH ${(summary['pending_amount'] ?? 0.0).toStringAsFixed(2)}',
-                    ),
-                    pw.Text(
-                      'Outstanding: KSH ${(summary['total_outstanding'] ?? 0.0).toStringAsFixed(2)}',
-                    ),
-                    pw.Text(
-                      'Collection Rate: ${(summary['collection_rate'] ?? 0.0).toStringAsFixed(1)}%',
-                    ),
+                    ..._pdfMoney(financialMoney(reportData)),
                   ],
                 ),
               ),
@@ -564,7 +544,10 @@ class ExportService {
                         ),
                         pw.Padding(
                           padding: const pw.EdgeInsets.all(6),
-                          child: pw.Text('${payment['amount'] ?? 0}'),
+                          child: pw.Text(
+                            '${paymentCurrency(payment)} ${payment['amount'] ?? 0}'
+                                .trim(),
+                          ),
                         ),
                         pw.Padding(
                           padding: const pw.EdgeInsets.all(6),
@@ -620,8 +603,6 @@ class ExportService {
         TextCellValue('Phone Number'),
         TextCellValue('Status'),
         TextCellValue('Join Date'),
-        TextCellValue('Outstanding Fees'),
-        TextCellValue('Total Paid'),
       ]);
 
       // Add data rows
@@ -634,8 +615,6 @@ class ExportService {
           TextCellValue(userData['phone_number'] ?? ''),
           TextCellValue(member['status'] ?? ''),
           TextCellValue(member['join_date'] ?? ''),
-          DoubleCellValue(member['outstanding_fees'] ?? 0.0),
-          DoubleCellValue(member['total_paid'] ?? 0.0),
         ]);
       }
 
@@ -661,18 +640,7 @@ class ExportService {
         TextCellValue('Suspended Members'),
         IntCellValue(summary['suspended_members'] ?? 0),
       ]);
-      summarySheet.appendRow([
-        TextCellValue('Total Outstanding'),
-        DoubleCellValue(summary['total_outstanding'] ?? 0.0),
-      ]);
-      summarySheet.appendRow([
-        TextCellValue('Total Paid'),
-        DoubleCellValue(summary['total_paid'] ?? 0.0),
-      ]);
-      summarySheet.appendRow([
-        TextCellValue('Collection Rate (%)'),
-        DoubleCellValue(summary['collection_rate'] ?? 0.0),
-      ]);
+      _excelMoney(summarySheet, membershipMoney(reportData));
 
       excel.delete('Sheet1'); // Remove default sheet
       return await _saveExcelFile(excel, 'membership_report');
@@ -702,6 +670,7 @@ class ExportService {
         TextCellValue('Present'),
         TextCellValue('Late'),
         TextCellValue('Absent'),
+        TextCellValue('Excused'),
         TextCellValue('Attendance Rate (%)'),
       ]);
 
@@ -719,6 +688,7 @@ class ExportService {
           IntCellValue(attendance['present'] ?? 0),
           IntCellValue(attendance['late'] ?? 0),
           IntCellValue(attendance['absent'] ?? 0),
+          IntCellValue(attendance['excused'] ?? 0),
           DoubleCellValue(attendance['attendance_rate'] ?? 0.0),
         ]);
       });
@@ -760,7 +730,6 @@ class ExportService {
 
       final payments =
           reportData['payments'] as List<Map<String, dynamic>>? ?? [];
-      final summary = reportData['summary'] as Map<String, dynamic>? ?? {};
 
       // Add headers
       sheet.appendRow([
@@ -768,6 +737,7 @@ class ExportService {
         TextCellValue('Member Name'),
         TextCellValue('Registration Number'),
         TextCellValue('Amount'),
+        TextCellValue('Currency'),
         TextCellValue('Type'),
         TextCellValue('Method'),
         TextCellValue('Status'),
@@ -785,6 +755,7 @@ class ExportService {
           TextCellValue(userData['full_name'] ?? ''),
           TextCellValue(memberData['registration_number'] ?? ''),
           DoubleCellValue(payment['amount'] ?? 0.0),
+          TextCellValue(paymentCurrency(payment)),
           TextCellValue(payment['type'] ?? ''),
           TextCellValue(payment['method'] ?? ''),
           TextCellValue(payment['status'] ?? ''),
@@ -799,26 +770,7 @@ class ExportService {
         TextCellValue('Summary Statistics'),
         TextCellValue(''),
       ]);
-      summarySheet.appendRow([
-        TextCellValue('Total Amount'),
-        DoubleCellValue(summary['total_amount'] ?? 0.0),
-      ]);
-      summarySheet.appendRow([
-        TextCellValue('Completed Amount'),
-        DoubleCellValue(summary['completed_amount'] ?? 0.0),
-      ]);
-      summarySheet.appendRow([
-        TextCellValue('Pending Amount'),
-        DoubleCellValue(summary['pending_amount'] ?? 0.0),
-      ]);
-      summarySheet.appendRow([
-        TextCellValue('Total Outstanding'),
-        DoubleCellValue(summary['total_outstanding'] ?? 0.0),
-      ]);
-      summarySheet.appendRow([
-        TextCellValue('Collection Rate (%)'),
-        DoubleCellValue(summary['collection_rate'] ?? 0.0),
-      ]);
+      _excelMoney(summarySheet, financialMoney(reportData));
 
       excel.delete('Sheet1'); // Remove default sheet
       return await _saveExcelFile(excel, 'financial_report');
@@ -869,11 +821,10 @@ class ExportService {
   // Export choir overview report to PDF
   Future<String?> exportOverviewToPDF(Map<String, dynamic> reportData) async {
     try {
-      final pdf = pw.Document();
+      final pdf = pw.Document(theme: (await PdfFonts.load()).theme);
       final choirInfo = reportData['choir_info'] ?? {};
       final membership = reportData['membership'] ?? {};
       final attendance = reportData['attendance'] ?? {};
-      final financial = reportData['financial'] ?? {};
 
       pdf.addPage(
         pw.MultiPage(
@@ -981,15 +932,7 @@ class ExportService {
                       ),
                     ),
                     pw.SizedBox(height: 10),
-                    pw.Text(
-                      'Total Revenue: KSH ${(financial['completed_amount'] ?? 0).toStringAsFixed(2)}',
-                    ),
-                    pw.Text(
-                      'Outstanding Amount: KSH ${(financial['total_outstanding'] ?? 0).toStringAsFixed(2)}',
-                    ),
-                    pw.Text(
-                      'Collection Rate: ${(financial['collection_rate'] ?? 0).toStringAsFixed(1)}%',
-                    ),
+                    ..._pdfMoney(overviewMoney(reportData)),
                   ],
                 ),
               ),
@@ -1014,7 +957,6 @@ class ExportService {
       final choirInfo = reportData['choir_info'] ?? {};
       final membership = reportData['membership'] ?? {};
       final attendance = reportData['attendance'] ?? {};
-      final financial = reportData['financial'] ?? {};
 
       // Add choir information
       int row = 0;
@@ -1107,36 +1049,20 @@ class ExportService {
           .value = TextCellValue(
         'FINANCIAL SUMMARY',
       );
-      sheet
-          .cell(CellIndex.indexByColumnRow(columnIndex: 0, rowIndex: row))
-          .value = TextCellValue(
-        'Total Revenue',
-      );
-      sheet
-          .cell(CellIndex.indexByColumnRow(columnIndex: 1, rowIndex: row++))
-          .value = TextCellValue(
-        'KSH ${(financial['completed_amount'] ?? 0).toStringAsFixed(2)}',
-      );
-      sheet
-          .cell(CellIndex.indexByColumnRow(columnIndex: 0, rowIndex: row))
-          .value = TextCellValue(
-        'Outstanding Amount',
-      );
-      sheet
-          .cell(CellIndex.indexByColumnRow(columnIndex: 1, rowIndex: row++))
-          .value = TextCellValue(
-        'KSH ${(financial['total_outstanding'] ?? 0).toStringAsFixed(2)}',
-      );
-      sheet
-          .cell(CellIndex.indexByColumnRow(columnIndex: 0, rowIndex: row))
-          .value = TextCellValue(
-        'Collection Rate',
-      );
-      sheet
-          .cell(CellIndex.indexByColumnRow(columnIndex: 1, rowIndex: row++))
-          .value = TextCellValue(
-        '${(financial['collection_rate'] ?? 0).toStringAsFixed(1)}%',
-      );
+      for (final block in overviewMoney(reportData)) {
+        for (final r in block.rows) {
+          sheet
+              .cell(CellIndex.indexByColumnRow(columnIndex: 0, rowIndex: row))
+              .value = TextCellValue(
+            '${block.currency} - ${r.label}',
+          );
+          sheet
+              .cell(CellIndex.indexByColumnRow(columnIndex: 1, rowIndex: row++))
+              .value = TextCellValue(
+            block.text(r),
+          );
+        }
+      }
 
       excel.delete('Sheet1'); // Remove default sheet
       return await _saveExcelFile(excel, 'choir_overview_report');
@@ -1152,7 +1078,7 @@ class ExportService {
     required String choirName,
   }) async {
     try {
-      final pdf = pw.Document();
+      final pdf = pw.Document(theme: (await PdfFonts.load()).theme);
 
       // Split members into groups of 6 per page (2x3 grid)
       const membersPerPage = 6;
@@ -1294,9 +1220,7 @@ class ExportService {
     final csv = StringBuffer();
 
     // Header
-    csv.writeln(
-      'Registration Number,Full Name,Email,Phone,Status,Join Date,Outstanding Fees,Total Paid',
-    );
+    csv.writeln('Registration Number,Full Name,Email,Phone,Status,Join Date');
 
     // Data rows
     for (final member in members) {
@@ -1309,10 +1233,19 @@ class ExportService {
           userData['phone_number'] ?? '',
           member['status'] ?? '',
           member['join_date'] ?? '',
-          member['outstanding_fees'] ?? 0,
-          member['total_paid'] ?? 0,
         ].join(','),
       );
+    }
+
+    final money = membershipMoney(data);
+    if (money.isNotEmpty) {
+      csv.writeln('');
+      csv.writeln('Currency,Figure,Value');
+      for (final b in money) {
+        for (final r in b.rows) {
+          csv.writeln('${b.currency},${r.label},${b.text(r)}');
+        }
+      }
     }
 
     return csv.toString();
@@ -1325,7 +1258,7 @@ class ExportService {
 
     // Header
     csv.writeln(
-      'Member Name,Registration Number,Total Sessions,Present,Late,Absent,Attendance Rate',
+      'Member Name,Registration Number,Total Sessions,Present,Late,Absent,Excused,Attendance Rate',
     );
 
     // Data rows
@@ -1341,6 +1274,7 @@ class ExportService {
           attendance['present'] ?? 0,
           attendance['late'] ?? 0,
           attendance['absent'] ?? 0,
+          attendance['excused'] ?? 0,
           '${(attendance['attendance_rate'] ?? 0).toStringAsFixed(1)}%',
         ].join(','),
       );
@@ -1355,7 +1289,7 @@ class ExportService {
 
     // Header
     csv.writeln(
-      'Payment Date,Member Name,Registration Number,Amount,Type,Method,Status,Reference',
+      'Payment Date,Member Name,Registration Number,Amount,Currency,Type,Method,Status,Reference',
     );
 
     // Data rows
@@ -1369,12 +1303,24 @@ class ExportService {
           userData['full_name'] ?? '',
           memberData['registration_number'] ?? '',
           payment['amount'] ?? 0,
+          paymentCurrency(payment),
           payment['type'] ?? '',
           payment['method'] ?? '',
           payment['status'] ?? '',
           payment['reference'] ?? '',
         ].join(','),
       );
+    }
+
+    final money = financialMoney(data);
+    if (money.isNotEmpty) {
+      csv.writeln('');
+      csv.writeln('Currency,Figure,Value');
+      for (final b in money) {
+        for (final r in b.rows) {
+          csv.writeln('${b.currency},${r.label},${b.text(r)}');
+        }
+      }
     }
 
     return csv.toString();
@@ -1385,7 +1331,6 @@ class ExportService {
     final choirInfo = data['choir_info'] ?? {};
     final membership = data['membership'] ?? {};
     final attendance = data['attendance'] ?? {};
-    final financial = data['financial'] ?? {};
 
     // Choir Information
     csv.writeln('Choir Overview Report');
@@ -1405,17 +1350,51 @@ class ExportService {
     csv.writeln(
       'Attendance,Average Attendance Rate,${(attendance['avg_attendance_rate'] ?? 0).toStringAsFixed(1)}%',
     );
-    csv.writeln(
-      'Financial,Total Revenue,${financial['completed_amount'] ?? 0}',
-    );
-    csv.writeln(
-      'Financial,Outstanding Amount,${financial['total_outstanding'] ?? 0}',
-    );
-    csv.writeln(
-      'Financial,Collection Rate,${(financial['collection_rate'] ?? 0).toStringAsFixed(1)}%',
-    );
+    for (final b in overviewMoney(data)) {
+      for (final r in b.rows) {
+        csv.writeln('Financial (${b.currency}),${r.label},${b.text(r)}');
+      }
+    }
 
     return csv.toString();
+  }
+
+  /// The money of a report as PDF text: one block per currency, each figure
+  /// in its own currency, never added across currencies.
+  List<pw.Widget> _pdfMoney(List<MoneyBlock> blocks) {
+    if (blocks.isEmpty) {
+      return [pw.Text('No amounts recorded.')];
+    }
+    return [
+      for (final b in blocks) ...[
+        pw.SizedBox(height: 6),
+        pw.Text(
+          b.currency,
+          style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+        ),
+        for (final r in b.rows) pw.Text('${r.label}: ${b.text(r)}'),
+      ],
+    ];
+  }
+
+  /// The same, as rows of an Excel sheet: currency, figure, value.
+  void _excelMoney(Sheet sheet, List<MoneyBlock> blocks) {
+    sheet.appendRow([
+      TextCellValue('Currency'),
+      TextCellValue('Figure'),
+      TextCellValue('Value'),
+    ]);
+    for (final b in blocks) {
+      for (final r in b.rows) {
+        sheet.appendRow([
+          TextCellValue(b.currency),
+          TextCellValue(r.label),
+          r.percent
+              ? DoubleCellValue(double.parse(r.value.toStringAsFixed(1)))
+              : DoubleCellValue(double.parse(r.value.toStringAsFixed(2))),
+        ]);
+      }
+    }
   }
 
   // Helper method to save CSV file
@@ -1474,7 +1453,7 @@ class ExportService {
     Map<String, dynamic> sessionData,
   ) async {
     try {
-      final pdf = pw.Document();
+      final pdf = pw.Document(theme: (await PdfFonts.load()).theme);
       final session = sessionData['session'] as Map<String, dynamic>;
       final attendance = sessionData['attendance'] as List<dynamic>;
       final statistics = sessionData['statistics'] as Map<String, dynamic>;
@@ -1620,6 +1599,21 @@ class ExportService {
                             ),
                             pw.Text(
                               'Absent',
+                              style: const pw.TextStyle(fontSize: 12),
+                            ),
+                          ],
+                        ),
+                        pw.Column(
+                          children: [
+                            pw.Text(
+                              '${statistics['excused']}',
+                              style: pw.TextStyle(
+                                fontSize: 20,
+                                fontWeight: pw.FontWeight.bold,
+                              ),
+                            ),
+                            pw.Text(
+                              'Excused',
                               style: const pw.TextStyle(fontSize: 12),
                             ),
                           ],
@@ -1796,6 +1790,7 @@ class ExportService {
       csvData.writeln('Present,${statistics['present']}');
       csvData.writeln('Late,${statistics['late']}');
       csvData.writeln('Absent,${statistics['absent']}');
+      csvData.writeln('Excused,${statistics['excused']}');
       csvData.writeln('Attendance Rate,${statistics['attendance_rate']}%');
       csvData.writeln();
 
@@ -1842,6 +1837,170 @@ class ExportService {
     }
   }
 
+  /// A member's own payment statement as a PDF. [payments] are rows from the
+  /// payments table; only completed ones are counted in the total.
+  Future<String?> exportMemberStatement({
+    required String memberName,
+    required String choirName,
+    required String currency,
+    required List<Map<String, dynamic>> payments,
+    required double totalPaid,
+    required double outstanding,
+  }) async {
+    try {
+      final pdf = pw.Document(theme: (await PdfFonts.load()).theme);
+      String money(num value) => '$currency ${value.round()}';
+      final rows = [
+        for (final p in payments)
+          [
+            ((p['payment_date'] ?? '') as String).split('T').first,
+            ((p['description'] ?? '') as String).isEmpty
+                ? ((p['type'] ?? '') as String)
+                : (p['description'] as String),
+            ((p['reference'] ?? '') as String),
+            money((p['amount'] as num?) ?? 0),
+            ((p['status'] ?? '') as String),
+          ],
+      ];
+
+      pdf.addPage(
+        pw.MultiPage(
+          pageFormat: PdfPageFormat.a4,
+          margin: const pw.EdgeInsets.all(32),
+          build: (context) => [
+            pw.Header(
+              level: 0,
+              child: pw.Text(
+                'Contribution statement',
+                style: pw.TextStyle(
+                  fontSize: 24,
+                  fontWeight: pw.FontWeight.bold,
+                ),
+              ),
+            ),
+            pw.Text('Member: $memberName'),
+            pw.Text('Choir: $choirName'),
+            pw.Text('Generated on: ${DateTime.now().toString().split('.')[0]}'),
+            pw.SizedBox(height: 16),
+            pw.Container(
+              padding: const pw.EdgeInsets.all(12),
+              decoration: pw.BoxDecoration(border: pw.Border.all()),
+              child: pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Text('Total paid: ${money(totalPaid)}'),
+                  pw.Text('Outstanding balance: ${money(outstanding)}'),
+                ],
+              ),
+            ),
+            pw.SizedBox(height: 16),
+            if (rows.isEmpty)
+              pw.Text('No payments recorded.')
+            else
+              pw.TableHelper.fromTextArray(
+                headers: [
+                  'Date',
+                  'Description',
+                  'Reference',
+                  'Amount',
+                  'Status',
+                ],
+                data: rows,
+                headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+                cellAlignment: pw.Alignment.centerLeft,
+              ),
+          ],
+        ),
+      );
+
+      final bytes = await pdf.save();
+      final fileName =
+          'statement_${memberName.replaceAll(' ', '_')}_${DateTime.now().millisecondsSinceEpoch}.pdf';
+
+      if (kIsWeb) {
+        _downloadFileOnWeb(bytes, fileName);
+        return fileName;
+      }
+      final directory = await getApplicationDocumentsDirectory();
+      final file = File('${directory.path}/$fileName');
+      await file.writeAsBytes(bytes);
+      return file.path;
+    } catch (e, stackTrace) {
+      Logger.error('Error exporting member statement', e, stackTrace);
+      return null;
+    }
+  }
+
+  /// A single certificate as a landscape PDF: a double border, the choir
+  /// name, the wording, the recipient, two signature lines and a seal.
+  Future<String?> exportCertificate({
+    required String holderName,
+    required String choirName,
+    required String title,
+    required String note,
+    required String certificateNo,
+    required DateTime issuedOn,
+    String presentedTo = 'This certificate is proudly presented to',
+    Uint8List? logo,
+    String? verifyUrl,
+    SignatoryNames signatories = const SignatoryNames(),
+    String issuedLabel = 'Date of issue',
+    String numberLabel = 'Certificate No.',
+    String verifyCaption = 'Scan to verify',
+    String memberId = '',
+    String memberIdLabel = 'Member ID',
+  }) async {
+    try {
+      final bytes = await buildCertificatePdf(
+        holderName: holderName,
+        choirName: choirName,
+        title: title,
+        note: note,
+        certificateNo: certificateNo,
+        issuedOn: issuedOn,
+        presentedTo: presentedTo,
+        logo: logo,
+        verifyUrl: verifyUrl,
+        signatories: signatories,
+        issuedLabel: issuedLabel,
+        numberLabel: numberLabel,
+        verifyCaption: verifyCaption,
+        memberId: memberId,
+        memberIdLabel: memberIdLabel,
+      );
+      final fileName = 'certificate_$certificateNo.pdf';
+      if (kIsWeb) {
+        _downloadFileOnWeb(bytes, fileName);
+        return fileName;
+      }
+      final directory = await getApplicationDocumentsDirectory();
+      final file = File('${directory.path}/$fileName');
+      await file.writeAsBytes(bytes);
+      return file.path;
+    } catch (e, stackTrace) {
+      Logger.error('Error exporting certificate', e, stackTrace);
+      return null;
+    }
+  }
+
+  /// Saves a file: downloads it in the browser, or writes it to the
+  /// documents folder. Returns the file name or path, or null on failure.
+  Future<String?> saveBytes(Uint8List bytes, String fileName) async {
+    try {
+      if (kIsWeb) {
+        _downloadFileOnWeb(bytes, fileName);
+        return fileName;
+      }
+      final directory = await getApplicationDocumentsDirectory();
+      final file = File('${directory.path}/$fileName');
+      await file.writeAsBytes(bytes);
+      return file.path;
+    } catch (e, stackTrace) {
+      Logger.error('Error saving $fileName', e, stackTrace);
+      return null;
+    }
+  }
+
   // Platform-specific download function
   void _downloadFileOnWeb(Uint8List bytes, String fileName) {
     if (kIsWeb) {
@@ -1849,6 +2008,8 @@ class ExportService {
       final base64Data = base64Encode(bytes);
       final mimeType = fileName.endsWith('.pdf')
           ? 'application/pdf'
+          : fileName.endsWith('.zip')
+          ? 'application/zip'
           : fileName.endsWith('.xlsx')
           ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
           : 'text/csv';

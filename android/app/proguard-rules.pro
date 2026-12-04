@@ -99,4 +99,7 @@
 # Security - Obfuscation
 -repackageclasses ''
 -allowaccessmodification
--printmapping mapping.txt
+
+# Flutter refers to Play Core for deferred components, which this app does not
+# use, so the library is not included.
+-dontwarn com.google.android.play.core.**

@@ -57,10 +57,16 @@ class _ErrorBoundaryState extends State<ErrorBoundary> {
         return widget.fallback!(_error!, _stackTrace!);
       }
 
-      return _DefaultErrorWidget(
-        error: _error!,
-        stackTrace: _stackTrace!,
-        onRetry: _resetError,
+      // This boundary sits above MaterialApp, so the fallback brings its own:
+      // without one, Scaffold and Theme throw and the error page itself dies.
+      return MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(useMaterial3: true),
+        home: _DefaultErrorWidget(
+          error: _error!,
+          stackTrace: _stackTrace!,
+          onRetry: _resetError,
+        ),
       );
     }
 
@@ -95,6 +101,9 @@ class _ErrorBoundaryState extends State<ErrorBoundary> {
       'A RenderFlex overflowed',
       'A RenderFlow overflowed',
       'Build scheduled during frame',
+      // Debug-only styling assertion: the tap effect may be hidden, but the
+      // screen works.
+      'ListTile background color or ink splashes may be invisible',
     ];
     return !nonFatalPatterns.any(message.contains);
   }
@@ -173,7 +182,7 @@ class _DefaultErrorWidget extends StatelessWidget {
                 style: Theme.of(context).textTheme.bodyMedium,
                 textAlign: TextAlign.center,
               ),
-              if (AppConfig.isDevelopment) ...[
+              if (AppConfig.isDevelopment || kDebugMode) ...[
                 const SizedBox(height: 16),
                 Expanded(
                   child: Container(
@@ -241,10 +250,9 @@ class _DefaultErrorWidget extends StatelessWidget {
                     onPressed: onRetry,
                     child: const Text('Try Again'),
                   ),
+                  // Resetting rebuilds the app from its first screen.
                   ElevatedButton(
-                    onPressed: () => Navigator.of(
-                      context,
-                    ).pushNamedAndRemoveUntil('/', (route) => false),
+                    onPressed: onRetry,
                     child: const Text('Go Home'),
                   ),
                 ],
