@@ -1,3 +1,4 @@
+import '../../widgets/music_dialogs.dart';
 import 'package:flutter/material.dart';
 
 import '../../models/models.dart';
@@ -41,7 +42,19 @@ class _SongDetailScreenState extends State<SongDetailScreen> {
   }
 
   Future<void> _toggleArchive() async {
-    final ok = await RepertoireService().setArchived(_song.id, !_song.archived);
+    String? reason;
+    if (!_song.archived) {
+      reason = await askMusicReason(
+        context,
+        title: context.tr('muArchiveSongTitle'),
+      );
+      if (reason == null || !mounted) return;
+    }
+    final ok = await RepertoireService().setArchived(
+      _song.id,
+      !_song.archived,
+      reason: reason,
+    );
     if (!mounted) return;
     if (ok) {
       _changed = true;
@@ -68,7 +81,17 @@ class _SongDetailScreenState extends State<SongDetailScreen> {
         if (!didPop) Navigator.of(context).pop(_changed);
       },
       child: Scaffold(
-        appBar: AppBar(title: Text(context.tr('olSongDetails'))),
+        appBar: AppBar(
+          title: Text(context.tr('olSongDetails')),
+          actions: [
+            if (widget.canManage)
+              IconButton(
+                tooltip: context.tr('muHistory'),
+                icon: const Icon(Icons.history),
+                onPressed: () => showMusicHistory(context, refId: _song.id),
+              ),
+          ],
+        ),
         body: Container(
           decoration: const BoxDecoration(
             gradient: AppColors.backgroundGradient,

@@ -1,3 +1,4 @@
+import '../../widgets/music_dialogs.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -128,49 +129,22 @@ class _OurListTabState extends State<OurListTab> {
   }
 
   Future<void> _deletePicked() async {
-    final count = _picked.length;
-    final choice = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(context.tr('olDeleteTitle')),
-        content: Text(
-          '$count ${context.tr('olDeleteBody')}\n\n${context.tr('olArchiveHint')}',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: Text(context.tr('cancel')),
-          ),
-          OutlinedButton(
-            onPressed: () => Navigator.pop(dialogContext, 'archive'),
-            child: Text(context.tr('olArchiveInstead')),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
-            onPressed: () => Navigator.pop(dialogContext, 'delete'),
-            child: Text(context.tr('olDelete')),
-          ),
-        ],
-      ),
+    final reason = await askMusicReason(
+      context,
+      title: context.tr('muArchiveSongsTitle'),
     );
-    if (choice == null) return;
-    if (choice == 'archive') {
-      final archived = await _service.archiveSongs(_picked.toList());
-      if (!mounted) return;
-      Helpers.showSuccessSnackbar('$archived ${context.tr('olArchivedCount')}');
-      setState(() {
-        _selecting = false;
-        _picked.clear();
-      });
-      await _load();
-      return;
-    }
-    final removed = await _service.deleteSongs(_picked.toList());
+    if (reason == null || !mounted) return;
+    final count = _picked.length;
+    final archived = await _service.archiveSongs(
+      _picked.toList(),
+      reason: reason,
+    );
     if (!mounted) return;
-    if (removed == count) {
-      Helpers.showSuccessSnackbar('$removed ${context.tr('olDeleted')}');
+    if (archived == count) {
+      Helpers.showSuccessSnackbar('$archived ${context.tr('olArchivedCount')}');
     } else {
-      Helpers.showErrorSnackbar('$removed / $count ${context.tr('olDeleted')}');
+      // All or nothing: a refusal leaves every song as it was.
+      Helpers.showErrorSnackbar(context.tr('evSaveFailed'));
     }
     setState(() {
       _selecting = false;

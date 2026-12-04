@@ -1,3 +1,4 @@
+import '../utils/music_history.dart';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -64,69 +65,48 @@ class RepertoireService {
     }
   }
 
-  Future<bool> setArchived(String id, bool archived) async {
-    try {
-      final rows = await _supabase
-          .from('choir_songs')
-          .update({'archived': archived})
-          .eq('id', id)
-          .select('id');
-      return rows.isNotEmpty;
-    } catch (e) {
-      debugPrint('Could not archive the song: $e');
-      return false;
-    }
+  /// Archives or restores one song. Archiving needs a reason. Songs are never
+  /// deleted: they stay in the programmes and events that used them.
+  Future<bool> setArchived(String id, bool archived, {String? reason}) async {
+    return await archiveSongs([id], reason: reason, archived: archived) == 1;
   }
 
-  Future<bool> deleteSong(String id) async {
+  /// Archives (or restores) several songs at once, all or nothing, and returns
+  /// how many changed. Archiving needs a reason; the database refuses without.
+  Future<int> archiveSongs(
+    List<String> ids, {
+    String? reason,
+    bool archived = true,
+  }) async {
+    if (ids.isEmpty) return 0;
     try {
-      final rows = await _supabase
-          .from('choir_songs')
-          .delete()
-          .eq('id', id)
-          .select('id');
-      return rows.isNotEmpty;
-    } catch (e) {
-      debugPrint('Could not delete the song: $e');
-      return false;
-    }
-  }
-
-  /// Archives several songs at once: they leave the active list but stay on
-  /// record and in the programmes that use them. Returns how many were archived.
-  Future<int> archiveSongs(List<String> ids) async {
-    var done = 0;
-    try {
-      for (var i = 0; i < ids.length; i += 100) {
-        final rows = await _supabase
-            .from('choir_songs')
-            .update({'archived': true})
-            .inFilter('id', ids.skip(i).take(100).toList())
-            .select('id');
-        done += rows.length;
-      }
+      final done = await _supabase.rpc(
+        'set_songs_archived',
+        params: {'p_ids': ids, 'p_archived': archived, 'p_reason': reason},
+      );
+      return (done as num?)?.toInt() ?? 0;
     } catch (e) {
       debugPrint('Could not archive the songs: $e');
+      return 0;
     }
-    return done;
   }
 
-  /// Deletes several songs at once. Returns how many were removed.
-  Future<int> deleteSongs(List<String> ids) async {
-    var removed = 0;
+  /// What happened to one song or programme, newest first.
+  Future<List<MusicHistoryEntry>> history(String refId) async {
     try {
-      for (var i = 0; i < ids.length; i += 100) {
-        final rows = await _supabase
-            .from('choir_songs')
-            .delete()
-            .inFilter('id', ids.skip(i).take(100).toList())
-            .select('id');
-        removed += rows.length;
-      }
+      final rows = await _supabase
+          .from('music_history')
+          .select(
+            'id, title, action, reason, created_at, actor:users(full_name)',
+          )
+          .eq('ref_id', refId)
+          .order('created_at', ascending: false)
+          .limit(100);
+      return rows.map<MusicHistoryEntry>(MusicHistoryEntry.fromJson).toList();
     } catch (e) {
-      debugPrint('Could not delete the songs: $e');
+      debugPrint('Could not load the history: $e');
+      return [];
     }
-    return removed;
   }
 
   /// Saves a batch of new songs. Returns how many went in.
@@ -156,6 +136,7 @@ class RepertoireService {
           .from('service_programmes')
           .select()
           .eq('choir_id', choirId)
+          .eq('archived', false)
           .order('service_date', ascending: false);
       return rows.map<ServiceProgramme>(ServiceProgramme.fromJson).toList();
     } catch (e) {
@@ -200,16 +181,16 @@ class RepertoireService {
     }
   }
 
-  Future<bool> deleteProgramme(String id) async {
+  /// Archives a programme with a reason. Programmes are never deleted.
+  Future<bool> archiveProgramme(String id, {required String reason}) async {
     try {
-      final rows = await _supabase
-          .from('service_programmes')
-          .delete()
-          .eq('id', id)
-          .select('id');
-      return rows.isNotEmpty;
+      await _supabase.rpc(
+        'set_programme_archived',
+        params: {'p_id': id, 'p_archived': true, 'p_reason': reason},
+      );
+      return true;
     } catch (e) {
-      debugPrint('Could not delete the programme: $e');
+      debugPrint('Could not archive the programme: $e');
       return false;
     }
   }
@@ -229,29 +210,30 @@ class RepertoireService {
   }
 
   /// Replaces the programme's items with [items], in this order.
+  /// Replaces a programme's parts in one step in the database, so a failure
+  /// leaves the old parts as they were instead of an empty programme.
   Future<bool> saveItems(String programmeId, List<ProgrammeItem> items) async {
     try {
-      await _supabase
-          .from('programme_items')
-          .delete()
-          .eq('programme_id', programmeId);
-      if (items.isEmpty) return true;
-      await _supabase.from('programme_items').insert([
-        for (var i = 0; i < items.length; i++)
-          {
-            'programme_id': programmeId,
-            'position': i,
-            'part': items[i].part,
-            // The first song also goes in the old single-song columns.
-            'song_id': items[i].songs.firstOrNull?.songId,
-            'song_title': items[i].songs.firstOrNull?.title.trim() ?? '',
-            'composer': items[i].songs.firstOrNull?.composer.trim() ?? '',
-            'musical_key': items[i].songs.firstOrNull?.musicalKey.trim() ?? '',
-            'songs': [for (final s in items[i].songs) s.toJson()],
-            'leader': items[i].leader.trim(),
-            'notes': items[i].notes.trim(),
-          },
-      ]);
+      await _supabase.rpc(
+        'save_programme_items',
+        params: {
+          'p_programme': programmeId,
+          'p_items': [
+            for (final item in items)
+              {
+                'part': item.part,
+                // The first song also goes in the old single-song columns.
+                'song_id': item.songs.firstOrNull?.songId,
+                'song_title': item.songs.firstOrNull?.title.trim() ?? '',
+                'composer': item.songs.firstOrNull?.composer.trim() ?? '',
+                'musical_key': item.songs.firstOrNull?.musicalKey.trim() ?? '',
+                'songs': [for (final s in item.songs) s.toJson()],
+                'leader': item.leader.trim(),
+                'notes': item.notes.trim(),
+              },
+          ],
+        },
+      );
       return true;
     } catch (e) {
       debugPrint('Could not save the programme items: $e');

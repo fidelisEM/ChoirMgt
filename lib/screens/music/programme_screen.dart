@@ -1,3 +1,4 @@
+import '../../widgets/music_dialogs.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -179,26 +180,15 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
   }
 
   Future<void> _delete() async {
-    final sure = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(context.tr('olDelete')),
-        content: Text(_title.text),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(context.tr('cancel')),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(context.tr('olDelete')),
-          ),
-        ],
-      ),
+    final reason = await askMusicReason(
+      context,
+      title: context.tr('muArchiveProgrammeTitle'),
     );
-    if (sure != true) return;
-    final ok = await _service.deleteProgramme(widget.programme!.id);
+    if (reason == null || !mounted) return;
+    final ok = await _service.archiveProgramme(
+      widget.programme!.id,
+      reason: reason,
+    );
     if (!mounted) return;
     if (ok) {
       Navigator.of(context).pop(true);
@@ -1007,8 +997,15 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
             ),
           if (_editing && canManage)
             IconButton(
-              tooltip: context.tr('olDelete'),
-              icon: const Icon(Icons.delete_outline),
+              tooltip: context.tr('muHistory'),
+              icon: const Icon(Icons.history),
+              onPressed: () =>
+                  showMusicHistory(context, refId: widget.programme!.id),
+            ),
+          if (_editing && canManage)
+            IconButton(
+              tooltip: context.tr('olArchive'),
+              icon: const Icon(Icons.archive_outlined),
               onPressed: _delete,
             ),
         ],

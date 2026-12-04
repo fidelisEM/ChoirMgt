@@ -1,3 +1,4 @@
+import '../../widgets/music_dialogs.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -75,27 +76,17 @@ class _SongFormScreenState extends State<SongFormScreen> {
     }
   }
 
-  Future<void> _delete() async {
-    final sure = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(context.tr('olDelete')),
-        content: Text(widget.song!.title),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(context.tr('cancel')),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(context.tr('olDelete')),
-          ),
-        ],
-      ),
+  Future<void> _archive() async {
+    final reason = await askMusicReason(
+      context,
+      title: context.tr('muArchiveSongTitle'),
     );
-    if (sure != true) return;
-    final ok = await RepertoireService().deleteSong(widget.song!.id);
+    if (reason == null || !mounted) return;
+    final ok = await RepertoireService().setArchived(
+      widget.song!.id,
+      true,
+      reason: reason,
+    );
     if (!mounted) return;
     if (ok) {
       Navigator.of(context).pop(true);
@@ -114,9 +105,9 @@ class _SongFormScreenState extends State<SongFormScreen> {
         actions: [
           if (_editing)
             IconButton(
-              tooltip: context.tr('olDelete'),
-              icon: const Icon(Icons.delete_outline),
-              onPressed: _delete,
+              tooltip: context.tr('olArchive'),
+              icon: const Icon(Icons.archive_outlined),
+              onPressed: _archive,
             ),
         ],
       ),
