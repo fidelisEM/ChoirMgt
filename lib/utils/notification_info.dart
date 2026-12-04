@@ -12,6 +12,15 @@ const notificationKinds = [
   'request_rejected',
   'event',
   'event_cancelled',
+  'event_changed',
+  'project_submitted',
+  'project_decided',
+  'project_task',
+  'project_completed',
+  'community_announcement',
+  'community_comment',
+  'community_reply',
+  'community_reaction',
   'programme',
   'role_changed',
   'choir_request',
@@ -46,6 +55,20 @@ IconData notificationIcon(String kind) {
       return Icons.event_outlined;
     case 'event_cancelled':
       return Icons.event_busy_outlined;
+    case 'event_changed':
+      return Icons.edit_calendar_outlined;
+    case 'project_submitted':
+    case 'project_decided':
+    case 'project_task':
+    case 'project_completed':
+      return Icons.assignment_outlined;
+    case 'community_announcement':
+      return Icons.campaign_outlined;
+    case 'community_comment':
+    case 'community_reply':
+      return Icons.chat_bubble_outline;
+    case 'community_reaction':
+      return Icons.favorite_border;
     case 'programme':
       return Icons.queue_music_outlined;
     case 'role_changed':
@@ -75,7 +98,7 @@ IconData notificationIcon(String kind) {
 }
 
 /// The dashboard tab to open when a notification is tapped, or null to stay.
-/// Tabs: 0 dashboard, 1 choirs, 3 music, 8 events.
+/// Tabs: 0 dashboard, 1 choirs, 3 music, 8 events, 9 projects, 11 community.
 int? notificationTab(String kind) {
   switch (kind) {
     case 'join_request':
@@ -94,9 +117,20 @@ int? notificationTab(String kind) {
       return 1;
     case 'event':
     case 'event_cancelled':
+    case 'event_changed':
       return 8;
     case 'programme':
       return 3;
+    case 'community_announcement':
+    case 'community_comment':
+    case 'community_reply':
+    case 'community_reaction':
+      return 11;
+    case 'project_submitted':
+    case 'project_decided':
+    case 'project_task':
+    case 'project_completed':
+      return 9;
     case 'contribution':
     case 'contribution_asked':
     case 'payment_recorded':

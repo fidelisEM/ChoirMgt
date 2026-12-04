@@ -195,3 +195,138 @@ Written without a Swahili speaker checking it. Please read each line and correct
 | `forgotPwdRuleMatch` | Both passwords match | Manenosiri yanafanana |
 | `settingsSupportEmailFailed` | Could not open your email app. Write to | Imeshindikana kufungua programu ya barua pepe. Andika kwa |
 | `ctShowMore` | Show more | Onyesha zaidi |
+| `dashGreetMorning` | Good morning | Habari za asubuhi |
+| `dashGreetAfternoon` | Good afternoon | Habari za mchana |
+| `dashGreetEvening` | Good evening | Habari za jioni |
+| `dashStatMembers` | Members | Wanachama |
+| `dashActiveMembers` | Active members | Wanachama hai |
+| `dashStatAttendance` | Attendance rate | Kiwango cha mahudhurio |
+| `dashNoAttendanceShort` | No sessions in this period | Hakuna vikao katika kipindi hiki |
+| `dashStatPayments` | Payments received | Malipo yaliyopokelewa |
+| `dashStatEvents` | Upcoming events | Matukio yajayo |
+| `dashPeriodLast30` | Last 30 days | Siku 30 zilizopita |
+| `dashPeriodThisMonth` | This month | Mwezi huu |
+| `dashPeriodLast6Weeks` | Last 6 weeks | Wiki 6 zilizopita |
+| `dashPeriodLast6Months` | Last 6 months | Miezi 6 iliyopita |
+| `dashUnavailable` | Could not be loaded | Haikuweza kupakiwa |
+| `dashNoAttendance` | No attendance recorded in this period | Hakuna mahudhurio yaliyorekodiwa katika kipindi hiki |
+| `dashNoEvents` | No upcoming events | Hakuna matukio yajayo |
+| `dashNoMoney` | No payments or contributions recorded yet | Hakuna malipo wala michango iliyorekodiwa bado |
+| `dashFinance` | Financial overview | Muhtasari wa fedha |
+| `dashReceived` | Payments received | Malipo yaliyopokelewa |
+| `dashCollected` | Contributions collected | Michango iliyokusanywa |
+| `dashOutstanding` | Outstanding obligations | Madeni yanayodaiwa |
+| `dashTrend` | Trend | Mwenendo |
+| `dashAttendance` | Attendance overview | Muhtasari wa mahudhurio |
+| `dashActApprove` | Approve join requests | Idhinisha maombi ya kujiunga |
+| `dashActCreateEvent` | Create event | Unda tukio |
+| `dashActAddSong` | Add song | Ongeza wimbo |
+| `dashScope` | Figures cover all {n} of your choirs. | Takwimu zinajumuisha kwaya zako zote {n}. |
+| `dashMembership` | Membership overview | Muhtasari wa uanachama |
+| `dashTotal` | Total registered | Jumla waliosajiliwa |
+| `dashActive` | Active | Hai |
+| `dashInactive` | Inactive | Si hai |
+| `dashNew30` | New (30 days) | Wapya (siku 30) |
+| `dashAwaiting` | Awaiting approval | Wanasubiri idhini |
+| `dashVoiceParts` | Voice parts | Sauti |
+| `dashVoiceNotSet` | Not set | Haijawekwa |
+| `dashVoiceNoneRecorded` | Voice parts have not been recorded yet. | Sauti za wanachama hazijarekodiwa bado. |
+| `dashNoMembers` | No members yet | Hakuna wanachama bado |
+| `dashStatTotalMembers` | Total members | Jumla ya wanachama |
+| `dashStatActiveMembers` | Active members | Wanachama hai |
+| `dashPerformance` | Collection performance | Ufanisi wa ukusanyaji |
+| `dashNoDue` | No contributions due | Hakuna michango inayodaiwa |
+| `dashRecentPayments` | Recent payments | Malipo ya hivi karibuni |
+| `dashPayment` | Payment | Malipo |
+| `dashFinReports` | Financial reports | Ripoti za fedha |
+| `dashRecentSessions` | Recent sessions (present / late / absent / excused) | Vikao vya hivi karibuni (alihudhuria / alichelewa / hakuwepo / ruhusa) |
+| `dashPlatform` | Platform overview | Muhtasari wa mfumo |
+| `dashPlatformChoirs` | Registered choirs | Kwaya zilizosajiliwa |
+| `dashPlatformUsers` | Accounts | Akaunti |
+| `dashPlatformNewUsers` | New accounts | Akaunti mpya |
+| `dashPlatformNewChoirs` | New choirs | Kwaya mpya |
+| `dashPlatformWaiting` | Choir requests waiting | Maombi ya kwaya yanasubiri |
+| `dashAnnouncements` | Recent announcements | Matangazo ya hivi karibuni |
+| `dashNoAnnouncements` | No announcements yet | Hakuna matangazo bado |
+| `dashActManageMembers` | Manage members | Simamia wanachama |
+| `dashAct_join_approved` | Join request approved | Ombi la kujiunga limeidhinishwa |
+| `dashAct_song` | Song added | Wimbo umeongezwa |
+| `dashNext` | Next | Ijayo |
+| `chSubtitle` | Discover and manage choirs. | Gundua na simamia kwaya. |
+| `chRequestChoir` | Request a new choir | Omba kusajili kwaya mpya |
+| `chSumTotal` | Registered choirs | Kwaya zilizosajiliwa |
+| `chSumMine` | Choirs I belong to | Kwaya ninazoshiriki |
+| `chSumPending` | My pending requests | Maombi yangu yanayosubiri |
+| `chSumManage` | Choirs I manage | Kwaya ninazosimamia |
+| `chSearchHint` | Name, acronym, parish or place | Jina, kifupi, parokia au mahali |
+| `chFilter2_all` | All choirs | Kwaya zote |
+| `chFilter2_mine` | My choirs | Kwaya zangu |
+| `chFilter2_available` | Available to join | Zinazopatikana kujiunga |
+| `chFilter2_pending` | Pending requests | Maombi yanayosubiri |
+| `chAny` | Any | Yoyote |
+| `chClearFilters` | Clear filters | Futa vichujio |
+| `chDiocese` | Diocese | Jimbo |
+| `chParish` | Parish | Parokia |
+| `chDecania` | Decania | Dekania |
+| `chCountry` | Country | Nchi |
+| `chLocation` | Location | Mahali |
+| `chLoadFailed` | Choirs could not be loaded | Kwaya hazikuweza kupakiwa |
+| `chEmptySearch` | No choir matches your search | Hakuna kwaya inayolingana na utafutaji wako |
+| `chEmptyMine` | You do not belong to a choir yet | Bado hujajiunga na kwaya yoyote |
+| `chEmptyPending` | You have no pending requests | Huna maombi yanayosubiri |
+| `chEmptyAvailable` | There are no other choirs to join | Hakuna kwaya nyingine za kujiunga |
+| `chEmptyNone` | No choirs registered yet | Hakuna kwaya zilizosajiliwa bado |
+| `chLoadMore` | Show more | Onyesha zaidi |
+| `chRelManager` | You manage this choir | Unasimamia kwaya hii |
+| `chRelMember` | Member | Mwanachama |
+| `chRelPending` | Request pending | Ombi linasubiri |
+| `chRelAvailable` | Open to requests | Inapokea maombi |
+| `chRelClosed` | Not accepting requests | Haipokei maombi |
+| `chSelected` | Selected | Imechaguliwa |
+| `chActOpen` | Open choir dashboard | Fungua dashibodi ya kwaya |
+| `chActView` | View choir | Tazama kwaya |
+| `chActDetails` | View details | Tazama maelezo |
+| `chActJoin` | Request to join | Omba kujiunga |
+| `chActCancel` | Cancel request | Futa ombi |
+| `chActManage` | Manage choir | Simamia kwaya |
+| `chActMembers` | View members | Tazama wanachama |
+| `chActRequests` | Join requests | Maombi ya kujiunga |
+| `chJoinTitle` | Request to join | Omba kujiunga |
+| `chJoinIntro` | A leader of this choir will read your request and answer it. | Kiongozi wa kwaya hii atasoma ombi lako na kulijibu. |
+| `chJoinSentWith` | Sent with your request | Hutumwa pamoja na ombi lako |
+| `chJoinMessage` | Message (optional) | Ujumbe (si lazima) |
+| `chJoinSend` | Send request | Tuma ombi |
+| `chJoinSent` | Request sent | Ombi limetumwa |
+| `chJoinAlready` | You already have a request for this choir | Tayari una ombi kwa kwaya hii |
+| `chJoinMember` | You are already a member of this choir | Tayari wewe ni mwanachama wa kwaya hii |
+| `chJoinFailed` | The request could not be sent. Please try again. | Ombi halikuweza kutumwa. Tafadhali jaribu tena. |
+| `chJoinCancelled` | Request cancelled | Ombi limefutwa |
+| `chCancelTitle` | Cancel your request? | Futa ombi lako? |
+| `chKeep` | Keep it | Libaki |
+| `chCancelFailed` | The request could not be cancelled | Ombi halikuweza kufutwa |
+| `chManageEdit` | Edit details and logo | Hariri maelezo na nembo |
+| `chManageMembers` | Members and roles | Wanachama na majukumu |
+| `chDetailInactive` | This choir is switched off and is not taking new members. | Kwaya hii imezimwa na haipokei wanachama wapya. |
+| `chDetailAbout` | About | Kuhusu |
+| `chDetailPlace` | Place | Mahali |
+| `chDetailNoPlace` | No place has been added yet. | Hakuna mahali palipowekwa bado. |
+| `chDetailSchedule` | Rehearsals | Mazoezi |
+| `chDetailPrivate` | Members, attendance and money records are private to the choir. | Wanachama, mahudhurio na rekodi za fedha ni siri ya kwaya. |
+| `joinRejectTitle` | Reject request | Kataa ombi |
+| `joinRejectReason` | Reason (optional, the person can read it) | Sababu (si lazima, mhusika ataiona) |
+| `joinRejectConfirm` | Reject | Kataa |
+| `mdSubtitle` | Manage choir members and membership records. | Simamia wanakwaya na kumbukumbu za uanachama. |
+| `mdStatusKept` | Attendance and payment records are kept. The change is recorded with your name. | Kumbukumbu za mahudhurio na malipo zinabaki. Mabadiliko yanarekodiwa pamoja na jina lako. |
+| (all other `md*` keys) | see `app_translations.dart` | Members screen texts need a fluent reader |
+| `atSubtitle` | Record and monitor choir attendance. | Rekodi na fuatilia mahudhurio ya kwaya. |
+| `atRankNote` | Rates are from the marks recorded in the period... | Viwango vinatokana na alama zilizorekodiwa... |
+| (all other `at*` keys) | see `app_translations.dart` | Attendance screen texts need a fluent reader |
+| `evSubtitle` | Plan, organize and manage choir activities. | Panga, ratibu na simamia shughuli za kwaya. |
+| `evPhase_*`, `evField_*`, `evReg*` | see `app_translations.dart` | Events screen texts need a fluent reader |
+| `nt_event_changed` | Event updated | Tukio limebadilishwa |
+| `pjSubtitle` | Plan, manage and monitor choir projects. | Panga, simamia na fuatilia miradi ya kwaya. |
+| `pjMoneyNote` | Each currency is shown on its own and is never added to another... | Kila sarafu inaonyeshwa peke yake na haijumuishwi na nyingine... |
+| `pjStatus_*`, `pjStatusHelp_*`, `pjField_*`, `pjTask_*` | see `app_translations.dart` | Projects screen texts need a fluent reader |
+| `nt_project_*` | Project notifications | Arifa za miradi |
+| `gv*` (Board Members, Leadership, Committees, Documents, Elections, History) | see `app_translations.dart` | Governance screen texts need a fluent reader, especially position names (Mwenyekiti wa Bodi, Makamu Mwenyekiti, Katibu, Katibu Msaidizi, Mweka Hazina, Mjumbe wa Bodi, Mlezi wa Kwaya) |
+| `cm*` (Feed, Announcements, Prayer & Welfare, Groups, Guidelines, Moderation) | see `app_translations.dart` | Community screen texts need a fluent reader, especially the eight guidelines (`cmGuide1`-`cmGuide8`), the privacy notes and the report reasons |
