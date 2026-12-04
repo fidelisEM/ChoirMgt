@@ -53,8 +53,10 @@ void main() {
       );
     });
 
-    test('keeps the manual figure in range', () {
-      expect(projectProgress(project(manual: 250), []), 100);
+    test('typed progress never reaches 100 before completion', () {
+      expect(projectProgress(project(manual: 250), []), 99);
+      expect(projectProgress(project(manual: 100), []), 99);
+      expect(projectProgress(project(manual: 40), []), 40);
     });
   });
 

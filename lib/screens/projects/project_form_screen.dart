@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../controllers/auth_controller.dart';
 import '../../models/models.dart';
+import '../../utils/project_directory.dart';
 import '../../services/member_service.dart';
 import '../../services/project_service.dart';
 import '../../theme/app_colors.dart';
@@ -37,14 +38,34 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
   late final _budget = TextEditingController(
     text: (widget.project?.budget ?? 0) == 0
         ? ''
-        : widget.project!.budget!.round().toString(),
+        : _plain(widget.project!.budget!),
   );
-  late final _report = TextEditingController(
-    text: widget.project?.finalReport ?? '',
+  late final _location = TextEditingController(
+    text: widget.project?.location ?? '',
+  );
+  late final _target = TextEditingController(
+    text: widget.project?.fundraisingTarget == null
+        ? ''
+        : _plain(widget.project!.fundraisingTarget!),
   );
 
   late String _area = widget.project?.area ?? 'other';
-  late ProjectStatus _status = widget.project?.status ?? ProjectStatus.planned;
+
+  /// The status moves through the approval steps on the project's page, never
+  /// from this form: a new project is a draft.
+  late final ProjectStatus _status =
+      widget.project?.status ?? ProjectStatus.draft;
+  late String _priority = widget.project?.priority ?? 'normal';
+
+  /// Null until chosen: a project must say which currency its money is in.
+  String? _currency;
+  static const _currencies = ['TZS', 'KES', 'UGX', 'USD', 'EUR', 'GBP'];
+
+  /// The budget and currency are fixed once a project is submitted.
+  bool get _moneyLocked =>
+      _editing &&
+      _status != ProjectStatus.draft &&
+      _status != ProjectStatus.rejected;
   late bool _public = widget.project?.isPublic ?? true;
   late int _manual = widget.project?.manualProgress ?? 0;
   String? _responsible;
@@ -53,6 +74,10 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
   Map<String, String> _people = {};
   bool _saving = false;
 
+  /// 1500 for 1500.0, and 1500.5 as it is: nothing is rounded away.
+  static String _plain(double v) =>
+      v == v.roundToDouble() ? v.round().toString() : v.toString();
+
   bool get _editing => widget.project != null;
 
   @override
@@ -60,6 +85,7 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
     super.initState();
     final p = widget.project;
     _responsible = p?.responsibleId;
+    _currency = p?.currency;
     _starts = p?.startsOn;
     _ends = p?.endsOn;
     _loadPeople();
@@ -67,7 +93,14 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
 
   @override
   void dispose() {
-    for (final c in [_title, _objective, _expected, _budget, _report]) {
+    for (final c in [
+      _title,
+      _objective,
+      _expected,
+      _budget,
+      _location,
+      _target,
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -99,8 +132,16 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
-    if (_starts != null && _ends != null && _ends!.isBefore(_starts!)) {
-      Helpers.showErrorSnackbar(context.tr('evEndBeforeStart'));
+    final problem = projectFormProblem(
+      title: _title.text,
+      currency: _currency ?? '',
+      budgetText: _budget.text,
+      targetText: _target.text,
+      starts: _starts,
+      ends: _ends,
+    );
+    if (problem != null) {
+      Helpers.showErrorSnackbar(context.tr(problem));
       return;
     }
     final user = context.read<AuthController>().currentUser;
@@ -115,12 +156,17 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
       area: _area,
       responsibleId: _responsible,
       budget: double.tryParse(_budget.text.replaceAll(',', '').trim()) ?? 0,
+      currency: _currency ?? '',
       startsOn: _starts,
       endsOn: _ends,
       status: _status,
       manualProgress: _manual,
       isPublic: _public,
-      finalReport: _report.text.trim().isEmpty ? null : _report.text.trim(),
+      priority: _priority,
+      location: _location.text,
+      fundraisingTarget: double.tryParse(
+        _target.text.replaceAll(',', '').trim(),
+      ),
     );
 
     setState(() => _saving = true);
@@ -315,13 +361,47 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
                       onChanged: (v) => setState(() => _responsible = v),
                     ),
                     const SizedBox(height: 14),
+                    DropdownButtonFormField<String?>(
+                      initialValue: _currency,
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                        labelText: context.tr('pjCurrency'),
+                        helperText: _moneyLocked
+                            ? context.tr('pjBudgetLocked')
+                            : context.tr('pjCurrencyHelp'),
+                      ),
+                      items: [
+                        for (final c in {..._currencies, ?_currency})
+                          DropdownMenuItem<String?>(value: c, child: Text(c)),
+                      ],
+                      onChanged: _moneyLocked
+                          ? null
+                          : (v) => setState(() => _currency = v),
+                      validator: (v) =>
+                          v == null ? context.tr('pjCurrencyRequired') : null,
+                    ),
+                    const SizedBox(height: 14),
                     TextFormField(
                       controller: _budget,
+                      enabled: !_moneyLocked,
                       keyboardType: TextInputType.number,
                       decoration: InputDecoration(
                         labelText: context.tr('pjBudget'),
-                        prefixText: 'TZS ',
+                        prefixText: _currency == null ? null : '$_currency ',
                         prefixIcon: const Icon(Icons.payments_outlined),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    TextFormField(
+                      controller: _target,
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(
+                        labelText: context.tr('pjFundraisingTarget'),
+                        helperText: context.tr('pjFundraisingHelp'),
+                        prefixText: _currency == null ? null : '$_currency ',
+                        prefixIcon: const Icon(
+                          Icons.volunteer_activism_outlined,
+                        ),
                       ),
                     ),
                   ],
@@ -356,25 +436,45 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
                       ],
                     ),
                     const SizedBox(height: 14),
+                    TextFormField(
+                      controller: _location,
+                      textCapitalization: TextCapitalization.words,
+                      decoration: InputDecoration(
+                        labelText: context.tr('pjLocation'),
+                        prefixIcon: const Icon(Icons.place_outlined),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
                     Text(
-                      context.tr('pjStatus'),
+                      context.tr('pjPriority'),
                       style: const TextStyle(color: AppColors.gray500),
                     ),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 8,
-                      runSpacing: 8,
                       children: [
-                        for (final st in ProjectStatus.values)
+                        for (final pr in const [
+                          'low',
+                          'normal',
+                          'high',
+                          'urgent',
+                        ])
                           ChoiceChip(
-                            label: Text(context.tr('pjStatus_${st.value}')),
-                            selected: _status == st,
-                            selectedColor: projectStatusColor(
-                              st,
-                            ).withValues(alpha: 0.2),
-                            onSelected: (_) => setState(() => _status = st),
+                            label: Text(context.tr('pjPriority_$pr')),
+                            selected: _priority == pr,
+                            onSelected: (_) => setState(() => _priority = pr),
                           ),
                       ],
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      _editing
+                          ? context.tr('pjStatusFromPage')
+                          : context.tr('pjNewIsDraft'),
+                      style: const TextStyle(
+                        color: AppColors.gray500,
+                        fontSize: 12,
+                      ),
                     ),
                     const SizedBox(height: 14),
                     Row(
@@ -388,9 +488,9 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
                       ],
                     ),
                     Slider(
-                      value: _manual.toDouble(),
-                      max: 100,
-                      divisions: 20,
+                      value: _manual.clamp(0, 99).toDouble(),
+                      max: 99,
+                      divisions: 33,
                       label: '$_manual%',
                       onChanged: (v) => setState(() => _manual = v.round()),
                     ),
@@ -416,18 +516,6 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
                     ),
                   ],
                 ),
-                if (_status == ProjectStatus.completed ||
-                    _report.text.isNotEmpty)
-                  _section(context.tr('pjReport'), Icons.description_outlined, [
-                    TextFormField(
-                      controller: _report,
-                      maxLines: 5,
-                      decoration: InputDecoration(
-                        hintText: context.tr('pjReportHint'),
-                        alignLabelWithHint: true,
-                      ),
-                    ),
-                  ]),
                 const SizedBox(height: 4),
                 SizedBox(
                   height: 50,

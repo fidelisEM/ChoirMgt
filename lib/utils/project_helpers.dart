@@ -3,10 +3,23 @@ import '../models/models.dart';
 /// How far along a project is: the share of its tasks that are done, or the
 /// figure the committee entered when there are no tasks. A completed project
 /// is always 100.
-int projectProgress(ProjectModel project, List<ProjectTask> tasks) {
+///
+/// Tasks and milestones count together; cancelled tasks are left out. Typed
+/// progress is only used when there are neither, and never reaches 100 before
+/// the project is completed.
+int projectProgress(
+  ProjectModel project,
+  List<ProjectTask> tasks, [
+  List<ProjectMilestone> milestones = const [],
+]) {
   if (project.status == ProjectStatus.completed) return 100;
-  if (tasks.isEmpty) return project.manualProgress.clamp(0, 100);
-  return (tasks.where((t) => t.done).length / tasks.length * 100).round();
+  final counted = tasks.where((t) => !t.isCancelled).toList();
+  final total = counted.length + milestones.length;
+  if (total == 0) return project.manualProgress.clamp(0, 99);
+  final done =
+      counted.where((t) => t.done).length +
+      milestones.where((m) => m.achieved).length;
+  return (done / total * 100).round();
 }
 
 /// Budget against spending.
@@ -16,7 +29,9 @@ class BudgetSummary {
   factory BudgetSummary.from(double budget, List<ProjectExpense> expenses) =>
       BudgetSummary(
         budget: budget,
-        spent: expenses.fold(0.0, (sum, e) => sum + e.amount),
+        spent: expenses
+            .where((e) => !e.isVoided)
+            .fold(0.0, (sum, e) => sum + e.amount),
       );
 
   final double budget;

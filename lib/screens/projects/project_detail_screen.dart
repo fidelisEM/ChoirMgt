@@ -14,6 +14,7 @@ import '../../utils/helpers.dart';
 import '../../utils/member_summaries.dart';
 import '../../utils/project_helpers.dart';
 import '../../widgets/page_column.dart';
+import 'project_extras.dart';
 import 'project_form_screen.dart';
 import 'projects_screen.dart';
 import '../../widgets/ui_kit.dart';
@@ -42,6 +43,18 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
 
   bool get _canManage => context.read<MyChoirPermissions>().can(
     ChoirPermission.manageProjects,
+    _project.choirId,
+  );
+
+  bool get _canRecordMoney =>
+      _canManage ||
+      context.read<MyChoirPermissions>().can(
+        ChoirPermission.managePayments,
+        _project.choirId,
+      );
+
+  bool get _canApprove => context.read<MyChoirPermissions>().can(
+    ChoirPermission.overseeProjects,
     _project.choirId,
   );
 
@@ -233,57 +246,164 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
   Future<void> _addExpense() async {
     final description = TextEditingController();
     final amount = TextEditingController();
+    final paidTo = TextEditingController();
+    final method = TextEditingController();
+    final reference = TextEditingController();
+    final category = TextEditingController();
+    String? error;
     final ok = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(context.tr('pjAddExpense')),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: description,
-              autofocus: true,
-              decoration: InputDecoration(
-                labelText: context.tr('evDescription'),
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setState) => AlertDialog(
+          title: Text(context.tr('pjAddExpense')),
+          content: SizedBox(
+            width: 420,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: description,
+                    autofocus: true,
+                    decoration: InputDecoration(
+                      labelText: context.tr('evDescription'),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: amount,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: InputDecoration(
+                      labelText: context.tr('pjAmount'),
+                      prefixText: '${_project.currency} ',
+                      errorText: error,
+                      helperText: context.tr('pjCurrencyFixed'),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: category,
+                    decoration: InputDecoration(
+                      labelText: context.tr('pjExpenseCategory'),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: paidTo,
+                    decoration: InputDecoration(
+                      labelText: context.tr('pjPaidTo'),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: method,
+                    decoration: InputDecoration(
+                      labelText: context.tr('pjPaymentMethod'),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: reference,
+                    decoration: InputDecoration(
+                      labelText: context.tr('pjReference'),
+                      helperText: context.tr('pjReferenceHelp'),
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: amount,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(
-                labelText: context.tr('pjAmount'),
-                prefixText: '${_project.currency} ',
-              ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(context.tr('cancel')),
+            ),
+            FilledButton(
+              onPressed: () {
+                final v = double.tryParse(
+                  amount.text.replaceAll(',', '').trim(),
+                );
+                if (description.text.trim().isEmpty || v == null || v <= 0) {
+                  setState(() => error = context.tr('pjAmountInvalid'));
+                  return;
+                }
+                Navigator.pop(dialogContext, true);
+              },
+              child: Text(context.tr('evSave')),
             ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(context.tr('cancel')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(context.tr('evSave')),
-          ),
-        ],
       ),
     );
-    final text = description.text;
-    final value = double.tryParse(amount.text.replaceAll(',', '').trim());
-    description.dispose();
-    amount.dispose();
-    if (ok != true || text.trim().isEmpty || value == null || value <= 0) {
+    final values = [
+      description.text,
+      amount.text,
+      paidTo.text,
+      method.text,
+      reference.text,
+      category.text,
+    ];
+    for (final c in [
+      description,
+      amount,
+      paidTo,
+      method,
+      reference,
+      category,
+    ]) {
+      c.dispose();
+    }
+    final value = double.tryParse(values[1].replaceAll(',', '').trim());
+    if (ok != true || values[0].trim().isEmpty || value == null || value <= 0) {
       return;
     }
-    await _service.addExpense(
+    final err = await _service.addExpense(
       projectId: _project.id,
-      description: text,
+      description: values[0],
       amount: value,
       recordedBy: _userId,
+      paidTo: values[2],
+      paymentMethod: values[3],
+      reference: values[4],
+      category: values[5],
     );
-    if (mounted) await _load();
+    if (!mounted) return;
+    if (err != null) Helpers.showErrorSnackbar(err);
+    await _load();
+  }
+
+  Future<String?> _askReason() async {
+    final c = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => StatefulBuilder(
+        builder: (d, setState) => AlertDialog(
+          title: Text(d.tr('pjVoidTitle')),
+          content: TextField(
+            controller: c,
+            autofocus: true,
+            maxLines: 2,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(labelText: d.tr('pjReason')),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(d, false),
+              child: Text(d.tr('cancel')),
+            ),
+            FilledButton(
+              onPressed: c.text.trim().isEmpty
+                  ? null
+                  : () => Navigator.pop(d, true),
+              child: Text(d.tr('pjConfirm')),
+            ),
+          ],
+        ),
+      ),
+    );
+    return ok == true ? c.text.trim() : null;
   }
 
   @override
@@ -299,8 +419,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         : BudgetSummary.from(_project.budget!, _expenses);
     final canVolunteer =
         _project.isPublic &&
-        (_project.status == ProjectStatus.planned ||
-            _project.status == ProjectStatus.active);
+        (_project.status.isApproved || _project.status == ProjectStatus.active);
 
     return Scaffold(
       appBar: AppBar(
@@ -310,11 +429,17 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
             PopupMenuButton<String>(
               onSelected: (v) => v == 'edit' ? _edit() : _delete(),
               itemBuilder: (context) => [
-                PopupMenuItem(value: 'edit', child: Text(context.tr('pjEdit'))),
-                PopupMenuItem(
-                  value: 'delete',
-                  child: Text(context.tr('pjDelete')),
-                ),
+                if (!_project.isClosed)
+                  PopupMenuItem(
+                    value: 'edit',
+                    child: Text(context.tr('pjEdit')),
+                  ),
+                if (_project.status == ProjectStatus.draft ||
+                    _project.status == ProjectStatus.rejected)
+                  PopupMenuItem(
+                    value: 'delete',
+                    child: Text(context.tr('pjDelete')),
+                  ),
               ],
             ),
         ],
@@ -438,6 +563,23 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                           ),
                         ),
                       ],
+                      ProjectExtras(
+                        project: _project,
+                        expenses: _expenses,
+                        people: _people,
+                        userId: _userId,
+                        canManage: _canManage,
+                        canApprove: _canApprove,
+                        canSeeMoney: _canSeeMoney,
+                        canRecordMoney: _canRecordMoney,
+                        platformAdmin:
+                            context
+                                .read<AuthController>()
+                                .currentUser
+                                ?.isAdmin ??
+                            false,
+                        onChanged: _load,
+                      ),
                       if (budget != null) ...[
                         const SizedBox(height: 12),
                         _Card(
@@ -449,7 +591,8 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                                   Expanded(
                                     child: _Heading(context.tr('pjExpenses')),
                                   ),
-                                  if (_canManage)
+                                  if (_canRecordMoney &&
+                                      _project.status.canRecordMoney)
                                     TextButton(
                                       onPressed: _addExpense,
                                       child: Text(context.tr('pjAddExpense')),
@@ -494,9 +637,26 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                                 ListTile(
                                   dense: true,
                                   contentPadding: EdgeInsets.zero,
-                                  title: Text(e.description),
+                                  title: Text(
+                                    e.description,
+                                    style: TextStyle(
+                                      decoration: e.isVoided
+                                          ? TextDecoration.lineThrough
+                                          : null,
+                                    ),
+                                  ),
                                   subtitle: Text(
-                                    DateFormat('d MMM yyyy').format(e.spentOn),
+                                    [
+                                      DateFormat(
+                                        'd MMM yyyy',
+                                      ).format(e.spentOn),
+                                      if ((e.paidTo ?? '').isNotEmpty)
+                                        e.paidTo!,
+                                      if ((e.reference ?? '').isNotEmpty)
+                                        '#${e.reference}',
+                                      if (e.isVoided)
+                                        '${context.tr('pjVoided')}: ${e.voidReason ?? ''}',
+                                    ].join('  ·  '),
                                   ),
                                   trailing: Row(
                                     mainAxisSize: MainAxisSize.min,
@@ -510,14 +670,21 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                                           fontWeight: FontWeight.w600,
                                         ),
                                       ),
-                                      if (_canManage)
+                                      if (_canRecordMoney && !e.isVoided)
                                         IconButton(
+                                          tooltip: context.tr('pjVoid'),
                                           icon: const Icon(
-                                            Icons.delete_outline,
+                                            Icons.undo,
                                             size: 18,
                                           ),
                                           onPressed: () async {
-                                            await _service.deleteExpense(e.id);
+                                            final why = await _askReason();
+                                            if (why == null) return;
+                                            final err = await _service
+                                                .voidExpense(e.id, why);
+                                            if (err != null && mounted) {
+                                              Helpers.showErrorSnackbar(err);
+                                            }
                                             if (mounted) await _load();
                                           },
                                         ),
@@ -575,6 +742,9 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                                     [
                                       if (t.assigneeId != null)
                                         _people[t.assigneeId] ?? '',
+                                      if (t.state != 'not_started' &&
+                                          t.state != 'completed')
+                                        context.tr('pjTask_${t.state}'),
                                       if (t.dueOn != null)
                                         '${context.tr('pjDue')} ${DateFormat('d MMM').format(t.dueOn!)}',
                                     ].where((s) => s.isNotEmpty).join('  ·  '),
@@ -584,16 +754,47 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                                           : AppColors.gray500,
                                     ),
                                   ),
-                                  secondary: _canManage
-                                      ? IconButton(
+                                  secondary:
+                                      (_canManage || t.assigneeId == _userId)
+                                      ? PopupMenuButton<String>(
+                                          tooltip: context.tr('pjTaskStatus'),
                                           icon: const Icon(
-                                            Icons.delete_outline,
+                                            Icons.more_vert,
                                             size: 18,
                                           ),
-                                          onPressed: () async {
-                                            await _service.deleteTask(t.id);
+                                          onSelected: (v) async {
+                                            if (v == 'delete') {
+                                              await _service.deleteTask(t.id);
+                                            } else {
+                                              await _service.setTaskStatus(
+                                                t.id,
+                                                v,
+                                              );
+                                            }
                                             if (mounted) await _load();
                                           },
+                                          itemBuilder: (_) => [
+                                            for (final st in const [
+                                              'not_started',
+                                              'in_progress',
+                                              'completed',
+                                              'blocked',
+                                              'cancelled',
+                                            ])
+                                              PopupMenuItem(
+                                                value: st,
+                                                child: Text(
+                                                  context.tr('pjTask_$st'),
+                                                ),
+                                              ),
+                                            if (_canManage)
+                                              PopupMenuItem(
+                                                value: 'delete',
+                                                child: Text(
+                                                  context.tr('pjDelete'),
+                                                ),
+                                              ),
+                                          ],
                                         )
                                       : null,
                                 ),
