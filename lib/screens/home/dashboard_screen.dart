@@ -10,7 +10,6 @@ import '../../models/models.dart';
 import '../../widgets/join_status_card.dart';
 import '../../widgets/pending_requests_card.dart';
 import '../../services/dashboard_service.dart';
-import '../../utils/member_summaries.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/app_translations.dart';
 import '../../utils/logger.dart';
@@ -54,6 +53,15 @@ import '../../widgets/pending_choir_requests_card.dart';
 import '../choirs/choir_requests_screen.dart';
 import '../../widgets/choir_get_started_card.dart';
 import '../../widgets/treasurer_snapshot_card.dart';
+import '../../utils/dashboard_access.dart';
+import '../../widgets/dashboard/dash_header.dart';
+import '../../widgets/dashboard/dash_palette.dart';
+import '../../widgets/dashboard/dash_panels.dart';
+import '../../widgets/dashboard/executive_dashboard.dart';
+import '../../services/event_service.dart';
+import '../events/event_detail_screen.dart';
+import '../events/event_form_screen.dart';
+import '../music/add_music_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -71,15 +79,20 @@ class _DashboardScreenState extends State<DashboardScreen>
   late Animation<double> _fadeIn;
   late Animation<Offset> _slideIn;
 
-  // Dashboard figures. A null means the figure could not be worked out; the
-  // card then shows "—" instead of a guess.
-  int _totalMembers = 0;
-  int _activeChoirs = 0;
-  double? _attendancePercent;
-  String? _collections;
-  int? _upcomingEvents;
-  int _incompleteChoirs = 0;
-  List<ActivityModel> _recentActivities = [];
+  // Dashboard figures. Each is a value, unavailable (shown as "—", never a
+  // guess) or hidden from this person; see [Figure].
+  DashboardFigures _figures = const DashboardFigures.empty();
+
+  /// What this person may see across all their choirs, and how many choirs
+  /// the figures cover.
+  ChoirAccess _access = const ChoirAccess();
+  int _scopeChoirs = 0;
+
+  /// The platform as a whole; only loaded for the Super Admin.
+  PlatformFigures? _platform;
+
+  /// The latest announcements, for people without a staff role.
+  Figure<List<AnnouncementBrief>> _announcements = const Figure.hidden();
   bool _isDashboardLoading = true;
 
   List<NavItem> _getNavItems(BuildContext context) => [
@@ -295,29 +308,46 @@ class _DashboardScreenState extends State<DashboardScreen>
         Logger.error('Error loading choirs', e);
       }
 
-      // Staff see the figures for every choir they look after, all loaded at
-      // once straight from the database. Anything that cannot be read is
-      // left out rather than guessed.
+      // Staff see the figures of the choirs they look after, and of each
+      // only what they may see there. Everything is read at once, straight
+      // from the database; what cannot be read is shown as unavailable.
       if (_hasStaffAccess(user)) {
-        final choirs = choirController.choirs;
-        final figures = await DashboardService().load([
-          for (final c in choirs) c.id,
-        ]);
+        final permissions = context.read<MyChoirPermissions>();
+        final scopes = <ChoirScope>[
+          for (final c in choirController.choirs)
+            ChoirScope(
+              c.id,
+              ChoirAccess.from({
+                for (final p in ChoirPermission.values)
+                  if (permissions.can(p, c.id)) p,
+              }),
+            ),
+        ].where((scope) => scope.access.any).toList();
+        final figures = await DashboardService().load(scopes);
+        if (user.role == UserRole.superAdmin) {
+          final platform = await DashboardService().loadPlatform();
+          if (!mounted) return;
+          setState(() => _platform = platform);
+        }
         if (!mounted) return;
         setState(() {
-          _totalMembers = figures.members;
-          _activeChoirs = choirs.length;
-          _attendancePercent = figures.attendancePercent;
-          // This month's completed payments, in the currency they were paid in.
-          _collections = figures.received.isEmpty
-              ? formatMoney(0, 'TZS')
-              : figures.received.entries
-                    .map((e) => formatMoney(e.value, e.key))
-                    .join(' + ');
-          _upcomingEvents = figures.upcomingEvents;
-          _incompleteChoirs = figures.incompleteChoirs;
-          _recentActivities = figures.activities;
+          _figures = figures;
+          _scopeChoirs = scopes.length;
+          _access = ChoirAccess(
+            members: scopes.any((x) => x.access.members),
+            attendance: scopes.any((x) => x.access.attendance),
+            finance: scopes.any((x) => x.access.finance),
+            events: scopes.any((x) => x.access.events),
+          );
         });
+      }
+
+      if (!_hasStaffAccess(user) && choirController.choirs.isNotEmpty) {
+        final announcements = await DashboardService().announcements([
+          for (final c in choirController.choirs) c.id,
+        ]);
+        if (!mounted) return;
+        setState(() => _announcements = announcements);
       }
 
       if (!mounted) return;
@@ -436,11 +466,16 @@ class _DashboardScreenState extends State<DashboardScreen>
                 ),
                 Expanded(
                   child: Container(
-                    color: const Color(0xFFF5F8FC),
+                    color: _selectedIndex == 0
+                        ? Dash.paper
+                        : const Color(0xFFF5F8FC),
                     // Wider than other pages: the dashboard has stat cards and
                     // grids that use the space, but still stop short of the
                     // full window.
-                    child: PageColumn(maxWidth: 960, child: _buildBody(user)),
+                    child: PageColumn(
+                      maxWidth: _selectedIndex == 0 ? 1180 : 960,
+                      child: _buildBody(user),
+                    ),
                   ),
                 ),
               ],
@@ -658,93 +693,11 @@ class _DashboardScreenState extends State<DashboardScreen>
             position: _slideIn,
             child: RefreshIndicator(
               onRefresh: _loadDashboardData,
-              color: AppColors.primary,
+              color: Dash.navyLight,
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildWelcomeCard(user),
-                    JoinStatusCard(
-                      hasChoir: context
-                          .read<ChoirController>()
-                          .choirs
-                          .isNotEmpty,
-                    ),
-                    if (_can(user, ChoirPermission.manageProjects) ||
-                        _can(user, ChoirPermission.overseeProjects)) ...[
-                      const SizedBox(height: 16),
-                      const ProjectsSummaryCard(),
-                    ],
-                    if (!_isNewMemberWithoutChoir(user)) ...[
-                      const SizedBox(height: 16),
-                      UpcomingEventsCard(
-                        onSeeAll: () => setState(() => _selectedIndex = 8),
-                      ),
-                    ],
-                    if (user.isAdmin) const PendingChoirRequestsCard(),
-                    if (_runsAChoir(
-                      user,
-                      context.watch<ChoirController>().choirs,
-                    ))
-                      ChoirGetStartedCard(
-                        choirs: [
-                          for (final c
-                              in context.watch<ChoirController>().choirs)
-                            if (c.adminId == user.id || c.leaderId == user.id)
-                              c,
-                        ],
-                      ),
-                    if (_can(user, ChoirPermission.managePayments) &&
-                        context.watch<ChoirController>().selectedChoir != null)
-                      TreasurerSnapshotCard(
-                        choir: context.watch<ChoirController>().selectedChoir!,
-                        onRecordPayment: () =>
-                            setState(() => _selectedIndex = 5),
-                      ),
-                    if (_can(user, ChoirPermission.approveJoinRequests))
-                      PendingRequestsCard(
-                        choirs: [
-                          for (final choir
-                              in context.watch<ChoirController>().choirs)
-                            if (context.watch<MyChoirPermissions>().can(
-                              ChoirPermission.approveJoinRequests,
-                              choir.id,
-                            ))
-                              choir,
-                        ],
-                      ),
-                    // A member who is not in a choir yet has nothing to count,
-                    // so skip the numbers until a choir approves them.
-                    if (_can(user, ChoirPermission.manageMembers) ||
-                        _can(user, ChoirPermission.managePayments) ||
-                        _can(user, ChoirPermission.takeAttendance))
-                      MemberRequestsCard(
-                        choirs: context.watch<ChoirController>().choirs,
-                      ),
-                    if (!_isNewMemberWithoutChoir(user) &&
-                        !_hasStaffAccess(user)) ...[
-                      // Members see their own numbers, never the choir's.
-                      const SizedBox(height: 24),
-                      const MemberSummaryCard(),
-                      const SizedBox(height: 16),
-                      const MyMembershipCard(),
-                      const SizedBox(height: 16),
-                      const MyRequestsCard(),
-                      const SizedBox(height: 24),
-                      _buildQuickActionsSection(user),
-                    ] else if (!_isNewMemberWithoutChoir(user)) ...[
-                      const SizedBox(height: 24),
-                      _buildStatsOverview(user),
-                      const SizedBox(height: 24),
-                      _buildQuickActionsSection(user),
-                      const SizedBox(height: 24),
-                      _buildRecentActivitySection(),
-                    ],
-                    const SizedBox(height: 100), // Space for FAB
-                  ],
-                ),
+                child: _buildDashboardContent(user),
               ),
             ),
           ),
@@ -753,481 +706,275 @@ class _DashboardScreenState extends State<DashboardScreen>
     );
   }
 
-  bool _isNewMemberWithoutChoir(UserModel user) =>
-      !_isDashboardLoading &&
-      user.role == UserRole.choirMember &&
-      context.read<ChoirController>().choirs.isEmpty;
+  Widget _buildDashboardContent(UserModel user) {
+    final choirController = context.watch<ChoirController>();
+    final choirs = choirController.choirs;
+    final shown =
+        choirController.selectedChoir ?? (choirs.isEmpty ? null : choirs.first);
+    final permissions = context.watch<MyChoirPermissions>();
+    final unread = context.watch<NotificationController>().unread;
+    final joinStatus = JoinStatusCard(hasChoir: choirs.isNotEmpty);
 
-  Widget _buildWelcomeCard(UserModel user) {
-    return GlassCard(
-      child: Row(
-        children: [
-          Container(
-            width: 60,
-            height: 60,
-            decoration: BoxDecoration(
-              gradient: AppColors.primaryGradient,
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.primary.withValues(alpha: 0.3),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: (user.profileImageUrl?.isNotEmpty == true)
-                ? ClipOval(
-                    child: Image.network(
-                      user.profileImageUrl!,
-                      width: 60,
-                      height: 60,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
-                        return Center(
-                          child: Text(
-                            user.fullName.isNotEmpty
-                                ? user.fullName[0].toUpperCase()
-                                : 'U',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 24,
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  )
-                : Center(
-                    child: Text(
-                      user.fullName.isNotEmpty
-                          ? user.fullName[0].toUpperCase()
-                          : 'U',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 24,
-                      ),
-                    ),
-                  ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  context.tr('welcomeBackName'),
-                  style: const TextStyle(
-                    fontSize: 14,
-                    color: AppColors.gray500,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  user.fullName,
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.gray800,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.primary.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    _getRoleDisplayName(context, user.role),
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppColors.primary,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          InkWell(
-            borderRadius: BorderRadius.circular(12),
-            onTap: () => _openNotifications(user),
-            child: Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppColors.secondary.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Badge(
-                isLabelVisible:
-                    context.watch<NotificationController>().unread > 0,
-                label: Text(
-                  '${context.watch<NotificationController>().unread}',
-                ),
-                child: const Icon(
-                  Icons.notifications_rounded,
-                  color: AppColors.secondary,
-                  size: 24,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
+    // Things waiting on this person; each card shows nothing when there is
+    // nothing to do.
+    final attention = <Widget>[
+      if (_can(user, ChoirPermission.manageProjects) ||
+          _can(user, ChoirPermission.overseeProjects)) ...[
+        const ProjectsSummaryCard(),
+      ],
+      if (user.isAdmin) const PendingChoirRequestsCard(),
+      if (_runsAChoir(user, choirs))
+        ChoirGetStartedCard(
+          choirs: [
+            for (final c in choirs)
+              if (c.adminId == user.id || c.leaderId == user.id) c,
+          ],
+        ),
+      if (_can(user, ChoirPermission.managePayments) && shown != null)
+        TreasurerSnapshotCard(
+          choir: shown,
+          onRecordPayment: () => setState(() => _selectedIndex = 5),
+        ),
+      if (_can(user, ChoirPermission.approveJoinRequests))
+        PendingRequestsCard(
+          choirs: [
+            for (final choir in choirs)
+              if (permissions.can(
+                ChoirPermission.approveJoinRequests,
+                choir.id,
+              ))
+                choir,
+          ],
+        ),
+      if (_can(user, ChoirPermission.manageMembers) ||
+          _can(user, ChoirPermission.managePayments) ||
+          _can(user, ChoirPermission.takeAttendance))
+        MemberRequestsCard(choirs: choirs),
+    ];
+
+    final header = (
+      name: user.fullName,
+      role: _getRoleDisplayName(context, user.role),
     );
-  }
 
-  Widget _buildStatsOverview(UserModel user) {
-    if (_isDashboardLoading) {
+    // Staff: the executive dashboard.
+    if (!_isNewMemberWithoutChoir(user) && _hasStaffAccess(user)) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            context.tr('overview'),
-            style: const TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: AppColors.gray800,
-            ),
+          ExecutiveDashboard(
+            name: header.name,
+            roleLabel: header.role,
+            now: DateTime.now(),
+            photoUrl: user.profileImageUrl,
+            choirName: shown?.name,
+            choirImageUrl: shown?.imageUrl,
+            unread: unread,
+            access: _access,
+            figures: _figures,
+            loading: _isDashboardLoading,
+            top: [joinStatus],
+            actions: _dashActions(user),
+            attention: attention,
+            onNotifications: () => _openNotifications(user),
+            onAccount: () => _showUserMenu(user),
+            onRetry: _loadDashboardData,
+            onOpenMembers: () => setState(() => _selectedIndex = 2),
+            onOpenAttendance: () => setState(() => _selectedIndex = 4),
+            onOpenPayments: () => setState(() => _selectedIndex = 5),
+            onOpenEvents: () => setState(() => _selectedIndex = 8),
+            onOpenEvent: _openEvent,
+            onOpenReports: _can(user, ChoirPermission.viewReports)
+                ? () => setState(() => _selectedIndex = 6)
+                : null,
+            onCreateEvent: _canCreateEvents(user) ? _createEvent : null,
+            onApprove: _access.requests
+                ? () => setState(() => _selectedIndex = 1)
+                : null,
+            platform: user.role == UserRole.superAdmin ? _platform : null,
+            onOpenChoirs: () => setState(() => _selectedIndex = 1),
+            onOpenChoirRequests: () =>
+                Get.to(() => const ChoirRequestsScreen()),
+            onOpenAccounts: () => Get.to(() => const AccountRolesScreen()),
           ),
-          const SizedBox(height: 16),
-          const Center(
-            child: CircularProgressIndicator(
-              valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
-            ),
-          ),
+          DashScopeNote(choirs: _scopeChoirs),
+          const SizedBox(height: 100), // Space for the button
         ],
       );
     }
 
+    // Members, and people who have not joined a choir yet.
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          context.tr('overview'),
-          style: const TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-            color: AppColors.gray800,
-          ),
+        DashHeader(
+          name: header.name,
+          roleLabel: header.role,
+          date: DateTime.now(),
+          photoUrl: user.profileImageUrl,
+          choirName: shown?.name,
+          choirImageUrl: shown?.imageUrl,
+          unread: unread,
+          onNotifications: () => _openNotifications(user),
+          onAccount: () => _showUserMenu(user),
         ),
         const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(
-              child: AnimatedStatCard(
-                title: context.tr('totalMembers'),
-                value: _totalMembers.toString(),
-                icon: Icons.people_rounded,
-                iconColor: AppColors.primary,
-                subtitle: _totalMembers > 0
-                    ? context.tr('active')
-                    : context.tr('noMembers'),
-                onTap: () => setState(() => _selectedIndex = 2),
-              ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: AnimatedStatCard(
-                title: context.tr('activeChoirs'),
-                value: _activeChoirs.toString(),
-                icon: Icons.music_note_rounded,
-                iconColor: AppColors.secondary,
-                subtitle: _activeChoirs > 0
-                    ? context.tr('managing')
-                    : context.tr('noChoirs'),
-                onTap: () => setState(() => _selectedIndex = 1),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(
-              child: AnimatedStatCard(
-                title: context.tr('attendance'),
-                value: _attendancePercent == null
-                    ? '—'
-                    : '${_attendancePercent!.toStringAsFixed(0)}%',
-                icon: Icons.check_circle_rounded,
-                iconColor: _attendancePercent == null
-                    ? AppColors.gray400
-                    : _attendancePercent! >= 75
-                    ? AppColors.success
-                    : _attendancePercent! >= 50
-                    ? AppColors.warning
-                    : AppColors.error,
-                subtitle: context.tr('dashLast30Days'),
-                onTap: () => setState(() => _selectedIndex = 4),
-              ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: AnimatedStatCard(
-                title: context.tr('collections'),
-                value: _collections ?? '—',
-                icon: Icons.payment_rounded,
-                iconColor: AppColors.warning,
-                subtitle: context.tr('thisMonth'),
-                onTap: () => setState(() => _selectedIndex = 5),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(
-              child: AnimatedStatCard(
-                title: context.tr('dashEvents'),
-                value: _upcomingEvents == null ? '—' : '$_upcomingEvents',
-                icon: Icons.event_rounded,
-                iconColor: AppColors.warning,
-                subtitle: context.tr('dashUpcoming'),
-                onTap: () {
-                  if (_canAccessTab(user, 8)) {
-                    setState(() => _selectedIndex = 8);
-                  }
-                },
-              ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: AnimatedStatCard(
-                title: context.tr('notifications'),
-                value: '${context.watch<NotificationController>().unread}',
-                icon: Icons.notifications_rounded,
-                iconColor: AppColors.secondary,
-                subtitle: context.tr('dashUnread'),
-                onTap: () => _openNotifications(user),
-              ),
-            ),
-          ],
-        ),
-        if (_incompleteChoirs > 0)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.info_outline,
-                  size: 16,
-                  color: AppColors.warning,
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    context.tr('dashSomeNotLoaded'),
-                    style: const TextStyle(
-                      color: AppColors.gray600,
-                      fontSize: 12,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-      ],
-    );
-  }
-
-  Widget _buildQuickActionsSection(UserModel user) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          context.tr('quickActions'),
-          style: const TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-            color: AppColors.gray800,
-          ),
-        ),
-        const SizedBox(height: 16),
-        GridView(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          // A fixed height, so a label that wraps to two lines (or larger
-          // text) still fits instead of overflowing the card.
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            crossAxisSpacing: 16,
-            mainAxisSpacing: 16,
-            mainAxisExtent: 150,
-          ),
-          children: _getQuickActions(user),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildRecentActivitySection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          context.tr('recentActivity'),
-          style: const TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-            color: AppColors.gray800,
-          ),
-        ),
-        const SizedBox(height: 16),
-        GlassCard(
-          child: _isDashboardLoading
-              ? const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(20),
-                    child: CircularProgressIndicator(
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                        AppColors.primary,
-                      ),
-                    ),
-                  ),
-                )
-              : _recentActivities.isEmpty
-              ? Column(
-                  children: [
-                    const Icon(
-                      Icons.timeline_rounded,
-                      size: 48,
-                      color: AppColors.gray400,
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      context.tr('noRecentActivity'),
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.gray600,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      context.tr('activityWillAppear'),
-                      style: const TextStyle(
-                        color: AppColors.gray500,
-                        fontSize: 14,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                )
-              : Column(
-                  children: _recentActivities
-                      .take(5)
-                      .map((activity) => _buildActivityItem(activity))
-                      .toList(),
-                ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildActivityItem(ActivityModel activity) {
-    IconData icon;
-    Color iconColor;
-
-    switch (activity.type) {
-      case ActivityType.memberJoined:
-        icon = Icons.person_add_rounded;
-        iconColor = AppColors.primary;
-        break;
-      case ActivityType.attendanceRecorded:
-        icon = Icons.check_circle_rounded;
-        iconColor = AppColors.success;
-        break;
-      case ActivityType.paymentReceived:
-        icon = Icons.payment_rounded;
-        iconColor = AppColors.warning;
-        break;
-      case ActivityType.choirUpdated:
-        icon = Icons.music_note_rounded;
-        iconColor = AppColors.secondary;
-        break;
-      case ActivityType.eventCreated:
-        icon = Icons.event_rounded;
-        iconColor = AppColors.accent;
-        break;
-      default:
-        icon = Icons.info_rounded;
-        iconColor = AppColors.gray500;
-    }
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        children: [
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              color: iconColor.withValues(alpha: 0.1),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, size: 16, color: iconColor),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  activity.title.startsWith('dashAct_')
-                      ? context.tr(activity.title)
-                      : activity.title,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.gray800,
-                  ),
-                ),
-                if (activity.description.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    activity.description,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppColors.gray500,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ],
-            ),
-          ),
-          Text(
-            _formatActivityTime(activity.timestamp),
-            style: const TextStyle(fontSize: 12, color: AppColors.gray400),
+        joinStatus,
+        if (!_isNewMemberWithoutChoir(user)) ...[
+          const SizedBox(height: 16),
+          UpcomingEventsCard(
+            onSeeAll: () => setState(() => _selectedIndex = 8),
           ),
         ],
+        ...attention,
+        if (!_isNewMemberWithoutChoir(user)) ...[
+          // Members see their own numbers, never the choir's.
+          const SizedBox(height: 24),
+          const MemberSummaryCard(),
+          const SizedBox(height: 16),
+          const MyMembershipCard(),
+          const SizedBox(height: 16),
+          const MyRequestsCard(),
+          const SizedBox(height: 16),
+          DashAnnouncementsPanel(
+            announcements: _announcements,
+            loading: _isDashboardLoading,
+            onOpen: () => setState(() => _selectedIndex = 7),
+            onRetry: _loadDashboardData,
+          ),
+          const SizedBox(height: 20),
+          DashQuickActions(actions: _memberActions(user)),
+        ],
+        const SizedBox(height: 100), // Space for the button
+      ],
+    );
+  }
+
+  /// The shortcuts this person may use, from what they may do anywhere.
+  List<DashActionItem> _dashActions(UserModel user) {
+    final may = {
+      for (final p in ChoirPermission.values)
+        if (_can(user, p)) p,
+    };
+    return [
+      for (final action in dashActionsFor(may))
+        switch (action) {
+          DashAction.registerMember => DashActionItem(
+            icon: Icons.person_add_alt_1_rounded,
+            label: context.tr('addMember'),
+            onTap: _showAddMemberOptions,
+          ),
+          DashAction.manageMembers => DashActionItem(
+            icon: Icons.groups_rounded,
+            label: context.tr('dashActManageMembers'),
+            onTap: () => setState(() => _selectedIndex = 2),
+          ),
+          DashAction.approveJoinRequests => DashActionItem(
+            icon: Icons.how_to_reg_rounded,
+            label: context.tr('dashActApprove'),
+            onTap: () => setState(() => _selectedIndex = 1),
+          ),
+          DashAction.takeAttendance => DashActionItem(
+            icon: Icons.fact_check_rounded,
+            label: context.tr('takeAttendance'),
+            onTap: () => setState(() => _selectedIndex = 4),
+          ),
+          DashAction.recordPayment => DashActionItem(
+            icon: Icons.payments_rounded,
+            label: context.tr('recordPayment'),
+            onTap: () => setState(() => _selectedIndex = 5),
+          ),
+          DashAction.createEvent => DashActionItem(
+            icon: Icons.event_available_rounded,
+            label: context.tr('dashActCreateEvent'),
+            onTap: _createEvent,
+          ),
+          DashAction.addSong => DashActionItem(
+            icon: Icons.library_music_rounded,
+            label: context.tr('dashActAddSong'),
+            onTap: () => Get.to(() => const AddMusicScreen()),
+          ),
+          DashAction.viewReports => DashActionItem(
+            icon: Icons.analytics_rounded,
+            label: context.tr('viewReports'),
+            onTap: () => setState(() => _selectedIndex = 6),
+          ),
+        },
+    ];
+  }
+
+  /// What a person with no staff role can open: their own records and the
+  /// choir's shared places.
+  List<DashActionItem> _memberActions(UserModel user) => [
+    DashActionItem(
+      icon: Icons.fact_check_rounded,
+      label: context.tr('portalMyAttendance'),
+      onTap: () => setState(() => _selectedIndex = 4),
+    ),
+    DashActionItem(
+      icon: Icons.payments_rounded,
+      label: context.tr('portalMyContributions'),
+      onTap: () => setState(() => _selectedIndex = 5),
+    ),
+    DashActionItem(
+      icon: Icons.library_music_rounded,
+      label: context.tr('dashMusic'),
+      onTap: () => setState(() => _selectedIndex = 3),
+    ),
+    DashActionItem(
+      icon: Icons.campaign_rounded,
+      label: context.tr('portalAnnouncements'),
+      onTap: () => setState(() => _selectedIndex = 7),
+    ),
+    if (_canAccessTab(user, 8))
+      DashActionItem(
+        icon: Icons.event_rounded,
+        label: context.tr('evEvents'),
+        onTap: () => setState(() => _selectedIndex = 8),
+      ),
+    DashActionItem(
+      icon: Icons.person_rounded,
+      label: context.tr('myProfile'),
+      onTap: _showProfile,
+    ),
+  ];
+
+  bool _canCreateEvents(UserModel user) =>
+      _can(user, ChoirPermission.manageEvents) ||
+      _can(user, ChoirPermission.manageCommitteeEvents) ||
+      _can(user, ChoirPermission.manageRehearsals);
+
+  /// Opens the new-event form for the choir shown in the header.
+  Future<void> _createEvent() async {
+    final choirController = context.read<ChoirController>();
+    final choir =
+        choirController.selectedChoir ??
+        (choirController.choirs.isEmpty ? null : choirController.choirs.first);
+    if (choir == null) return;
+    final categories = await EventService().categories(choir.id);
+    if (!mounted) return;
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) =>
+            EventFormScreen(choirId: choir.id, categories: categories),
+      ),
+    );
+    if (saved == true && mounted) await _loadDashboardData();
+  }
+
+  void _openEvent(EventBrief brief) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            EventDetailScreen(event: EventModel.fromJson(brief.row)),
       ),
     );
   }
 
-  String _formatActivityTime(DateTime dateTime) {
-    final now = DateTime.now();
-    final difference = now.difference(dateTime);
-
-    if (difference.inDays > 0) {
-      return '${difference.inDays}${context.tr('dashDaysAgoSuffix')}';
-    } else if (difference.inHours > 0) {
-      return '${difference.inHours}${context.tr('dashHoursAgoSuffix')}';
-    } else if (difference.inMinutes > 0) {
-      return '${difference.inMinutes}${context.tr('dashMinutesAgoSuffix')}';
-    } else {
-      return context.tr('dashJustNow');
-    }
-  }
+  bool _isNewMemberWithoutChoir(UserModel user) =>
+      !_isDashboardLoading &&
+      user.role == UserRole.choirMember &&
+      context.read<ChoirController>().choirs.isEmpty;
 
   /// The phone bar shows at most five places. With more than that, the last
   /// slot is "More", which opens the rest in a sheet.
