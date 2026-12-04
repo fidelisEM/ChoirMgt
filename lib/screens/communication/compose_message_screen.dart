@@ -8,7 +8,9 @@ import '../../controllers/communication_controller.dart';
 import '../../controllers/member_controller.dart';
 import '../../models/communication_model.dart';
 import '../../theme/app_colors.dart';
+import '../../services/choir_settings_service.dart';
 import '../../utils/app_translations.dart';
+import '../../utils/choir_settings.dart';
 import '../../controllers/my_choir_permissions.dart';
 import '../../utils/choir_permissions.dart';
 import '../../utils/helpers.dart';
@@ -193,6 +195,38 @@ class _ComposeMessageScreenState extends State<ComposeMessageScreen> {
     super.dispose();
   }
 
+  Future<void> _pickTemplate() async {
+    final choir = context.read<ChoirController>().selectedChoir;
+    if (choir == null) return;
+    final templates = await ChoirSettingsService().templates(choir.id);
+    if (!mounted) return;
+    final chosen = await showModalBottomSheet<MessageTemplate>(
+      context: context,
+      builder: (sheet) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            for (final t in templates)
+              ListTile(
+                title: Text(sheet.tr(templateNameKey(t.key))),
+                subtitle: Text(
+                  t.subject,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                onTap: () => Navigator.pop(sheet, t),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (chosen == null) return;
+    setState(() {
+      _subjectController.text = chosen.subject;
+      _contentController.text = chosen.body;
+    });
+  }
+
   bool get isEditing => widget.editMessage != null;
   bool get isReplying => widget.replyTo != null;
   bool get isForwarding => widget.forwardFrom != null;
@@ -212,6 +246,14 @@ class _ComposeMessageScreenState extends State<ComposeMessageScreen> {
         ),
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
+        actions: [
+          if (!isEditing && !isReplying && !isForwarding)
+            IconButton(
+              tooltip: context.tr('csUseTemplate'),
+              icon: const Icon(Icons.article_outlined),
+              onPressed: _pickTemplate,
+            ),
+        ],
       ),
       body: Container(
         decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),

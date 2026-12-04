@@ -11,6 +11,7 @@ import '../../utils/app_translations.dart';
 import '../../utils/helpers.dart';
 import '../../widgets/custom_widgets.dart';
 import '../payments/schedules_screen.dart';
+import 'choir_settings_panels.dart';
 import 'member_roles_screen.dart';
 import '../../widgets/page_column.dart';
 
@@ -32,7 +33,6 @@ class _ChoirSettingsScreenState extends State<ChoirSettingsScreen> {
   bool _isPublic = true;
   bool _allowSelfRegistration = false;
   bool _requireApproval = true;
-  bool _autoReminders = true;
   bool _isLoading = false;
 
   @override
@@ -172,24 +172,13 @@ class _ChoirSettingsScreenState extends State<ChoirSettingsScreen> {
               Card(
                 child: Column(
                   children: [
-                    SwitchListTile(
-                      title: Text(context.tr('settingsAutomaticReminders')),
-                      subtitle: Text(
-                        context.tr('settingsAutomaticRemindersDesc'),
-                      ),
-                      value: _autoReminders,
-                      onChanged: (value) {
-                        setState(() => _autoReminders = value);
-                      },
-                    ),
-                    const Divider(height: 1),
                     ListTile(
                       title: Text(context.tr('settingsReminderSchedule')),
                       subtitle: Text(
                         context.tr('settingsReminderScheduleDesc'),
                       ),
                       trailing: const Icon(Icons.chevron_right),
-                      onTap: () => _configureReminders(),
+                      onTap: _configureReminders,
                     ),
                     const Divider(height: 1),
                     ListTile(
@@ -198,7 +187,7 @@ class _ChoirSettingsScreenState extends State<ChoirSettingsScreen> {
                         context.tr('settingsNotificationTemplatesDesc'),
                       ),
                       trailing: const Icon(Icons.chevron_right),
-                      onTap: () => _configureTemplates(),
+                      onTap: _configureTemplates,
                     ),
                   ],
                 ),
@@ -224,7 +213,7 @@ class _ChoirSettingsScreenState extends State<ChoirSettingsScreen> {
                       ),
                       leading: const Icon(Icons.check_circle),
                       trailing: const Icon(Icons.chevron_right),
-                      onTap: () => _configureAttendance(),
+                      onTap: _configureAttendance,
                     ),
                     const Divider(height: 1),
                     ListTile(
@@ -364,104 +353,11 @@ class _ChoirSettingsScreenState extends State<ChoirSettingsScreen> {
   }
 
   void _configureReminders() {
-    Get.dialog(
-      AlertDialog(
-        title: Text(context.tr('settingsReminderSchedule')),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.event),
-              title: Text(context.tr('settingsEventReminders')),
-              subtitle: Text(context.tr('settingsEventRemindersDesc')),
-              trailing: const Switch(value: true, onChanged: null),
-            ),
-            ListTile(
-              leading: const Icon(Icons.payment),
-              title: Text(context.tr('settingsPaymentReminders')),
-              subtitle: Text(context.tr('settingsPaymentRemindersDueDesc')),
-              trailing: const Switch(value: true, onChanged: null),
-            ),
-            ListTile(
-              leading: const Icon(Icons.check_circle),
-              title: Text(context.tr('settingsAttendanceReminders')),
-              subtitle: Text(
-                context.tr('settingsAttendanceRemindersPracticeDesc'),
-              ),
-              trailing: const Switch(value: false, onChanged: null),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Get.back(),
-            child: Text(context.tr('close')),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Get.back();
-              Helpers.showSuccessSnackbar(
-                context.tr('settingsReminderScheduleUpdated'),
-              );
-            },
-            child: Text(context.tr('save')),
-          ),
-        ],
-      ),
-    );
+    Get.to(() => ReminderSettingsScreen(choir: widget.choir));
   }
 
   void _configureTemplates() {
-    Get.dialog(
-      AlertDialog(
-        title: Text(context.tr('settingsMessageTemplates')),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(context.tr('settingsAvailableTemplates')),
-            const SizedBox(height: 12),
-            ListTile(
-              leading: const Icon(Icons.event_note),
-              title: Text(context.tr('settingsTemplateEventReminder')),
-              subtitle: Text(context.tr('settingsTemplateEventReminderDesc')),
-            ),
-            ListTile(
-              leading: const Icon(Icons.attach_money),
-              title: Text(context.tr('settingsTemplatePaymentDue')),
-              subtitle: Text(context.tr('settingsTemplatePaymentDueDesc')),
-            ),
-            ListTile(
-              leading: const Icon(Icons.celebration),
-              title: Text(context.tr('settingsTemplateWelcomeMessage')),
-              subtitle: Text(context.tr('settingsTemplateWelcomeMessageDesc')),
-            ),
-            ListTile(
-              leading: const Icon(Icons.info),
-              title: Text(context.tr('settingsTemplateGeneralAnnouncement')),
-              subtitle: Text(
-                context.tr('settingsTemplateGeneralAnnouncementDesc'),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Get.back(),
-            child: Text(context.tr('close')),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Get.back();
-              Helpers.showInfoSnackbar(
-                context.tr('settingsTemplateEditorComingSoon'),
-              );
-            },
-            child: Text(context.tr('settingsEditTemplates')),
-          ),
-        ],
-      ),
-    );
+    Get.to(() => TemplatesScreen(choir: widget.choir));
   }
 
   void _manageMemberRoles() {
@@ -469,46 +365,7 @@ class _ChoirSettingsScreenState extends State<ChoirSettingsScreen> {
   }
 
   void _configureAttendance() {
-    Get.dialog(
-      AlertDialog(
-        title: Text(context.tr('settingsAttendanceSettings')),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.timer),
-              title: Text(context.tr('settingsGracePeriod')),
-              subtitle: Text(context.tr('settingsGracePeriodDesc')),
-            ),
-            ListTile(
-              leading: const Icon(Icons.notifications),
-              title: Text(context.tr('settingsAutoReminders')),
-              subtitle: Text(context.tr('settingsAutoRemindersDesc')),
-            ),
-            ListTile(
-              leading: const Icon(Icons.qr_code),
-              title: Text(context.tr('settingsQrCodeCheckIn')),
-              subtitle: Text(context.tr('settingsQrCodeCheckInDesc')),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Get.back(),
-            child: Text(context.tr('close')),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Get.back();
-              Helpers.showSuccessSnackbar(
-                context.tr('settingsAttendanceSettingsUpdated'),
-              );
-            },
-            child: Text(context.tr('save')),
-          ),
-        ],
-      ),
-    );
+    Get.to(() => AttendanceSettingsScreen(choir: widget.choir));
   }
 
   /// Fees and payment options are set up where they really work: the

@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../controllers/attendance_controller.dart';
 import '../../controllers/auth_controller.dart';
 import '../../models/models.dart';
+import '../../services/choir_settings_service.dart';
 import '../../utils/app_translations.dart';
 import '../../widgets/page_column.dart';
 
@@ -23,6 +24,17 @@ class _CreateSessionScreenState extends State<CreateSessionScreen> {
   bool _isLoading = false;
 
   final List<EventType> _eventTypes = EventType.values;
+
+  // The choir's own default; 15 until it has been read (or if it cannot be).
+  int _graceDefault = 15;
+
+  @override
+  void initState() {
+    super.initState();
+    ChoirSettingsService().load(widget.choirId).then((s) {
+      if (mounted && s != null) setState(() => _graceDefault = s.graceMinutes);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -151,6 +163,7 @@ class _CreateSessionScreenState extends State<CreateSessionScreen> {
                             const SizedBox(height: 16),
 
                             FormBuilderSlider(
+                              key: ValueKey('grace$_graceDefault'),
                               name: 'graceMinutes',
                               decoration: InputDecoration(
                                 labelText: context.tr('attGracePeriodLabel'),
@@ -158,7 +171,7 @@ class _CreateSessionScreenState extends State<CreateSessionScreen> {
                               ),
                               min: 5,
                               max: 60,
-                              initialValue: 15,
+                              initialValue: _graceDefault.toDouble(),
                               divisions: 11,
                               valueWidget: (value) => Text(
                                 '$value ${context.tr('attMinutesSuffix')}',
