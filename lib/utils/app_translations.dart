@@ -2738,6 +2738,8 @@ class AppTranslations {
       'profileImageSelectError': 'Error selecting image',
       'profileUploadFailed': 'Failed to upload profile picture',
       'profileUpdatedSuccess': 'Profile updated successfully',
+      'profileEmailConfirm':
+          'Profile saved. Check your new email inbox and confirm the address to finish changing it.',
       'profileUpdateFailed': 'Failed to update profile',
       'profileDeleteAccountConfirm':
           'Are you absolutely sure you want to delete your account? This cannot be undone. Your sign-in and personal details are removed and you leave your choirs. Choirs keep their attendance and payment records, without your name.',
@@ -6763,6 +6765,8 @@ class AppTranslations {
       'profileImageSelectError': 'Hitilafu katika kuchagua picha',
       'profileUploadFailed': 'Imeshindikana kupakia picha ya wasifu',
       'profileUpdatedSuccess': 'Wasifu umesasishwa kwa mafanikio',
+      'profileEmailConfirm':
+          'Wasifu umehifadhiwa. Angalia barua pepe yako mpya na uthibitishe anwani ili kukamilisha mabadiliko.',
       'profileUpdateFailed': 'Imeshindikana kusasisha wasifu',
       'profileDeleteAccountConfirm':
           'Una uhakika kabisa unataka kufuta akaunti yako? Kitendo hiki hakiwezi kutenduliwa. Hutaweza kuingia tena, taarifa zako binafsi zitaondolewa na utaondoka kwenye kwaya zako. Kwaya zitabaki na kumbukumbu za mahudhurio na malipo, bila jina lako.',

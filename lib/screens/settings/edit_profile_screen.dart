@@ -493,7 +493,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           _selectedImageName = null;
         });
 
-        Helpers.showSuccessSnackbar(context.tr('profileUpdatedSuccess'));
+        Helpers.showSuccessSnackbar(
+          authController.emailChangePending
+              ? context.tr('profileEmailConfirm')
+              : context.tr('profileUpdatedSuccess'),
+        );
         // Delay navigation to avoid navigation stack issues during rebuild
         Future.delayed(const Duration(milliseconds: 100), () {
           if (mounted) {

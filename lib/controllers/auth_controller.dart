@@ -216,6 +216,12 @@ class AuthController extends ChangeNotifier {
     signOut: signOut,
   );
 
+  bool _emailChangePending = false;
+
+  /// True after a profile save that asked for a new email address: the
+  /// address changes once the person confirms it from their inbox.
+  bool get emailChangePending => _emailChangePending;
+
   Future<bool> updateProfile({
     String? displayName,
     String? phoneNumber,
@@ -226,7 +232,7 @@ class AuthController extends ChangeNotifier {
       _setLoading(true);
       _clearError();
 
-      await _authService.updateProfile(
+      _emailChangePending = await _authService.updateProfile(
         displayName: displayName,
         phoneNumber: phoneNumber,
         profileImageUrl: profileImageUrl,
