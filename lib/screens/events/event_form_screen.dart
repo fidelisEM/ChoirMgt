@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/my_choir_permissions.dart';
 import '../../models/models.dart';
+import '../../utils/event_directory.dart';
 import '../../services/event_service.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/app_translations.dart';
@@ -40,6 +41,15 @@ class _EventFormScreenState extends State<EventFormScreen> {
     text: widget.event?.description ?? '',
   );
   late final _venue = TextEditingController(text: widget.event?.venue ?? '');
+  late final _address = TextEditingController(
+    text: widget.event?.address ?? '',
+  );
+  late final _organizer = TextEditingController(
+    text: widget.event?.organizer ?? '',
+  );
+  late final _contact = TextEditingController(
+    text: widget.event?.contact ?? '',
+  );
   late final _capacity = TextEditingController(
     text: widget.event?.capacity?.toString() ?? '',
   );
@@ -77,7 +87,17 @@ class _EventFormScreenState extends State<EventFormScreen> {
 
   @override
   void dispose() {
-    for (final c in [_title, _description, _venue, _capacity, _links, _weeks]) {
+    for (final c in [
+      _title,
+      _description,
+      _venue,
+      _address,
+      _organizer,
+      _contact,
+      _capacity,
+      _links,
+      _weeks,
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -123,8 +143,14 @@ class _EventFormScreenState extends State<EventFormScreen> {
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
-    if (_ends != null && !_ends!.isAfter(_starts)) {
-      Helpers.showErrorSnackbar(context.tr('evEndBeforeStart'));
+    final problem = eventDateProblem(
+      starts: _starts,
+      ends: _ends,
+      deadline: _deadline,
+      registration: _registration,
+    );
+    if (problem != null) {
+      Helpers.showErrorSnackbar(context.tr(problem));
       return;
     }
     final user = context.read<AuthController>().currentUser;
@@ -137,6 +163,9 @@ class _EventFormScreenState extends State<EventFormScreen> {
       title: _title.text,
       description: _description.text,
       venue: _venue.text,
+      address: _address.text,
+      organizer: _organizer.text,
+      contact: _contact.text,
       startsAt: _starts,
       endsAt: _ends,
       status: _status,
@@ -308,6 +337,35 @@ class _EventFormScreenState extends State<EventFormScreen> {
                       decoration: InputDecoration(
                         labelText: context.tr('evVenue'),
                         prefixIcon: const Icon(Icons.place_outlined),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    TextFormField(
+                      controller: _address,
+                      maxLines: 2,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: InputDecoration(
+                        labelText: context.tr('evAddress'),
+                        helperText: context.tr('evAddressHelp'),
+                        prefixIcon: const Icon(Icons.map_outlined),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    TextFormField(
+                      controller: _organizer,
+                      textCapitalization: TextCapitalization.words,
+                      decoration: InputDecoration(
+                        labelText: context.tr('evOrganizer'),
+                        helperText: context.tr('evOrganizerHelp'),
+                        prefixIcon: const Icon(Icons.badge_outlined),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    TextFormField(
+                      controller: _contact,
+                      decoration: InputDecoration(
+                        labelText: context.tr('evContact'),
+                        prefixIcon: const Icon(Icons.contact_phone_outlined),
                       ),
                     ),
                     if (!_editing) ...[

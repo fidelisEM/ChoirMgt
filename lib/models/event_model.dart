@@ -95,6 +95,13 @@ class EventModel {
     this.attendanceSessionId,
     this.createdBy,
     this.category,
+    this.organizer = '',
+    this.contact = '',
+    this.address = '',
+    this.creatorName,
+    this.phase,
+    this.going,
+    this.attendance,
   });
 
   factory EventModel.fromJson(Map<String, dynamic> json) {
@@ -124,6 +131,15 @@ class EventModel {
       seriesId: json['series_id'] as String?,
       attendanceSessionId: json['attendance_session_id'] as String?,
       createdBy: json['created_by'] as String?,
+      organizer: (json['organizer'] ?? '') as String,
+      contact: (json['contact'] ?? '') as String,
+      address: (json['address'] ?? '') as String,
+      creatorName: json['creator_name'] as String?,
+      phase: json['phase'] as String?,
+      going: (json['going'] as num?)?.toInt(),
+      attendance: json['attendance'] is Map
+          ? Map<String, dynamic>.from(json['attendance'] as Map)
+          : null,
       category: category is Map
           ? EventCategory.fromJson(Map<String, dynamic>.from(category))
           : null,
@@ -150,6 +166,28 @@ class EventModel {
   final String? attendanceSessionId;
   final String? createdBy;
   final EventCategory? category;
+
+  /// Optional organiser details; empty when not given.
+  final String organizer;
+  final String contact;
+  final String address;
+
+  /// Who created the event: shown as the organiser when none is named.
+  final String? creatorName;
+
+  /// upcoming, ongoing, completed, cancelled or draft, as worked out by the
+  /// database from its clock. Null on events not read through the list.
+  final String? phase;
+
+  /// People who said they are going and have a place; null if not read.
+  final int? going;
+
+  /// Present, late, absent and excused counts of the linked attendance
+  /// session, only for people allowed to see them.
+  final Map<String, dynamic>? attendance;
+
+  String get organizerName =>
+      organizer.trim().isNotEmpty ? organizer.trim() : (creatorName ?? '');
 
   bool get isCancelled => status == EventStatus.cancelled;
   bool get isDraft => status == EventStatus.draft;

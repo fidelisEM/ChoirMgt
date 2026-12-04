@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
 import '../models/models.dart';
+import '../utils/event_directory.dart';
 import '../utils/event_helpers.dart';
 import '../utils/paged_query.dart';
 import 'attendance_service.dart';
@@ -63,6 +64,115 @@ class EventService {
     }
   }
 
+  static String _iso(DateTime d) => d.toUtc().toIso8601String();
+
+  /// The choir's event counts, or null when they cannot be read. The
+  /// database counts and works out each event's phase from its own clock.
+  Future<EventSummary?> summary(String choirId) async {
+    try {
+      final r = await _supabase.rpc(
+        'events_summary',
+        params: {'p_choir': choirId},
+      );
+      return EventSummary.fromJson(Map<String, dynamic>.from(r as Map));
+    } catch (e) {
+      debugPrint('Events: summary: $e');
+      return null;
+    }
+  }
+
+  /// One page of events that match [query]. Throws if the person may not see
+  /// this choir's events, or the read fails.
+  Future<EventPage> page(String choirId, EventQuery query) async {
+    final r = await _supabase.rpc(
+      'events_page',
+      params: {
+        'p_choir': choirId,
+        'p_phase': query.phase,
+        'p_category': query.categoryId,
+        'p_from': query.from == null ? null : _iso(query.from!),
+        'p_to': query.to == null ? null : _iso(query.to!),
+        'p_query': query.text.trim().isEmpty ? null : query.text.trim(),
+        'p_venue': query.venue.trim().isEmpty ? null : query.venue.trim(),
+        'p_organizer': query.organizer.trim().isEmpty
+            ? null
+            : query.organizer.trim(),
+        'p_sort': query.sort.value,
+        'p_desc': query.descending,
+        'p_limit': query.pageSize,
+        'p_offset': query.page * query.pageSize,
+      },
+    );
+    return EventPage.fromJson(Map<String, dynamic>.from(r as Map));
+  }
+
+  /// Every event that matches [query], all pages, for an export.
+  Future<List<EventModel>> all(String choirId, EventQuery query) async {
+    final out = <EventModel>[];
+    for (var p = 0; ; p++) {
+      final next = await page(choirId, query.copyWith(page: p, pageSize: 200));
+      out.addAll(next.rows);
+      if (out.length >= next.total || next.rows.isEmpty) return out;
+    }
+  }
+
+  /// What was changed about an event, newest first, with who changed it. Empty
+  /// for someone who may not see it, or when it cannot be read.
+  Future<List<EventChange>> history(String eventId, {int limit = 40}) async {
+    try {
+      final rows = await _supabase
+          .from('event_audit')
+          .select('field, old_value, new_value, changed_at, changed_by')
+          .eq('event_id', eventId)
+          .order('changed_at', ascending: false)
+          .limit(limit);
+      final ids = {
+        for (final r in rows)
+          if (r['changed_by'] != null) '${r['changed_by']}',
+      };
+      final names = <String, String>{};
+      if (ids.isNotEmpty) {
+        final users = await _supabase
+            .from('users')
+            .select('id, full_name')
+            .inFilter('id', ids.toList());
+        for (final u in users) {
+          names['${u['id']}'] = '${u['full_name'] ?? ''}';
+        }
+      }
+      return [
+        for (final r in rows)
+          EventChange(
+            field: '${r['field']}',
+            at:
+                DateTime.tryParse('${r['changed_at']}')?.toLocal() ??
+                DateTime.now(),
+            oldValue: r['old_value'] as String?,
+            newValue: r['new_value'] as String?,
+            by: names['${r['changed_by']}'],
+          ),
+      ];
+    } catch (e) {
+      debugPrint('Events: history: $e');
+      return const [];
+    }
+  }
+
+  /// One event, fresh from the database; null when it cannot be read.
+  Future<EventModel?> one(String eventId) async {
+    try {
+      final row = await _supabase
+          .from('events')
+          .select(_eventSelect)
+          .eq('id', eventId)
+          .maybeSingle();
+      return row == null ? null : EventModel.fromJson(row);
+    } catch (e) {
+      debugPrint('Could not load the event: $e');
+      return null;
+    }
+  }
+
   Future<List<EventModel>> events(String choirId) async {
     try {
       // Read in pages, ordered by a unique column too: ascending by
@@ -91,6 +201,9 @@ class EventService {
     'title': e.title.trim(),
     'description': e.description.trim(),
     'venue': e.venue.trim(),
+    'address': e.address.trim().isEmpty ? null : e.address.trim(),
+    'organizer': e.organizer.trim().isEmpty ? null : e.organizer.trim(),
+    'contact': e.contact.trim().isEmpty ? null : e.contact.trim(),
     'starts_at': e.startsAt.toUtc().toIso8601String(),
     'ends_at': e.endsAt?.toUtc().toIso8601String(),
     'status': e.status.name,
@@ -279,41 +392,35 @@ class EventService {
 
   /// Makes an attendance session for [event] and links the two. Registration
   /// and attendance stay separate records: nothing is copied from the RSVPs.
+  /// Makes (or finds) the event's attendance session in one locked database
+  /// step and returns its id, or null if it could not be done.
+  Future<String?> startAttendance(String eventId) async {
+    try {
+      final id = await _supabase.rpc(
+        'start_event_attendance',
+        params: {'p_event': eventId},
+      );
+      return '$id';
+    } catch (e) {
+      debugPrint('Could not start the attendance session: $e');
+      return null;
+    }
+  }
+
   Future<AttendanceSessionModel?> createAttendanceSession(
     EventModel event, {
     required String leaderId,
   }) async {
     try {
-      final session = await AttendanceService().createSession(
-        choirId: event.choirId,
-        leaderId: leaderId,
-        date: event.startsAt,
-        startTime: event.startsAt,
-        eventType: _eventTypeFor(event.category),
-        title: event.title,
-        description: event.description.isEmpty ? null : event.description,
-      );
-      await _supabase
-          .from('events')
-          .update({'attendance_session_id': session.id})
-          .eq('id', event.id);
-      return session;
+      // One locked step in the database: it returns the event's session if it
+      // has one, or makes and links it, so two taps never make two.
+      final id = await startAttendance(event.id);
+      if (id == null) return null;
+      final sessions = await AttendanceService().getSessions(event.choirId);
+      return sessions.where((s) => s.id == id).firstOrNull;
     } catch (e) {
       debugPrint('Could not create the attendance session: $e');
       return null;
-    }
-  }
-
-  static EventType _eventTypeFor(EventCategory? category) {
-    switch (category?.key) {
-      case 'rehearsal':
-        return EventType.rehearsal;
-      case 'mass':
-        return EventType.service;
-      case 'meeting':
-        return EventType.meeting;
-      default:
-        return EventType.other;
     }
   }
 

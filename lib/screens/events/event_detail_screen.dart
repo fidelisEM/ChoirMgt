@@ -6,6 +6,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/my_choir_permissions.dart';
 import '../../models/models.dart';
+import '../../utils/attendance_figures.dart';
+import '../../utils/event_directory.dart';
 import '../../services/attendance_service.dart';
 import '../../services/event_service.dart';
 import '../../theme/app_colors.dart';
@@ -44,6 +46,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     maybe: 0,
   );
   List<EventCategory> _categories = [];
+  AttendanceCounts? _attendanceCounts;
+  List<EventChange> _history = [];
   bool _loading = true;
   bool _busy = false;
 
@@ -66,9 +70,16 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     _load();
   }
 
+  bool get _canSeeAttendance {
+    final perms = context.read<MyChoirPermissions>();
+    final choir = _event.choirId;
+    return _canOrganize ||
+        perms.can(ChoirPermission.takeAttendance, choir) ||
+        perms.can(ChoirPermission.viewReports, choir);
+  }
+
   Future<void> _load() async {
-    final events = await _service.events(_event.choirId);
-    final fresh = events.where((e) => e.id == _event.id).firstOrNull;
+    final fresh = await _service.one(_event.id);
     final rsvps = await _service.rsvps(_event.id);
     final counts = await _service.counts(
       _event.id,
@@ -76,7 +87,30 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     );
     final categories = await _service.categories(_event.choirId);
     if (!mounted) return;
+    final session = (fresh ?? _event).attendanceSessionId;
+    AttendanceCounts? attendance;
+    if (session != null && _canSeeAttendance) {
+      final marks = await _service.attendanceByUser(session);
+      var c = const AttendanceCounts();
+      for (final status in marks.values) {
+        c =
+            c +
+            AttendanceCounts(
+              present: status == 'present' ? 1 : 0,
+              late: status == 'late' ? 1 : 0,
+              absent: status == 'absent' ? 1 : 0,
+              excused: status == 'excused' ? 1 : 0,
+            );
+      }
+      attendance = c;
+    }
+    final history = _canOrganize
+        ? await _service.history(_event.id)
+        : const <EventChange>[];
+    if (!mounted) return;
     setState(() {
+      _attendanceCounts = attendance;
+      _history = history;
       if (fresh != null) _event = fresh;
       _all = rsvps;
       _mine = rsvps.where((r) => r.userId == _userId).firstOrNull;
@@ -214,6 +248,14 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     await _load();
   }
 
+  /// Only a draft or an upcoming event nobody has answered can be deleted;
+  /// anything with history is cancelled instead (the database enforces it).
+  bool get _canDelete =>
+      !_event.isCancelled &&
+      !_event.isPast(DateTime.now()) &&
+      _event.attendanceSessionId == null &&
+      _all.isEmpty;
+
   @override
   Widget build(BuildContext context) {
     final color = colorFromHex(_event.category?.color ?? '#94A3B8');
@@ -268,10 +310,11 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                     value: 'cancel',
                     child: Text(context.tr('evCancelEvent')),
                   ),
-                PopupMenuItem(
-                  value: 'delete',
-                  child: Text(context.tr('evDeleteEvent')),
-                ),
+                if (_canDelete)
+                  PopupMenuItem(
+                    value: 'delete',
+                    child: Text(context.tr('evDeleteEvent')),
+                  ),
               ],
             ),
         ],
@@ -334,6 +377,18 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                             _Info(Icons.schedule, eventWhen(_event)),
                             if (_event.venue.isNotEmpty)
                               _Info(Icons.place_outlined, _event.venue),
+                            if (_event.address.isNotEmpty)
+                              _Info(Icons.map_outlined, _event.address),
+                            if (_event.organizerName.isNotEmpty)
+                              _Info(
+                                Icons.badge_outlined,
+                                '${context.tr('evOrganizer')}: ${_event.organizerName}',
+                              ),
+                            if (_event.contact.isNotEmpty)
+                              _Info(
+                                Icons.contact_phone_outlined,
+                                '${context.tr('evContact')}: ${_event.contact}',
+                              ),
                             if (_event.seriesId != null)
                               _Info(Icons.repeat, context.tr('evSeries')),
                             if (_event.description.isNotEmpty) ...[
@@ -383,10 +438,135 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                         const SizedBox(height: 16),
                         _responses(context),
                       ],
+                      if (_canSeeAttendance && !_event.isDraft) ...[
+                        const SizedBox(height: 16),
+                        _attendanceCard(context),
+                      ],
+                      if (_canOrganize && _history.isNotEmpty) ...[
+                        const SizedBox(height: 16),
+                        _historyCard(context),
+                      ],
                     ],
                   ),
                 ),
         ),
+      ),
+    );
+  }
+
+  Widget _attendanceCard(BuildContext context) {
+    final c = _attendanceCounts;
+    Widget stat(String key, Object n, Color color) => Column(
+      children: [
+        Text(
+          '$n',
+          style: TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.w800,
+            color: color,
+          ),
+        ),
+        Text(context.tr(key), style: const TextStyle(fontSize: 12)),
+      ],
+    );
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: _card(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            context.tr('attendance'),
+            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
+          ),
+          const SizedBox(height: 8),
+          if (c == null)
+            Text(
+              context.tr(
+                _event.attendanceSessionId == null
+                    ? 'evNoAttendanceYet'
+                    : 'evAttendanceEmpty',
+              ),
+              style: const TextStyle(color: AppColors.gray500),
+            )
+          else ...[
+            Wrap(
+              spacing: 24,
+              runSpacing: 8,
+              children: [
+                stat('atPresent', c.present, AppColors.success),
+                stat('atLate', c.late, AppColors.warning),
+                stat('atAbsent', c.absent, AppColors.error),
+                stat('atExcused', c.excused, AppColors.primary),
+                stat(
+                  'atRate',
+                  c.rate == null ? '—' : '${c.rate!.toStringAsFixed(1)}%',
+                  AppColors.gray800,
+                ),
+              ],
+            ),
+          ],
+          if (_canOrganize || _event.attendanceSessionId != null) ...[
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: _busy ? null : _attendance,
+              icon: const Icon(Icons.how_to_reg_outlined),
+              label: Text(
+                _event.attendanceSessionId == null
+                    ? context.tr('evCreateAttendance')
+                    : context.tr('evOpenAttendance'),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _historyCard(BuildContext context) {
+    final f = DateFormat('d MMM y, HH:mm');
+    String show(String field, String? v) {
+      if (v == null || v.isEmpty) return '—';
+      final d = DateTime.tryParse(v);
+      if (d != null && (field.endsWith('_at') || field.endsWith('deadline'))) {
+        return f.format(d.toLocal());
+      }
+      if (field == 'status') return v;
+      return v;
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: _card(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            context.tr('evHistory'),
+            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
+          ),
+          const SizedBox(height: 8),
+          for (final c in _history)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${context.tr('evField_${c.field}')}: '
+                    '${show(c.field, c.oldValue)} → ${show(c.field, c.newValue)}',
+                  ),
+                  Text(
+                    '${f.format(c.at)}${c.by == null || c.by!.isEmpty ? '' : ' · ${c.by}'}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.gray500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
       ),
     );
   }
