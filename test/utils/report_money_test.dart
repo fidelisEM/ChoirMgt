@@ -16,6 +16,8 @@ CurrencyFinancials fin(String c, {double done = 100, double owed = 40}) =>
       byMethod: const {},
       byMonth: const {},
       topPayers: const [],
+      due: done + owed,
+      paid: done,
     );
 
 void main() {
@@ -70,7 +72,7 @@ void main() {
       }).single;
       final rate = b.rows.firstWhere((r) => r.percent);
       expect(b.text(rate), endsWith('%'));
-      expect(rate.value, closeTo(100 / 120 * 100, 0.01));
+      expect(rate.value, closeTo(100 / 140 * 100, 0.01));
     });
 
     test('a report with no figures gives no blocks', () {

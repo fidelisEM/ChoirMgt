@@ -81,12 +81,42 @@ void main() {
     expect(result['TZS']!.totalOutstanding, 7000.0);
   });
 
-  test('the collection rate is completed over everything recorded', () {
-    final result = financialsByCurrency([
-      payment(amount: 7000, status: 'completed'),
-      payment(amount: 3000, status: 'pending'),
-    ], const {});
+  test('the collection rate is what was paid over what was asked', () {
+    final result = financialsByCurrency(
+      [payment(amount: 7000, status: 'completed')],
+      {'TZS': (due: 10000.0, paid: 7000.0, outstanding: 3000.0)},
+    );
     expect(result['TZS']!.collectionRate, closeTo(70.0, 0.001));
+    // Pending money is not yet paid, so it does not raise the rate.
+    final withPending = financialsByCurrency(
+      [
+        payment(amount: 7000, status: 'completed'),
+        payment(amount: 3000, status: 'pending'),
+      ],
+      {'TZS': (due: 10000.0, paid: 7000.0, outstanding: 3000.0)},
+    );
+    expect(withPending['TZS']!.collectionRate, closeTo(70.0, 0.001));
+  });
+
+  test('with nothing asked there is no rate to show, only zero', () {
+    final result = financialsByCurrency([
+      payment(amount: 5000, status: 'completed'),
+    ], const {});
+    expect(result['TZS']!.collectionRate, 0);
+  });
+
+  test('failed, cancelled and reversed payments are not recorded money', () {
+    final result = financialsByCurrency([
+      payment(amount: 4000, status: 'completed'),
+      payment(amount: 9000, status: 'failed'),
+      payment(amount: 2000, status: 'reversed'),
+      payment(amount: 1000, status: 'pending'),
+    ], const {});
+    final f = result['TZS']!;
+    expect(f.totalAmount, 5000);
+    expect(f.completedAmount, 4000);
+    expect(f.pendingAmount, 1000);
+    expect(f.topPayers.fold<double>(0, (a, p) => a + p.amount), 4000);
   });
 
   test(

@@ -116,6 +116,82 @@ void main() {
     expect(members['m2']['absent'], sessionCount);
   });
 
+  test(
+    'a session with nothing recorded does not pull the average down',
+    () async {
+      final extra = {
+        'id': uuid(9999),
+        'choir_id': 'c1',
+        'date': '2026-01-02',
+        'event_type': 'rehearsal',
+        'title': 'Nobody marked',
+      };
+      sessions.add(extra);
+      addTearDown(() => sessions.remove(extra));
+      final report = await ReportService().generateAttendanceReport(
+        choirId: 'c1',
+      );
+      expect((report['summary'] as Map)['total_sessions'], sessionCount + 1);
+      // Still two in three: the empty session has no marks to count.
+      expect(
+        (report['summary'] as Map)['avg_attendance_rate'],
+        closeTo(200 / 3, 0.001),
+      );
+    },
+  );
+
+  test(
+    'the average is over all marks together, excused counted as not attending',
+    () async {
+      final extraRecords = [
+        for (var j = 0; j < 3; j++)
+          {
+            'id': uuid(300000 + j),
+            'session_id': uuid(0),
+            'member_id': 'x$j',
+            'status': 'excused',
+            'choir_members': {'registration_number': 'X$j', 'users': {}},
+          },
+      ];
+      records.addAll(extraRecords);
+      addTearDown(() => records.removeWhere(extraRecords.contains));
+      final report = await ReportService().generateAttendanceReport(
+        choirId: 'c1',
+      );
+      // 250 x (present, late, absent) + 3 excused: 500 attended of 753 marks.
+      expect(
+        (report['summary'] as Map)['avg_attendance_rate'],
+        closeTo(500 / 753 * 100, 0.001),
+      );
+    },
+  );
+
+  test(
+    'the financial report reaches the end of the last day and starts at the right instant',
+    () async {
+      await ReportService().generateFinancialReport(
+        choirId: 'c1',
+        fromDate: DateTime(2026, 12, 1),
+        toDate: DateTime(2026, 12, 31),
+      );
+      final request = requests.lastWhere((u) => u.path.endsWith('/payments'));
+      final limits = request.queryParametersAll['payment_date'] ?? const [];
+      final from = DateTime.parse(
+        limits.firstWhere((v) => v.startsWith('gte.')).substring(4),
+      );
+      final to = DateTime.parse(
+        limits.firstWhere((v) => v.startsWith('lt.')).substring(3),
+      );
+      // Real instants, not clock times without a zone.
+      expect(limits.every((v) => v.endsWith('Z')), isTrue);
+      expect(from, DateTime(2026, 12, 1).toUtc());
+      // "Up to the 31st" means before the start of 1 January: the whole of the
+      // 31st is inside the period.
+      expect(to, DateTime(2027, 1, 1).toUtc());
+      expect(limits.any((v) => v.startsWith('lte.')), isFalse);
+    },
+  );
+
   test('a choir with no sessions makes no record requests', () async {
     final none = sessions.toList();
     sessions.clear();

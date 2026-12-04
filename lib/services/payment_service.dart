@@ -1,3 +1,4 @@
+import '../utils/report_dates.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../utils/paged_query.dart';
 import '../models/models.dart';
@@ -142,10 +143,10 @@ class PaymentService {
           .eq('choir_id', choirId);
 
       if (fromDate != null) {
-        query = query.gte('payment_date', fromDate.toIso8601String());
+        query = query.gte('payment_date', periodStart(fromDate));
       }
       if (toDate != null) {
-        query = query.lte('payment_date', toDate.toIso8601String());
+        query = query.lt('payment_date', periodEndExclusive(toDate));
       }
       if (status != null) {
         query = query.eq('status', _enumName(status));
@@ -186,11 +187,11 @@ class PaymentService {
           .eq('member_id', memberId);
 
       if (fromDate != null) {
-        query = query.gte('payment_date', fromDate.toIso8601String());
+        query = query.gte('payment_date', periodStart(fromDate));
       }
 
       if (toDate != null) {
-        query = query.lte('payment_date', toDate.toIso8601String());
+        query = query.lt('payment_date', periodEndExclusive(toDate));
       }
 
       final response = await query.order('payment_date', ascending: false);

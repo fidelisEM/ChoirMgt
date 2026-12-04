@@ -1,3 +1,5 @@
+import '../utils/report_dates.dart';
+import '../utils/attendance_figures.dart';
 import '../utils/report_money.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../utils/financial_report_calc.dart';
@@ -149,10 +151,10 @@ class ReportService {
       // on the attendance report at all: every session ever recorded was
       // always included regardless of the range picked.
       if (fromDate != null) {
-        sessionsQuery = sessionsQuery.gte('date', fromDate.toIso8601String());
+        sessionsQuery = sessionsQuery.gte('date', dateOnly(fromDate));
       }
       if (toDate != null) {
-        sessionsQuery = sessionsQuery.lte('date', toDate.toIso8601String());
+        sessionsQuery = sessionsQuery.lte('date', dateOnly(toDate));
       }
 
       // Read in pages so a long-running choir is not cut at the server's
@@ -177,7 +179,6 @@ class ReportService {
         for (final session in sessions)
           '${session['id']}': <Map<String, dynamic>>[],
       };
-      double totalAttendanceRate = 0.0;
       final int totalSessions = sessions.length;
 
       // Every session's records in a few requests, not one request each: with
@@ -212,20 +213,24 @@ class ReportService {
         recordsBySession['${record['session_id']}']?.add(record);
       }
 
+      // One rate for the whole period, from every mark together, the same
+      // way the Attendance screen and the dashboard work it out. A session
+      // with nothing recorded has no marks, so it is neither for nor against.
+      var pooled = const AttendanceCounts();
       for (final records in recordsBySession.values) {
-        // Calculate attendance rate for this session
-        if (records.isNotEmpty) {
-          final presentCount = records
-              .where((r) => r['status'] == 'present' || r['status'] == 'late')
-              .length;
-          final sessionRate = (presentCount / records.length) * 100;
-          totalAttendanceRate += sessionRate;
+        for (final r in records) {
+          final s = r['status'];
+          pooled =
+              pooled +
+              AttendanceCounts(
+                present: s == 'present' ? 1 : 0,
+                late: s == 'late' ? 1 : 0,
+                absent: s == 'absent' ? 1 : 0,
+                excused: s == 'excused' ? 1 : 0,
+              );
         }
       }
-
-      final avgAttendanceRate = totalSessions > 0
-          ? totalAttendanceRate / totalSessions
-          : 0.0;
+      final avgAttendanceRate = pooled.rate ?? 0.0;
 
       // Member attendance summary
       final memberAttendance = <String, Map<String, dynamic>>{};
@@ -321,13 +326,13 @@ class ReportService {
       if (fromDate != null) {
         paymentsQuery = paymentsQuery.gte(
           'payment_date',
-          fromDate.toIso8601String(),
+          periodStart(fromDate),
         );
       }
       if (toDate != null) {
-        paymentsQuery = paymentsQuery.lte(
+        paymentsQuery = paymentsQuery.lt(
           'payment_date',
-          toDate.toIso8601String(),
+          periodEndExclusive(toDate),
         );
       }
 

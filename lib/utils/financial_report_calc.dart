@@ -48,6 +48,11 @@ Map<String, CurrencyFinancials> financialsByCurrency(
     final amount = ((payment['amount'] ?? 0) as num).toDouble();
     final status = (payment['status'] as String?) ?? '';
 
+    // A failed, cancelled or reversed payment is not money: it is left out
+    // of every total, so it cannot inflate what was "recorded".
+    if (status != 'completed' && status != 'pending' && status != 'refunded') {
+      continue;
+    }
     totals[currency] = (totals[currency] ?? 0) + amount;
     switch (status) {
       case 'completed':
@@ -100,6 +105,8 @@ Map<String, CurrencyFinancials> financialsByCurrency(
         pendingAmount: pending[currency] ?? 0,
         refundedAmount: refunded[currency] ?? 0,
         totalOutstanding: balances[currency]?.outstanding ?? 0,
+        due: balances[currency]?.due ?? 0,
+        paid: balances[currency]?.paid ?? 0,
         byType: byType[currency] ?? const {},
         byMethod: byMethod[currency] ?? const {},
         byMonth: byMonth[currency] ?? const {},

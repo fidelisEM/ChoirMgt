@@ -13,6 +13,8 @@ CurrencyFinancials sample() => const CurrencyFinancials(
   byMethod: {'cash': 8000, 'mobilePayment': 7000},
   byMonth: {'2026-02': 5000, '2026-01': 10000},
   topPayers: [PayerAmount(name: 'Baraka', amount: 5000)],
+  due: 20000,
+  paid: 15000,
 );
 
 String t(String k) => k;

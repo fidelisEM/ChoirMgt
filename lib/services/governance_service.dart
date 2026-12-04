@@ -1,3 +1,4 @@
+import '../utils/report_dates.dart';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -199,8 +200,8 @@ class GovernanceService {
             .select('id, amount')
             .eq('choir_id', choirId)
             .eq('status', 'completed')
-            .gte('payment_date', DateTime(year).toIso8601String())
-            .lt('payment_date', DateTime(year + 1).toIso8601String())
+            .gte('payment_date', periodStart(DateTime(year)))
+            .lt('payment_date', periodStart(DateTime(year + 1)))
             .order('id')
             .range(from, to),
       );

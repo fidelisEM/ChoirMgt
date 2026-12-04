@@ -22,6 +22,8 @@ class CurrencyFinancials {
     required this.byMethod,
     required this.byMonth,
     required this.topPayers,
+    this.due = 0,
+    this.paid = 0,
   });
 
   final String currency;
@@ -47,7 +49,13 @@ class CurrencyFinancials {
   /// Who paid the most, completed payments only, highest first.
   final List<PayerAmount> topPayers;
 
-  /// Completed as a share of everything recorded, 0 to 100.
-  double get collectionRate =>
-      totalAmount > 0 ? (completedAmount / totalAmount) * 100 : 0;
+  /// What the choir asked for on its active contributions in this currency,
+  /// and how much of it has been paid: the figures the Treasurer Report uses.
+  final double due;
+  final double paid;
+
+  /// Paid as a share of what was asked, 0 to 100: the one meaning of
+  /// "collection rate" used everywhere (the Treasurer Report's). 0 when
+  /// nothing has been asked.
+  double get collectionRate => due > 0 ? (paid / due) * 100 : 0;
 }
