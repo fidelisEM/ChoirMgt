@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../config/app_config.dart';
 import '../../controllers/auth_controller.dart';
@@ -11,10 +10,10 @@ import '../../utils/account_roles.dart';
 import '../../utils/app_translations.dart';
 import '../../utils/certificate_verify.dart';
 import '../../utils/helpers.dart';
-import '../../utils/logger.dart';
 import '../../widgets/change_password_dialog.dart';
 import '../../widgets/settings_ui.dart';
 import 'edit_profile_screen.dart';
+import 'notification_preferences_section.dart';
 import '../../widgets/page_column.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -25,14 +24,6 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  bool _notificationsEnabled = true;
-  bool _emailNotifications = true;
-  bool _smsNotifications = false;
-  bool _attendanceReminders = true;
-  bool _paymentReminders = true;
-  final bool _practiceReminders = true;
-  final bool _generalNotifications = true;
-
   @override
   Widget build(BuildContext context) {
     // The title must change with the language too.
@@ -87,7 +78,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   SettingsSection(
                     title: context.tr('settingsNotifications'),
-                    children: _notificationSwitches(),
+                    children: const [NotificationPreferencesSection()],
                   ),
                   SettingsSection(
                     title: context.tr('settingsAccountSecurity'),
@@ -150,107 +141,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  List<Widget> _notificationSwitches() => [
-    SwitchListTile(
-      secondary: const SettingsIcon(
-        Icons.notifications_active_outlined,
-        AppColors.warning,
-      ),
-      title: Text(
-        context.tr('settingsPushNotifications'),
-        style: const TextStyle(fontWeight: FontWeight.w600),
-      ),
-      subtitle: Text(context.tr('settingsReceivePushNotifications')),
-      value: _notificationsEnabled,
-      onChanged: (value) {
-        setState(() => _notificationsEnabled = value);
-        _updateNotificationSettings();
-      },
-    ),
-    SwitchListTile(
-      secondary: const SettingsIcon(Icons.email_outlined, AppColors.warning),
-      title: Text(
-        context.tr('settingsEmailNotifications'),
-        style: const TextStyle(fontWeight: FontWeight.w600),
-      ),
-      subtitle: Text(context.tr('settingsReceiveEmailNotifications')),
-      value: _emailNotifications,
-      onChanged: _notificationsEnabled
-          ? (value) {
-              setState(() => _emailNotifications = value);
-              _updateNotificationSettings();
-            }
-          : null,
-    ),
-    SwitchListTile(
-      secondary: const SettingsIcon(Icons.sms_outlined, AppColors.warning),
-      title: Text(
-        context.tr('settingsSmsNotifications'),
-        style: const TextStyle(fontWeight: FontWeight.w600),
-      ),
-      subtitle: Text(context.tr('settingsReceiveSmsNotifications')),
-      value: _smsNotifications,
-      onChanged: _notificationsEnabled
-          ? (value) {
-              setState(() => _smsNotifications = value);
-              _updateNotificationSettings();
-            }
-          : null,
-    ),
-    SwitchListTile(
-      secondary: const SettingsIcon(
-        Icons.event_available_outlined,
-        AppColors.warning,
-      ),
-      title: Text(
-        context.tr('settingsAttendanceReminders'),
-        style: const TextStyle(fontWeight: FontWeight.w600),
-      ),
-      subtitle: Text(context.tr('settingsAttendanceRemindersDesc')),
-      value: _attendanceReminders,
-      onChanged: _notificationsEnabled
-          ? (value) {
-              setState(() => _attendanceReminders = value);
-              _updateNotificationSettings();
-            }
-          : null,
-    ),
-    SwitchListTile(
-      secondary: const SettingsIcon(Icons.payments_outlined, AppColors.warning),
-      title: Text(
-        context.tr('settingsPaymentReminders'),
-        style: const TextStyle(fontWeight: FontWeight.w600),
-      ),
-      subtitle: Text(context.tr('settingsPaymentRemindersDesc')),
-      value: _paymentReminders,
-      onChanged: _notificationsEnabled
-          ? (value) {
-              setState(() => _paymentReminders = value);
-              _updateNotificationSettings();
-            }
-          : null,
-    ),
-  ];
-
   void _editProfile(dynamic user) {
     Get.to(() => EditProfileScreen(user: user));
-  }
-
-  void _updateNotificationSettings() {
-    // Save notification preferences to local storage
-    _saveNotificationPreferences();
-    Helpers.showSuccessSnackbar(context.tr('settingsNotificationsUpdated'));
-  }
-
-  Future<void> _saveNotificationPreferences() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool('practice_reminders', _practiceReminders);
-      await prefs.setBool('payment_reminders', _paymentReminders);
-      await prefs.setBool('general_notifications', _generalNotifications);
-    } catch (e) {
-      Logger.error('Failed to save notification preferences', e);
-    }
   }
 
   void _showThemeSelection() {
