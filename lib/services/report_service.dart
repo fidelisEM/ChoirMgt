@@ -1,3 +1,4 @@
+import '../utils/report_money.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../utils/financial_report_calc.dart';
 import '../utils/logger.dart';
@@ -543,9 +544,7 @@ class ReportService {
     final csv = StringBuffer();
 
     // Header
-    csv.writeln(
-      'Registration Number,Full Name,Email,Phone,Status,Join Date,Outstanding Fees,Total Paid',
-    );
+    csv.writeln('Registration Number,Full Name,Email,Phone,Status,Join Date');
 
     // Data rows
     for (final member in members) {
@@ -558,10 +557,19 @@ class ReportService {
           userData['phone_number'] ?? '',
           member['status'] ?? '',
           member['join_date'] ?? '',
-          member['outstanding_fees'] ?? 0,
-          member['total_paid'] ?? 0,
         ].join(','),
       );
+    }
+
+    final money = membershipMoney(data);
+    if (money.isNotEmpty) {
+      csv.writeln('');
+      csv.writeln('Currency,Figure,Value');
+      for (final b in money) {
+        for (final r in b.rows) {
+          csv.writeln('${b.currency},${r.label},${b.text(r)}');
+        }
+      }
     }
 
     return csv.toString();
@@ -605,7 +613,7 @@ class ReportService {
 
     // Header
     csv.writeln(
-      'Payment Date,Member Name,Registration Number,Amount,Type,Method,Status,Reference',
+      'Payment Date,Member Name,Registration Number,Amount,Currency,Type,Method,Status,Reference',
     );
 
     // Data rows
@@ -619,12 +627,24 @@ class ReportService {
           userData['full_name'] ?? '',
           memberData['registration_number'] ?? '',
           payment['amount'] ?? 0,
+          paymentCurrency(payment),
           payment['type'] ?? '',
           payment['method'] ?? '',
           payment['status'] ?? '',
           payment['reference'] ?? '',
         ].join(','),
       );
+    }
+
+    final money = financialMoney(data);
+    if (money.isNotEmpty) {
+      csv.writeln('');
+      csv.writeln('Currency,Figure,Value');
+      for (final b in money) {
+        for (final r in b.rows) {
+          csv.writeln('${b.currency},${r.label},${b.text(r)}');
+        }
+      }
     }
 
     return csv.toString();

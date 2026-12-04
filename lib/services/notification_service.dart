@@ -236,32 +236,6 @@ class NotificationService {
     }
   }
 
-  // Send payment reminder
-  Future<bool> sendPaymentReminder({
-    required String choirId,
-    required List<String> memberIds,
-    required double amount,
-    required String createdBy,
-  }) async {
-    try {
-      const title = 'Payment Reminder';
-      final message =
-          'You have an outstanding payment of KSH ${amount.toStringAsFixed(2)}. Please make your payment as soon as possible.';
-
-      await createBulkNotifications(
-        title: title,
-        body: message,
-        type: NotificationType.paymentReminder,
-        recipientIds: memberIds,
-        choirId: choirId,
-      );
-
-      return true;
-    } catch (e) {
-      return false;
-    }
-  }
-
   // Send general announcement
   Future<bool> sendAnnouncement({
     required String title,
@@ -301,33 +275,6 @@ class NotificationService {
         title: title,
         body: message,
         type: NotificationType.welcome,
-        recipientId: userId,
-        choirId: choirId,
-      );
-
-      return true;
-    } catch (e) {
-      return false;
-    }
-  }
-
-  // Send payment confirmation
-  Future<bool> sendPaymentConfirmation({
-    required String userId,
-    required String choirId,
-    required double amount,
-    required String paymentMethod,
-    required String createdBy,
-  }) async {
-    try {
-      const title = 'Payment Confirmed';
-      final message =
-          'Your payment of KSH ${amount.toStringAsFixed(2)} via $paymentMethod has been confirmed. Thank you!';
-
-      await createNotification(
-        title: title,
-        body: message,
-        type: NotificationType.paymentConfirmation,
         recipientId: userId,
         choirId: choirId,
       );

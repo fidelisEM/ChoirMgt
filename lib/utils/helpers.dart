@@ -39,15 +39,6 @@ class Helpers {
     }
   }
 
-  // Currency formatting
-  static String formatCurrency(double amount, {String? currency}) {
-    final formatter = NumberFormat.currency(
-      symbol: currency ?? AppConstants.currencySymbol,
-      decimalDigits: 2,
-    );
-    return formatter.format(amount);
-  }
-
   static String formatNumber(num number, {int? decimalDigits}) {
     final formatter = NumberFormat();
     if (decimalDigits != null) {
@@ -428,6 +419,5 @@ extension DateTimeExtension on DateTime {
 }
 
 extension DoubleExtension on double {
-  String get formatCurrency => Helpers.formatCurrency(this);
   String get formatPercentage => Helpers.formatPercentage(this);
 }

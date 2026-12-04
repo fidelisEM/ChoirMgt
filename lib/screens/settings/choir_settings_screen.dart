@@ -10,6 +10,7 @@ import '../../theme/app_colors.dart';
 import '../../utils/app_translations.dart';
 import '../../utils/helpers.dart';
 import '../../widgets/custom_widgets.dart';
+import '../payments/schedules_screen.dart';
 import 'member_roles_screen.dart';
 import '../../widgets/page_column.dart';
 
@@ -510,47 +511,11 @@ class _ChoirSettingsScreenState extends State<ChoirSettingsScreen> {
     );
   }
 
+  /// Fees and payment options are set up where they really work: the
+  /// monthly dues schedule. (This used to open a dialog that showed fixed
+  /// example fees and said it had saved, without saving anything.)
   void _configurePayments() {
-    Get.dialog(
-      AlertDialog(
-        title: Text(context.tr('settingsPaymentSettings')),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.money),
-              title: Text(context.tr('settingsMonthlyFee')),
-              subtitle: Text('KSH 500 ${context.tr('settingsPerMonth')}'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.card_membership),
-              title: Text(context.tr('settingsRegistrationFee')),
-              subtitle: Text('KSH 1,000 ${context.tr('settingsOneTimeFee')}'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.calendar_month),
-              title: Text(context.tr('settingsPaymentDueDate')),
-              subtitle: Text(context.tr('settingsPaymentDueDateDesc')),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Get.back(),
-            child: Text(context.tr('close')),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Get.back();
-              Helpers.showSuccessSnackbar(
-                context.tr('settingsPaymentSettingsUpdated'),
-              );
-            },
-            child: Text(context.tr('save')),
-          ),
-        ],
-      ),
-    );
+    Get.to(() => SchedulesScreen(choir: widget.choir));
   }
 
   void _exportChoirData() async {
