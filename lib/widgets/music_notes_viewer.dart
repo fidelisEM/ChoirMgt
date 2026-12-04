@@ -87,8 +87,8 @@ class _MusicNotesViewerState extends State<MusicNotesViewer> {
 
   Widget _buildNotesContent() {
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: AppColors.surface,
         borderRadius: BorderRadius.all(Radius.circular(12)),
       ),
       child: Column(
@@ -493,7 +493,7 @@ class _MusicNotesViewerState extends State<MusicNotesViewer> {
           children: [
             Row(
               children: [
-                const Icon(Icons.notes, color: AppColors.gray600),
+                Icon(Icons.notes, color: AppColors.gray600),
                 const SizedBox(width: 8),
                 Text(
                   'Additional Notes',

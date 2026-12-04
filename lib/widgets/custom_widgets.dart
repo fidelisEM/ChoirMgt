@@ -35,10 +35,10 @@ class GlassCard extends StatelessWidget {
           colors: [
             isDark
                 ? AppColors.glassLight
-                : AppColors.white.withValues(alpha: 0.9),
+                : AppColors.surface.withValues(alpha: 0.9),
             isDark
                 ? AppColors.glassDark
-                : AppColors.white.withValues(alpha: 0.7),
+                : AppColors.surface.withValues(alpha: 0.7),
           ],
         ),
         borderRadius: borderRadius ?? BorderRadius.circular(16),
@@ -171,7 +171,9 @@ class CustomTextField extends StatefulWidget {
     this.maxLines = 1,
     this.enabled = true,
     this.fillColor,
+    this.onSubmitted,
   });
+  final void Function(String)? onSubmitted;
   final String? label;
   final String? hint;
   final TextEditingController? controller;
@@ -206,7 +208,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
         if (widget.label != null) ...[
           Text(
             widget.label!,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,
               color: AppColors.gray700,
@@ -220,6 +222,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
           keyboardType: widget.keyboardType,
           validator: widget.validator,
           onChanged: widget.onChanged,
+          onFieldSubmitted: widget.onSubmitted,
           maxLines: widget.maxLines,
           enabled: widget.enabled,
           decoration: InputDecoration(
@@ -228,11 +231,11 @@ class _CustomTextFieldState extends State<CustomTextField> {
             fillColor: widget.fillColor ?? AppColors.gray50,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColors.gray300),
+              borderSide: BorderSide(color: AppColors.gray300),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColors.gray300),
+              borderSide: BorderSide(color: AppColors.gray300),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
@@ -260,7 +263,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
               horizontal: 16,
               vertical: 16,
             ),
-            hintStyle: const TextStyle(fontSize: 14, color: AppColors.gray400),
+            hintStyle: TextStyle(fontSize: 14, color: AppColors.gray400),
           ),
         ),
       ],
@@ -311,17 +314,14 @@ class AnimatedStatCard extends StatelessWidget {
               if (subtitle != null)
                 Text(
                   subtitle!,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: AppColors.gray500,
-                  ),
+                  style: TextStyle(fontSize: 12, color: AppColors.gray500),
                 ),
             ],
           ),
           const SizedBox(height: 12),
           Text(
             value,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.bold,
               color: AppColors.gray800,
@@ -330,7 +330,7 @@ class AnimatedStatCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
               color: AppColors.gray600,
               fontWeight: FontWeight.w500,
@@ -475,7 +475,7 @@ class LoadingOverlay extends StatelessWidget {
                       const SizedBox(height: 16),
                       Text(
                         loadingText!,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 16,
                           color: AppColors.gray700,
                         ),
@@ -504,56 +504,62 @@ class CustomBottomSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
+    // A Material, not a coloured Container: list items inside the sheet paint
+    // their background and tap effects on the nearest Material, and a coloured
+    // box in between hides them (Flutter asserts about that in debug builds).
+    return Material(
+      color: AppColors.surface,
+      shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const SizedBox(height: 8),
-          Container(
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-              color: AppColors.gray300,
-              borderRadius: BorderRadius.circular(2),
+      child: Material(
+        color: Colors.transparent,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 8),
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: AppColors.gray300,
+                borderRadius: BorderRadius.circular(2),
+              ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        title,
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.gray800,
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          title,
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.gray800,
+                          ),
                         ),
                       ),
-                    ),
-                    IconButton(
-                      onPressed: () => Navigator.pop(context),
-                      icon: const Icon(Icons.close, color: AppColors.gray600),
-                    ),
+                      IconButton(
+                        onPressed: () => Navigator.pop(context),
+                        icon: Icon(Icons.close, color: AppColors.gray600),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  child,
+                  if (actions != null) ...[
+                    const SizedBox(height: 20),
+                    Row(children: actions!),
                   ],
-                ),
-                const SizedBox(height: 16),
-                child,
-                if (actions != null) ...[
-                  const SizedBox(height: 20),
-                  Row(children: actions!),
                 ],
-              ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

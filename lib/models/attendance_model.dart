@@ -1,4 +1,14 @@
-enum AttendanceStatus { present, late, absent }
+/// [excused] is an absence with a reason.
+enum AttendanceStatus {
+  present,
+  late,
+  absent,
+  excused;
+
+  /// Someone who arrived late was there. An excused absence is still an
+  /// absence.
+  bool get attended => this == present || this == late;
+}
 
 enum EventType { rehearsal, service, meeting, other }
 
@@ -14,7 +24,10 @@ class AttendanceModel {
     required this.recordedBy,
     required this.recordedAt,
     this.notes,
-  });
+    String? absenceReason,
+  }) : absenceReason = status == AttendanceStatus.excused
+           ? absenceReason
+           : null;
 
   factory AttendanceModel.fromJson(Map<String, dynamic> json) {
     return AttendanceModel(
@@ -31,8 +44,12 @@ class AttendanceModel {
       recordedBy: json['recordedBy'] ?? '',
       recordedAt: DateTime.tryParse(json['recordedAt'] ?? '') ?? DateTime.now(),
       notes: json['notes'],
+      absenceReason: json['absenceReason'],
     );
   }
+
+  /// Why an excused member was away; null for every other status.
+  final String? absenceReason;
   final String id;
   final String sessionId;
   final String memberId;
@@ -56,6 +73,7 @@ class AttendanceModel {
       'recordedBy': recordedBy,
       'recordedAt': recordedAt.toIso8601String(),
       'notes': notes,
+      'absenceReason': absenceReason,
     };
   }
 
@@ -70,6 +88,7 @@ class AttendanceModel {
     String? recordedBy,
     DateTime? recordedAt,
     String? notes,
+    String? absenceReason,
   }) {
     return AttendanceModel(
       id: id ?? this.id,
@@ -82,6 +101,7 @@ class AttendanceModel {
       recordedBy: recordedBy ?? this.recordedBy,
       recordedAt: recordedAt ?? this.recordedAt,
       notes: notes ?? this.notes,
+      absenceReason: absenceReason ?? this.absenceReason,
     );
   }
 }
@@ -165,7 +185,10 @@ class AttendanceRecordModel {
     this.notes,
     required this.recordedAt,
     required this.recordedBy,
-  });
+    String? absenceReason,
+  }) : absenceReason = status == AttendanceStatus.excused
+           ? absenceReason
+           : null;
 
   factory AttendanceRecordModel.fromJson(Map<String, dynamic> json) {
     return AttendanceRecordModel(
@@ -183,8 +206,12 @@ class AttendanceRecordModel {
       notes: json['notes'],
       recordedAt: DateTime.tryParse(json['recordedAt'] ?? '') ?? DateTime.now(),
       recordedBy: json['recordedBy'] ?? '',
+      absenceReason: json['absenceReason'],
     );
   }
+
+  /// Why an excused member was away; null for every other status.
+  final String? absenceReason;
   final String id;
   final String sessionId;
   final String memberId;
@@ -206,6 +233,7 @@ class AttendanceRecordModel {
       'notes': notes,
       'recordedAt': recordedAt.toIso8601String(),
       'recordedBy': recordedBy,
+      'absenceReason': absenceReason,
     };
   }
 
@@ -219,6 +247,7 @@ class AttendanceRecordModel {
     String? notes,
     DateTime? recordedAt,
     String? recordedBy,
+    String? absenceReason,
   }) {
     return AttendanceRecordModel(
       id: id ?? this.id,
@@ -230,6 +259,7 @@ class AttendanceRecordModel {
       notes: notes ?? this.notes,
       recordedAt: recordedAt ?? this.recordedAt,
       recordedBy: recordedBy ?? this.recordedBy,
+      absenceReason: absenceReason ?? this.absenceReason,
     );
   }
 }

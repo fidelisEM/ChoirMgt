@@ -1,8 +1,10 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/models.dart';
+import '../utils/registration_number.dart';
 import 'error_service.dart';
 import 'validation_service.dart';
+import '../utils/admin_guard.dart';
 
 class MemberService {
   factory MemberService() => _instance;
@@ -50,6 +52,99 @@ class MemberService {
     } catch (e) {
       debugPrint('Error checking registration number: $e');
       return false;
+    }
+  }
+
+  /// How many people belong to a choir, counted from its members.
+  Future<int> memberCount(String choirId) async {
+    try {
+      final rows = await _supabase
+          .from('choir_members')
+          .select('id')
+          .eq('choir_id', choirId);
+      return rows.length;
+    } catch (e) {
+      debugPrint('Error counting the members: $e');
+      return 0;
+    }
+  }
+
+  /// A member's ID (their registration number) in a choir, or null.
+  Future<String?> registrationNumberOf({
+    required String userId,
+    required String choirId,
+  }) async {
+    try {
+      final row = await _supabase
+          .from('choir_members')
+          .select('registration_number')
+          .eq('choir_id', choirId)
+          .eq('user_id', userId)
+          .maybeSingle();
+      final number = (row?['registration_number'] ?? '') as String;
+      return number.isEmpty ? null : number;
+    } catch (e) {
+      debugPrint('Error reading the member ID: $e');
+      return null;
+    }
+  }
+
+  /// Saves status, role, level, member number and role details in one step:
+  /// all of them change, or none does. Returns an error message to show, or
+  /// null when it worked. The database words its own refusals ("This is the
+  /// last active Admin of the choir...", a member number already taken).
+  Future<String?> updateChoirMember({
+    required String memberId,
+    required String status,
+    required String role,
+    required String level,
+    required String registrationNumber,
+    Map<String, dynamic>? metadata,
+  }) async {
+    try {
+      await _supabase.rpc(
+        'update_choir_member',
+        params: {
+          'p_member': memberId,
+          'p_status': status,
+          'p_role': role,
+          'p_level': level,
+          'p_registration_number': registrationNumber,
+          'p_metadata': metadata,
+        },
+      );
+      return null;
+    } on PostgrestException catch (e) {
+      debugPrint('Error updating member: $e');
+      return e.message.isEmpty ? 'failed' : e.message;
+    } catch (e) {
+      debugPrint('Error updating member: $e');
+      return 'failed';
+    }
+  }
+
+  /// How many other active Admins the choir has besides [exceptMemberId]. A
+  /// choir must always keep one, so the last Admin cannot be demoted,
+  /// suspended or removed (the database enforces it too).
+  Future<int> otherActiveAdmins(String choirId, String exceptMemberId) async {
+    try {
+      final rows = await _supabase
+          .from('choir_members')
+          .select('id, role, metadata, user_id')
+          .eq('choir_id', choirId)
+          .eq('status', 'active');
+      return rows
+          .where(
+            (r) =>
+                r['id'] != exceptMemberId &&
+                r['user_id'] != null &&
+                isAdminMember('${r['role']}', r['metadata']),
+          )
+          .length;
+    } catch (e) {
+      debugPrint('Could not count the choir Admins: $e');
+      // Unknown: let the database decide.
+      return 1;
     }
   }
 
@@ -125,7 +220,7 @@ class MemberService {
 
       final response = await _supabase
           .from('choir_members')
-          .insert(member.toJson())
+          .insert(member.toInsertJson())
           .select()
           .single();
 
@@ -195,9 +290,13 @@ class MemberService {
   // Remove member from choir
   Future<bool> removeMemberFromChoir(String memberId) async {
     try {
-      await _supabase.from('choir_members').delete().eq('id', memberId);
+      final rows = await _supabase
+          .from('choir_members')
+          .delete()
+          .eq('id', memberId)
+          .select('id');
 
-      return true;
+      return rows.isNotEmpty;
     } catch (e) {
       debugPrint('Error removing member from choir: $e');
       return false;
@@ -244,28 +343,54 @@ class MemberService {
     }
   }
 
-  // Search available users to add to choir
+  /// People an admin can add to [choirId]: anyone who is not in a choir yet
+  /// and has not asked to join one. With an empty [query] it lists them all;
+  /// otherwise it only narrows that list by name or email.
   Future<List<UserModel>> searchUsersToAdd({
     required String choirId,
     required String query,
   }) async {
     try {
-      if (query.trim().isEmpty) {
-        return [];
+      // The database function sees every choir and request whatever the
+      // caller's row level security allows (migration 020).
+      try {
+        final rows = await _supabase.rpc(
+          'users_available_to_add',
+          params: {'search_term': query.trim()},
+        );
+        return (rows as List)
+            .map<UserModel>((json) => UserModel.fromJson(json))
+            .where((user) => user.id.isNotEmpty)
+            .toList();
+      } catch (e) {
+        debugPrint('users_available_to_add is not available, falling back: $e');
       }
 
-      // Get users who are not already members of this choir
-      // Search by both name and email
-      final response = await _supabase
-          .from('users')
-          .select()
-          .or('full_name.ilike.%$query%,email.ilike.%$query%')
-          .not(
-            'id',
-            'in',
-            '(SELECT user_id FROM choir_members WHERE choir_id = $choirId)',
-          )
-          .limit(10);
+      // PostgREST can't run a sub-query, so look up who to leave out first.
+      final memberRows = await _supabase
+          .from('choir_members')
+          .select('user_id');
+      final requestRows = await _supabase
+          .from('choir_join_requests')
+          .select('user_id')
+          .eq('status', 'pending');
+      final taken = <String>{
+        for (final r in [...memberRows, ...requestRows])
+          if (((r['user_id'] ?? '') as String).isNotEmpty)
+            r['user_id'] as String,
+      };
+
+      var request = _supabase.from('users').select();
+
+      // Commas and parentheses would break the or() filter syntax.
+      final term = query.trim().replaceAll(RegExp(r'[,()%*]'), ' ').trim();
+      if (term.isNotEmpty) {
+        request = request.or('full_name.ilike.%$term%,email.ilike.%$term%');
+      }
+      if (taken.isNotEmpty) {
+        request = request.not('id', 'in', '(${taken.join(',')})');
+      }
+      final response = await request.order('full_name').limit(50);
 
       return response
           .map<UserModel>((json) => UserModel.fromJson(json))
@@ -322,20 +447,17 @@ class MemberService {
           .eq('id', choirId)
           .single();
 
-      final choirName = choir['name'] as String;
-      final prefix = choirName.length >= 3
-          ? choirName.substring(0, 3).toUpperCase()
-          : 'CHR';
+      final prefix = RegistrationNumber.prefixFor(choir['name'] as String);
 
-      // Get current member count to generate next number
-      final memberCount = await _supabase
+      final rows = await _supabase
           .from('choir_members')
-          .select('id')
-          .eq('choir_id', choirId)
-          .count();
+          .select('registration_number')
+          .eq('choir_id', choirId);
 
-      final nextNumber = (memberCount.count + 1).toString().padLeft(3, '0');
-      return '$prefix$nextNumber';
+      return RegistrationNumber.next(
+        prefix,
+        rows.map<String>((r) => (r['registration_number'] ?? '') as String),
+      );
     } catch (e) {
       debugPrint('Error generating registration number: $e');
       return 'CHR001';

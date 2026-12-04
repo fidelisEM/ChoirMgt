@@ -1,3 +1,4 @@
+import '../theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
@@ -39,15 +40,6 @@ class Helpers {
     }
   }
 
-  // Currency formatting
-  static String formatCurrency(double amount, {String? currency}) {
-    final formatter = NumberFormat.currency(
-      symbol: currency ?? AppConstants.currencySymbol,
-      decimalDigits: 2,
-    );
-    return formatter.format(amount);
-  }
-
   static String formatNumber(num number, {int? decimalDigits}) {
     final formatter = NumberFormat();
     if (decimalDigits != null) {
@@ -72,7 +64,7 @@ class Helpers {
       case 'suspended':
         return Colors.red;
       default:
-        return Colors.grey;
+        return AppColors.gray500;
     }
   }
 
@@ -97,6 +89,8 @@ class Helpers {
         return Colors.orange;
       case AttendanceStatus.absent:
         return Colors.red;
+      case AttendanceStatus.excused:
+        return Colors.blue;
     }
   }
 
@@ -426,6 +420,5 @@ extension DateTimeExtension on DateTime {
 }
 
 extension DoubleExtension on double {
-  String get formatCurrency => Helpers.formatCurrency(this);
   String get formatPercentage => Helpers.formatPercentage(this);
 }

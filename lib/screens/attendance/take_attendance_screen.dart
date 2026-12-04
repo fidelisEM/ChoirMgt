@@ -1,16 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../controllers/attendance_controller.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/choir_controller.dart';
-import '../../controllers/member_controller.dart';
 import '../../models/models.dart';
+import '../../services/member_service.dart';
 import '../../theme/app_colors.dart';
+import '../../utils/absence_reason.dart';
 import '../../utils/app_translations.dart';
+import '../../utils/attendance_marks.dart';
 import '../../utils/logger.dart';
+import '../../widgets/absence_reason_dialog.dart';
+import '../../widgets/page_column.dart';
+import '../../widgets/ui_kit.dart';
 
+/// Take attendance for a rehearsal or service: one tap per person, a list
+/// that stays in view, and a bar at the bottom with the progress and Save.
 class TakeAttendanceScreen extends StatefulWidget {
   const TakeAttendanceScreen({super.key, this.sessionId, this.existingSession});
   final String? sessionId;
@@ -20,322 +28,269 @@ class TakeAttendanceScreen extends StatefulWidget {
   State<TakeAttendanceScreen> createState() => _TakeAttendanceScreenState();
 }
 
+/// One member as the list needs them.
+class _Person {
+  const _Person({
+    required this.id,
+    required this.userId,
+    required this.name,
+    required this.email,
+    required this.registration,
+  });
+
+  final String id;
+  final String userId;
+  final String name;
+  final String email;
+  final String registration;
+}
+
 class _TakeAttendanceScreenState extends State<TakeAttendanceScreen> {
   final _searchController = TextEditingController();
-  final _sessionTitleController = TextEditingController();
-  final _sessionDescriptionController = TextEditingController();
+  final _titleController = TextEditingController();
+  final _descriptionController = TextEditingController();
 
-  EventType _selectedEventType = EventType.service;
+  EventType _eventType = EventType.service;
   int _graceMinutes = 15;
-  bool _isNewSession = true;
-  AttendanceSessionModel? _currentSession;
-  List<Map<String, dynamic>> _filteredMembers = [];
-  final Map<String, AttendanceStatus> _attendanceStatus = {};
-  bool _showOnlyUnmarked = false;
+  bool _detailsOpen = false;
+  bool _onlyUnmarked = false;
+  bool _loadingMembers = true;
+  bool _saving = false;
+  String? _loadError;
+
+  List<_Person> _people = [];
+
+  /// Notes already on the saved records, so editing does not erase them.
+  Map<String, String?> _notes = {};
+  AttendanceMarks _marks = AttendanceMarks(const []);
+
+  /// Set once a new session has been created, so a second try after a failed
+  /// save adds to that session instead of making another.
+  String? _createdSessionId;
+
+  AttendanceSessionModel? get _existing => widget.existingSession;
+  bool get _isNewSession => _existing == null && widget.sessionId == null;
 
   @override
   void initState() {
     super.initState();
-    _isNewSession = widget.sessionId == null && widget.existingSession == null;
-    _currentSession = widget.existingSession;
-
-    if (_currentSession != null) {
-      _sessionTitleController.text = _currentSession!.title;
-      _sessionDescriptionController.text = _currentSession!.description ?? '';
-      _selectedEventType = _currentSession!.eventType;
-      _graceMinutes = _currentSession!.graceMinutes;
+    final session = _existing;
+    if (session != null) {
+      _titleController.text = session.title;
+      _descriptionController.text = session.description ?? '';
+      _eventType = session.eventType;
+      _graceMinutes = session.graceMinutes;
     } else {
-      _sessionTitleController.text =
-          '${context.tr('attDefaultSessionTitlePrefix')} ${DateTime.now().day}/${DateTime.now().month}/${DateTime.now().year}';
+      final now = DateTime.now();
+      _titleController.text =
+          '${context.tr('attDefaultSessionTitlePrefix')} ${now.day}/${now.month}/${now.year}';
     }
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _loadMembers();
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadMembers());
   }
 
-  void _loadMembers() {
-    final memberController = Provider.of<MemberController>(
-      context,
-      listen: false,
-    );
-    final allMembers = memberController.membersWithUserInfo;
-
-    setState(() {
-      _filteredMembers = allMembers
-          .where((member) => (member['status'] ?? 'active') == 'active')
-          .toList();
-
-      // Initialize attendance status for all members
-      for (final member in _filteredMembers) {
-        _attendanceStatus[member['id'] ?? ''] = AttendanceStatus.absent;
-      }
-    });
-
-    // Load existing attendance if editing existing session
-    if (_currentSession != null) {
-      _loadExistingAttendance();
-    }
-  }
-
-  void _loadExistingAttendance() async {
-    final attendanceController = Provider.of<AttendanceController>(
-      context,
-      listen: false,
-    );
-    await attendanceController.selectSession(_currentSession!);
-
-    // Update attendance status based on existing records
-    for (final record in attendanceController.currentSessionRecords) {
-      if (_attendanceStatus.containsKey(record.memberId)) {
-        setState(() {
-          _attendanceStatus[record.memberId] = record.status;
-        });
-      }
-    }
-  }
-
-  void _filterMembers(String query) {
-    final memberController = Provider.of<MemberController>(
-      context,
-      listen: false,
-    );
-    final allMembers = memberController.membersWithUserInfo
-        .where((member) => (member['status'] ?? 'active') == 'active')
-        .toList();
-
-    setState(() {
-      if (query.isEmpty) {
-        _filteredMembers = allMembers;
-      } else {
-        _filteredMembers = allMembers.where((member) {
-          final fullName = member['full_name'] ?? '';
-          final email = member['email'] ?? '';
-          final regNumber = member['registration_number'] ?? '';
-          return fullName.toLowerCase().contains(query.toLowerCase()) ||
-              email.toLowerCase().contains(query.toLowerCase()) ||
-              regNumber.toLowerCase().contains(query.toLowerCase());
-        }).toList();
-      }
-
-      if (_showOnlyUnmarked) {
-        _filteredMembers = _filteredMembers
-            .where(
-              (member) =>
-                  _attendanceStatus[member['id'] ?? ''] ==
-                  AttendanceStatus.absent,
-            )
-            .toList();
-      }
-    });
-  }
-
-  void _toggleShowOnlyUnmarked() {
-    setState(() {
-      _showOnlyUnmarked = !_showOnlyUnmarked;
-    });
-    _filterMembers(_searchController.text);
-  }
-
-  void _markAttendance(String memberId, AttendanceStatus status) {
-    setState(() {
-      _attendanceStatus[memberId] = status;
-    });
-  }
-
-  void _markAllPresent() {
-    setState(() {
-      for (final member in _filteredMembers) {
-        _attendanceStatus[member['id'] ?? ''] = AttendanceStatus.present;
-      }
-    });
-  }
-
-  void _markAllAbsent() {
-    setState(() {
-      for (final member in _filteredMembers) {
-        _attendanceStatus[member['id'] ?? ''] = AttendanceStatus.absent;
-      }
-    });
-  }
-
-  int get _presentCount => _attendanceStatus.values
-      .where((status) => status == AttendanceStatus.present)
-      .length;
-  int get _lateCount => _attendanceStatus.values
-      .where((status) => status == AttendanceStatus.late)
-      .length;
-  int get _absentCount => _attendanceStatus.values
-      .where((status) => status == AttendanceStatus.absent)
-      .length;
-
-  Future<void> _saveAttendance() async {
-    final attendanceController = Provider.of<AttendanceController>(
-      context,
-      listen: false,
-    );
-    final memberController = Provider.of<MemberController>(
-      context,
-      listen: false,
-    );
-    final authController = Provider.of<AuthController>(context, listen: false);
-    final choirController = Provider.of<ChoirController>(
-      context,
-      listen: false,
-    );
-    final trAttFailedCreateAttendanceSession = context.tr(
-      'attFailedCreateAttendanceSession',
-    ); // resolved before awaits
-    final trAttFailedSaveAttendancePrefix = context.tr(
-      'attFailedSaveAttendancePrefix',
-    ); // resolved before awaits
-    final trAttFailedSaveRecords = context.tr(
-      'attFailedSaveRecords',
-    ); // resolved before awaits
-    final trAttRecordedSuccessMsg = context.tr(
-      'attRecordedSuccessMsg',
-    ); // resolved before awaits
-    final trAttRecordsSavedSuffix = context.tr(
-      'attRecordsSavedSuffix',
-    ); // resolved before awaits
-    final trAttSuccessTitle = context.tr(
-      'attSuccessTitle',
-    ); // resolved before awaits
-    final trError = context.tr('error'); // resolved before awaits
-
-    if (_sessionTitleController.text.trim().isEmpty) {
-      Get.snackbar(
-        context.tr('error'),
-        context.tr('attEnterSessionTitleError'),
-        backgroundColor: AppColors.error,
-        colorText: Colors.white,
-      );
+  /// The members of the choir this session belongs to, read directly so the
+  /// list is never another choir's.
+  Future<void> _loadMembers() async {
+    final choirId =
+        _existing?.choirId ?? context.read<ChoirController>().selectedChoir?.id;
+    if (choirId == null) {
+      setState(() {
+        _loadingMembers = false;
+        _loadError = context.tr('attNoChoirSelectedError');
+      });
       return;
     }
 
-    // Get the actual choir ID from the selected choir
-    final selectedChoir = choirController.selectedChoir;
-    if (selectedChoir == null) {
-      Get.snackbar(
-        context.tr('error'),
-        context.tr('attNoChoirSelectedError'),
-        backgroundColor: AppColors.error,
-        colorText: Colors.white,
-      );
-      return;
-    }
+    setState(() {
+      _loadingMembers = true;
+      _loadError = null;
+    });
 
     try {
-      String sessionId;
-      final choirId = selectedChoir.id;
-      Logger.debug(
-        'TakeAttendanceScreen - Using choir ID: $choirId for choir: ${selectedChoir.name}',
-      );
+      final rows = await MemberService().getChoirMembersWithUserInfo(choirId);
+      final people = <_Person>[
+        for (final m in rows)
+          if ((m['status'] ?? 'active') == 'active')
+            _Person(
+              id: (m['id'] ?? '') as String,
+              userId: (m['user_id'] ?? '') as String,
+              name: _text(m['users'], 'full_name'),
+              email: _text(m['users'], 'email'),
+              registration: (m['registration_number'] ?? '') as String,
+            ),
+      ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
 
-      // Collect all members with their attendance status (not just filtered members)
-      final allMembers = memberController.membersWithUserInfo
-          .where((member) => (member['status'] ?? 'active') == 'active')
-          .toList();
+      final marks = AttendanceMarks([for (final p in people) p.id]);
 
-      if (_isNewSession) {
-        // Create new session and get the session ID directly from the service
-        final success = await attendanceController.createAttendanceSession(
+      // Editing a session: start from what was recorded.
+      final session = _existing;
+      if (session != null) {
+        final attendance = context.read<AttendanceController>();
+        if (!await attendance.selectSession(session)) {
+          throw attendance.errorMessage ?? 'Saved marks could not be read';
+        }
+        _notes = {
+          for (final r in attendance.currentSessionRecords) r.memberId: r.notes,
+        };
+        for (final record in attendance.currentSessionRecords) {
+          marks.set(
+            record.memberId,
+            record.status,
+            reason: record.absenceReason,
+          );
+        }
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _people = people;
+        _marks = marks;
+        _loadingMembers = false;
+      });
+    } catch (e) {
+      Logger.error('TakeAttendanceScreen - could not load members', e);
+      if (!mounted) return;
+      setState(() {
+        _loadingMembers = false;
+        _loadError = context.tr('attLoadMembersFailed');
+      });
+    }
+  }
+
+  static String _text(Object? map, String key) =>
+      map is Map ? (map[key] ?? '').toString() : '';
+
+  List<_Person> get _visible {
+    final q = _searchController.text.trim().toLowerCase();
+    return [
+      for (final p in _people)
+        if ((!_onlyUnmarked || _marks[p.id] == null) &&
+            (q.isEmpty ||
+                p.name.toLowerCase().contains(q) ||
+                p.email.toLowerCase().contains(q) ||
+                p.registration.toLowerCase().contains(q)))
+          p,
+    ];
+  }
+
+  Future<bool> _confirmUnmarked() async {
+    final left = _marks.unmarked;
+    if (left == 0) return true;
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(context.tr('attUnmarkedTitle')),
+        content: Text('$left ${context.tr('attUnmarkedBody')}'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(context.tr('attGoBack')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(context.tr('attSaveMarkAbsent')),
+          ),
+        ],
+      ),
+    );
+    return go == true;
+  }
+
+  Future<void> _save() async {
+    if (_saving) return;
+
+    final attendance = context.read<AttendanceController>();
+    final auth = context.read<AuthController>();
+    final choir = context.read<ChoirController>().selectedChoir;
+    final choirId = _existing?.choirId ?? choir?.id;
+    final trError = context.tr('error');
+    final trFailedSession = context.tr('attFailedCreateAttendanceSession');
+    final trFailedRecords = context.tr('attFailedSaveRecords');
+    final trFailedPrefix = context.tr('attFailedSaveAttendancePrefix');
+    final trSuccessTitle = context.tr('attSuccessTitle');
+    final trSuccess =
+        '${context.tr('attRecordedSuccessMsg')} ${_people.length} ${context.tr('attRecordsSavedSuffix')}';
+
+    void fail(String message) => Get.snackbar(
+      trError,
+      message,
+      backgroundColor: AppColors.error,
+      colorText: Colors.white,
+    );
+
+    if (_titleController.text.trim().isEmpty) {
+      fail(context.tr('attEnterSessionTitleError'));
+      return;
+    }
+    if (choirId == null || auth.currentUser == null) {
+      fail(context.tr('attNoChoirSelectedError'));
+      return;
+    }
+    if (_people.isEmpty) return;
+    if (!await _confirmUnmarked()) return;
+
+    setState(() => _saving = true);
+    try {
+      var sessionId = _existing?.id ?? _createdSessionId;
+      if (sessionId == null) {
+        final ok = await attendance.createAttendanceSession(
           choirId: choirId,
-          title: _sessionTitleController.text.trim(),
-          leaderId: authController.currentUser!.id,
-          eventType: _selectedEventType,
-          description: _sessionDescriptionController.text.trim(),
+          title: _titleController.text.trim(),
+          leaderId: auth.currentUser!.id,
+          eventType: _eventType,
+          description: _descriptionController.text.trim(),
           graceMinutes: _graceMinutes,
         );
-
-        if (!success) {
-          Get.snackbar(
-            trError,
-            trAttFailedCreateAttendanceSession,
-            backgroundColor: AppColors.error,
-            colorText: Colors.white,
-          );
+        final created = attendance.lastCreatedSession;
+        if (!ok || created == null) {
+          fail(trFailedSession);
           return;
         }
-
-        final created = attendanceController.lastCreatedSession;
-        if (created == null) return;
         sessionId = created.id;
-      } else {
-        sessionId = _currentSession!.id;
+        _createdSessionId = sessionId;
       }
 
-      // Create attendance records for all active members
-      final attendanceRecords = <AttendanceModel>[];
       final now = DateTime.now();
+      final records = [
+        for (final p in _people)
+          AttendanceModel(
+            id: '', // assigned by the service
+            sessionId: sessionId,
+            memberId: p.id,
+            userId: p.userId,
+            choirId: choirId,
+            eventDate: now,
+            status: _marks.saved(p.id),
+            recordedBy: auth.currentUser!.id,
+            recordedAt: now,
+            notes: _notes[p.id],
+            absenceReason: _marks.reason(p.id),
+          ),
+      ];
 
-      for (int i = 0; i < allMembers.length; i++) {
-        final member = allMembers[i];
-        final memberId = member['id'] ?? '';
-        final status = _attendanceStatus[memberId] ?? AttendanceStatus.absent;
-
-        final attendanceRecord = AttendanceModel(
-          id: '', // assigned a UUID by AttendanceService
-          sessionId: sessionId,
-          memberId: memberId,
-          userId: member['user_id'] ?? '',
-          choirId: choirId,
-          eventDate: now,
-          status: status,
-          recordedBy: authController.currentUser!.id,
-          recordedAt: now,
-          notes: _sessionTitleController.text.trim(),
-        );
-
-        attendanceRecords.add(attendanceRecord);
-      }
-
-      // Debug: log what we're about to save
-      Logger.debug(
-        'About to save ${attendanceRecords.length} attendance records for session $sessionId',
-      );
-      for (final record in attendanceRecords.take(3)) {
-        Logger.debug(
-          'Record - Member: ${record.memberId}, Status: ${record.status}, Session: ${record.sessionId}',
-        );
-      }
-
-      // Save all attendance records in batch using the original batch method
-      final batchSuccess = await attendanceController.recordAttendanceBatch(
-        attendanceRecords,
-      );
-
-      if (!batchSuccess) {
-        Get.snackbar(
-          trError,
-          trAttFailedSaveRecords,
-          backgroundColor: AppColors.error,
-          colorText: Colors.white,
-        );
+      if (!await attendance.recordAttendanceBatch(records)) {
+        fail(trFailedRecords);
         return;
       }
 
-      Logger.info('Batch save completed successfully');
-
       Get.back();
       Get.snackbar(
-        trAttSuccessTitle,
-        '$trAttRecordedSuccessMsg ${attendanceRecords.length} $trAttRecordsSavedSuffix',
+        trSuccessTitle,
+        trSuccess,
         backgroundColor: AppColors.success,
         colorText: Colors.white,
       );
     } catch (e) {
-      Get.snackbar(
-        trError,
-        '$trAttFailedSaveAttendancePrefix: $e',
-        backgroundColor: AppColors.error,
-        colorText: Colors.white,
-      );
+      fail('$trFailedPrefix: $e');
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
   }
 
+  // ---------------------------------------------------------------- build
   @override
   Widget build(BuildContext context) {
+    final visible = _visible;
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -343,395 +298,183 @@ class _TakeAttendanceScreenState extends State<TakeAttendanceScreen> {
               ? context.tr('takeAttendance')
               : context.tr('attEditAttendanceTitle'),
         ),
-        actions: [
-          TextButton(
-            onPressed: _saveAttendance,
-            child: Text(
-              context.tr('save'),
-              style: const TextStyle(
-                color: AppColors.primary,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        ],
       ),
-      body: Consumer<AttendanceController>(
-        builder: (context, attendanceController, child) {
-          if (attendanceController.isLoading) {
-            return const Center(child: CircularProgressIndicator());
-          }
-
-          return Column(
-            children: [
-              // Session Details Card
-              Card(
-                margin: const EdgeInsets.all(16),
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        context.tr('attSessionDetailsHeading'),
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(height: 12),
-                      TextField(
-                        controller: _sessionTitleController,
-                        decoration: InputDecoration(
-                          labelText: context.tr('attSessionTitleLabel'),
-                          prefixIcon: const Icon(Icons.title),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      TextField(
-                        controller: _sessionDescriptionController,
-                        decoration: InputDecoration(
-                          labelText: context.tr('attDescriptionOptionalLabel'),
-                          prefixIcon: const Icon(Icons.description),
-                        ),
-                        maxLines: 2,
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: DropdownButtonFormField<EventType>(
-                              initialValue: _selectedEventType,
-                              decoration: InputDecoration(
-                                labelText: context.tr('attEventTypeLabel'),
-                                prefixIcon: const Icon(Icons.event),
-                              ),
-                              items: EventType.values.map((type) {
-                                return DropdownMenuItem(
-                                  value: type,
-                                  child: Text(type.name.toUpperCase()),
-                                );
-                              }).toList(),
-                              onChanged: (value) {
-                                if (value != null) {
-                                  setState(() {
-                                    _selectedEventType = value;
-                                  });
-                                }
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: TextFormField(
-                              initialValue: _graceMinutes.toString(),
-                              decoration: InputDecoration(
-                                labelText: context.tr('attGraceMinutesLabel'),
-                                prefixIcon: const Icon(Icons.timer),
-                              ),
-                              keyboardType: TextInputType.number,
-                              onChanged: (value) {
-                                final minutes = int.tryParse(value);
-                                if (minutes != null && minutes >= 0) {
-                                  setState(() {
-                                    _graceMinutes = minutes;
-                                  });
-                                }
-                              },
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              // Quick Stats
-              Container(
-                margin: const EdgeInsets.symmetric(horizontal: 16),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: _buildStatCard(
-                        context.tr('attPresent'),
-                        _presentCount,
-                        AppColors.success,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _buildStatCard(
-                        context.tr('attLate'),
-                        _lateCount,
-                        AppColors.warning,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _buildStatCard(
-                        context.tr('attAbsent'),
-                        _absentCount,
-                        AppColors.error,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              // Controls
-              Container(
-                margin: const EdgeInsets.all(16),
-                child: Column(
-                  children: [
-                    // Search Bar
-                    TextField(
-                      controller: _searchController,
-                      decoration: InputDecoration(
-                        hintText: context.tr('attSearchMembersHint'),
-                        prefixIcon: const Icon(Icons.search),
-                        suffixIcon: _searchController.text.isNotEmpty
-                            ? IconButton(
-                                icon: const Icon(Icons.clear),
-                                onPressed: () {
-                                  _searchController.clear();
-                                  _filterMembers('');
-                                },
-                              )
-                            : null,
-                      ),
-                      onChanged: _filterMembers,
-                    ),
-                    const SizedBox(height: 12),
-
-                    // Action Buttons
-                    Row(
+      body: Container(
+        decoration: BoxDecoration(gradient: AppColors.backgroundGradient),
+        child: PageColumn(
+          child: _loadingMembers
+              ? const Center(child: CircularProgressIndicator())
+              : _loadError != null
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: _markAllPresent,
-                            icon: const Icon(
-                              Icons.check_circle,
-                              color: AppColors.success,
-                            ),
-                            label: Text(context.tr('attAllPresent')),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: _markAllAbsent,
-                            icon: const Icon(
-                              Icons.cancel,
-                              color: AppColors.error,
-                            ),
-                            label: Text(context.tr('attAllAbsent')),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        IconButton(
-                          onPressed: _toggleShowOnlyUnmarked,
-                          icon: Icon(
-                            _showOnlyUnmarked
-                                ? Icons.filter_alt
-                                : Icons.filter_alt_outlined,
-                            color: _showOnlyUnmarked
-                                ? AppColors.primary
-                                : Colors.grey,
-                          ),
-                          tooltip: context.tr('attShowOnlyUnmarked'),
+                        Text(_loadError!, textAlign: TextAlign.center),
+                        const SizedBox(height: 12),
+                        OutlinedButton(
+                          onPressed: _loadMembers,
+                          child: Text(context.tr('attRetry')),
                         ),
                       ],
                     ),
-                  ],
-                ),
-              ),
-
-              // Member List
-              Expanded(
-                child: _filteredMembers.isEmpty
-                    ? Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.people_outline,
-                              size: 64,
-                              color: Colors.grey[400],
-                            ),
-                            const SizedBox(height: 16),
-                            Text(
-                              _showOnlyUnmarked
+                  ),
+                )
+              : Column(
+                  children: [
+                    Expanded(
+                      child: ListView(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                        children: [
+                          _buildSessionCard(),
+                          const SizedBox(height: 12),
+                          _buildCounts(),
+                          const SizedBox(height: 12),
+                          _buildControls(visible),
+                          const SizedBox(height: 8),
+                          if (visible.isEmpty)
+                            EmptyState(
+                              icon: Icons.people_outline,
+                              text: _onlyUnmarked && _marks.unmarked == 0
                                   ? context.tr('attAllMembersMarked')
                                   : context.tr('attNoMembersFoundFiltered'),
-                              style: const TextStyle(
-                                fontSize: 18,
-                                color: Colors.grey,
-                              ),
                             ),
-                          ],
-                        ),
-                      )
-                    : ListView.builder(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        itemCount: _filteredMembers.length,
-                        itemBuilder: (context, index) {
-                          final member = _filteredMembers[index];
-                          final memberId = member['id'] ?? '';
-                          final status =
-                              _attendanceStatus[memberId] ??
-                              AttendanceStatus.absent;
-                          final fullName =
-                              member['full_name'] ??
-                              context.tr('attUnknownMember');
-                          final email = member['email'] ?? '';
-                          final regNumber = member['registration_number'] ?? '';
-
-                          return Card(
-                            margin: const EdgeInsets.only(bottom: 8),
-                            child: Container(
-                              constraints: const BoxConstraints(minHeight: 72),
-                              child: ListTile(
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 8,
-                                ),
-                                leading: CircleAvatar(
-                                  backgroundColor: _getStatusColor(
-                                    status,
-                                  ).withAlpha(30),
-                                  child: Text(
-                                    fullName.isNotEmpty
-                                        ? fullName[0].toUpperCase()
-                                        : 'M',
-                                    style: TextStyle(
-                                      color: _getStatusColor(status),
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ),
-                                title: Text(
-                                  fullName,
-                                  overflow: TextOverflow.ellipsis,
-                                  maxLines: 1,
-                                ),
-                                subtitle: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    if (regNumber.isNotEmpty)
-                                      Text(
-                                        '${context.tr('attIdPrefix')} $regNumber',
-                                        overflow: TextOverflow.ellipsis,
-                                        maxLines: 1,
-                                      ),
-                                    if (email.isNotEmpty)
-                                      Text(
-                                        email,
-                                        overflow: TextOverflow.ellipsis,
-                                        maxLines: 1,
-                                      ),
-                                  ],
-                                ),
-                                trailing: PopupMenuButton<AttendanceStatus>(
-                                  onSelected: (newStatus) =>
-                                      _markAttendance(memberId, newStatus),
-                                  itemBuilder: (context) => [
-                                    PopupMenuItem(
-                                      value: AttendanceStatus.present,
-                                      child: Row(
-                                        children: [
-                                          const Icon(
-                                            Icons.check_circle,
-                                            color: AppColors.success,
-                                            size: 20,
-                                          ),
-                                          const SizedBox(width: 8),
-                                          Text(context.tr('attPresent')),
-                                        ],
-                                      ),
-                                    ),
-                                    PopupMenuItem(
-                                      value: AttendanceStatus.late,
-                                      child: Row(
-                                        children: [
-                                          const Icon(
-                                            Icons.schedule,
-                                            color: AppColors.warning,
-                                            size: 20,
-                                          ),
-                                          const SizedBox(width: 8),
-                                          Text(context.tr('attLate')),
-                                        ],
-                                      ),
-                                    ),
-                                    PopupMenuItem(
-                                      value: AttendanceStatus.absent,
-                                      child: Row(
-                                        children: [
-                                          const Icon(
-                                            Icons.cancel,
-                                            color: AppColors.error,
-                                            size: 20,
-                                          ),
-                                          const SizedBox(width: 8),
-                                          Text(context.tr('attAbsent')),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 6,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: _getStatusColor(
-                                        status,
-                                      ).withAlpha(30),
-                                      borderRadius: BorderRadius.circular(16),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          _getStatusIcon(status),
-                                          size: 16,
-                                          color: _getStatusColor(status),
-                                        ),
-                                        const SizedBox(width: 4),
-                                        Text(
-                                          status.name.toUpperCase(),
-                                          style: TextStyle(
-                                            color: _getStatusColor(status),
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 12,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                                isThreeLine: regNumber.isNotEmpty,
-                              ),
-                            ),
-                          );
-                        },
+                          for (final p in visible) _buildRow(p),
+                        ],
                       ),
-              ),
-            ],
-          );
-        },
+                    ),
+                    _buildBottomBar(),
+                  ],
+                ),
+        ),
       ),
     );
   }
 
-  Widget _buildStatCard(String title, int count, Color color) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
+  Widget _buildSessionCard() {
+    // An existing session keeps its title and type: only the marks change.
+    final editable = _isNewSession;
+    final date = _existing?.date ?? DateTime.now();
+    return SoftCard(
+      margin: EdgeInsets.zero,
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: editable
+                ? () => setState(() => _detailsOpen = !_detailsOpen)
+                : null,
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.check_circle_outline,
+                    color: AppColors.primary,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _titleController.text,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                          color: AppColors.gray800,
+                        ),
+                      ),
+                      Text(
+                        '${context.tr('attType_${_eventType.name}')}  ·  ${DateFormat('EEE d MMM').format(date)}',
+                        style: TextStyle(
+                          color: AppColors.gray500,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (editable)
+                  Icon(
+                    _detailsOpen ? Icons.expand_less : Icons.edit_outlined,
+                    color: AppColors.gray500,
+                  ),
+              ],
+            ),
+          ),
+          if (editable && _detailsOpen) ...[
+            const SizedBox(height: 14),
+            TextField(
+              controller: _titleController,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                labelText: context.tr('attSessionTitleLabel'),
+                prefixIcon: const Icon(Icons.title),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _descriptionController,
+              maxLines: 2,
+              decoration: InputDecoration(
+                labelText: context.tr('attDescriptionOptionalLabel'),
+                prefixIcon: const Icon(Icons.description_outlined),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final t in EventType.values)
+                  ChoiceChip(
+                    label: Text(context.tr('attType_${t.name}')),
+                    selected: _eventType == t,
+                    onSelected: (_) => setState(() => _eventType = t),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              initialValue: _graceMinutes.toString(),
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: context.tr('attGraceMinutesLabel'),
+                prefixIcon: const Icon(Icons.timer_outlined),
+              ),
+              onChanged: (v) {
+                final minutes = int.tryParse(v);
+                if (minutes != null && minutes >= 0) _graceMinutes = minutes;
+              },
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCounts() {
+    Widget chip(String label, int n, Color color) => Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(14),
+        ),
         child: Column(
           children: [
             Text(
-              count.toString(),
+              '$n',
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
@@ -739,8 +482,285 @@ class _TakeAttendanceScreenState extends State<TakeAttendanceScreen> {
               ),
             ),
             Text(
-              title,
-              style: TextStyle(fontSize: 12, color: color.withAlpha(180)),
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 11, color: color),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    return Row(
+      children: [
+        chip(
+          context.tr('attPresent'),
+          _marks.count(AttendanceStatus.present),
+          AppColors.success,
+        ),
+        const SizedBox(width: 8),
+        chip(
+          context.tr('attLate'),
+          _marks.count(AttendanceStatus.late),
+          AppColors.warning,
+        ),
+        const SizedBox(width: 8),
+        chip(
+          context.tr('attAbsent'),
+          _marks.count(AttendanceStatus.absent),
+          AppColors.error,
+        ),
+        const SizedBox(width: 8),
+        chip(
+          context.tr('attExcused'),
+          _marks.count(AttendanceStatus.excused),
+          AppColors.info,
+        ),
+        const SizedBox(width: 8),
+        chip(context.tr('attNotMarked'), _marks.unmarked, AppColors.gray500),
+      ],
+    );
+  }
+
+  Widget _buildControls(List<_Person> visible) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TextField(
+          controller: _searchController,
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(
+            hintText: context.tr('attSearchMembersHint'),
+            prefixIcon: const Icon(Icons.search),
+            suffixIcon: _searchController.text.isEmpty
+                ? null
+                : IconButton(
+                    icon: const Icon(Icons.clear),
+                    onPressed: () => setState(_searchController.clear),
+                  ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            ChoiceChip(
+              label: Text(context.tr('attFilterAll')),
+              selected: !_onlyUnmarked,
+              onSelected: (_) => setState(() => _onlyUnmarked = false),
+            ),
+            ChoiceChip(
+              label: Text('${context.tr('attNotMarked')} (${_marks.unmarked})'),
+              selected: _onlyUnmarked,
+              onSelected: (_) => setState(() => _onlyUnmarked = true),
+            ),
+            TextButton.icon(
+              onPressed: visible.isEmpty
+                  ? null
+                  : () => setState(
+                      () => _marks.setAll(
+                        visible.map((p) => p.id),
+                        AttendanceStatus.present,
+                      ),
+                    ),
+              icon: const Icon(
+                Icons.done_all,
+                size: 18,
+                color: AppColors.success,
+              ),
+              label: Text(context.tr('attAllPresent')),
+            ),
+            TextButton(
+              onPressed: _marks.marked == 0
+                  ? null
+                  : () => setState(() => _marks.setAll(_marks.ids, null)),
+              child: Text(context.tr('attClearMarks')),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildRow(_Person p) {
+    final status = _marks[p.id];
+    final color = _statusColor(status);
+
+    Widget choice(AttendanceStatus value, IconData icon) {
+      final selected = status == value;
+      final c = _statusColor(value);
+      return InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => setState(() => _marks.set(p.id, selected ? null : value)),
+        child: Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: selected ? c : c.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(icon, size: 20, color: selected ? Colors.white : c),
+        ),
+      );
+    }
+
+    return SoftCard(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+      accent: status == null ? null : color,
+      child: Row(
+        children: [
+          InkWell(
+            customBorder: const CircleBorder(),
+            onTap: () => setState(() => _marks.togglePresent(p.id)),
+            child: CircleAvatar(
+              backgroundColor: color.withValues(alpha: 0.15),
+              child: Text(
+                p.name.isNotEmpty ? p.name[0].toUpperCase() : '?',
+                style: TextStyle(color: color, fontWeight: FontWeight.bold),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  p.name.isEmpty ? context.tr('attUnknownMember') : p.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.gray800,
+                  ),
+                ),
+                if (status == AttendanceStatus.excused)
+                  Text(
+                    '${context.tr('attExcused')}: ${absenceReasonLabel(_marks.reason(p.id), context.tr)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: AppColors.info, fontSize: 12),
+                  )
+                else if (p.registration.isNotEmpty || p.email.isNotEmpty)
+                  Text(
+                    p.registration.isNotEmpty
+                        ? '${context.tr('attIdPrefix')} ${p.registration}'
+                        : p.email,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: AppColors.gray500, fontSize: 12),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          choice(AttendanceStatus.present, Icons.check),
+          const SizedBox(width: 6),
+          choice(AttendanceStatus.late, Icons.schedule),
+          const SizedBox(width: 6),
+          _absenceButton(p),
+        ],
+      ),
+    );
+  }
+
+  /// The button for someone who was not there: it asks why. It shows an
+  /// excused mark too.
+  Widget _absenceButton(_Person p) {
+    final status = _marks[p.id];
+    final excused = status == AttendanceStatus.excused;
+    final selected = excused || status == AttendanceStatus.absent;
+    final color = excused ? AppColors.info : AppColors.error;
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () => _askWhyAbsent(p, selected),
+      child: Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+          color: selected ? color : color.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Icon(
+          excused ? Icons.event_busy : Icons.close,
+          size: 20,
+          color: selected ? Colors.white : color,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _askWhyAbsent(_Person p, bool marked) async {
+    final choice = await showAbsenceReasonDialog(
+      context,
+      name: p.name,
+      canClear: marked,
+    );
+    if (choice == null || !mounted) return;
+    setState(() => _marks.set(p.id, choice.status, reason: choice.reason));
+  }
+
+  Widget _buildBottomBar() {
+    final total = _marks.total;
+    final done = _marks.marked;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 12,
+            offset: const Offset(0, -3),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '$done / $total ${context.tr('attMarkedSuffix')}',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.gray800,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: LinearProgressIndicator(
+                      value: total == 0 ? 0 : done / total,
+                      minHeight: 6,
+                      backgroundColor: AppColors.gray200,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 16),
+            FilledButton.icon(
+              onPressed: _saving || _people.isEmpty ? null : _save,
+              icon: _saving
+                  ? const SizedBox(
+                      height: 18,
+                      width: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Icon(Icons.check),
+              label: Text(context.tr('save')),
             ),
           ],
         ),
@@ -748,7 +768,7 @@ class _TakeAttendanceScreenState extends State<TakeAttendanceScreen> {
     );
   }
 
-  Color _getStatusColor(AttendanceStatus status) {
+  Color _statusColor(AttendanceStatus? status) {
     switch (status) {
       case AttendanceStatus.present:
         return AppColors.success;
@@ -756,25 +776,18 @@ class _TakeAttendanceScreenState extends State<TakeAttendanceScreen> {
         return AppColors.warning;
       case AttendanceStatus.absent:
         return AppColors.error;
-    }
-  }
-
-  IconData _getStatusIcon(AttendanceStatus status) {
-    switch (status) {
-      case AttendanceStatus.present:
-        return Icons.check_circle;
-      case AttendanceStatus.late:
-        return Icons.schedule;
-      case AttendanceStatus.absent:
-        return Icons.cancel;
+      case AttendanceStatus.excused:
+        return AppColors.info;
+      case null:
+        return AppColors.gray500;
     }
   }
 
   @override
   void dispose() {
     _searchController.dispose();
-    _sessionTitleController.dispose();
-    _sessionDescriptionController.dispose();
+    _titleController.dispose();
+    _descriptionController.dispose();
     super.dispose();
   }
 }

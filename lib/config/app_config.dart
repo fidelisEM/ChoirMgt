@@ -279,19 +279,10 @@ class AppConfig {
   }
 
   // Support Configuration
-  static String get supportEmail {
-    switch (_environment) {
-      case Environment.development:
-        return 'dev@choirmanagement.com';
-      case Environment.staging:
-        return 'staging@choirmanagement.com';
-      case Environment.production:
-        return 'support@choirmanagement.com';
-    }
-  }
+  static String get supportEmail => 'innovatefidelis@gmail.com';
 
   static String get privacyPolicyUrl {
-    return 'https://choirmanagement.com/privacy';
+    return 'https://choirs-management.web.app/privacy.html';
   }
 
   static String get termsOfServiceUrl {

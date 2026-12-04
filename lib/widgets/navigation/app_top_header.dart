@@ -13,6 +13,7 @@ class AppTopHeader extends StatelessWidget {
     required this.user,
     this.searchHint,
     this.onSearchChanged,
+    this.onSearchSubmitted,
     this.onNotificationsTap,
     this.onProfileTap,
     this.notificationCount = 0,
@@ -21,6 +22,9 @@ class AppTopHeader extends StatelessWidget {
   final UserModel user;
   final String? searchHint;
   final ValueChanged<String>? onSearchChanged;
+
+  /// Called with what was typed when the person presses Enter.
+  final ValueChanged<String>? onSearchSubmitted;
   final VoidCallback? onNotificationsTap;
   final VoidCallback? onProfileTap;
   final int notificationCount;
@@ -47,7 +51,7 @@ class AppTopHeader extends StatelessWidget {
     return Container(
       height: 64,
       padding: const EdgeInsets.symmetric(horizontal: 20),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: MusicLibraryColors.card,
         border: Border(bottom: BorderSide(color: MusicLibraryColors.border)),
       ),
@@ -64,6 +68,8 @@ class AppTopHeader extends StatelessWidget {
               ),
               child: TextField(
                 onChanged: onSearchChanged,
+                onSubmitted: onSearchSubmitted,
+                textInputAction: TextInputAction.search,
                 style: mlText(size: 13),
                 decoration: InputDecoration(
                   isDense: true,
@@ -74,7 +80,7 @@ class AppTopHeader extends StatelessWidget {
                     size: 13,
                     color: MusicLibraryColors.textSecondary,
                   ),
-                  prefixIcon: const Icon(
+                  prefixIcon: Icon(
                     Icons.search,
                     size: 18,
                     color: MusicLibraryColors.textSecondary,
@@ -134,7 +140,7 @@ class AppTopHeader extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(width: 4),
-                  const Icon(
+                  Icon(
                     Icons.keyboard_arrow_down_rounded,
                     size: 18,
                     color: MusicLibraryColors.textSecondary,
@@ -165,7 +171,7 @@ class _NotificationBell extends StatelessWidget {
         child: Stack(
           clipBehavior: Clip.none,
           children: [
-            const Icon(
+            Icon(
               Icons.notifications_none_rounded,
               color: MusicLibraryColors.textSecondary,
             ),

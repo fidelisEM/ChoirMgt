@@ -7,12 +7,15 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'config/app_config.dart';
 import 'config/env_config.dart';
+import 'controllers/notification_controller.dart';
 import 'controllers/attendance_controller.dart';
 import 'controllers/auth_controller.dart';
 import 'controllers/choir_controller.dart';
 import 'controllers/communication_controller.dart';
 import 'controllers/fee_controller.dart';
 import 'controllers/language_controller.dart';
+import 'controllers/theme_controller.dart';
+import 'theme/app_dark_theme.dart';
 import 'controllers/member_controller.dart';
 import 'controllers/music_controller.dart';
 import 'controllers/payment_controller.dart';
@@ -22,10 +25,12 @@ import 'screens/auth/login_screen.dart';
 import 'screens/auth/register_screen.dart';
 import 'screens/home/dashboard_screen.dart';
 import 'screens/splash_screen.dart';
-import 'services/database_setup_service.dart';
-import 'services/music_sync_service.dart';
 import 'utils/logger.dart';
 import 'widgets/error_boundary.dart';
+import 'controllers/my_choir_permissions.dart';
+import 'screens/community/verify_certificate_screen.dart';
+import 'screens/payments/verify_receipt_screen.dart';
+import 'utils/certificate_verify.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -58,14 +63,6 @@ void main() async {
     );
     Logger.info('Supabase initialized successfully');
 
-    // Initialize database tables
-    await DatabaseSetupService.initializeDatabase();
-    Logger.info('Database initialized');
-
-    // Initialize music sync service
-    await MusicSyncService.initialize();
-    Logger.info('Music sync service initialized');
-
     // Set system UI overlay style
     SystemChrome.setSystemUIOverlayStyle(
       const SystemUiOverlayStyle(
@@ -87,7 +84,10 @@ void main() async {
       AppConfig.logConfig();
     }
 
-    runApp(const ChoirManagementApp());
+    // The saved look is read before the first frame so nothing flashes.
+    final themeController = ThemeController();
+    await themeController.loadTheme();
+    runApp(ChoirManagementApp(themeController: themeController));
     Logger.info('App launched successfully');
   } catch (error, stackTrace) {
     Logger.fatal('Failed to initialize app', error, stackTrace);
@@ -118,15 +118,20 @@ class _ConfigErrorApp extends StatelessWidget {
 }
 
 class ChoirManagementApp extends StatelessWidget {
-  const ChoirManagementApp({super.key});
+  const ChoirManagementApp({super.key, required this.themeController});
+
+  final ThemeController themeController;
 
   @override
   Widget build(BuildContext context) {
     return ErrorBoundary(
       child: MultiProvider(
         providers: [
+          ChangeNotifierProvider.value(value: themeController),
           ChangeNotifierProvider(create: (_) => AuthController()),
+          ChangeNotifierProvider(create: (_) => NotificationController()),
           ChangeNotifierProvider(create: (_) => ChoirController()),
+          ChangeNotifierProvider(create: (_) => MyChoirPermissions()),
           ChangeNotifierProvider(create: (_) => MemberController()),
           ChangeNotifierProvider(create: (_) => AttendanceController()),
           ChangeNotifierProvider(create: (_) => FeeController()),
@@ -136,9 +141,10 @@ class ChoirManagementApp extends StatelessWidget {
           ChangeNotifierProvider(create: (_) => MusicController()),
           ChangeNotifierProvider(create: (_) => LanguageController()),
         ],
-        child: Consumer<LanguageController>(
-          builder: (context, languageController, child) {
+        child: Consumer2<LanguageController, ThemeController>(
+          builder: (context, languageController, theme, child) {
             return GetMaterialApp(
+              themeMode: theme.themeMode,
               title: 'Choir Management System',
               debugShowCheckedModeBanner: false,
               locale: languageController.locale,
@@ -215,16 +221,28 @@ class ChoirManagementApp extends StatelessWidget {
                 ),
                 scaffoldBackgroundColor: const Color(0xFFF8FAFC),
               ),
-              darkTheme: ThemeData(
-                colorScheme: ColorScheme.fromSeed(
-                  seedColor: const Color(0xFF6366F1),
-                  brightness: Brightness.dark,
-                ),
-                useMaterial3: true,
-                fontFamily: 'Inter',
-                scaffoldBackgroundColor: const Color(0xFF0F172A),
-              ),
-              home: const SplashScreen(),
+              darkTheme: buildDarkTheme(),
+              builder: (context, child) =>
+                  AnnotatedRegion<SystemUiOverlayStyle>(
+                    value: SystemUiOverlayStyle(
+                      statusBarColor: Colors.transparent,
+                      statusBarIconBrightness: theme.isDarkMode
+                          ? Brightness.light
+                          : Brightness.dark,
+                      systemNavigationBarColor: theme.isDarkMode
+                          ? const Color(0xFF0B1220)
+                          : Colors.white,
+                      systemNavigationBarIconBrightness: theme.isDarkMode
+                          ? Brightness.light
+                          : Brightness.dark,
+                    ),
+                    child: child ?? const SizedBox.shrink(),
+                  ),
+              home: receiptCodeFromUri(Uri.base) != null
+                  ? VerifyReceiptScreen(code: receiptCodeFromUri(Uri.base)!)
+                  : verifyCodeFromUri(Uri.base) != null
+                  ? VerifyCertificateScreen(code: verifyCodeFromUri(Uri.base)!)
+                  : const SplashScreen(),
               getPages: [
                 GetPage(name: '/', page: () => const SplashScreen()),
                 GetPage(name: '/login', page: () => const LoginScreen()),

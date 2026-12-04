@@ -31,10 +31,6 @@ class AppConstants {
   static const String timeFormat = 'HH:mm';
   static const String dateTimeFormat = 'dd/MM/yyyy HH:mm';
 
-  // Currency
-  static const String currency = 'KSH';
-  static const String currencySymbol = 'KSH ';
-
   // File Extensions
   static const List<String> allowedImageExtensions = ['.jpg', '.jpeg', '.png'];
   static const List<String> allowedDocumentExtensions = [

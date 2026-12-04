@@ -1,6 +1,8 @@
+import '../theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/validation_service.dart';
+import '../utils/app_translations.dart';
 
 // Validated text form field
 class ValidatedTextFormField extends StatefulWidget {
@@ -86,13 +88,15 @@ class _ValidatedTextFormFieldState extends State<ValidatedTextFormField> {
             text: widget.label,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
               fontWeight: FontWeight.w500,
-              color: Colors.grey[800],
+              color: AppColors.gray800,
             ),
             children: widget.required
                 ? [
                     TextSpan(
                       text: ' *',
-                      style: TextStyle(color: Colors.red[600]),
+                      style: TextStyle(
+                        color: AppColors.readable(Colors.red[600]!),
+                      ),
                     ),
                   ]
                 : null,
@@ -116,7 +120,7 @@ class _ValidatedTextFormFieldState extends State<ValidatedTextFormField> {
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
-              borderSide: BorderSide(color: Colors.grey[300]!),
+              borderSide: BorderSide(color: AppColors.gray300),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
@@ -131,7 +135,7 @@ class _ValidatedTextFormFieldState extends State<ValidatedTextFormField> {
               borderSide: BorderSide(color: Colors.red[400]!),
             ),
             filled: true,
-            fillColor: widget.enabled ? Colors.grey[50] : Colors.grey[100],
+            fillColor: widget.enabled ? AppColors.gray50 : AppColors.gray100,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 16,
               vertical: 12,
@@ -152,7 +156,10 @@ class _ValidatedTextFormFieldState extends State<ValidatedTextFormField> {
           const SizedBox(height: 4),
           Text(
             _validationResult!.error!,
-            style: TextStyle(color: Colors.red[600], fontSize: 12),
+            style: TextStyle(
+              color: AppColors.readable(Colors.red[600]!),
+              fontSize: 12,
+            ),
           ),
         ],
       ],
@@ -164,14 +171,14 @@ class _ValidatedTextFormFieldState extends State<ValidatedTextFormField> {
 class EmailFormField extends StatelessWidget {
   const EmailFormField({
     super.key,
-    this.label = 'Email Address',
+    this.label,
     this.initialValue,
     this.onChanged,
     this.onSaved,
     this.required = true,
     this.controller,
   });
-  final String label;
+  final String? label;
   final String? initialValue;
   final Function(String value)? onChanged;
   final Function(String value)? onSaved;
@@ -181,8 +188,8 @@ class EmailFormField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ValidatedTextFormField(
-      label: label,
-      hint: 'Enter email address',
+      label: label ?? context.tr('emailAddress'),
+      hint: context.tr('widgetEnterEmailAddress'),
       initialValue: initialValue,
       onChanged: onChanged,
       onSaved: onSaved,
@@ -199,14 +206,14 @@ class EmailFormField extends StatelessWidget {
 class PhoneFormField extends StatelessWidget {
   const PhoneFormField({
     super.key,
-    this.label = 'Phone Number',
+    this.label,
     this.initialValue,
     this.onChanged,
     this.onSaved,
     this.required = true,
     this.controller,
   });
-  final String label;
+  final String? label;
   final String? initialValue;
   final Function(String value)? onChanged;
   final Function(String value)? onSaved;
@@ -216,8 +223,8 @@ class PhoneFormField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ValidatedTextFormField(
-      label: label,
-      hint: 'Enter phone number',
+      label: label ?? context.tr('phoneNumber'),
+      hint: context.tr('widgetEnterPhoneNumber'),
       initialValue: initialValue,
       onChanged: onChanged,
       onSaved: onSaved,
@@ -237,14 +244,14 @@ class PhoneFormField extends StatelessWidget {
 class NameFormField extends StatelessWidget {
   const NameFormField({
     super.key,
-    this.label = 'Full Name',
+    this.label,
     this.initialValue,
     this.onChanged,
     this.onSaved,
     this.required = true,
     this.controller,
   });
-  final String label;
+  final String? label;
   final String? initialValue;
   final Function(String value)? onChanged;
   final Function(String value)? onSaved;
@@ -253,15 +260,16 @@ class NameFormField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final effectiveLabel = label ?? context.tr('fullName');
     return ValidatedTextFormField(
-      label: label,
-      hint: 'Enter full name',
+      label: effectiveLabel,
+      hint: context.tr('widgetEnterFullName'),
       initialValue: initialValue,
       onChanged: onChanged,
       onSaved: onSaved,
       keyboardType: TextInputType.name,
       validator: (value) =>
-          ValidationService().validateName(value, fieldName: label),
+          ValidationService().validateName(value, fieldName: effectiveLabel),
       prefixIcon: const Icon(Icons.person_outline),
       required: required,
       controller: controller,
@@ -276,14 +284,14 @@ class NameFormField extends StatelessWidget {
 class PasswordFormField extends StatefulWidget {
   const PasswordFormField({
     super.key,
-    this.label = 'Password',
+    this.label,
     this.initialValue,
     this.onChanged,
     this.onSaved,
     this.required = true,
     this.controller,
   });
-  final String label;
+  final String? label;
   final String? initialValue;
   final Function(String value)? onChanged;
   final Function(String value)? onSaved;
@@ -300,8 +308,8 @@ class _PasswordFormFieldState extends State<PasswordFormField> {
   @override
   Widget build(BuildContext context) {
     return ValidatedTextFormField(
-      label: widget.label,
-      hint: 'Enter password',
+      label: widget.label ?? context.tr('password'),
+      hint: context.tr('widgetEnterPassword'),
       initialValue: widget.initialValue,
       onChanged: widget.onChanged,
       onSaved: widget.onSaved,
@@ -322,7 +330,7 @@ class _PasswordFormFieldState extends State<PasswordFormField> {
 class AmountFormField extends StatelessWidget {
   const AmountFormField({
     super.key,
-    this.label = 'Amount',
+    this.label,
     this.initialValue,
     this.onChanged,
     this.onSaved,
@@ -330,7 +338,7 @@ class AmountFormField extends StatelessWidget {
     this.controller,
     this.currency = '\$',
   });
-  final String label;
+  final String? label;
   final String? initialValue;
   final Function(String value)? onChanged;
   final Function(String value)? onSaved;
@@ -340,22 +348,23 @@ class AmountFormField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final effectiveLabel = label ?? context.tr('amount');
     return ValidatedTextFormField(
-      label: label,
-      hint: 'Enter amount',
+      label: effectiveLabel,
+      hint: context.tr('widgetEnterAmount'),
       initialValue: initialValue,
       onChanged: onChanged,
       onSaved: onSaved,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       validator: (value) =>
-          ValidationService().validateAmount(value, fieldName: label),
+          ValidationService().validateAmount(value, fieldName: effectiveLabel),
       prefixIcon: Container(
         width: 48,
         alignment: Alignment.center,
         child: Text(
           currency,
           style: TextStyle(
-            color: Colors.grey[600],
+            color: AppColors.gray600,
             fontWeight: FontWeight.w500,
           ),
         ),
@@ -380,14 +389,14 @@ class AmountFormField extends StatelessWidget {
 class RegistrationNumberFormField extends StatelessWidget {
   const RegistrationNumberFormField({
     super.key,
-    this.label = 'Registration Number',
+    this.label,
     this.initialValue,
     this.onChanged,
     this.onSaved,
     this.required = true,
     this.controller,
   });
-  final String label;
+  final String? label;
   final String? initialValue;
   final Function(String value)? onChanged;
   final Function(String value)? onSaved;
@@ -397,8 +406,8 @@ class RegistrationNumberFormField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ValidatedTextFormField(
-      label: label,
-      hint: 'Enter registration number',
+      label: label ?? context.tr('widgetRegistrationNumber'),
+      hint: context.tr('widgetEnterRegistrationNumber'),
       initialValue: initialValue,
       onChanged: onChanged,
       onSaved: onSaved,
@@ -435,7 +444,7 @@ class FormSection extends StatelessWidget {
           title,
           style: Theme.of(context).textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.w600,
-            color: Colors.grey[800],
+            color: AppColors.gray800,
           ),
         ),
         if (subtitle != null) ...[
@@ -444,7 +453,7 @@ class FormSection extends StatelessWidget {
             subtitle!,
             style: Theme.of(
               context,
-            ).textTheme.bodySmall?.copyWith(color: Colors.grey[600]),
+            ).textTheme.bodySmall?.copyWith(color: AppColors.gray600),
           ),
         ],
         const SizedBox(height: 16),
@@ -466,7 +475,7 @@ class FormContainer extends StatelessWidget {
       width: double.infinity,
       padding: padding ?? const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(

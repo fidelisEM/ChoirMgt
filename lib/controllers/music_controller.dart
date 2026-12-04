@@ -1,9 +1,11 @@
+import 'dart:typed_data';
+
 import 'package:flutter/foundation.dart';
 import '../models/music_model.dart';
+import '../models/web_music_search_result.dart';
 import '../services/music_service.dart';
-import '../services/music_sync_service.dart';
-import '../services/website_cloner_service.dart';
 import '../utils/logger.dart';
+import '../utils/web_music_bulk.dart';
 
 class MusicController extends ChangeNotifier {
   final MusicService _musicService = MusicService();
@@ -14,14 +16,19 @@ class MusicController extends ChangeNotifier {
   List<MusicModel> _featuredMusic = [];
   List<MusicModel> _popularMusic = [];
 
+  /// The songs the signed-in person has starred; each person has their own.
+  Set<String> _favoriteIds = {};
+
   bool _isLoading = false;
   bool _isSearching = false;
-  bool _isSyncing = false;
   String _searchQuery = '';
   MusicCategory? _selectedCategory;
   String? _selectedLanguage;
   String? _errorMessage;
-  SyncStats? _syncStats;
+
+  List<WebMusicSearchResult> _webSearchResults = [];
+  bool _isWebSearching = false;
+  String? _webSearchError;
 
   // Getters
   List<MusicModel> get allMusic => _allMusic;
@@ -30,12 +37,14 @@ class MusicController extends ChangeNotifier {
   List<MusicModel> get popularMusic => _popularMusic;
   bool get isLoading => _isLoading;
   bool get isSearching => _isSearching;
-  bool get isSyncing => _isSyncing;
   String get searchQuery => _searchQuery;
   MusicCategory? get selectedCategory => _selectedCategory;
   String? get selectedLanguage => _selectedLanguage;
   String? get errorMessage => _errorMessage;
-  SyncStats? get syncStats => _syncStats;
+
+  List<WebMusicSearchResult> get webSearchResults => _webSearchResults;
+  bool get isWebSearching => _isWebSearching;
+  String? get webSearchError => _webSearchError;
 
   bool get hasMusic => _allMusic.isNotEmpty;
   bool get hasFilteredMusic => _filteredMusic.isNotEmpty;
@@ -47,7 +56,9 @@ class MusicController extends ChangeNotifier {
   // Load all public music
   Future<void> loadPublicMusic() async {
     await _performAsyncOperation(() async {
-      _allMusic = await _musicService.getPublicMusic();
+      final music = await _musicService.getPublicMusic();
+      _favoriteIds = await _musicService.getFavoriteIds();
+      _allMusic = _withFavorites(music);
       _filteredMusic = List.from(_allMusic);
       Logger.info('Loaded ${_allMusic.length} public music tracks');
     });
@@ -56,7 +67,9 @@ class MusicController extends ChangeNotifier {
   // Load choir-specific music
   Future<void> loadChoirMusic(String choirId) async {
     await _performAsyncOperation(() async {
-      _allMusic = await _musicService.getChoirMusic(choirId);
+      final music = await _musicService.getChoirMusic(choirId);
+      _favoriteIds = await _musicService.getFavoriteIds();
+      _allMusic = _withFavorites(music);
       _filteredMusic = List.from(_allMusic);
       Logger.info('Loaded ${_allMusic.length} music tracks for choir $choirId');
     });
@@ -191,6 +204,35 @@ class MusicController extends ChangeNotifier {
     }
   }
 
+  // Toggle a song's favorite flag, updating local state optimistically.
+  Future<bool> toggleFavorite(MusicModel music) async {
+    final newValue = !music.isFavorite;
+    final success = await _musicService.setFavorite(music.id, newValue);
+    if (success) {
+      if (newValue) {
+        _favoriteIds.add(music.id);
+      } else {
+        _favoriteIds.remove(music.id);
+      }
+      _replaceInLists(music.copyWith(isFavorite: newValue));
+      notifyListeners();
+    }
+    return success;
+  }
+
+  /// Marks the songs this person has starred. The old shared flag on the song
+  /// itself is ignored.
+  List<MusicModel> _withFavorites(List<MusicModel> music) => [
+    for (final m in music) m.copyWith(isFavorite: _favoriteIds.contains(m.id)),
+  ];
+
+  void _replaceInLists(MusicModel updated) {
+    _allMusic = _allMusic.map((m) => m.id == updated.id ? updated : m).toList();
+    _filteredMusic = _filteredMusic
+        .map((m) => m.id == updated.id ? updated : m)
+        .toList();
+  }
+
   // Delete music
   Future<bool> deleteMusic(String musicId) async {
     try {
@@ -208,131 +250,102 @@ class MusicController extends ChangeNotifier {
     }
   }
 
-  // Fetch Swahili music from web
-  Future<void> fetchSwahiliMusicFromWeb() async {
-    await _performAsyncOperation(() async {
-      final webMusic = await _musicService.fetchSwahiliMusicFromWeb();
-      // Add web music to the existing list
-      _allMusic.addAll(webMusic);
-      _filteredMusic = List.from(_allMusic);
-      Logger.info('Fetched ${webMusic.length} music tracks from web');
-    });
-  }
-
-  // Sync music from SwahiliMusicNotes.com
-  Future<SyncResult> syncFromSwahiliMusicNotes({bool forceSync = false}) async {
-    _isSyncing = true;
-    _errorMessage = null;
+  // Search swahilimusicnotes.com on demand (not the local library search).
+  Future<void> searchWeb(String query) async {
+    _isWebSearching = true;
+    _webSearchError = null;
     notifyListeners();
 
     try {
-      final result = await MusicSyncService.syncMusicFromSwahiliNotes(
-        forceSync: forceSync,
-      );
-
-      if (result.success) {
-        // Refresh the music list after successful sync
-        await loadPublicMusic();
-        Logger.info(
-          'Music sync completed: ${result.newSongs} new, ${result.updatedSongs} updated',
-        );
+      _webSearchResults = await _musicService.searchSwahiliMusicWeb(query);
+      if (_webSearchResults.isEmpty) {
+        _webSearchError = 'No results found for "$query"';
       }
-
-      // Update sync stats
-      _syncStats = await MusicSyncService.getSyncStats();
-
-      return result;
     } catch (e) {
-      _errorMessage = 'Sync failed: $e';
-      Logger.error('Music sync failed: $e');
-      return SyncResult(
-        success: false,
-        message: 'Sync failed: $e',
-        newSongs: 0,
-        updatedSongs: 0,
-      );
+      _webSearchError =
+          'Web search is not available right now. Please try again later.';
+      Logger.error('Web search failed: $e');
     } finally {
-      _isSyncing = false;
+      _isWebSearching = false;
       notifyListeners();
     }
   }
 
-  // Get sync statistics
-  Future<void> loadSyncStats() async {
+  void clearWebSearch() {
+    _webSearchResults = [];
+    _webSearchError = null;
+    notifyListeners();
+  }
+
+  /// Download a web search result's PDF/MIDI and save it into this app's
+  /// own storage and database, so future searches hit local data first.
+  Future<MusicModel?> saveWebSearchResult(WebMusicSearchResult result) async {
     try {
-      _syncStats = await MusicSyncService.getSyncStats();
-      notifyListeners();
+      final saved = await _musicService.saveWebMusicResult(result);
+      if (saved != null) {
+        await loadPublicMusic();
+        Logger.info('Saved web music result: ${result.title}');
+      }
+      return saved;
     } catch (e) {
-      Logger.error('Error loading sync stats: $e');
+      Logger.error('Error saving web search result: $e');
+      return null;
     }
   }
 
-  // Enable/disable automatic sync
-  Future<void> setSyncEnabled(bool enabled) async {
-    try {
-      await MusicSyncService.setSyncEnabled(enabled);
-      await loadSyncStats();
-      Logger.info('Auto sync ${enabled ? 'enabled' : 'disabled'}');
-    } catch (e) {
-      _errorMessage = 'Failed to update sync settings';
-      Logger.error('Error updating sync settings: $e');
-      notifyListeners();
-    }
-  }
-
-  // Force sync now
-  Future<SyncResult> forceSyncNow() async {
-    return await syncFromSwahiliMusicNotes(forceSync: true);
-  }
-
-  // Clone entire SwahiliMusicNotes.com website
-  Future<CloneResult> cloneWebsite({
-    bool includeImages = true,
-    bool includePDFs = true,
-    bool cacheContent = true,
+  /// Saves many search results into the library, one after another. A song
+  /// already in the library is left as it is and counted as such.
+  Future<BulkSaveSummary> saveWebSearchResultsBulk(
+    List<WebMusicSearchResult> items, {
+    void Function(int done, int total)? onProgress,
+    bool Function()? cancelled,
   }) async {
-    _isSyncing = true;
-    _errorMessage = null;
-    notifyListeners();
-
-    try {
-      final result = await WebsiteClonerService.cloneWebsite(
-        includeImages: includeImages,
-        includePDFs: includePDFs,
-        cacheContent: cacheContent,
-        onProgress: (message) {
-          Logger.info('Clone progress: $message');
-        },
-      );
-
-      if (result.success) {
-        // Refresh the music list after successful clone
-        await loadPublicMusic();
-        Logger.info(
-          'Website clone completed: ${result.songsCloned} songs, ${result.pdfsDownloaded} PDFs',
+    final summary = await saveManyWebSongs(
+      items,
+      (r) async {
+        final existing = await _musicService.findDuplicate(
+          r.title,
+          r.composer ?? 'Unknown',
         );
-      }
+        if (existing != null) return BulkOutcome.alreadyThere;
+        final saved = await _musicService.saveWebMusicResult(r);
+        return saved == null ? BulkOutcome.failed : BulkOutcome.saved;
+      },
+      onProgress: onProgress,
+      cancelled: cancelled,
+    );
+    if (summary.saved.isNotEmpty) await loadPublicMusic();
+    return summary;
+  }
 
-      return result;
-    } catch (e) {
-      _errorMessage = 'Website clone failed: $e';
-      Logger.error('Website clone failed: $e');
-      return CloneResult(
-        success: false,
-        message: 'Clone failed: $e',
-        duration: Duration.zero,
-        totalPages: 0,
-        songsCloned: 0,
-        pdfsDownloaded: 0,
-        assetsCache: 0,
-        music: [],
-        downloadedPDFs: [],
-        cachedAssets: {},
-      );
-    } finally {
-      _isSyncing = false;
-      notifyListeners();
+  /// The PDFs (and MIDI files) of [items] gathered into one zip to download,
+  /// or null when none could be fetched. Files that cannot be fetched are
+  /// left out and named in [failed].
+  Future<Uint8List?> zipWebSearchResults(
+    List<WebMusicSearchResult> items, {
+    List<String>? failed,
+    void Function(int done, int total)? onProgress,
+    bool Function()? cancelled,
+  }) async {
+    final files = <SongFiles>[];
+    var done = 0;
+    onProgress?.call(0, items.length);
+    for (final r in items) {
+      if (cancelled?.call() ?? false) break;
+      final pdf = r.hasPdf
+          ? await _musicService.downloadFileBytes(r.pdfUrl!)
+          : null;
+      final midi = r.hasMidi
+          ? await _musicService.downloadFileBytes(r.midiUrl!)
+          : null;
+      if (pdf == null && midi == null) {
+        failed?.add(r.title);
+      } else {
+        files.add(SongFiles(title: r.title, pdf: pdf, midi: midi));
+      }
+      onProgress?.call(++done, items.length);
     }
+    return zipSongFiles(files);
   }
 
   // Refresh all data

@@ -81,6 +81,28 @@ class PaymentController extends ChangeNotifier {
   }
 
   // Create new payment
+  /// Loads the payments of every choir in [choirIds] (a Treasurer's unit)
+  /// into the list.
+  Future<void> loadUnitPayments(List<String> choirIds) async {
+    try {
+      _setLoading(true);
+      _clearError();
+      _payments = await _paymentService.getPaymentsForChoirs(choirIds);
+      _setLoading(false);
+    } catch (e) {
+      _setError('Error loading payments: $e');
+      _setLoading(false);
+    }
+  }
+
+  /// The id of the payment saved by the last successful [createPayment], so a
+  /// caller can go on to allocate it.
+  String? lastCreatedPaymentId;
+
+  /// True when the last save was the same form sent twice and the first
+  /// payment was returned.
+  bool lastWasDuplicate = false;
+
   Future<bool> createPayment({
     required String choirId,
     required String memberId,
@@ -93,6 +115,10 @@ class PaymentController extends ChangeNotifier {
     String? receivedBy,
     String currency = 'TZS',
     String? memberName,
+    DateTime? paymentDate,
+    String? notes,
+    String? requestId,
+    String? intendedAssignmentId,
   }) async {
     try {
       _setLoading(true);
@@ -109,9 +135,15 @@ class PaymentController extends ChangeNotifier {
         reference: reference,
         receivedBy: receivedBy,
         currency: currency,
+        paymentDate: paymentDate,
+        notes: notes,
+        requestId: requestId,
+        intendedAssignmentId: intendedAssignmentId,
       );
+      lastWasDuplicate = _paymentService.lastCreateWasDuplicate;
 
       if (payment != null) {
+        lastCreatedPaymentId = payment.id;
         // Reload payments to get fresh data
         await loadChoirPayments(choirId: choirId);
         _setLoading(false);
