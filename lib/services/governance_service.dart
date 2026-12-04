@@ -78,6 +78,10 @@ class GovernanceService {
         'choir_id': m.choirId,
         'title': m.title.trim(),
         'kind': m.kind,
+        if (m.meetingType != null) 'meeting_type': m.meetingType,
+        'committee_id': m.committeeId,
+        'ends_at': m.endsAt?.toUtc().toIso8601String(),
+        if (m.state != null) 'state': m.state,
         'held_at': m.heldAt.toUtc().toIso8601String(),
         'venue': m.venue.trim(),
         'agenda': m.agenda.trim(),
@@ -102,11 +106,15 @@ class GovernanceService {
         'meeting_id': r.meetingId,
         'title': r.title.trim(),
         'description': r.description.trim(),
-        'status': r.status.name,
+        'status': r.status.value,
+        'resolution_no': (r.resolutionNo ?? '').trim().isEmpty
+            ? null
+            : r.resolutionNo!.trim(),
+        'committee_id': r.committeeId,
         'responsible_id': r.responsibleId,
         'deadline': r.deadline?.toIso8601String().split('T').first,
         'implementation_notes': r.implementationNotes.trim(),
-        'decided_at': r.status == ResolutionStatus.proposed
+        'decided_at': r.status.isPending
             ? null
             : (r.decidedAt ?? DateTime.now()).toUtc().toIso8601String(),
         if (r.id.isEmpty) 'created_by': createdBy,

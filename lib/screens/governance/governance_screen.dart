@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../controllers/auth_controller.dart';
 import '../../controllers/choir_controller.dart';
+import '../../controllers/language_controller.dart';
 import '../../controllers/my_choir_permissions.dart';
 import '../../models/models.dart';
 import '../../services/governance_service.dart';
@@ -17,7 +18,15 @@ import '../../utils/helpers.dart';
 import '../../utils/member_summaries.dart';
 import '../../utils/project_helpers.dart';
 import '../../widgets/page_column.dart';
-import 'meeting_form_screen.dart';
+import '../../services/governance_directory_service.dart';
+import 'gov_appointments_tab.dart';
+import 'gov_committees_tab.dart';
+import 'gov_common.dart';
+import 'gov_documents_tab.dart';
+import 'gov_elections_tab.dart';
+import 'gov_history_tab.dart';
+import 'gov_meetings_tab.dart';
+import 'gov_overview_cards.dart';
 import '../../widgets/ui_kit.dart';
 import 'objective_form_screen.dart';
 import 'resolution_form_screen.dart';
@@ -32,8 +41,14 @@ class GovernanceScreen extends StatefulWidget {
   State<GovernanceScreen> createState() => _GovernanceScreenState();
 }
 
-class _GovernanceScreenState extends State<GovernanceScreen> {
+class _GovernanceScreenState extends State<GovernanceScreen>
+    with SingleTickerProviderStateMixin {
   final _service = GovernanceService();
+  final _dirService = GovernanceDirectoryService();
+  GovCtx? _ctx;
+  int _overviewTick = 0;
+  String? _loadedChoir;
+  late final TabController _tabs = TabController(length: 11, vsync: this);
   List<BoardMeeting> _meetings = [];
   List<BoardResolution> _resolutions = [];
   List<BoardObjective> _objectives = [];
@@ -84,9 +99,7 @@ class _GovernanceScreenState extends State<GovernanceScreen> {
     ]);
     final resolutions = results[1] as List<BoardResolution>;
     final votes = <String, List<ResolutionVote>>{};
-    for (final r in resolutions.where(
-      (r) => r.status == ResolutionStatus.proposed,
-    )) {
+    for (final r in resolutions.where((r) => r.status.isPending)) {
       votes[r.id] = await _service.votes(r.id);
     }
     final projects = results[6] as List<ProjectModel>;
@@ -94,7 +107,38 @@ class _GovernanceScreenState extends State<GovernanceScreen> {
       projects.map((p) => p.id).toList(),
     );
     final members = results[7] as List<Map<String, dynamic>>;
+    final positions = await _dirService.positions(choirId);
+    final committees = await _dirService.committees(choirId);
     if (!mounted) return;
+    final auth = context.read<AuthController>().currentUser;
+    final choirs = context.read<ChoirController>();
+    final perms = context.read<MyChoirPermissions>();
+    _loadedChoir = choirId;
+    _overviewTick++;
+    _ctx = GovCtx(
+      choirId: choirId,
+      choirName: choirs.selectedChoir?.name ?? '',
+      me: auth?.id ?? '',
+      userName: auth?.fullName ?? '',
+      service: _dirService,
+      members: [
+        for (final m in members)
+          GovMember(
+            id: '${m['id']}',
+            name: (((m['users'] as Map?)?['full_name'] ?? '') as String).isEmpty
+                ? (((m['users'] as Map?)?['email'] ?? '') as String)
+                : ((m['users'] as Map)['full_name'] as String),
+            number: '${m['member_id'] ?? m['registration_number'] ?? ''}',
+            userId: m['user_id'] as String?,
+            active: '${m['status']}' == 'active',
+          ),
+      ],
+      positions: positions,
+      committees: committees,
+      canConfigure: perms.can(ChoirPermission.assignRoles, choirId),
+      swahili: context.read<LanguageController>().locale.languageCode == 'sw',
+      reload: _load,
+    );
     setState(() {
       _meetings = results[0] as List<BoardMeeting>;
       _resolutions = resolutions;
@@ -114,18 +158,6 @@ class _GovernanceScreenState extends State<GovernanceScreen> {
       };
       _loading = false;
     });
-  }
-
-  // ------------------------------------------------------------ meetings
-  Future<void> _openMeeting([BoardMeeting? meeting]) async {
-    final choirId = _choirId;
-    if (choirId == null) return;
-    final saved = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (_) => MeetingFormScreen(choirId: choirId, meeting: meeting),
-      ),
-    );
-    if (saved == true) await _load();
   }
 
   // --------------------------------------------------------- resolutions
@@ -183,42 +215,95 @@ class _GovernanceScreenState extends State<GovernanceScreen> {
   // --------------------------------------------------------------- build
   @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 5,
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(context.tr('gvGovernance')),
-          bottom: TabBar(
-            isScrollable: true,
-            tabs: [
-              Tab(text: context.tr('gvOverview')),
-              Tab(text: context.tr('gvMeetings')),
-              Tab(text: context.tr('gvResolutions')),
-              Tab(text: context.tr('gvObjectives')),
-              Tab(text: context.tr('gvRisks')),
-            ],
-          ),
+    // Another choir was chosen: read everything again for it.
+    final selected = context.watch<ChoirController>().selectedChoir?.id;
+    if (!_loading &&
+        selected != null &&
+        _loadedChoir != null &&
+        selected != _loadedChoir) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && selected != _loadedChoir) {
+          setState(() => _loading = true);
+          _load();
+        }
+      });
+    }
+    final ctx = _ctx;
+    const tabNames = [
+      'gvOverview',
+      'gvBoardMembers',
+      'gvLeadership',
+      'gvCommittees',
+      'gvMeetings',
+      'gvDecisions',
+      'gvDocuments',
+      'gvElections',
+      'gvHistory',
+      'gvObjectives',
+      'gvRisks',
+    ];
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(context.tr('gvGovernance')),
+        bottom: TabBar(
+          controller: _tabs,
+          isScrollable: true,
+          tabs: [for (final k in tabNames) Tab(text: context.tr(k))],
         ),
-        body: Container(
-          decoration: const BoxDecoration(
-            gradient: AppColors.backgroundGradient,
-          ),
-          child: PageColumn(
-            child: _loading
-                ? const Center(child: CircularProgressIndicator())
-                : TabBarView(
-                    children: [
-                      _overview(context),
-                      _meetingsTab(context),
-                      _resolutionsTab(context),
-                      _objectivesTab(context),
-                      _risksTab(context),
-                    ],
-                  ),
-          ),
+      ),
+      body: Container(
+        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
+        child: PageColumn(
+          maxWidth: 1100,
+          child: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : ctx == null
+              ? Center(child: Text(context.tr('pjNone')))
+              : TabBarView(
+                  controller: _tabs,
+                  children: [
+                    _overview(context),
+                    GovAppointmentsTab(
+                      key: ValueKey('board-${ctx.choirId}'),
+                      ctx: ctx,
+                      body: 'board',
+                    ),
+                    GovAppointmentsTab(
+                      key: ValueKey('office-${ctx.choirId}'),
+                      ctx: ctx,
+                      body: 'office',
+                    ),
+                    GovCommitteesTab(
+                      key: ValueKey('cm-${ctx.choirId}'),
+                      ctx: ctx,
+                    ),
+                    GovMeetingsTab(
+                      key: ValueKey('mt-${ctx.choirId}'),
+                      ctx: ctx,
+                    ),
+                    _resolutionsTab(context),
+                    GovDocumentsTab(
+                      key: ValueKey('doc-${ctx.choirId}'),
+                      ctx: ctx,
+                    ),
+                    GovElectionsTab(
+                      key: ValueKey('el-${ctx.choirId}'),
+                      ctx: ctx,
+                    ),
+                    GovHistoryTab(key: ValueKey('hi-${ctx.choirId}'), ctx: ctx),
+                    _objectivesTab(context),
+                    _risksTab(context),
+                  ],
+                ),
         ),
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    _tabs.dispose();
+    super.dispose();
   }
 
   Widget _list(List<Widget> children, VoidCallback onAdd, String addLabel) =>
@@ -279,6 +364,23 @@ class _GovernanceScreenState extends State<GovernanceScreen> {
               HeroStat('${overview.highRisks}', context.tr('gvHighRisks')),
             ],
           ),
+          const SizedBox(height: 16),
+          if (_ctx != null)
+            GovOverviewCards(
+              key: ValueKey('ov-${_ctx!.choirId}-$_overviewTick'),
+              ctx: _ctx!,
+              onOpen: (tab) => _tabs.animateTo(
+                const {
+                      'board': 1,
+                      'leadership': 2,
+                      'committees': 3,
+                      'meetings': 4,
+                      'decisions': 5,
+                      'history': 8,
+                    }[tab] ??
+                    0,
+              ),
+            ),
           const SizedBox(height: 16),
           Wrap(
             spacing: 12,
@@ -341,26 +443,6 @@ class _GovernanceScreenState extends State<GovernanceScreen> {
     );
   }
 
-  Widget _meetingsTab(BuildContext context) => _list(
-    [
-      for (final m in _meetings)
-        _Panel(
-          onTap: () => _openMeeting(m),
-          title: m.title,
-          trailing: m.approved
-              ? _Chip(context.tr('gvApproved'), AppColors.success)
-              : _Chip(context.tr('evDraft'), AppColors.gray500),
-          child: Text(
-            '${context.tr('gvKind_${m.kind}')}  ·  ${DateFormat('d MMM yyyy, HH:mm').format(m.heldAt)}'
-            '${m.venue.isEmpty ? '' : '  ·  ${m.venue}'}',
-            style: const TextStyle(color: AppColors.gray500),
-          ),
-        ),
-    ],
-    () => _openMeeting(),
-    context.tr('gvNewMeeting'),
-  );
-
   Widget _resolutionsTab(BuildContext context) {
     final now = DateTime.now();
     return _list(
@@ -370,13 +452,16 @@ class _GovernanceScreenState extends State<GovernanceScreen> {
             onTap: () => _editResolution(r),
             title: r.title,
             trailing: _Chip(
-              context.tr('gvRes_${r.status.name}'),
+              context.tr('gvRes_${r.status.value}'),
               switch (r.status) {
                 ResolutionStatus.approved => AppColors.success,
-                ResolutionStatus.implemented => AppColors.primary,
+                ResolutionStatus.implemented ||
+                ResolutionStatus.completed => AppColors.primary,
+                ResolutionStatus.inProgress => AppColors.primary,
                 ResolutionStatus.rejected => AppColors.error,
                 ResolutionStatus.deferred => AppColors.warning,
-                ResolutionStatus.proposed => AppColors.gray500,
+                ResolutionStatus.proposed ||
+                ResolutionStatus.underReview => AppColors.gray500,
               },
             ),
             child: Column(
@@ -397,7 +482,7 @@ class _GovernanceScreenState extends State<GovernanceScreen> {
                     fontSize: 13,
                   ),
                 ),
-                if (r.status == ResolutionStatus.proposed) _voting(context, r),
+                if (r.status.isPending) _voting(context, r),
               ],
             ),
           ),

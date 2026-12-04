@@ -14,6 +14,7 @@ import '../../widgets/ui_kit.dart';
 Color resolutionColor(ResolutionStatus status) {
   switch (status) {
     case ResolutionStatus.proposed:
+    case ResolutionStatus.underReview:
       return AppColors.gray500;
     case ResolutionStatus.approved:
       return AppColors.success;
@@ -21,6 +22,8 @@ Color resolutionColor(ResolutionStatus status) {
       return AppColors.error;
     case ResolutionStatus.deferred:
       return AppColors.warning;
+    case ResolutionStatus.inProgress:
+    case ResolutionStatus.completed:
     case ResolutionStatus.implemented:
       return AppColors.primary;
   }
@@ -170,7 +173,7 @@ class _ResolutionFormScreenState extends State<ResolutionFormScreen> {
                   colors: [color, color.withValues(alpha: 0.7)],
                   stats: [
                     HeroStat(
-                      context.tr('gvRes_${_status.name}'),
+                      context.tr('gvRes_${_status.value}'),
                       context.tr('pjStatus'),
                     ),
                     HeroStat(
@@ -245,7 +248,9 @@ class _ResolutionFormScreenState extends State<ResolutionFormScreen> {
                       colorOf: resolutionColor,
                       options: [
                         for (final s in ResolutionStatus.values)
-                          (s, context.tr('gvRes_${s.name}')),
+                          if (s != ResolutionStatus.implemented ||
+                              _status == ResolutionStatus.implemented)
+                            (s, context.tr('gvRes_${s.value}')),
                       ],
                       onSelected: (v) => setState(() => _status = v),
                     ),

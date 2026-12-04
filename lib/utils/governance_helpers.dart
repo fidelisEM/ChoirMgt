@@ -55,9 +55,7 @@ class BoardOverview {
           : (thisYear.fold<int>(0, (sum, o) => sum + o.progress) /
                     thisYear.length)
                 .round(),
-      pendingResolutions: resolutions
-          .where((r) => r.status == ResolutionStatus.proposed)
-          .length,
+      pendingResolutions: resolutions.where((r) => r.status.isPending).length,
       overdueResolutions: resolutions.where((r) => r.isOverdue(now)).length,
       highRisks: risks.where((r) => r.isOpen && r.level == 'high').length,
       nextMeeting: upcoming.isEmpty ? null : upcoming.first,

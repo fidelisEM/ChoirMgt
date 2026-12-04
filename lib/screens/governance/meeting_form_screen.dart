@@ -7,6 +7,7 @@ import '../../models/models.dart';
 import '../../services/governance_service.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/app_translations.dart';
+import '../../utils/governance_directory.dart';
 import '../../utils/helpers.dart';
 import '../../widgets/page_column.dart';
 import '../../widgets/ui_kit.dart';
@@ -14,10 +15,18 @@ import '../../widgets/ui_kit.dart';
 /// Create or edit a meeting with its agenda and minutes. Minutes stay a draft
 /// until they are marked approved.
 class MeetingFormScreen extends StatefulWidget {
-  const MeetingFormScreen({super.key, required this.choirId, this.meeting});
+  const MeetingFormScreen({
+    super.key,
+    required this.choirId,
+    this.meeting,
+    this.committees = const [],
+  });
 
   final String choirId;
   final BoardMeeting? meeting;
+
+  /// The choir's committees, for a committee meeting.
+  final List<GovCommittee> committees;
 
   @override
   State<MeetingFormScreen> createState() => _MeetingFormScreenState();
@@ -33,7 +42,8 @@ class _MeetingFormScreenState extends State<MeetingFormScreen> {
   late final _minutes = TextEditingController(
     text: widget.meeting?.minutes ?? '',
   );
-  late String _kind = widget.meeting?.kind ?? 'board';
+  late String _kind = widget.meeting?.type ?? 'board';
+  late String? _committeeId = widget.meeting?.committeeId;
   late DateTime _heldAt =
       widget.meeting?.heldAt ??
       DateTime.now().add(const Duration(days: 7)).copyWith(hour: 17, minute: 0);
@@ -82,7 +92,15 @@ class _MeetingFormScreenState extends State<MeetingFormScreen> {
         id: widget.meeting?.id ?? '',
         choirId: widget.choirId,
         title: _title.text,
-        kind: _kind,
+        kind: switch (_kind) {
+          'board' || 'executive' => 'board',
+          'committee' => 'committee',
+          _ => 'general',
+        },
+        meetingType: _kind,
+        committeeId: _kind == 'committee' ? _committeeId : null,
+        state: widget.meeting?.state,
+        cancelledReason: widget.meeting?.cancelledReason,
         heldAt: _heldAt,
         venue: _venue.text,
         agenda: _agenda.text,
@@ -142,7 +160,7 @@ class _MeetingFormScreenState extends State<MeetingFormScreen> {
                   colors: [color, color.withValues(alpha: 0.7)],
                   stats: [
                     HeroStat(
-                      context.tr('gvKind_$_kind'),
+                      context.tr('gvMeetingType_$_kind'),
                       context.tr('reqKind'),
                     ),
                     HeroStat(
@@ -174,11 +192,41 @@ class _MeetingFormScreenState extends State<MeetingFormScreen> {
                       label: context.tr('reqKind'),
                       selected: _kind,
                       options: [
-                        for (final k in const ['board', 'committee', 'general'])
-                          (k, context.tr('gvKind_$k')),
+                        for (final k in const [
+                          'board',
+                          'executive',
+                          'committee',
+                          'agm',
+                          'emergency',
+                          'special',
+                        ])
+                          (k, context.tr('gvMeetingType_$k')),
                       ],
                       onSelected: (v) => setState(() => _kind = v),
                     ),
+                    if (_kind == 'committee') ...[
+                      const SizedBox(height: 14),
+                      DropdownButtonFormField<String?>(
+                        initialValue:
+                            widget.committees.any((c) => c.id == _committeeId)
+                            ? _committeeId
+                            : null,
+                        isExpanded: true,
+                        decoration: InputDecoration(
+                          labelText: context.tr('gvCommittee'),
+                        ),
+                        items: [
+                          for (final c in widget.committees)
+                            DropdownMenuItem<String?>(
+                              value: c.id,
+                              child: Text(c.name),
+                            ),
+                        ],
+                        validator: (v) =>
+                            v == null ? context.tr('gvPickCommittee') : null,
+                        onChanged: (v) => setState(() => _committeeId = v),
+                      ),
+                    ],
                     const SizedBox(height: 14),
                     PickerField(
                       label: context.tr('gvHeldOn'),

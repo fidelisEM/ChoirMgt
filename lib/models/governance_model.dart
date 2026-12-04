@@ -9,6 +9,11 @@ class BoardMeeting {
     this.agenda = '',
     this.minutes = '',
     this.approved = false,
+    this.meetingType,
+    this.committeeId,
+    this.endsAt,
+    this.state,
+    this.cancelledReason,
   });
 
   factory BoardMeeting.fromJson(Map<String, dynamic> json) => BoardMeeting(
@@ -21,6 +26,13 @@ class BoardMeeting {
     agenda: (json['agenda'] ?? '') as String,
     minutes: (json['minutes'] ?? '') as String,
     approved: json['status'] == 'approved',
+    meetingType: json['meeting_type'] as String?,
+    committeeId: json['committee_id'] as String?,
+    endsAt: json['ends_at'] == null
+        ? null
+        : DateTime.tryParse('${json['ends_at']}')?.toLocal(),
+    state: json['state'] as String?,
+    cancelledReason: json['cancelled_reason'] as String?,
   );
 
   final String id;
@@ -36,17 +48,52 @@ class BoardMeeting {
 
   /// Minutes stay a draft until the board approves them.
   final bool approved;
+
+  /// board, executive, committee, agm, emergency, special or general; null
+  /// when read from an older row.
+  final String? meetingType;
+  final String? committeeId;
+  final DateTime? endsAt;
+
+  /// scheduled, held or cancelled.
+  final String? state;
+  final String? cancelledReason;
+
+  String get type => meetingType ?? kind;
+  bool get isCancelled => state == 'cancelled';
 }
 
 enum ResolutionStatus {
   proposed,
+  underReview('under_review'),
   approved,
   rejected,
+  inProgress('in_progress'),
+  completed,
   deferred,
+
+  /// Resolutions recorded before the fuller life cycle: they read as
+  /// completed.
   implemented;
 
+  const ResolutionStatus([String? value]) : _value = value;
+
+  final String? _value;
+
+  /// The value stored in the database.
+  String get value => _value ?? name;
+
+  /// Still to be decided.
+  bool get isPending =>
+      this == ResolutionStatus.proposed || this == ResolutionStatus.underReview;
+
+  /// Carried out.
+  bool get isDone =>
+      this == ResolutionStatus.completed ||
+      this == ResolutionStatus.implemented;
+
   static ResolutionStatus fromValue(Object? value) => values.firstWhere(
-    (s) => s.name == value,
+    (s) => s.value == value,
     orElse: () => ResolutionStatus.proposed,
   );
 }
@@ -63,6 +110,8 @@ class BoardResolution {
     this.deadline,
     this.implementationNotes = '',
     this.decidedAt,
+    this.resolutionNo,
+    this.committeeId,
   });
 
   factory BoardResolution.fromJson(Map<String, dynamic> json) =>
@@ -81,6 +130,8 @@ class BoardResolution {
         decidedAt: json['decided_at'] == null
             ? null
             : DateTime.tryParse(json['decided_at'] as String),
+        resolutionNo: json['resolution_no'] as String?,
+        committeeId: json['committee_id'] as String?,
       );
 
   final String id;
@@ -93,10 +144,13 @@ class BoardResolution {
   final DateTime? deadline;
   final String implementationNotes;
   final DateTime? decidedAt;
+  final String? resolutionNo;
+  final String? committeeId;
 
-  /// Approved, not yet carried out, and past its deadline.
+  /// Approved or under way, not yet carried out, and past its deadline.
   bool isOverdue(DateTime now) =>
-      status == ResolutionStatus.approved &&
+      (status == ResolutionStatus.approved ||
+          status == ResolutionStatus.inProgress) &&
       deadline != null &&
       now.isAfter(deadline!.add(const Duration(days: 1)));
 }
