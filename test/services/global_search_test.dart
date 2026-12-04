@@ -136,8 +136,9 @@ void main() {
       Set<int>? allowed,
       void Function(int)? onOpen,
       String? choir = 'c1',
+      double width = 1000,
     }) async {
-      tester.view.physicalSize = const Size(1000, 2400);
+      tester.view.physicalSize = Size(width, 2400);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
@@ -217,6 +218,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(opened, 8);
       expect(find.byKey(const Key('globalSearchField')), findsNothing);
+    });
+
+    testWidgets('it fits and works on a phone', (tester) async {
+      await show(tester, query: 'joy', width: 360);
+      expect(tester.takeException(), isNull);
+      expect(find.text('Joy Mushi'), findsOneWidget);
+      expect(find.text('Joy rehearsal'), findsOneWidget);
     });
 
     testWidgets('parts the person cannot open are not searched', (

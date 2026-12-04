@@ -513,6 +513,11 @@ class _DashboardScreenState extends State<DashboardScreen>
         style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.gray800),
       ),
       actions: [
+        IconButton(
+          tooltip: context.tr('gsSearch'),
+          onPressed: () => _openSearch(user, ''),
+          icon: Icon(Icons.search_rounded, color: AppColors.gray800),
+        ),
         Consumer<NotificationController>(
           builder: (context, notifications, _) => IconButton(
             tooltip: context.tr('notifications'),
