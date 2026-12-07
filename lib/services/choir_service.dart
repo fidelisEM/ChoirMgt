@@ -354,6 +354,31 @@ class ChoirService {
     }
   }
 
+  /// Saves only what Choir Settings edits, leaving the logo, tags, member
+  /// count and everything else as stored.
+  Future<bool> updateChoirDetails(
+    String choirId, {
+    required String name,
+    required String description,
+    required String location,
+  }) async {
+    try {
+      await _supabase
+          .from('choirs')
+          .update({
+            'name': name,
+            'description': description,
+            'location': location,
+            'updated_at': DateTime.now().toIso8601String(),
+          })
+          .eq('id', choirId);
+      return true;
+    } catch (e) {
+      Logger.error('Error updating choir details: $e');
+      return false;
+    }
+  }
+
   Future<bool> updateChoir(ChoirModel choir) async {
     try {
       Logger.debug('Updating choir in database...');

@@ -310,9 +310,11 @@ class _MusicWebSearchScreenState extends State<MusicWebSearchScreen> {
     final saveTitle = context.tr('musicSaveZipTitle');
     _startBulk(context.tr('musicBulkPreparing'), items.length);
     final failed = <String>[];
+    final notTried = <String>[];
     final bytes = await controller.zipWebSearchResults(
       items,
       failed: failed,
+      notTried: notTried,
       onProgress: (done, total) {
         if (mounted) setState(() => _bulkDone = done);
       },
@@ -337,12 +339,15 @@ class _MusicWebSearchScreenState extends State<MusicWebSearchScreen> {
       bytes: bytes,
     );
     if (!mounted) return;
-    final inZip = items.length - failed.length;
+    final inZip = items.length - failed.length - notTried.length;
     _say(
-      failed.isEmpty
-          ? '$inZip ${context.tr('musicBulkInZip')}'
-          : '$inZip ${context.tr('musicBulkInZip')}, '
-                '${failed.length} ${context.tr('musicBulkSummaryFailed')}: ${failed.join(', ')}',
+      [
+        '$inZip ${context.tr('musicBulkInZip')}',
+        if (failed.isNotEmpty)
+          '${failed.length} ${context.tr('musicBulkSummaryFailed')}: ${failed.join(', ')}',
+        if (notTried.isNotEmpty)
+          '${notTried.length} ${context.tr('musicBulkSummaryStopped')}',
+      ].join(', '),
     );
   }
 

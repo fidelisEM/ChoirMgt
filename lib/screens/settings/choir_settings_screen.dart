@@ -314,19 +314,16 @@ class _ChoirSettingsScreenState extends State<ChoirSettingsScreen> {
       // Update choir settings via ChoirService directly
       final choirService = ChoirService();
 
-      // Create updated choir object
-      final updatedChoir = ChoirModel(
-        id: widget.choir.id,
-        name: _nameController.text.trim(),
-        description: _descriptionController.text.trim(),
-        leaderId: widget.choir.leaderId,
-        adminId: widget.choir.adminId,
-        createdAt: widget.choir.createdAt,
-        isActive: widget.choir.isActive,
-        location: _locationController.text.trim(),
-      );
+      final name = _nameController.text.trim();
+      final description = _descriptionController.text.trim();
+      final location = _locationController.text.trim();
 
-      var success = await choirService.updateChoir(updatedChoir);
+      var success = await choirService.updateChoirDetails(
+        widget.choir.id,
+        name: name,
+        description: description,
+        location: location,
+      );
       // Who can find the choir and how people join it. Joining without
       // approval only applies while requests are accepted.
       if (success) {
@@ -342,9 +339,9 @@ class _ChoirSettingsScreenState extends State<ChoirSettingsScreen> {
       if (success) {
         context.read<ChoirController>().applySettings(
           widget.choir.id,
-          name: updatedChoir.name,
-          description: updatedChoir.description,
-          location: _locationController.text.trim(),
+          name: name,
+          description: description,
+          location: location,
           listed: _isPublic,
           acceptsRequests: _allowSelfRegistration,
           autoApprove: _allowSelfRegistration && !_requireApproval,

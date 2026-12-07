@@ -84,12 +84,14 @@ class JoinRequestService {
     return counts;
   }
 
-  /// Ids of the choirs this person already belongs to.
+  /// Ids of the choirs this person is an active member of. A former member
+  /// may ask to join again.
   Future<Set<String>> getMyChoirIds(String userId) async {
     final rows = await _supabase
         .from('choir_members')
         .select('choir_id')
-        .eq('user_id', userId);
+        .eq('user_id', userId)
+        .eq('status', 'active');
     return rows.map<String>((r) => (r['choir_id'] ?? '') as String).toSet();
   }
 

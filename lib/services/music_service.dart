@@ -5,6 +5,7 @@ import '../utils/paged_query.dart';
 import '../models/music_model.dart';
 import '../models/web_music_search_result.dart';
 import '../utils/logger.dart';
+import '../utils/music_search.dart';
 
 class MusicService {
   factory MusicService() => _instance;
@@ -73,27 +74,19 @@ class MusicService {
     }
   }
 
-  // Search music by title, artist, or lyrics
+  // Search music by title, artist, or lyrics. A failure is thrown, so sample
+  // songs are never shown as if they were search results.
   Future<List<MusicModel>> searchMusic(String query) async {
-    try {
-      if (query.isEmpty) return await getPublicMusic();
+    if (query.isEmpty) return getPublicMusic();
 
-      final response = await _supabase
-          .from('music')
-          .select()
-          .or(
-            'title.ilike.%$query%,artist.ilike.%$query%,lyrics.ilike.%$query%',
-          )
-          .eq('is_public', true)
-          .order('created_at', ascending: false);
+    final response = await _supabase
+        .from('music')
+        .select()
+        .or(musicSearchFilter(query))
+        .eq('is_public', true)
+        .order('created_at', ascending: false);
 
-      return (response as List)
-          .map((json) => MusicModel.fromJson(json))
-          .toList();
-    } catch (e) {
-      Logger.error('Error searching music: $e');
-      return _searchSampleMusic(query);
-    }
+    return (response as List).map((json) => MusicModel.fromJson(json)).toList();
   }
 
   // Get music by language
@@ -500,15 +493,6 @@ class MusicService {
           (music) => music.language.toLowerCase() == language.toLowerCase(),
         )
         .toList();
-  }
-
-  List<MusicModel> _searchSampleMusic(String query) {
-    final lowerQuery = query.toLowerCase();
-    return MusicModelSample.getAllSampleMusic().where((music) {
-      return music.title.toLowerCase().contains(lowerQuery) ||
-          music.artist.toLowerCase().contains(lowerQuery) ||
-          music.lyrics.toLowerCase().contains(lowerQuery);
-    }).toList();
   }
 
   // Initialize sample data (for development/testing)

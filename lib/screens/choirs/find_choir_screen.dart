@@ -302,6 +302,13 @@ class _ChoirTile extends StatelessWidget {
               label: context.tr('joinPendingLabel'),
               color: AppColors.warning,
             )
+          else if (!choir.acceptsRequests)
+            Flexible(
+              child: _StatusPill(
+                label: context.tr('chRelClosed'),
+                color: AppColors.gray500,
+              ),
+            )
           else
             FilledButton.tonal(
               onPressed: onRequest,

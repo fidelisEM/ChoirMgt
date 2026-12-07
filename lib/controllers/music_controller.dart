@@ -320,10 +320,12 @@ class MusicController extends ChangeNotifier {
 
   /// The PDFs (and MIDI files) of [items] gathered into one zip to download,
   /// or null when none could be fetched. Files that cannot be fetched are
-  /// left out and named in [failed].
+  /// left out and named in [failed]; those not reached because it was stopped
+  /// are named in [notTried].
   Future<Uint8List?> zipWebSearchResults(
     List<WebMusicSearchResult> items, {
     List<String>? failed,
+    List<String>? notTried,
     void Function(int done, int total)? onProgress,
     bool Function()? cancelled,
   }) async {
@@ -331,7 +333,10 @@ class MusicController extends ChangeNotifier {
     var done = 0;
     onProgress?.call(0, items.length);
     for (final r in items) {
-      if (cancelled?.call() ?? false) break;
+      if (cancelled?.call() ?? false) {
+        notTried?.addAll(items.skip(done).map((i) => i.title));
+        break;
+      }
       final pdf = r.hasPdf
           ? await _musicService.downloadFileBytes(r.pdfUrl!)
           : null;

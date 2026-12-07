@@ -101,7 +101,10 @@ class _RegisterScreenState extends State<RegisterScreen>
       } else {
         _filteredChoirs = _choirController.choirs
             .where(
-              (choir) => choir.name.toLowerCase().contains(query.toLowerCase()),
+              (choir) =>
+                  choir.isActive &&
+                  choir.acceptsRequests &&
+                  choir.name.toLowerCase().contains(query.toLowerCase()),
             )
             .toList();
         _showChoirResults = _filteredChoirs.isNotEmpty;

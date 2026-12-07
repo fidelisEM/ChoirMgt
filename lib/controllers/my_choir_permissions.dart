@@ -26,7 +26,8 @@ class MyChoirPermissions extends ChangeNotifier {
     final rows = await Supabase.instance.client
         .from('choir_members')
         .select('choir_id, role, metadata')
-        .eq('user_id', userId);
+        .eq('user_id', userId)
+        .eq('status', 'active');
     return List<Map<String, dynamic>>.from(rows);
   }
 

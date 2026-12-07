@@ -35,6 +35,7 @@ class _Music extends MusicController {
   List<List<String>> zips = [];
   Uint8List? zipBytes = Uint8List.fromList([1, 2, 3]);
   BulkSaveSummary? summary;
+  List<String> zipNotTried = [];
 
   @override
   List<WebMusicSearchResult> get webSearchResults => results;
@@ -66,10 +67,12 @@ class _Music extends MusicController {
   Future<Uint8List?> zipWebSearchResults(
     List<WebMusicSearchResult> items, {
     List<String>? failed,
+    List<String>? notTried,
     void Function(int done, int total)? onProgress,
     bool Function()? cancelled,
   }) async {
     zips.add([for (final i in items) i.title]);
+    notTried?.addAll(zipNotTried);
     return zipBytes;
   }
 }
@@ -241,6 +244,39 @@ void main() {
     expect(name, matches(RegExp(r'^swahili-music-\d{8}\.zip$')));
     expect(got, isNotNull);
     expect(find.textContaining('1 songs in the ZIP'), findsOneWidget);
+  });
+
+  testWidgets('a stopped ZIP counts only the songs it holds', (tester) async {
+    final music = _Music([song('A'), song('B'), song('C')])
+      ..zipNotTried = ['B', 'C'];
+    tester.view.physicalSize = const Size(700, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<MusicController>.value(value: music),
+          ChangeNotifierProvider(create: (_) => LanguageController()),
+        ],
+        child: GetMaterialApp(
+          home: MusicWebSearchScreen(
+            saveZip:
+                ({
+                  required dialogTitle,
+                  required fileName,
+                  required bytes,
+                }) async {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('markAll')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('zipMarked')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('1 songs in the ZIP'), findsOneWidget);
+    expect(find.textContaining('2 not done (you stopped)'), findsOneWidget);
   });
 
   testWidgets('when nothing could be fetched it says so and saves nothing', (
