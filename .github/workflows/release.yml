@@ -38,31 +38,63 @@ jobs:
       env:
         SUPABASE_URL: ${{ secrets.SUPABASE_URL_PROD }}
         SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY_PROD }}
+        # The address the app is served from; certificate QR codes point at it.
+        # Set it under Settings > Secrets and variables > Actions > Variables.
+        PUBLIC_URL: ${{ vars.PUBLIC_URL }}
       run: |
         flutter build web --release --no-tree-shake-icons \
           --dart-define=ENVIRONMENT=production \
           --dart-define=SUPABASE_URL="$SUPABASE_URL" \
-          --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+          --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
+          --dart-define=PUBLIC_URL="$PUBLIC_URL"
+
+    - name: Set up Android release signing
+      env:
+        ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      run: |
+        for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+          if [ -z "${!name}" ]; then
+            echo "::error::Secret $name is not set. See docs/ANDROID_RELEASE.md."
+            exit 1
+          fi
+        done
+        echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/upload-keystore.jks
+        printf '%s\n' \
+          "storeFile=upload-keystore.jks" \
+          "storePassword=$ANDROID_KEYSTORE_PASSWORD" \
+          "keyAlias=$ANDROID_KEY_ALIAS" \
+          "keyPassword=$ANDROID_KEY_PASSWORD" > android/key.properties
 
     - name: Build Android APK
       env:
         SUPABASE_URL: ${{ secrets.SUPABASE_URL_PROD }}
         SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY_PROD }}
+        # The address the app is served from; certificate QR codes point at it.
+        # Set it under Settings > Secrets and variables > Actions > Variables.
+        PUBLIC_URL: ${{ vars.PUBLIC_URL }}
       run: |
         flutter build apk --release --split-per-abi \
           --dart-define=ENVIRONMENT=production \
           --dart-define=SUPABASE_URL="$SUPABASE_URL" \
-          --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+          --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
+          --dart-define=PUBLIC_URL="$PUBLIC_URL"
 
     - name: Build Android App Bundle
       env:
         SUPABASE_URL: ${{ secrets.SUPABASE_URL_PROD }}
         SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY_PROD }}
+        # The address the app is served from; certificate QR codes point at it.
+        # Set it under Settings > Secrets and variables > Actions > Variables.
+        PUBLIC_URL: ${{ vars.PUBLIC_URL }}
       run: |
         flutter build appbundle --release \
           --dart-define=ENVIRONMENT=production \
           --dart-define=SUPABASE_URL="$SUPABASE_URL" \
-          --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+          --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
+          --dart-define=PUBLIC_URL="$PUBLIC_URL"
 
 
     - name: Create release archive
@@ -107,15 +139,39 @@ jobs:
     - name: Get dependencies
       run: flutter pub get
 
+    - name: Set up Android release signing
+      env:
+        ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      run: |
+        for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+          if [ -z "${!name}" ]; then
+            echo "::error::Secret $name is not set. See docs/ANDROID_RELEASE.md."
+            exit 1
+          fi
+        done
+        echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/upload-keystore.jks
+        printf '%s\n' \
+          "storeFile=upload-keystore.jks" \
+          "storePassword=$ANDROID_KEYSTORE_PASSWORD" \
+          "keyAlias=$ANDROID_KEY_ALIAS" \
+          "keyPassword=$ANDROID_KEY_PASSWORD" > android/key.properties
+
     - name: Build Android App Bundle
       env:
         SUPABASE_URL: ${{ secrets.SUPABASE_URL_PROD }}
         SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY_PROD }}
+        # The address the app is served from; certificate QR codes point at it.
+        # Set it under Settings > Secrets and variables > Actions > Variables.
+        PUBLIC_URL: ${{ vars.PUBLIC_URL }}
       run: |
         flutter build appbundle --release \
           --dart-define=ENVIRONMENT=production \
           --dart-define=SUPABASE_URL="$SUPABASE_URL" \
-          --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+          --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
+          --dart-define=PUBLIC_URL="$PUBLIC_URL"
 
     - name: Deploy to Google Play Console
       uses: r0adkll/upload-google-play@v1

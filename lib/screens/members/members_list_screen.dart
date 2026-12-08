@@ -1,652 +1,833 @@
+import '../../theme/app_colors.dart';
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../controllers/auth_controller.dart';
 import '../../controllers/choir_controller.dart';
-import '../../controllers/member_controller.dart';
+import '../../controllers/my_choir_permissions.dart';
 import '../../models/models.dart';
-import '../../services/export_service.dart';
+import '../../services/member_directory_service.dart';
+import '../../services/sheet_export.dart';
 import '../../utils/app_translations.dart';
-import '../../utils/currency_utils.dart';
-import '../../utils/helpers.dart';
+import '../../utils/choir_permissions.dart';
+import '../../utils/member_directory.dart';
+import '../../utils/voice_part.dart';
+import '../../widgets/choir_pick_list.dart';
+import '../../widgets/dashboard/dash_basics.dart';
+import '../../widgets/dashboard/dash_palette.dart';
+import '../../widgets/member_dialogs.dart';
+import '../../widgets/page_column.dart';
 import 'add_member_screen.dart';
 import 'edit_member_screen.dart';
 import 'member_detail_screen.dart';
 
+/// The choir's members: counts, search, filters, a table (cards on a phone),
+/// pages, and changes to one or many members. The database searches, sorts and
+/// pages; this screen only asks and shows.
 class MembersListScreen extends StatefulWidget {
-  const MembersListScreen({super.key});
+  const MembersListScreen({super.key, this.directory, this.testChoirId});
+
+  final MemberDirectoryService? directory;
+
+  /// Used by tests to skip the choir controller.
+  final String? testChoirId;
 
   @override
   State<MembersListScreen> createState() => _MembersListScreenState();
 }
 
 class _MembersListScreenState extends State<MembersListScreen> {
-  final TextEditingController _searchController = TextEditingController();
-  List<Map<String, dynamic>> _filteredMembers = [];
-  String? _selectedChoirId;
-  bool _isLoadingChoirs = false;
+  late final MemberDirectoryService _dir =
+      widget.directory ?? MemberDirectoryService();
+  final _search = TextEditingController();
+  Timer? _debounce;
+  int _seq = 0;
+
+  MemberQuery _query = const MemberQuery();
+  MemberPage? _page;
+  MemberSummary? _summary;
+  bool _loading = true;
+  bool _summaryLoading = true;
+  String? _error;
+  bool _denied = false;
+  String? _choirId;
+  final Set<String> _selected = {};
+
+  static const _sizes = [10, 20, 50, 100];
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _loadChoirs();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _start());
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _search.dispose();
+    super.dispose();
+  }
+
+  Future<void> _start() async {
+    if (widget.testChoirId != null) {
+      _choirId = widget.testChoirId;
+      return _reload();
+    }
+    final choirs = context.read<ChoirController>();
+    final auth = context.read<AuthController>();
+    final user = auth.currentUser;
+    if (user != null && choirs.choirs.isEmpty) {
+      await choirs.loadChoirs(userId: user.id, adminView: user.isAdmin);
+    }
+    if (!mounted) return;
+    _choirId = choirs.selectedChoir?.id;
+    if (_choirId == null) {
+      setState(() => _loading = false);
+      return;
+    }
+    await _reload();
+  }
+
+  String? get _choirName => widget.testChoirId != null
+      ? 'Choir'
+      : context.read<ChoirController>().selectedChoir?.name;
+
+  bool get _canManage =>
+      widget.testChoirId != null || context.can(ChoirPermission.manageMembers);
+
+  Future<void> _reload() async {
+    await Future.wait([_loadPage(), _loadSummary()]);
+  }
+
+  Future<void> _loadSummary() async {
+    final id = _choirId;
+    if (id == null) return;
+    setState(() => _summaryLoading = true);
+    final s = await _dir.summary(id);
+    if (!mounted || id != _choirId) return;
+    setState(() {
+      _summary = s;
+      _summaryLoading = false;
     });
   }
 
-  Future<void> _loadChoirs() async {
-    setState(() => _isLoadingChoirs = true);
+  Future<void> _loadPage() async {
+    final id = _choirId;
+    if (id == null) return;
+    final mine = ++_seq;
+    setState(() {
+      _loading = true;
+      _error = null;
+      _denied = false;
+    });
     try {
-      final choirController = Provider.of<ChoirController>(
-        context,
-        listen: false,
-      );
-      final authController = Provider.of<AuthController>(
-        context,
-        listen: false,
-      );
-
-      if (authController.currentUser != null) {
-        if (authController.currentUser!.isAdmin) {
-          await choirController.loadChoirs(adminView: true);
-        } else {
-          await choirController.loadChoirs(
-            userId: authController.currentUser!.id,
-            adminView: false,
-          );
-        }
-
-        // If there's already a selected choir, keep it selected
-        if (choirController.selectedChoir != null) {
-          _selectedChoirId = choirController.selectedChoir!.id;
-          _loadMembers();
-        }
-      }
+      final page = await _dir.page(id, _query);
+      if (!mounted || mine != _seq) return;
+      setState(() {
+        _page = page;
+        _loading = false;
+      });
     } catch (e) {
-      if (mounted) {
-        Get.snackbar(
-          context.tr('error'),
-          '${context.tr('memberLoadChoirsFailed')}: $e',
-          backgroundColor: Colors.red,
-          colorText: Colors.white,
-        );
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _isLoadingChoirs = false);
-      }
-    }
-  }
-
-  void _loadMembers() {
-    final memberController = Provider.of<MemberController>(
-      context,
-      listen: false,
-    );
-    final choirController = Provider.of<ChoirController>(
-      context,
-      listen: false,
-    );
-
-    if (choirController.selectedChoir != null) {
-      _selectedChoirId = choirController.selectedChoir!.id;
-      memberController.loadChoirMembers(_selectedChoirId!).then((_) {
-        // Initialize filtered members after data loads
-        setState(() {
-          _filteredMembers = List.from(memberController.membersWithUserInfo);
-        });
-      });
-    }
-  }
-
-  void _filterMembers(String query) {
-    final memberController = Provider.of<MemberController>(
-      context,
-      listen: false,
-    );
-    final allMembers = memberController.membersWithUserInfo;
-
-    if (query.isEmpty) {
+      if (!mounted || mine != _seq) return;
+      final text = '$e';
       setState(() {
-        _filteredMembers = List.from(allMembers);
-      });
-    } else {
-      setState(() {
-        _filteredMembers = allMembers.where((member) {
-          final userData = member['users'];
-          if (userData == null) return false;
-
-          final name = userData['full_name']?.toString().toLowerCase() ?? '';
-          final email = userData['email']?.toString().toLowerCase() ?? '';
-          final regNumber =
-              member['registration_number']?.toString().toLowerCase() ?? '';
-
-          return name.contains(query.toLowerCase()) ||
-              email.contains(query.toLowerCase()) ||
-              regNumber.contains(query.toLowerCase());
-        }).toList();
+        _loading = false;
+        _denied = text.contains('42501') || text.contains('Not allowed');
+        _error = text;
       });
     }
   }
 
-  Widget _buildChoirSelection(ChoirController choirController) {
-    if (_isLoadingChoirs) {
-      return Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          border: Border.all(color: Colors.grey[300]!),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Row(
-          children: [
-            const SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            ),
-            const SizedBox(width: 12),
-            Text(context.tr('memberLoadingChoirs')),
-          ],
-        ),
-      );
-    }
+  /// Changing what is asked goes back to the first page and clears picks.
+  void _ask(MemberQuery q) {
+    _query = q.copyWith(page: 0);
+    _selected.clear();
+    _loadPage();
+  }
 
-    if (choirController.choirs.isEmpty) {
-      return Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          border: Border.all(color: Colors.grey[300]!),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Row(
-          children: [
-            const Icon(Icons.info_outline, color: Colors.orange),
-            const SizedBox(width: 12),
-            Expanded(child: Text(context.tr('memberNoChoirsAvailable'))),
-            TextButton(
-              onPressed: _loadChoirs,
-              child: Text(context.tr('retry')),
+  void _onSearch(String text) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 350), () {
+      if (mounted) _ask(_query.copyWith(text: text));
+    });
+  }
+
+  void _goToPage(int p) {
+    _query = _query.copyWith(page: p);
+    _loadPage();
+  }
+
+  void _toast(String message, {bool error = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: error ? Dash.absent : Dash.navy,
+      ),
+    );
+  }
+
+  // ------------------------------------------------------------ actions
+
+  Future<void> _add() async {
+    final id = _choirId;
+    if (id == null) return;
+    final done = await Get.to(
+      () => AddMemberScreen(choirId: id, choirName: _choirName ?? ''),
+    );
+    if (done == true) _reload();
+  }
+
+  Future<void> _open(MemberRow m) async {
+    await Get.to(() => MemberDetailScreen(member: m.toDetailMap()));
+    if (mounted) _reload();
+  }
+
+  Future<void> _edit(MemberRow m) async {
+    await Get.to(() => EditMemberScreen(member: m.toDetailMap()));
+    if (mounted) _reload();
+  }
+
+  Future<void> _changeStatus(List<MemberRow> rows) async {
+    if (rows.isEmpty) return;
+    final choice = await showMemberStatusDialog(
+      context,
+      count: rows.length,
+      name: rows.length == 1 ? rows.first.name : null,
+      current: rows.length == 1 ? rows.first.status : null,
+    );
+    if (choice == null) return;
+    final r = await _dir.setStatus(
+      [for (final m in rows) m.id],
+      choice.status,
+      reason: choice.reason,
+    );
+    if (r.error != null) {
+      _toast(r.error!, error: true);
+      return;
+    }
+    _toast(context.tr('mdChanged').replaceAll('{n}', '${r.changed}'));
+    _selected.clear();
+    _reload();
+  }
+
+  Future<void> _changeVoice(List<MemberRow> rows) async {
+    if (rows.isEmpty) return;
+    final choice = await showMemberVoiceDialog(context, count: rows.length);
+    if (choice == null) return;
+    final r = await _dir.setVoicePart([
+      for (final m in rows) m.id,
+    ], choice.voice);
+    if (r.error != null) {
+      _toast(r.error!, error: true);
+      return;
+    }
+    _toast(context.tr('mdChanged').replaceAll('{n}', '${r.changed}'));
+    _selected.clear();
+    _reload();
+  }
+
+  /// Exports the picked members, or every member matching the filters.
+  Future<void> _export(String kind, {required bool picked}) async {
+    final id = _choirId;
+    if (id == null) return;
+    try {
+      var rows = await _dir.all(id, _query);
+      if (picked) rows = rows.where((m) => _selected.contains(m.id)).toList();
+      if (rows.isEmpty) {
+        _toast(context.tr('memberNoMembersToExport'), error: true);
+        return;
+      }
+      if (!mounted) return;
+      final date = DateFormat('d MMM y');
+      final user = context.read<AuthController>().currentUser;
+      final sections = memberExportSections(
+        rows: rows,
+        choirName: _choirName ?? '',
+        query: _query,
+        contact: _page?.canSeeContact ?? false,
+        t: context.tr,
+        date: date.format,
+        exportedBy: user?.fullName ?? '',
+        exportedAt: DateTime.now(),
+      );
+      final saved = await saveSections(
+        kind: kind,
+        fileName: 'members_${DateFormat('yyyyMMdd').format(DateTime.now())}',
+        title: '${context.tr('members')}: ${_choirName ?? ''}',
+        subtitle: _choirName ?? '',
+        period: date.format(DateTime.now()),
+        currency: '',
+        sections: sections,
+      );
+      _toast(
+        saved != null
+            ? context.tr('memberExportSuccess')
+            : context.tr('memberExportFailed'),
+        error: saved == null,
+      );
+    } catch (e) {
+      _toast('${context.tr('memberExportFailedWithError')}: $e', error: true);
+    }
+  }
+
+  Future<void> _pickDate(bool from) async {
+    final now = DateTime.now();
+    final d = await showDatePicker(
+      context: context,
+      initialDate: (from ? _query.joinedFrom : _query.joinedTo) ?? now,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(now.year + 1),
+    );
+    if (d == null) return;
+    _ask(from ? _query.copyWith(joinedFrom: d) : _query.copyWith(joinedTo: d));
+  }
+
+  // -------------------------------------------------------------- build
+
+  @override
+  Widget build(BuildContext context) {
+    final hasChoir = _choirId != null;
+    return Scaffold(
+      backgroundColor: Dash.paper,
+      appBar: AppBar(
+        title: Text(context.tr('members')),
+        backgroundColor: Dash.navy,
+        foregroundColor: Colors.white,
+        actions: [
+          if (hasChoir && _canManage) ...[
+            PopupMenuButton<String>(
+              tooltip: context.tr('memberExportMembers'),
+              icon: const Icon(Icons.download),
+              onSelected: (k) => _export(k, picked: false),
+              itemBuilder: (_) => [
+                PopupMenuItem(
+                  value: 'pdf',
+                  child: Text(context.tr('memberExportAsPdf')),
+                ),
+                PopupMenuItem(
+                  value: 'xlsx',
+                  child: Text(context.tr('memberExportAsExcel')),
+                ),
+                PopupMenuItem(
+                  value: 'csv',
+                  child: Text(context.tr('memberExportAsCsv')),
+                ),
+              ],
             ),
           ],
-        ),
-      );
-    }
+        ],
+      ),
+      floatingActionButton: hasChoir && _canManage
+          ? FloatingActionButton.extended(
+              onPressed: _add,
+              backgroundColor: Dash.gold,
+              foregroundColor: Dash.navy,
+              icon: const Icon(Icons.person_add),
+              label: Text(context.tr('addMember')),
+            )
+          : null,
+      body: PageColumn(
+        maxWidth: 1200,
+        child: !hasChoir && !_loading
+            ? _NoChoir(onPicked: _pickChoir)
+            : RefreshIndicator(
+                onRefresh: _reload,
+                child: LayoutBuilder(
+                  builder: (context, box) {
+                    final wide = box.maxWidth >= 860;
+                    return ListView(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+                      children: [
+                        Text(
+                          context.tr('mdSubtitle'),
+                          style: TextStyle(color: Dash.mute),
+                        ),
+                        const SizedBox(height: 12),
+                        _tiles(wide),
+                        const SizedBox(height: 16),
+                        _filters(wide),
+                        const SizedBox(height: 12),
+                        if (_selected.isNotEmpty) _bulkBar(),
+                        _content(wide),
+                        _pager(),
+                      ],
+                    );
+                  },
+                ),
+              ),
+      ),
+    );
+  }
 
-    return DropdownButtonFormField<String>(
-      initialValue: _selectedChoirId,
-      decoration: InputDecoration(
-        labelText: context.tr('memberSelectChoir'),
-        border: const OutlineInputBorder(),
-        prefixIcon: const Icon(Icons.music_note),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 12,
+  void _pickChoir(ChoirModel choir) {
+    context.read<ChoirController>().selectChoir(choir);
+    _choirId = choir.id;
+    _summary = null;
+    _ask(const MemberQuery());
+    _loadSummary();
+  }
+
+  Widget _tiles(bool wide) {
+    final s = _summary;
+    String? fmt(int? v) => v?.toString();
+    Widget tile(
+      String key,
+      IconData icon,
+      int? value, {
+      String? filter,
+      VoidCallback? onTap,
+    }) => DashStatTile(
+      label: context.tr(key),
+      icon: icon,
+      value: fmt(value),
+      unavailable: !_summaryLoading && value == null,
+      loading: _summaryLoading,
+      onTap: onTap,
+    );
+    final tiles = [
+      tile(
+        'mdTotal',
+        Icons.groups,
+        s?.total,
+        onTap: () => _ask(_query.copyWith(status: null)),
+      ),
+      tile(
+        'mdActive',
+        Icons.check_circle_outline,
+        s?.active,
+        onTap: () => _ask(_query.copyWith(status: 'active')),
+      ),
+      tile(
+        'mdInactive',
+        Icons.pause_circle_outline,
+        s?.inactive,
+        onTap: () => _ask(_query.copyWith(status: 'inactive')),
+      ),
+      tile(
+        'mdSuspended',
+        Icons.block,
+        s?.suspended,
+        onTap: () => _ask(_query.copyWith(status: 'suspended')),
+      ),
+      tile(
+        'mdPending',
+        Icons.hourglass_empty,
+        s?.pending,
+        onTap: () => Get.toNamed('/join-requests'),
+      ),
+      tile(
+        'mdNew',
+        Icons.person_add_alt,
+        s?.newMembers,
+        onTap: () => _ask(
+          _query.copyWith(
+            status: 'active',
+            joinedFrom: DateTime.now().subtract(const Duration(days: 30)),
+          ),
         ),
       ),
-      items: choirController.choirs.map((choir) {
-        return DropdownMenuItem<String>(
-          value: choir.id,
-          child: Text(choir.name),
+    ];
+    final cols = wide ? 6 : 2;
+    return LayoutBuilder(
+      builder: (context, box) {
+        final w = (box.maxWidth - (cols - 1) * 10) / cols;
+        return Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [for (final t in tiles) SizedBox(width: w, child: t)],
         );
-      }).toList(),
-      onChanged: (value) {
-        if (value != null) {
-          final selectedChoir = choirController.choirs.firstWhere(
-            (c) => c.id == value,
-          );
-          choirController.selectChoir(selectedChoir);
-          setState(() {
-            _selectedChoirId = value;
-          });
-          _loadMembers();
-        }
       },
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    // The bottom area holds the choir dropdown and, once a choir is chosen,
-    // the search field. Reserve what they need so they don't spill over the list.
-    final hasChoir = context.watch<ChoirController>().selectedChoir != null;
+  Widget _filters(bool wide) {
+    final q = _query;
+    Widget drop<T>(
+      String label,
+      T? value,
+      List<DropdownMenuItem<T?>> items,
+      ValueChanged<T?> on,
+    ) => SizedBox(
+      width: wide ? 180 : double.infinity,
+      child: DropdownButtonFormField<T?>(
+        isExpanded: true,
+        initialValue: value,
+        decoration: InputDecoration(
+          labelText: label,
+          isDense: true,
+          border: const OutlineInputBorder(),
+          filled: true,
+          fillColor: AppColors.surface,
+        ),
+        items: items,
+        onChanged: on,
+      ),
+    );
+    final dateFmt = DateFormat('d MMM y');
+    final children = <Widget>[
+      drop<String>(context.tr('status'), q.status, [
+        DropdownMenuItem(value: null, child: Text(context.tr('mdAll'))),
+        for (final s in memberStatuses)
+          DropdownMenuItem(value: s, child: Text(context.tr('mdStatus_$s'))),
+      ], (v) => _ask(_query.copyWith(status: v))),
+      drop<String>(context.tr('mdVoice'), q.voice, [
+        DropdownMenuItem(value: null, child: Text(context.tr('mdAll'))),
+        for (final v in voiceParts)
+          DropdownMenuItem(value: v, child: Text(context.tr('mdVoice_$v'))),
+        DropdownMenuItem(value: 'none', child: Text(context.tr('mdVoiceNone'))),
+      ], (v) => _ask(_query.copyWith(voice: v))),
+      drop<String>(context.tr('mdRoleFilter'), q.role, [
+        DropdownMenuItem(value: null, child: Text(context.tr('mdAll'))),
+        for (final r in MemberRole.values)
+          DropdownMenuItem(
+            value: r.name,
+            child: Text(context.tr('mdRole_${r.name}')),
+          ),
+      ], (v) => _ask(_query.copyWith(role: v))),
+      OutlinedButton.icon(
+        onPressed: () => _pickDate(true),
+        icon: const Icon(Icons.event, size: 18),
+        label: Text(
+          q.joinedFrom == null
+              ? context.tr('mdJoinedFrom')
+              : '${context.tr('mdJoinedFrom')}: ${dateFmt.format(q.joinedFrom!)}',
+        ),
+      ),
+      OutlinedButton.icon(
+        onPressed: () => _pickDate(false),
+        icon: const Icon(Icons.event, size: 18),
+        label: Text(
+          q.joinedTo == null
+              ? context.tr('mdJoinedTo')
+              : '${context.tr('mdJoinedTo')}: ${dateFmt.format(q.joinedTo!)}',
+        ),
+      ),
+      PopupMenuButton<MemberSort>(
+        tooltip: context.tr('sort'),
+        onSelected: (s) => _ask(
+          _query.copyWith(
+            sort: s,
+            descending: s == _query.sort ? !_query.descending : false,
+          ),
+        ),
+        itemBuilder: (_) => [
+          for (final s in MemberSort.values)
+            CheckedPopupMenuItem(
+              value: s,
+              checked: q.sort == s,
+              child: Text(context.tr('mdSort_${s.name}')),
+            ),
+        ],
+        child: Chip(
+          avatar: Icon(
+            q.descending ? Icons.arrow_downward : Icons.arrow_upward,
+            size: 16,
+          ),
+          label: Text(context.tr('mdSort_${q.sort.name}')),
+        ),
+      ),
+      if (q.filtered)
+        TextButton.icon(
+          onPressed: () {
+            _search.clear();
+            _ask(MemberQuery(sort: q.sort, descending: q.descending));
+          },
+          icon: const Icon(Icons.clear),
+          label: Text(context.tr('mdClear')),
+        ),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TextField(
+          controller: _search,
+          onChanged: _onSearch,
+          decoration: InputDecoration(
+            hintText: context.tr(
+              _page?.canSeeContact ?? true
+                  ? 'mdSearchHint'
+                  : 'mdSearchHintNoContact',
+            ),
+            prefixIcon: const Icon(Icons.search),
+            border: const OutlineInputBorder(),
+            filled: true,
+            fillColor: AppColors.surface,
+            isDense: true,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Wrap(spacing: 10, runSpacing: 10, children: children),
+      ],
+    );
+  }
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(context.tr('memberChoirMembersTitle')),
-        actions: [
-          Consumer2<AuthController, ChoirController>(
-            builder: (context, authController, choirController, child) {
-              if (choirController.selectedChoir == null ||
-                  !authController.isChoirLeader) {
-                return const SizedBox.shrink();
-              }
-
-              return PopupMenuButton<String>(
-                icon: const Icon(Icons.more_vert),
-                onSelected: (value) {
-                  if (value == 'export') {
-                    _showExportOptions();
-                  }
-                },
-                itemBuilder: (context) => [
-                  PopupMenuItem(
-                    value: 'export',
-                    child: Row(
-                      children: [
-                        const Icon(Icons.download, size: 20),
-                        const SizedBox(width: 8),
-                        Text(context.tr('memberExportMembers')),
-                      ],
-                    ),
-                  ),
-                ],
-              );
-            },
+  Widget _bulkBar() {
+    final rows =
+        _page?.rows.where((m) => _selected.contains(m.id)).toList() ??
+        const <MemberRow>[];
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: Dash.goldSoft,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
+        children: [
+          Text(
+            context.tr('mdSelected').replaceAll('{n}', '${rows.length}'),
+            style: TextStyle(fontWeight: FontWeight.w700, color: Dash.heading),
+          ),
+          if (_canManage) ...[
+            TextButton(
+              onPressed: () => _changeStatus(rows),
+              child: Text(context.tr('mdStatusTitle')),
+            ),
+            TextButton(
+              onPressed: () => _changeVoice(rows),
+              child: Text(context.tr('mdVoiceTitle')),
+            ),
+          ],
+          PopupMenuButton<String>(
+            onSelected: (k) => _export(k, picked: true),
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                value: 'pdf',
+                child: Text(context.tr('memberExportAsPdf')),
+              ),
+              PopupMenuItem(
+                value: 'xlsx',
+                child: Text(context.tr('memberExportAsExcel')),
+              ),
+              PopupMenuItem(
+                value: 'csv',
+                child: Text(context.tr('memberExportAsCsv')),
+              ),
+            ],
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Text(
+                context.tr('memberExportMembers'),
+                style: TextStyle(
+                  color: Dash.accent,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: () => setState(_selected.clear),
+            child: Text(context.tr('mdClear')),
           ),
         ],
-        bottom: PreferredSize(
-          preferredSize: Size.fromHeight(hasChoir ? 168 : 92),
-          child: Consumer<ChoirController>(
-            builder: (context, choirController, child) {
-              return Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  children: [
-                    // Choir selection dropdown
-                    _buildChoirSelection(choirController),
-                    const SizedBox(height: 16),
-                    // Search field (only show if choir is selected)
-                    if (choirController.selectedChoir != null)
-                      TextField(
-                        controller: _searchController,
-                        decoration: InputDecoration(
-                          hintText: context.tr('memberSearchHint'),
-                          prefixIcon: const Icon(Icons.search),
-                          border: const OutlineInputBorder(),
-                          filled: true,
-                          fillColor: Colors.white,
-                        ),
-                        onChanged: _filterMembers,
-                      ),
-                  ],
-                ),
-              );
-            },
-          ),
-        ),
-      ),
-      body: Consumer3<MemberController, AuthController, ChoirController>(
-        builder:
-            (
-              context,
-              memberController,
-              authController,
-              choirController,
-              child,
-            ) {
-              if (choirController.selectedChoir == null) {
-                return Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.people_outline,
-                        size: 64,
-                        color: Colors.grey[400],
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        context.tr('memberSelectChoirPrompt'),
-                        style: TextStyle(
-                          fontSize: 18,
-                          color: Colors.grey[600],
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        context.tr('memberChooseChoirHint'),
-                        style: TextStyle(color: Colors.grey[500], fontSize: 14),
-                      ),
-                    ],
-                  ),
-                );
-              }
-
-              if (memberController.isLoading) {
-                return const Center(child: CircularProgressIndicator());
-              }
-
-              if (memberController.errorMessage != null) {
-                return Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.error_outline,
-                        size: 64,
-                        color: Colors.red[300],
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        context.tr('memberErrorLoadingMembers'),
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        memberController.errorMessage!,
-                        style: TextStyle(color: Colors.grey[600]),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 16),
-                      ElevatedButton(
-                        onPressed: () {
-                          memberController.clearError();
-                          _loadMembers();
-                        },
-                        child: Text(context.tr('retry')),
-                      ),
-                    ],
-                  ),
-                );
-              }
-
-              // Use filtered members if search is active, otherwise all members
-              final members = _searchController.text.isNotEmpty
-                  ? _filteredMembers
-                  : memberController.membersWithUserInfo;
-
-              if (members.isEmpty) {
-                return Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.people_outline,
-                        size: 64,
-                        color: Colors.grey[400],
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        _searchController.text.isEmpty
-                            ? context.tr('memberNoMembersFound')
-                            : context.tr('memberNoMatchingMembers'),
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          color: Colors.grey[600],
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        _searchController.text.isEmpty
-                            ? context.tr('memberAddFirstPrompt')
-                            : context.tr('memberAdjustSearchPrompt'),
-                        style: TextStyle(color: Colors.grey[600]),
-                        textAlign: TextAlign.center,
-                      ),
-                      if (_searchController.text.isEmpty) ...[
-                        const SizedBox(height: 16),
-                        ElevatedButton.icon(
-                          onPressed: () => _showAddMemberDialog(),
-                          icon: const Icon(Icons.person_add),
-                          label: Text(context.tr('addMember')),
-                        ),
-                      ],
-                    ],
-                  ),
-                );
-              }
-
-              return Column(
-                children: [
-                  // Statistics bar
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    color: Theme.of(context).colorScheme.surface,
-                    child: _buildStatisticsBar(
-                      context,
-                      memberController.memberStatistics,
-                    ),
-                  ),
-
-                  // Members list
-                  Expanded(
-                    child: RefreshIndicator(
-                      onRefresh: () async => _loadMembers(),
-                      child: ListView.builder(
-                        padding: const EdgeInsets.all(16),
-                        itemCount: members.length,
-                        itemBuilder: (context, index) {
-                          final member = members[index];
-                          return _buildMemberCard(
-                            context,
-                            member,
-                            authController,
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-                ],
-              );
-            },
-      ),
-      floatingActionButton: Consumer2<AuthController, ChoirController>(
-        builder: (context, authController, choirController, child) {
-          if (choirController.selectedChoir == null ||
-              !authController.isChoirLeader) {
-            return const SizedBox.shrink();
-          }
-
-          return FloatingActionButton(
-            onPressed: _showAddMemberDialog,
-            tooltip: context.tr('addMember'),
-            child: const Icon(Icons.person_add),
-          );
-        },
       ),
     );
   }
 
-  Widget _buildStatisticsBar(BuildContext context, Map<String, dynamic> stats) {
-    return Row(
-      children: [
-        Expanded(
-          child: _buildStatItem(
-            context.tr('memberTotal'),
-            stats['total_members']?.toString() ?? '0',
-            Colors.blue,
-          ),
+  Widget _content(bool wide) {
+    if (_loading && _page == null) {
+      return const Padding(
+        padding: EdgeInsets.all(48),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (_error != null) {
+      return _Message(
+        icon: _denied ? Icons.lock_outline : Icons.error_outline,
+        title: context.tr(_denied ? 'mdDenied' : 'memberErrorLoadingMembers'),
+        body: _denied ? context.tr('mdDeniedBody') : _error!,
+        action: _denied
+            ? null
+            : TextButton(
+                onPressed: _loadPage,
+                child: Text(context.tr('retry')),
+              ),
+      );
+    }
+    final page = _page;
+    if (page == null || page.rows.isEmpty) {
+      return _Message(
+        icon: Icons.people_outline,
+        title: context.tr(
+          _query.filtered ? 'memberNoMatchingMembers' : 'memberNoMembersFound',
         ),
-        Expanded(
-          child: _buildStatItem(
-            context.tr('active'),
-            stats['active_members']?.toString() ?? '0',
-            Colors.green,
-          ),
+        body: context.tr(
+          _query.filtered ? 'memberAdjustSearchPrompt' : 'memberAddFirstPrompt',
         ),
-        Expanded(
-          child: _buildStatItem(
-            context.tr('inactive'),
-            stats['inactive_members']?.toString() ?? '0',
-            Colors.orange,
-          ),
+      );
+    }
+    return Opacity(
+      opacity: _loading ? 0.5 : 1,
+      child: wide ? _table(page) : _cards(page),
+    );
+  }
+
+  Color _statusColor(String s) => switch (s) {
+    'active' => Dash.present,
+    'suspended' => Dash.absent,
+    _ => Dash.mute,
+  };
+
+  Widget _statusChip(String s) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+    decoration: BoxDecoration(
+      color: _statusColor(s).withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Text(
+      context.tr('mdStatus_$s'),
+      style: TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w700,
+        color: _statusColor(s),
+      ),
+    ),
+  );
+
+  String _roles(MemberRow m) {
+    final names = [
+      for (final r in m.roleNames)
+        if (r != MemberRole.choir.name) context.tr('mdRole_$r'),
+    ];
+    final text = names.isEmpty ? context.tr('mdRole_choir') : names.join(', ');
+    return m.position == null ? text : '$text · ${m.position}';
+  }
+
+  Widget _avatar(MemberRow m) => CircleAvatar(
+    radius: 18,
+    backgroundColor: Dash.goldSoft,
+    foregroundImage: m.photo == null || m.photo!.isEmpty
+        ? null
+        : NetworkImage(m.photo!),
+    child: Text(
+      m.name.isEmpty ? '?' : m.name.characters.first.toUpperCase(),
+      style: TextStyle(color: Dash.heading, fontWeight: FontWeight.w700),
+    ),
+  );
+
+  Widget _menu(MemberRow m) => PopupMenuButton<String>(
+    tooltip: context.tr('mdActions'),
+    onSelected: (a) {
+      switch (a) {
+        case 'view':
+          _open(m);
+        case 'edit':
+          _edit(m);
+        case 'status':
+          _changeStatus([m]);
+        case 'voice':
+          _changeVoice([m]);
+      }
+    },
+    itemBuilder: (_) => [
+      PopupMenuItem(value: 'view', child: Text(context.tr('mdViewProfile'))),
+      if (_canManage) ...[
+        PopupMenuItem(value: 'edit', child: Text(context.tr('mdEdit'))),
+        PopupMenuItem(
+          value: 'status',
+          child: Text(context.tr('mdStatusTitle')),
         ),
-        Expanded(
-          child: _buildStatItem(
-            context.tr('memberSuspended'),
-            stats['suspended_members']?.toString() ?? '0',
-            Colors.red,
-          ),
-        ),
+        PopupMenuItem(value: 'voice', child: Text(context.tr('mdVoiceTitle'))),
       ],
-    );
-  }
+    ],
+  );
 
-  Widget _buildStatItem(String label, String value, Color color) {
-    return Column(
-      children: [
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-            color: color,
-          ),
-        ),
-        Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(fontSize: 12, color: Colors.grey[600]),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildMemberCard(
-    BuildContext context,
-    Map<String, dynamic> member,
-    AuthController authController,
-  ) {
-    final userData = member['users'];
-    final name = userData?['full_name'] ?? context.tr('memberUnknownUser');
-    final email = userData?['email'] ?? '';
-    final regNumber = member['registration_number'] ?? '';
-    final status = member['status'] ?? 'active';
-    final joinDate =
-        DateTime.tryParse(member['join_date'] ?? '') ?? DateTime.now();
-    final outstandingFees = member['outstanding_fees'] ?? 0.0;
-
+  Widget _table(MemberPage page) {
+    final contact = page.canSeeContact;
+    final date = DateFormat('d MMM y');
+    final allPicked = page.rows.every((m) => _selected.contains(m.id));
     return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: InkWell(
-        onTap: () => _navigateToMemberDetail(member),
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  CircleAvatar(
-                    radius: 24,
-                    backgroundColor: _getStatusColor(status).withAlpha(50),
-                    child: Text(
-                      name.isNotEmpty ? name[0].toUpperCase() : 'U',
-                      style: TextStyle(
-                        color: _getStatusColor(status),
-                        fontWeight: FontWeight.bold,
+      elevation: 0,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 860),
+          child: DataTable(
+            showCheckboxColumn: false,
+            headingRowColor: WidgetStatePropertyAll(Dash.paper),
+            columns: [
+              DataColumn(
+                label: Checkbox(
+                  value: allPicked,
+                  onChanged: (v) => setState(() {
+                    for (final m in page.rows) {
+                      v == true ? _selected.add(m.id) : _selected.remove(m.id);
+                    }
+                  }),
+                ),
+              ),
+              DataColumn(label: Text(context.tr('mdMember'))),
+              DataColumn(label: Text(context.tr('mdMemberId'))),
+              DataColumn(label: Text(context.tr('mdVoice'))),
+              DataColumn(label: Text(context.tr('mdRoles'))),
+              if (contact) DataColumn(label: Text(context.tr('phone'))),
+              DataColumn(label: Text(context.tr('mdJoined'))),
+              DataColumn(label: Text(context.tr('status'))),
+              const DataColumn(label: SizedBox()),
+            ],
+            rows: [
+              for (final m in page.rows)
+                DataRow(
+                  selected: _selected.contains(m.id),
+                  onSelectChanged: (_) => _open(m),
+                  cells: [
+                    DataCell(
+                      Checkbox(
+                        value: _selected.contains(m.id),
+                        onChanged: (v) => setState(
+                          () => v == true
+                              ? _selected.add(m.id)
+                              : _selected.remove(m.id),
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 16,
-                          ),
-                        ),
-                        if (email.isNotEmpty) ...[
-                          const SizedBox(height: 2),
-                          Text(
-                            email,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: Colors.grey[600],
-                              fontSize: 14,
+                    DataCell(
+                      Row(
+                        children: [
+                          _avatar(m),
+                          const SizedBox(width: 10),
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 200),
+                            child: Text(
+                              m.name,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
                         ],
-                      ],
-                    ),
-                  ),
-                  if (authController.isChoirLeader)
-                    PopupMenuButton<String>(
-                      onSelected: (value) =>
-                          _handleMemberAction(context, member, value),
-                      itemBuilder: (context) => [
-                        PopupMenuItem(
-                          value: 'edit',
-                          child: Row(
-                            children: [
-                              const Icon(Icons.edit, size: 16),
-                              const SizedBox(width: 8),
-                              Text(context.tr('edit')),
-                            ],
-                          ),
-                        ),
-                        PopupMenuItem(
-                          value: 'status',
-                          child: Row(
-                            children: [
-                              const Icon(Icons.swap_horiz, size: 16),
-                              const SizedBox(width: 8),
-                              Text(context.tr('memberChangeStatus')),
-                            ],
-                          ),
-                        ),
-                        PopupMenuItem(
-                          value: 'remove',
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.remove_circle,
-                                size: 16,
-                                color: Colors.red,
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                context.tr('remove'),
-                                style: const TextStyle(color: Colors.red),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 6,
-                children: [
-                  _buildInfoChip(
-                    icon: Icons.badge,
-                    label: regNumber,
-                    color: Colors.blue,
-                  ),
-                  _buildInfoChip(
-                    icon: Icons.circle,
-                    label: status.toUpperCase(),
-                    color: _getStatusColor(status),
-                  ),
-                  if (outstandingFees > 0)
-                    _buildInfoChip(
-                      icon: Icons.payment,
-                      label: CurrencyUtils.formatAmount(
-                        (outstandingFees as num).toDouble(),
-                        CurrencyUtils.getDefaultCurrency(),
                       ),
-                      color: Colors.red,
                     ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                '${context.tr('memberJoinedLabel')}: ${_formatDate(joinDate)}',
-                style: TextStyle(color: Colors.grey[600], fontSize: 12),
-              ),
+                    DataCell(Text(m.memberId)),
+                    DataCell(
+                      Text(
+                        m.voicePart == null
+                            ? '—'
+                            : context.tr('mdVoice_${m.voicePart}'),
+                      ),
+                    ),
+                    DataCell(
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 200),
+                        child: Text(_roles(m), overflow: TextOverflow.ellipsis),
+                      ),
+                    ),
+                    if (contact) DataCell(Text(m.phone ?? '—')),
+                    DataCell(
+                      Text(m.joined == null ? '—' : date.format(m.joined!)),
+                    ),
+                    DataCell(_statusChip(m.status)),
+                    DataCell(_menu(m)),
+                  ],
+                ),
             ],
           ),
         ),
@@ -654,415 +835,188 @@ class _MembersListScreenState extends State<MembersListScreen> {
     );
   }
 
-  Widget _buildInfoChip({
-    required IconData icon,
-    required String label,
-    required Color color,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withAlpha(30),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 12, color: color),
-          const SizedBox(width: 4),
-          Flexible(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: color,
-                fontSize: 11,
-                fontWeight: FontWeight.w500,
+  Widget _cards(MemberPage page) {
+    final date = DateFormat('d MMM y');
+    return Column(
+      children: [
+        for (final m in page.rows)
+          Card(
+            elevation: 0,
+            margin: const EdgeInsets.only(bottom: 8),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () => _open(m),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
+                child: Row(
+                  children: [
+                    Checkbox(
+                      value: _selected.contains(m.id),
+                      onChanged: (v) => setState(
+                        () => v == true
+                            ? _selected.add(m.id)
+                            : _selected.remove(m.id),
+                      ),
+                    ),
+                    _avatar(m),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            m.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          Text(
+                            [
+                              m.memberId,
+                              if (m.voicePart != null)
+                                context.tr('mdVoice_${m.voicePart}'),
+                              if (m.joined != null) date.format(m.joined!),
+                            ].where((x) => x.isNotEmpty).join(' · '),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 12, color: Dash.mute),
+                          ),
+                          const SizedBox(height: 4),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 2,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              _statusChip(m.status),
+                              Text(
+                                _roles(m),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Dash.mute,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    _menu(m),
+                  ],
+                ),
               ),
             ),
           ),
-        ],
-      ),
+      ],
     );
   }
 
-  Color _getStatusColor(String status) {
-    switch (status.toLowerCase()) {
-      case 'active':
-        return Colors.green;
-      case 'inactive':
-        return Colors.orange;
-      case 'suspended':
-        return Colors.red;
-      default:
-        return Colors.grey;
-    }
-  }
-
-  String _formatDate(DateTime date) {
-    return '${date.day}/${date.month}/${date.year}';
-  }
-
-  void _showAddMemberDialog() {
-    final choirController = Provider.of<ChoirController>(
-      context,
-      listen: false,
-    );
-
-    if (choirController.selectedChoir == null) return;
-
-    Get.to(
-      () => AddMemberScreen(
-        choirId: choirController.selectedChoir!.id,
-        choirName: choirController.selectedChoir!.name,
-      ),
-    )?.then((result) {
-      if (result == true) {
-        _loadMembers();
-      }
-    });
-  }
-
-  void _navigateToMemberDetail(Map<String, dynamic> member) {
-    Get.to(() => MemberDetailScreen(member: member));
-  }
-
-  void _handleMemberAction(
-    BuildContext context,
-    Map<String, dynamic> member,
-    String action,
-  ) {
-    switch (action) {
-      case 'edit':
-        Get.to(() => EditMemberScreen(member: member));
-        break;
-      case 'status':
-        _showChangeStatusDialog(member);
-        break;
-      case 'remove':
-        _showRemoveMemberDialog(member);
-        break;
-    }
-  }
-
-  void _showChangeStatusDialog(Map<String, dynamic> member) {
-    final currentStatus = member['status'] ?? 'active';
-    MemberStatus selectedStatus = MemberStatus.values.firstWhere(
-      (status) => status.toString().split('.').last == currentStatus,
-      orElse: () => MemberStatus.active,
-    );
-
-    showDialog(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setState) => AlertDialog(
-          title: Text(context.tr('memberChangeStatusTitle')),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: MemberStatus.values.map((status) {
-              return RadioListTile<MemberStatus>(
-                title: Text(status.toString().split('.').last.toUpperCase()),
-                value: status,
-                groupValue: selectedStatus,
-                onChanged: (value) {
-                  setState(() {
-                    selectedStatus = value!;
-                  });
-                },
-              );
-            }).toList(),
+  Widget _pager() {
+    final page = _page;
+    if (page == null || page.total == 0) return const SizedBox.shrink();
+    final size = _query.pageSize;
+    final pages = page.pages(size);
+    final from = _query.page * size + 1;
+    final to = (_query.page * size + page.rows.length).clamp(from, page.total);
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 12,
+        children: [
+          Text(
+            context
+                .tr('mdShowing')
+                .replaceAll('{a}', '$from')
+                .replaceAll('{b}', '$to')
+                .replaceAll('{n}', '${page.total}'),
+            style: TextStyle(color: Dash.mute),
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(context.tr('cancel')),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-                _updateMemberStatus(member, selectedStatus);
-              },
-              child: Text(context.tr('update')),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _updateMemberStatus(
-    Map<String, dynamic> member,
-    MemberStatus status,
-  ) async {
-    final memberController = Provider.of<MemberController>(
-      context,
-      listen: false,
-    );
-    final choirController = Provider.of<ChoirController>(
-      context,
-      listen: false,
-    );
-
-    if (choirController.selectedChoir == null) return;
-
-    final success = await memberController.updateMemberStatus(
-      memberId: member['id'],
-      status: status,
-      choirId: choirController.selectedChoir!.id,
-    );
-
-    if (!mounted) return;
-    if (success) {
-      Get.snackbar(
-        context.tr('memberSuccessTitle'),
-        context.tr('memberStatusUpdateSuccess'),
-        backgroundColor: Colors.green,
-        colorText: Colors.white,
-      );
-    } else {
-      Get.snackbar(
-        context.tr('error'),
-        memberController.errorMessage ?? context.tr('memberStatusUpdateFailed'),
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-      );
-    }
-  }
-
-  void _showRemoveMemberDialog(Map<String, dynamic> member) {
-    final userData = member['users'];
-    final name = userData?['full_name'] ?? context.tr('memberUnknownUser');
-
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(context.tr('memberRemoveTitle')),
-        content: Text(
-          '${context.tr('memberRemoveConfirmPrefix')} "$name" ${context.tr('memberRemoveConfirmSuffix')}',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(context.tr('cancel')),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-              _removeMember(member);
-            },
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-            child: Text(
-              context.tr('remove'),
-              style: const TextStyle(color: Colors.white),
-            ),
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(context.tr('mdPerPage')),
+              const SizedBox(width: 8),
+              DropdownButton<int>(
+                value: size,
+                items: [
+                  for (final s in _sizes)
+                    DropdownMenuItem(value: s, child: Text('$s')),
+                ],
+                onChanged: (v) =>
+                    v == null ? null : _ask(_query.copyWith(pageSize: v)),
+              ),
+              IconButton(
+                tooltip: context.tr('mdPrev'),
+                onPressed: _query.page > 0
+                    ? () => _goToPage(_query.page - 1)
+                    : null,
+                icon: const Icon(Icons.chevron_left),
+              ),
+              Text('${_query.page + 1} / $pages'),
+              IconButton(
+                tooltip: context.tr('mdNext'),
+                onPressed: _query.page + 1 < pages
+                    ? () => _goToPage(_query.page + 1)
+                    : null,
+                icon: const Icon(Icons.chevron_right),
+              ),
+            ],
           ),
         ],
       ),
     );
   }
+}
 
-  void _removeMember(Map<String, dynamic> member) async {
-    final memberController = Provider.of<MemberController>(
-      context,
-      listen: false,
-    );
-    final choirController = Provider.of<ChoirController>(
-      context,
-      listen: false,
-    );
+class _Message extends StatelessWidget {
+  const _Message({
+    required this.icon,
+    required this.title,
+    required this.body,
+    this.action,
+  });
 
-    if (choirController.selectedChoir == null) return;
-
-    final success = await memberController.removeMemberFromChoir(
-      member['id'],
-      choirController.selectedChoir!.id,
-    );
-
-    if (!mounted) return;
-    if (success) {
-      Get.snackbar(
-        context.tr('memberSuccessTitle'),
-        context.tr('memberRemovedSuccess'),
-        backgroundColor: Colors.green,
-        colorText: Colors.white,
-      );
-    } else {
-      Get.snackbar(
-        context.tr('error'),
-        memberController.errorMessage ?? context.tr('memberRemoveFailed'),
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-      );
-    }
-  }
-
-  void _showExportOptions() {
-    final memberController = Provider.of<MemberController>(
-      context,
-      listen: false,
-    );
-    final choirController = Provider.of<ChoirController>(
-      context,
-      listen: false,
-    );
-
-    if (choirController.selectedChoir == null) {
-      Helpers.showErrorSnackbar(context.tr('memberSelectChoirFirst'));
-      return;
-    }
-
-    final members = _searchController.text.isNotEmpty
-        ? _filteredMembers
-        : memberController.membersWithUserInfo;
-
-    if (members.isEmpty) {
-      Helpers.showErrorSnackbar(context.tr('memberNoMembersToExport'));
-      return;
-    }
-
-    showModalBottomSheet(
-      context: context,
-      builder: (context) => Container(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              context.tr('memberExportListTitle'),
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              '${context.tr('memberExportCountPrefix')} ${members.length} ${context.tr('memberExportCountSuffix')} ${choirController.selectedChoir!.name}',
-              style: TextStyle(color: Colors.grey[600]),
-            ),
-            const SizedBox(height: 20),
-            ListTile(
-              leading: const Icon(Icons.picture_as_pdf, color: Colors.red),
-              title: Text(context.tr('memberExportAsPdf')),
-              subtitle: Text(context.tr('memberGeneratePdfDoc')),
-              onTap: () {
-                Navigator.pop(context);
-                _exportMembers('pdf', members);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.table_chart, color: Colors.green),
-              title: Text(context.tr('memberExportAsExcel')),
-              subtitle: Text(context.tr('memberGenerateExcelDoc')),
-              onTap: () {
-                Navigator.pop(context);
-                _exportMembers('excel', members);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.text_snippet, color: Colors.blue),
-              title: Text(context.tr('memberExportAsCsv')),
-              subtitle: Text(context.tr('memberGenerateCsvDoc')),
-              onTap: () {
-                Navigator.pop(context);
-                _exportMembers('csv', members);
-              },
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _exportMembers(String format, List<Map<String, dynamic>> members) async {
-    final choirController = Provider.of<ChoirController>(
-      context,
-      listen: false,
-    );
-    final exportService = ExportService();
-
-    // Show loading dialog
-    Get.dialog(
-      const Center(child: CircularProgressIndicator()),
-      barrierDismissible: false,
-    );
-
-    try {
-      // Transform member data for export
-      final totalOutstanding = members.fold(
-        0.0,
-        (sum, m) => sum + (m['outstanding_fees'] ?? 0.0),
-      );
-      final totalPaid = members.fold(
-        0.0,
-        (sum, m) => sum + (m['total_paid'] ?? 0.0),
-      );
-      final totalAmount = totalPaid + totalOutstanding;
-      final collectionRate = totalAmount > 0
-          ? (totalPaid / totalAmount) * 100
-          : 0.0;
-
-      final reportData = {
-        'members': members,
-        'summary': {
-          'total_members': members.length,
-          'active_members': members
-              .where((m) => m['status'] == 'active')
-              .length,
-          'inactive_members': members
-              .where((m) => m['status'] == 'inactive')
-              .length,
-          'suspended_members': members
-              .where((m) => m['status'] == 'suspended')
-              .length,
-          'total_outstanding': totalOutstanding,
-          'total_paid': totalPaid,
-          'collection_rate': collectionRate,
-          'choir_name': choirController.selectedChoir?.name ?? '',
-          'exported_at': DateTime.now().toString(),
-        },
-      };
-
-      String? result;
-      switch (format) {
-        case 'pdf':
-          result = await exportService.exportMembershipToPDF(reportData);
-          break;
-        case 'excel':
-          result = await exportService.exportMembershipToExcel(reportData);
-          break;
-        case 'csv':
-          result = await exportService.exportReportToCSV(
-            reportData,
-            'membership',
-          );
-          break;
-      }
-
-      // Hide loading dialog
-      if (Get.isDialogOpen ?? false) {
-        Get.back();
-      }
-
-      if (!mounted) return;
-      if (result != null) {
-        Helpers.showSuccessSnackbar(context.tr('memberExportSuccess'));
-      } else {
-        Helpers.showErrorSnackbar(context.tr('memberExportFailed'));
-      }
-    } catch (e) {
-      // Hide loading dialog
-      if (Get.isDialogOpen ?? false) {
-        Get.back();
-      }
-      if (!mounted) return;
-      Helpers.showErrorSnackbar(
-        '${context.tr('memberExportFailedWithError')}: $e',
-      );
-    }
-  }
+  final IconData icon;
+  final String title;
+  final String body;
+  final Widget? action;
 
   @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.all(32),
+    child: Column(
+      children: [
+        Icon(icon, size: 56, color: Dash.mute),
+        const SizedBox(height: 12),
+        Text(
+          title,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+            color: Dash.heading,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          body,
+          textAlign: TextAlign.center,
+          style: TextStyle(color: Dash.mute),
+        ),
+        if (action != null) action!,
+      ],
+    ),
+  );
+}
+
+/// Shown when no choir is chosen yet: the person's choirs to pick from.
+class _NoChoir extends StatelessWidget {
+  const _NoChoir({required this.onPicked});
+
+  final ValueChanged<ChoirModel> onPicked;
+
+  @override
+  Widget build(BuildContext context) =>
+      ChoirPickList(icon: Icons.people_outline, onPicked: onPicked);
 }

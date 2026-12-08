@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/models.dart';
 import '../utils/logger.dart';
+import '../utils/account_roles.dart';
 
 class UserService {
   factory UserService() => _instance;
@@ -22,6 +23,25 @@ class UserService {
       Logger.error('Error getting user', e);
       return null;
     }
+  }
+
+  /// Several people at once, in as few requests as possible. Anyone who
+  /// cannot be read is left out of the result.
+  Future<List<UserModel>> getUsersByIds(List<String> ids) async {
+    final wanted = ids.where((id) => id.isNotEmpty).toSet().toList();
+    final found = <UserModel>[];
+    for (var i = 0; i < wanted.length; i += 100) {
+      try {
+        final rows = await _supabase
+            .from('users')
+            .select()
+            .inFilter('id', wanted.skip(i).take(100).toList());
+        found.addAll(rows.map<UserModel>((d) => UserModel.fromJson(d)));
+      } catch (e) {
+        Logger.error('Error getting several users', e);
+      }
+    }
+    return found;
   }
 
   Future<List<UserModel>> getAllUsers() async {
@@ -93,16 +113,27 @@ class UserService {
     }
   }
 
-  Future<bool> updateUserRole(String userId, UserRole newRole) async {
+  /// Changes a person's account role. Only a Super Admin may; the database
+  /// refuses anyone else (and a Super Admin changing their own role).
+  ///
+  /// Returns null when it worked, otherwise the translation key of the reason:
+  /// not allowed, the database function is missing, or something else.
+  Future<String?> updateUserRole(String userId, UserRole newRole) async {
     try {
-      await _supabase
-          .from('users')
-          .update({'role': newRole.toString().split('.').last})
-          .eq('id', userId);
-      return true;
+      await _supabase.rpc(
+        'set_user_role',
+        params: {
+          'p_user': userId,
+          'p_role': newRole.toString().split('.').last,
+        },
+      );
+      return null;
+    } on PostgrestException catch (e) {
+      Logger.error('Error updating user role', e);
+      return roleChangeFailureKey(e.code);
     } catch (e) {
       Logger.error('Error updating user role', e);
-      return false;
+      return 'arFailed';
     }
   }
 

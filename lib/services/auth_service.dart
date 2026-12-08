@@ -1,8 +1,10 @@
+import '../utils/profile_changes.dart';
 import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/models.dart';
+import '../utils/account_deletion.dart';
 import '../utils/logger.dart';
 
 class AuthService {
@@ -33,20 +35,14 @@ class AuthService {
         return null;
       }
 
-      final email = user.email;
-      if (email == null) {
-        Logger.warning('getCurrentUserProfile: User has no email');
-        return null;
-      }
+      Logger.debug('getCurrentUserProfile: Fetching profile for ${user.id}');
 
-      Logger.debug(
-        'getCurrentUserProfile: Fetching profile for user email: $email',
-      );
-
+      // By id, never by email: permissions in the database go by id, and an
+      // older profile can have the same email as this login.
       final response = await _supabase
           .from('users')
           .select()
-          .eq('email', email)
+          .eq('id', user.id)
           .maybeSingle();
 
       Logger.debug('getCurrentUserProfile: Database response: $response');
@@ -132,6 +128,11 @@ class AuthService {
       final response = await _supabase.auth.signUp(
         email: email,
         password: password,
+        data: {
+          'full_name': fullName,
+          'phone_number': phoneNumber,
+          'suggested_choir': suggestedChoir,
+        },
       );
 
       if (response.user != null) {
@@ -222,7 +223,44 @@ class AuthService {
     }
   }
 
-  Future<void> updateProfile({
+  /// Signs the person in with the code from the password reset email.
+  Future<void> verifyPasswordResetCode(String email, String code) async {
+    try {
+      await _supabase.auth.verifyOTP(
+        email: email,
+        token: code,
+        type: OtpType.recovery,
+      );
+    } on AuthException catch (e) {
+      throw _handleAuthException(e);
+    }
+  }
+
+  /// Changes the password after checking the current one. The check is a
+  /// sign-in, because updating alone would accept any signed-in session.
+  Future<void> changePassword(String current, String next) async {
+    final email = currentUser?.email;
+    if (email == null) throw 'No user logged in';
+    try {
+      await _supabase.auth.signInWithPassword(email: email, password: current);
+    } on AuthException catch (e) {
+      throw _handleAuthException(e);
+    }
+    await setNewPassword(next);
+  }
+
+  Future<void> setNewPassword(String password) async {
+    try {
+      await _supabase.auth.updateUser(UserAttributes(password: password));
+    } on AuthException catch (e) {
+      throw _handleAuthException(e);
+    }
+  }
+
+  /// Saves the person's own profile. Returns true when a new email address
+  /// was requested: the login system then sends a confirmation, and the
+  /// address changes only once it is confirmed (the profile follows it).
+  Future<bool> updateProfile({
     String? displayName,
     String? phoneNumber,
     String? profileImageUrl,
@@ -232,51 +270,28 @@ class AuthService {
       final user = currentUser;
       if (user == null) throw Exception('No user logged in');
 
-      final updates = <String, dynamic>{};
+      final changes = profileChanges(
+        currentEmail: user.email,
+        displayName: displayName,
+        phoneNumber: phoneNumber,
+        profileImageUrl: profileImageUrl,
+        email: email,
+      );
 
-      if (displayName != null) {
-        updates['full_name'] = displayName;
+      if (changes.fields.isNotEmpty) {
+        // By id, as getCurrentUserProfile does.
+        await _supabase.from('users').update(changes.fields).eq('id', user.id);
       }
 
-      if (phoneNumber != null) {
-        updates['phone_number'] = phoneNumber;
-      }
-
-      if (profileImageUrl != null) {
-        updates['profile_image_url'] = profileImageUrl;
-      }
-
-      // Handle email update separately since it requires auth update
-      if (email != null) {
-        updates['email'] = email;
-        // Update auth user email
+      final newEmail = changes.newEmail;
+      if (newEmail != null) {
         try {
-          await _supabase.auth.updateUser(UserAttributes(email: email));
-        } catch (e) {
-          throw 'Failed to update email in auth system: $e';
+          await _supabase.auth.updateUser(UserAttributes(email: newEmail));
+        } on AuthException catch (e) {
+          throw _handleAuthException(e);
         }
       }
-
-      if (updates.isNotEmpty) {
-        final userEmail = user.email;
-        if (userEmail == null) {
-          throw Exception('User has no email address');
-        }
-
-        Logger.debug(
-          'updateProfile: Updating profile for user email: $userEmail',
-        );
-        Logger.debug('updateProfile: Update data: $updates');
-
-        // Update by email to match how getCurrentUserProfile works
-        final result = await _supabase
-            .from('users')
-            .update(updates)
-            .eq('email', userEmail)
-            .select();
-
-        Logger.debug('updateProfile: Update result: $result');
-      }
+      return newEmail != null;
     } catch (e) {
       Logger.error('Error updating profile: $e');
       rethrow;
@@ -577,28 +592,25 @@ class AuthService {
     }
   }
 
+  /// Deletes the signed-in person's account. The work is done by the
+  /// delete-account Edge Function, because it needs rights the app must not
+  /// have. Throws [AccountDeletionException] and changes nothing on a refusal.
   Future<void> deleteAccount() async {
+    if (currentUser == null) throw Exception('No user logged in');
     try {
-      final user = currentUser;
-      if (user == null) throw Exception('No user logged in');
+      await _supabase.functions.invoke('delete-account');
+    } on FunctionException catch (e) {
+      Logger.error('Error deleting account: ${e.status} ${e.details}');
+      throw AccountDeletionException.fromDetails(e.details);
+    }
 
-      // First deactivate the user in the database
-      await _supabase
-          .from('users')
-          .update({
-            'is_active': false,
-            'deleted_at': DateTime.now().toIso8601String(),
-          })
-          .eq('id', user.id);
-
-      // Then delete the auth user (this will automatically sign them out)
-      await _supabase.auth.admin.deleteUser(user.id);
-
-      // Sign out the user locally
+    // The account is gone, so a failed server sign-out must not report that
+    // the deletion failed. The local session is cleared either way.
+    try {
       await signOut();
     } catch (e) {
-      Logger.error('Error deleting account: $e');
-      rethrow;
+      Logger.warning('Sign out after account deletion failed: $e');
+      _cachedRole = null;
     }
   }
 

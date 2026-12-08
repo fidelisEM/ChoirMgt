@@ -5,7 +5,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/models.dart';
 import '../services/auth_service.dart';
+import '../utils/account_deletion.dart';
 import '../utils/logger.dart';
+import '../utils/password_reset.dart';
 
 class AuthController extends ChangeNotifier {
   AuthController() {
@@ -29,11 +31,13 @@ class AuthController extends ChangeNotifier {
           _currentUser = await _authService.getCurrentUserProfile();
         } else {
           _currentUser = null;
+          _runsAChoir = false;
         }
         _clearError();
       } catch (e) {
         Logger.error('AuthController: Error in auth state change', e);
         _currentUser = null;
+        _runsAChoir = false;
         _setError('Authentication error: $e');
       }
       notifyListeners();
@@ -142,6 +146,7 @@ class AuthController extends ChangeNotifier {
       _setLoading(true);
       await _authService.signOut();
       _currentUser = null;
+      _runsAChoir = false;
       _setLoading(false);
     } catch (e) {
       _setError(e.toString());
@@ -194,6 +199,29 @@ class AuthController extends ChangeNotifier {
     }
   }
 
+  /// Returns null when the password was changed, otherwise why it was not.
+  Future<String?> changePassword(String current, String next) async {
+    try {
+      await _authService.changePassword(current, next);
+      return null;
+    } catch (e) {
+      return e.toString();
+    }
+  }
+
+  /// A reset that finishes with the emailed code.
+  PasswordReset newPasswordReset() => PasswordReset(
+    verifyCode: _authService.verifyPasswordResetCode,
+    updatePassword: _authService.setNewPassword,
+    signOut: signOut,
+  );
+
+  bool _emailChangePending = false;
+
+  /// True after a profile save that asked for a new email address: the
+  /// address changes once the person confirms it from their inbox.
+  bool get emailChangePending => _emailChangePending;
+
   Future<bool> updateProfile({
     String? displayName,
     String? phoneNumber,
@@ -204,7 +232,7 @@ class AuthController extends ChangeNotifier {
       _setLoading(true);
       _clearError();
 
-      await _authService.updateProfile(
+      _emailChangePending = await _authService.updateProfile(
         displayName: displayName,
         phoneNumber: phoneNumber,
         profileImageUrl: profileImageUrl,
@@ -248,26 +276,46 @@ class AuthController extends ChangeNotifier {
     return await _authService.hasPermission(requiredRole);
   }
 
+  /// The translation key explaining why the last [deleteAccount] failed.
+  String _deletionFailureKey = 'profileAccountDeleteFailedRetry';
+  String get deletionFailureKey => _deletionFailureKey;
+
   Future<bool> deleteAccount() async {
+    _deletionFailureKey = 'profileAccountDeleteFailedRetry';
     try {
       _setLoading(true);
       _clearError();
 
       await _authService.deleteAccount();
       _currentUser = null;
+      _runsAChoir = false;
       _setLoading(false);
       return true;
     } catch (e) {
+      if (e is AccountDeletionException) _deletionFailureKey = e.messageKey;
       _setError(e.toString());
       _setLoading(false);
       return false;
     }
   }
 
-  bool get isAdmin => _currentUser?.role == UserRole.admin;
+  bool get isSuperAdmin => _currentUser?.role == UserRole.superAdmin;
+  bool get isAdmin => _currentUser?.isAdmin ?? false;
   bool get isChoirLeader =>
-      _currentUser?.role == UserRole.admin ||
-      _currentUser?.role == UserRole.choirLeader;
+      (_currentUser?.isAdmin ?? false) ||
+      _currentUser?.role == UserRole.choirLeader ||
+      _runsAChoir;
+
+  /// Set once the choirs are loaded: true when this person is the admin or
+  /// leader of at least one choir, whatever their account role says.
+  bool _runsAChoir = false;
+
+  void setRunsAChoir(bool value) {
+    if (value == _runsAChoir) return;
+    _runsAChoir = value;
+    notifyListeners();
+  }
+
   bool get isChoirMember => _currentUser?.role == UserRole.choirMember;
 
   void _setLoading(bool loading) {
@@ -287,6 +335,20 @@ class AuthController extends ChangeNotifier {
 
   void clearError() {
     _clearError();
+  }
+
+  /// Reads the account role again without a loading state. Returns true when
+  /// it changed, so the caller can work out what the person may do again.
+  Future<bool> refreshRoleQuietly() async {
+    try {
+      final fresh = await _authService.getCurrentUserProfile();
+      if (fresh == null || fresh.role == _currentUser?.role) return false;
+      _currentUser = fresh;
+      notifyListeners();
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<void> refreshCurrentUser() async {

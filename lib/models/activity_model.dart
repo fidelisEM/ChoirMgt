@@ -9,6 +9,8 @@ enum ActivityType {
   choirUpdated,
   userPromoted,
   userDemoted,
+  joinApproved,
+  songAdded,
 }
 
 class ActivityModel {
@@ -80,6 +82,10 @@ class ActivityModel {
         return Icons.trending_up;
       case ActivityType.userDemoted:
         return Icons.trending_down;
+      case ActivityType.joinApproved:
+        return Icons.how_to_reg;
+      case ActivityType.songAdded:
+        return Icons.library_music;
     }
   }
 
@@ -88,12 +94,14 @@ class ActivityModel {
       case ActivityType.memberJoined:
       case ActivityType.paymentReceived:
       case ActivityType.userPromoted:
+      case ActivityType.joinApproved:
         return Colors.green;
       case ActivityType.memberLeft:
       case ActivityType.userDemoted:
         return Colors.red;
       case ActivityType.attendanceRecorded:
       case ActivityType.eventCreated:
+      case ActivityType.songAdded:
         return Colors.blue;
       case ActivityType.choirUpdated:
         return Colors.orange;

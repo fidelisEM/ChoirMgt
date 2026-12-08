@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../controllers/attendance_controller.dart';
 import '../controllers/auth_controller.dart';
 import '../controllers/member_controller.dart';
+import '../utils/app_translations.dart';
 import '../utils/helpers.dart';
 
 class QRScannerScreen extends StatefulWidget {
@@ -86,7 +87,7 @@ class _QRScannerScreenState extends State<QRScannerScreen>
       // Parse QR data (format: registrationNumber|choirId)
       final parts = qrData.split('|');
       if (parts.length < 2) {
-        _showError('Invalid QR code format');
+        _showError(context.tr('qrInvalidFormat'));
         return;
       }
 
@@ -95,7 +96,7 @@ class _QRScannerScreenState extends State<QRScannerScreen>
 
       // Verify choir ID matches
       if (choirId != widget.choirId) {
-        _showError('QR code is for a different choir');
+        _showError(context.tr('qrDifferentChoir'));
         return;
       }
 
@@ -103,7 +104,7 @@ class _QRScannerScreenState extends State<QRScannerScreen>
       final member = await _findMemberByRegistrationNumber(registrationNumber);
 
       if (member == null) {
-        _showError('Member not found: $registrationNumber');
+        _showError('${context.tr('qrMemberNotFound')}: $registrationNumber');
         return;
       }
 
@@ -119,7 +120,7 @@ class _QRScannerScreenState extends State<QRScannerScreen>
         widget.onScanComplete!(registrationNumber);
       }
     } catch (e) {
-      _showError('Error processing QR code: $e');
+      _showError('${context.tr('qrProcessingError')}: $e');
     }
   }
 
@@ -157,7 +158,7 @@ class _QRScannerScreenState extends State<QRScannerScreen>
     );
     if (existingRecord != null) {
       _showWarning(
-        'Attendance already marked for ${member['users']['full_name']}',
+        '${context.tr('qrAttendanceAlreadyMarked')} ${member['users']['full_name']}',
       );
       return;
     }
@@ -185,33 +186,38 @@ class _QRScannerScreenState extends State<QRScannerScreen>
           'RECORDED';
 
       Helpers.showSuccessSnackbar(
-        '${member['users']['full_name']} marked as $statusText',
+        '${member['users']['full_name']} ${context.tr('qrMarkedAs')} $statusText',
       );
       Get.back(result: true);
     } else {
-      _showError('Failed to mark attendance');
+      _showError(context.tr('qrMarkAttendanceFailed'));
     }
   }
 
   void _showMemberInfo(Map<String, dynamic> member) {
     final userData = member['users'] ?? {};
-    final fullName = userData['full_name'] ?? 'Unknown';
+    final fullName = userData['full_name'] ?? context.tr('qrUnknown');
     final registrationNumber = member['registration_number'] ?? '';
 
     Get.dialog(
       AlertDialog(
-        title: const Text('Member Found'),
+        title: Text(context.tr('qrMemberFound')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Name: $fullName'),
-            Text('Registration: $registrationNumber'),
-            Text('Status: ${member['status'] ?? 'Unknown'}'),
+            Text('${context.tr('name')}: $fullName'),
+            Text('${context.tr('qrRegistration')}: $registrationNumber'),
+            Text(
+              '${context.tr('status')}: ${member['status'] ?? context.tr('qrUnknown')}',
+            ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Get.back(), child: const Text('Close')),
+          TextButton(
+            onPressed: () => Get.back(),
+            child: Text(context.tr('close')),
+          ),
         ],
       ),
     );
@@ -245,7 +251,9 @@ class _QRScannerScreenState extends State<QRScannerScreen>
       backgroundColor: Colors.black,
       appBar: AppBar(
         title: Text(
-          widget.sessionId != null ? 'Scan for Attendance' : 'Scan QR Code',
+          widget.sessionId != null
+              ? context.tr('qrScanForAttendance')
+              : context.tr('qrScanQrCode'),
         ),
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
@@ -269,15 +277,15 @@ class _QRScannerScreenState extends State<QRScannerScreen>
           if (isProcessing)
             Container(
               color: Colors.black54,
-              child: const Center(
+              child: Center(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    CircularProgressIndicator(color: Colors.white),
-                    SizedBox(height: 16),
+                    const CircularProgressIndicator(color: Colors.white),
+                    const SizedBox(height: 16),
                     Text(
-                      'Processing QR Code...',
-                      style: TextStyle(color: Colors.white),
+                      context.tr('qrProcessing'),
+                      style: const TextStyle(color: Colors.white),
                     ),
                   ],
                 ),
@@ -299,9 +307,9 @@ class _QRScannerScreenState extends State<QRScannerScreen>
                   size: 32,
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  'Scan member QR codes to mark attendance',
-                  style: TextStyle(
+                Text(
+                  context.tr('qrScanMemberCodesHint'),
+                  style: const TextStyle(
                     color: Colors.white,
                     fontSize: 16,
                     fontWeight: FontWeight.w500,
@@ -309,24 +317,24 @@ class _QRScannerScreenState extends State<QRScannerScreen>
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 4),
-                const Text(
-                  'Point camera at QR code',
-                  style: TextStyle(color: Colors.white70, fontSize: 14),
+                Text(
+                  context.tr('qrPointCameraHint'),
+                  style: const TextStyle(color: Colors.white70, fontSize: 14),
                   textAlign: TextAlign.center,
                 ),
               ] else ...[
-                const Text(
-                  'Scan QR Code',
-                  style: TextStyle(
+                Text(
+                  context.tr('qrScanQrCode'),
+                  style: const TextStyle(
                     color: Colors.white,
                     fontSize: 16,
                     fontWeight: FontWeight.w500,
                   ),
                   textAlign: TextAlign.center,
                 ),
-                const Text(
-                  'Point camera at any choir member QR code',
-                  style: TextStyle(color: Colors.white70, fontSize: 14),
+                Text(
+                  context.tr('qrPointCameraAnyMemberHint'),
+                  style: const TextStyle(color: Colors.white70, fontSize: 14),
                   textAlign: TextAlign.center,
                 ),
               ],

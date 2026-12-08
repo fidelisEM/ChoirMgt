@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 import '../models/models.dart';
 import '../utils/logger.dart';
+import '../utils/paged_query.dart';
 
 class AttendanceService {
   factory AttendanceService() => _instance;
@@ -62,37 +63,44 @@ class AttendanceService {
   }
 
   // Helper method to load attendance from Supabase database
-  Future<List<AttendanceModel>> _loadAttendanceFromDatabase(
+  Future<List<AttendanceModel>> _loadAttendanceFromDatabase(String choirId) =>
+      _fetchRecords(choirId, 'attendance_sessions.choir_id', choirId);
+
+  /// One session's records, straight from the database. Throws when they
+  /// cannot be read: an editor must never mistake that for "nobody marked",
+  /// because saving would then replace the real marks.
+  Future<List<AttendanceModel>> getSessionRecords(
     String choirId,
+    String sessionId,
+  ) => _fetchRecords(choirId, 'session_id', sessionId);
+
+  /// Records matching [column], a page at a time: Supabase returns at most
+  /// 1,000 rows to one request, so a single request silently drops the oldest.
+  Future<List<AttendanceModel>> _fetchRecords(
+    String choirId,
+    String column,
+    String value,
   ) async {
-    // First get sessions for the choir
-    final sessionsResponse = await _supabase
-        .from('attendance_sessions')
-        .select('id')
-        .eq('choir_id', choirId);
+    final rows = await fetchAllRows(
+      (from, to) => _supabase
+          .from('attendance_records')
+          .select('''
+            *,
+            attendance_sessions!attendance_records_session_id_fkey!inner (
+              choir_id,
+              date,
+              start_time,
+              event_type,
+              title
+            )
+          ''')
+          .eq(column, value)
+          .order('recorded_at', ascending: false)
+          .order('id')
+          .range(from, to),
+    );
 
-    if (sessionsResponse.isEmpty) {
-      return [];
-    }
-
-    final sessionIds = sessionsResponse.map((s) => s['id']).toList();
-
-    // Then get attendance records for those sessions
-    final response = await _supabase
-        .from('attendance_records')
-        .select('''
-          *,
-          attendance_sessions!attendance_records_session_id_fkey (
-            date,
-            start_time,
-            event_type,
-            title
-          )
-        ''')
-        .inFilter('session_id', sessionIds)
-        .order('recorded_at', ascending: false);
-
-    return response.map<AttendanceModel>((record) {
+    return rows.map<AttendanceModel>((record) {
       final session = record['attendance_sessions'] as Map<String, dynamic>?;
       final eventDate = session != null
           ? DateTime.parse(session['date'] ?? DateTime.now().toIso8601String())
@@ -114,6 +122,7 @@ class AttendanceService {
           record['recorded_at'] ?? DateTime.now().toIso8601String(),
         ),
         notes: record['notes'],
+        absenceReason: record['absence_reason'],
       );
     }).toList();
   }
@@ -150,45 +159,37 @@ class AttendanceService {
 
     var failedRecords = 0;
     try {
-      // Save to Supabase database
-      for (final attendance in attendanceList) {
-        final attendanceRecord = {
-          'id': attendance.id.isNotEmpty ? attendance.id : _uuid.v4(),
-          'session_id': sessionId,
-          'member_id': attendance.memberId,
-          'user_id': _uuidOrNull(attendance.userId),
-          'status': attendance.status.toString().split('.').last,
-          'check_in_time':
-              attendance.status == AttendanceStatus.present ||
-                  attendance.status == AttendanceStatus.late
-              ? attendance.recordedAt.toIso8601String()
-              : null,
-          'notes': attendance.notes,
-          'recorded_at': attendance.recordedAt.toIso8601String(),
-          'recorded_by': _uuidOrNull(attendance.recordedBy),
-        };
-
-        // Insert or update attendance record
-        try {
-          await _supabase
-              .from('attendance_records')
-              .upsert(attendanceRecord, onConflict: 'session_id,member_id');
-        } catch (e) {
-          // Keep going: one bad row must not drop the rest of the session.
-          failedRecords++;
-          Logger.error(
-            'AttendanceService - Error saving record for member ${attendance.memberId}',
-            e,
-          );
-        }
-      }
-
+      // One request for the whole session: a member who already has a record
+      // for it is updated, the others are added.
+      final rows = [
+        for (final attendance in attendanceList)
+          {
+            'id': attendance.id.isNotEmpty ? attendance.id : _uuid.v4(),
+            'session_id': sessionId,
+            'member_id': attendance.memberId,
+            'user_id': _uuidOrNull(attendance.userId),
+            'status': attendance.status.toString().split('.').last,
+            'check_in_time':
+                attendance.status == AttendanceStatus.present ||
+                    attendance.status == AttendanceStatus.late
+                ? attendance.recordedAt.toIso8601String()
+                : null,
+            'notes': attendance.notes,
+            'absence_reason': attendance.absenceReason,
+            'recorded_at': attendance.recordedAt.toIso8601String(),
+            'recorded_by': _uuidOrNull(attendance.recordedBy),
+          },
+      ];
+      await _supabase
+          .from('attendance_records')
+          .upsert(rows, onConflict: 'session_id,member_id');
       Logger.info(
-        'AttendanceService - Successfully saved ${attendanceList.length} records to database',
+        'AttendanceService - Saved ${rows.length} records to the database',
       );
     } catch (e) {
+      // The whole request failed, so none of them reached the server.
+      failedRecords = attendanceList.length;
       Logger.error('AttendanceService - Error saving to database', e);
-      // Continue with SharedPreferences fallback
     }
 
     // Also save to SharedPreferences for backward compatibility
@@ -247,6 +248,33 @@ class AttendanceService {
     List<AttendanceModel> updatedRecords,
   ) async {
     try {
+      // Write to the database first: getChoirAttendance() reads straight
+      // from the database whenever it has rows for the choir, so an edit
+      // saved only to SharedPreferences here would be silently discarded
+      // the next time this session's data is reloaded.
+      final rows = [
+        for (final attendance in updatedRecords)
+          {
+            'id': attendance.id.isNotEmpty ? attendance.id : _uuid.v4(),
+            'session_id': sessionId,
+            'member_id': attendance.memberId,
+            'user_id': _uuidOrNull(attendance.userId),
+            'status': attendance.status.toString().split('.').last,
+            'check_in_time':
+                attendance.status == AttendanceStatus.present ||
+                    attendance.status == AttendanceStatus.late
+                ? attendance.recordedAt.toIso8601String()
+                : null,
+            'notes': attendance.notes,
+            'absence_reason': attendance.absenceReason,
+            'recorded_at': attendance.recordedAt.toIso8601String(),
+            'recorded_by': _uuidOrNull(attendance.recordedBy),
+          },
+      ];
+      await _supabase
+          .from('attendance_records')
+          .upsert(rows, onConflict: 'session_id,member_id');
+
       final existingAttendance = await getChoirAttendance(choirId);
 
       // Remove old records for this session
@@ -265,22 +293,50 @@ class AttendanceService {
 
       return true;
     } catch (e) {
+      Logger.error('AttendanceService - Error updating session attendance', e);
       return false;
     }
   }
 
+  /// Deletes the session and all its records from the database, then from the
+  /// local copy. Returns false, and leaves everything as it was, when the
+  /// database refuses (for example the person may not take attendance here).
   Future<bool> deleteAttendanceSession(String sessionId, String choirId) async {
-    final attendance = await getChoirAttendance(choirId);
-    final updatedAttendance = attendance
-        .where((a) => a.sessionId != sessionId)
-        .toList();
+    try {
+      await _supabase.rpc(
+        'delete_attendance_session',
+        params: {'p_session': sessionId},
+      );
+    } catch (e) {
+      Logger.error('AttendanceService - Error deleting session $sessionId', e);
+      return false;
+    }
 
-    final prefs = await SharedPreferences.getInstance();
-    final attendanceJson = jsonEncode(
-      updatedAttendance.map((a) => a.toJson()).toList(),
-    );
-    await prefs.setString('${_attendanceKey}_$choirId', attendanceJson);
+    // The server no longer has it; drop the cached copies as well.
+    try {
+      final prefs = await SharedPreferences.getInstance();
 
+      final attendance = await getChoirAttendance(choirId);
+      await prefs.setString(
+        '${_attendanceKey}_$choirId',
+        jsonEncode(
+          attendance
+              .where((a) => a.sessionId != sessionId)
+              .map((a) => a.toJson())
+              .toList(),
+        ),
+      );
+
+      final cachedSessions = prefs.getString('${_sessionsKey}_$choirId');
+      if (cachedSessions != null) {
+        final kept = (jsonDecode(cachedSessions) as List<dynamic>)
+            .where((s) => (s as Map<String, dynamic>)['id'] != sessionId)
+            .toList();
+        await prefs.setString('${_sessionsKey}_$choirId', jsonEncode(kept));
+      }
+    } catch (e) {
+      Logger.error('AttendanceService - Error clearing the local copy', e);
+    }
     return true;
   }
 
@@ -301,11 +357,14 @@ class AttendanceService {
     if (attendance.isEmpty) {
       return {
         'overall_percentage': 0.0,
+        'attendance_rate': 0.0,
         'recent_percentage': 0.0,
         'total_sessions': 0.0,
+        'total_records': 0.0,
         'present_count': 0.0,
         'late_count': 0.0,
         'absent_count': 0.0,
+        'excused_count': 0.0,
         'late_percentage': 0.0,
         'absent_percentage': 0.0,
       };
@@ -327,24 +386,34 @@ class AttendanceService {
     final recentAttendance = attendance
         .where((a) => a.eventDate.isAfter(recentDate))
         .toList();
+    // Someone who arrived late was there, so they count as attending.
     final recentPresent = recentAttendance
-        .where((a) => a.status == AttendanceStatus.present)
+        .where((a) => a.status.attended)
+        .length;
+    final excusedRecords = attendance
+        .where((a) => a.status == AttendanceStatus.excused)
         .length;
 
     // Get unique session count
     final uniqueSessions = attendance.map((a) => a.sessionId).toSet().length;
 
+    final overallPercentage = totalRecords > 0
+        ? ((presentRecords + lateRecords) / totalRecords) * 100
+        : 0.0;
+
     return {
-      'overall_percentage': totalRecords > 0
-          ? (presentRecords / totalRecords) * 100
-          : 0.0,
+      'overall_percentage': overallPercentage,
+      // Same figure under the name attendance_list_screen.dart reads.
+      'attendance_rate': overallPercentage,
       'recent_percentage': recentAttendance.isNotEmpty
           ? (recentPresent / recentAttendance.length) * 100
           : 0.0,
       'total_sessions': uniqueSessions.toDouble(),
+      'total_records': totalRecords.toDouble(),
       'present_count': presentRecords.toDouble(),
       'late_count': lateRecords.toDouble(),
       'absent_count': absentRecords.toDouble(),
+      'excused_count': excusedRecords.toDouble(),
       'late_percentage': totalRecords > 0
           ? (lateRecords / totalRecords) * 100
           : 0.0,
@@ -475,7 +544,9 @@ class AttendanceService {
         'AttendanceService.createSession - Error saving session to database',
         e,
       );
-      // Continue with SharedPreferences fallback
+      // Reporting success here would leave a session that no record can be
+      // saved to.
+      rethrow;
     }
 
     // Also save to SharedPreferences for backward compatibility

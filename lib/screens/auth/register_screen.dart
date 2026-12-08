@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/choir_controller.dart';
 import '../../models/models.dart';
+import '../../services/join_request_service.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/app_translations.dart';
 import '../../utils/responsive_utils.dart';
@@ -100,7 +101,10 @@ class _RegisterScreenState extends State<RegisterScreen>
       } else {
         _filteredChoirs = _choirController.choirs
             .where(
-              (choir) => choir.name.toLowerCase().contains(query.toLowerCase()),
+              (choir) =>
+                  choir.isActive &&
+                  choir.acceptsRequests &&
+                  choir.name.toLowerCase().contains(query.toLowerCase()),
             )
             .toList();
         _showChoirResults = _filteredChoirs.isNotEmpty;
@@ -155,6 +159,20 @@ class _RegisterScreenState extends State<RegisterScreen>
       );
 
       if (success) {
+        final newUserId = authController.currentUser?.id;
+        if (selectedChoir != null && newUserId != null) {
+          final sent = await JoinRequestService().createRequest(
+            choirId: selectedChoir.id,
+            userId: newUserId,
+          );
+          if (mounted) {
+            Get.snackbar(
+              context.tr(sent ? 'joinRequestSent' : 'joinRequestNotSent'),
+              selectedChoir.name,
+              snackPosition: SnackPosition.TOP,
+            );
+          }
+        }
         Get.offAllNamed('/dashboard');
       } else {
         if (mounted) {
@@ -178,10 +196,7 @@ class _RegisterScreenState extends State<RegisterScreen>
           controller: _choirSearchController,
           label: context.tr('choirOptional'),
           hint: context.tr('searchChoirs'),
-          prefixIcon: const Icon(
-            Icons.music_note_rounded,
-            color: AppColors.gray500,
-          ),
+          prefixIcon: Icon(Icons.music_note_rounded, color: AppColors.gray500),
           onChanged: _filterChoirs,
         ),
         if (_showChoirResults)
@@ -189,7 +204,7 @@ class _RegisterScreenState extends State<RegisterScreen>
             margin: const EdgeInsets.only(top: 12),
             constraints: const BoxConstraints(maxHeight: 200),
             decoration: BoxDecoration(
-              color: AppColors.white,
+              color: AppColors.surface,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: AppColors.gray300),
               boxShadow: [
@@ -429,7 +444,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                                   child: Container(
                                     padding: const EdgeInsets.all(12),
                                     decoration: BoxDecoration(
-                                      color: AppColors.white.withValues(
+                                      color: AppColors.surface.withValues(
                                         alpha: 0.9,
                                       ),
                                       borderRadius: BorderRadius.circular(12),
@@ -567,7 +582,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                                       controller: _fullNameController,
                                       label: context.tr('fullName'),
                                       hint: context.tr('enterFullName'),
-                                      prefixIcon: const Icon(
+                                      prefixIcon: Icon(
                                         Icons.person_rounded,
                                         color: AppColors.gray500,
                                       ),
@@ -584,7 +599,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                                       label: context.tr('emailAddress'),
                                       hint: context.tr('enterEmail'),
                                       keyboardType: TextInputType.emailAddress,
-                                      prefixIcon: const Icon(
+                                      prefixIcon: Icon(
                                         Icons.email_rounded,
                                         color: AppColors.gray500,
                                       ),
@@ -598,7 +613,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                                       label: context.tr('phoneNumber'),
                                       hint: context.tr('enterPhoneNumber'),
                                       keyboardType: TextInputType.phone,
-                                      prefixIcon: const Icon(
+                                      prefixIcon: Icon(
                                         Icons.phone_rounded,
                                         color: AppColors.gray500,
                                       ),
@@ -619,7 +634,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                                       label: context.tr('password'),
                                       hint: context.tr('enterPassword'),
                                       obscureText: true,
-                                      prefixIcon: const Icon(
+                                      prefixIcon: Icon(
                                         Icons.lock_rounded,
                                         color: AppColors.gray500,
                                       ),
@@ -634,7 +649,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                                       label: context.tr('confirmPassword'),
                                       hint: context.tr('confirmPassword'),
                                       obscureText: true,
-                                      prefixIcon: const Icon(
+                                      prefixIcon: Icon(
                                         Icons.lock_outline_rounded,
                                         color: AppColors.gray500,
                                       ),
@@ -677,9 +692,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                               children: [
                                 Text(
                                   context.tr('alreadyHaveAccount'),
-                                  style: const TextStyle(
-                                    color: AppColors.gray600,
-                                  ),
+                                  style: TextStyle(color: AppColors.gray600),
                                 ),
                                 GestureDetector(
                                   onTap: () => Get.back(),

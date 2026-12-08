@@ -24,6 +24,7 @@ class MusicModel {
     this.audioUrl,
     this.videoUrl,
     this.sheetMusicUrl,
+    this.midiUrl,
     this.tags = const [],
     required this.language,
     this.duration = 0,
@@ -33,6 +34,13 @@ class MusicModel {
     this.isPublic = true,
     this.sourceWebsite,
     this.metadata,
+    this.musicalKey,
+    this.tempo,
+    this.season,
+    this.voicePart,
+    this.author,
+    this.isFavorite = false,
+    this.createdBy,
   });
 
   factory MusicModel.fromJson(Map<String, dynamic> json) {
@@ -50,19 +58,31 @@ class MusicModel {
         orElse: () => MusicDifficulty.beginner,
       ),
       lyrics: json['lyrics'] ?? '',
-      musicNotes: json['musicNotes'] ?? '',
-      audioUrl: json['audioUrl'],
-      videoUrl: json['videoUrl'],
-      sheetMusicUrl: json['sheetMusicUrl'],
+      musicNotes: json['music_notes'] ?? json['musicNotes'] ?? '',
+      audioUrl: json['audio_url'] ?? json['audioUrl'],
+      videoUrl: json['video_url'] ?? json['videoUrl'],
+      sheetMusicUrl: json['sheet_music_url'] ?? json['sheetMusicUrl'],
+      midiUrl: json['midi_url'] ?? json['midiUrl'],
       tags: (json['tags'] as List<dynamic>?)?.cast<String>() ?? [],
       language: json['language'] ?? '',
       duration: json['duration'] ?? 0,
-      choirId: json['choirId'],
-      createdAt: DateTime.parse(json['createdAt']),
-      updatedAt: DateTime.parse(json['updatedAt']),
-      isPublic: json['isPublic'] ?? true,
-      sourceWebsite: json['sourceWebsite'],
+      choirId: json['choir_id'] ?? json['choirId'],
+      createdAt:
+          DateTime.tryParse(json['created_at'] ?? json['createdAt'] ?? '') ??
+          DateTime.now(),
+      updatedAt:
+          DateTime.tryParse(json['updated_at'] ?? json['updatedAt'] ?? '') ??
+          DateTime.now(),
+      isPublic: json['is_public'] ?? json['isPublic'] ?? true,
+      sourceWebsite: json['source_website'] ?? json['sourceWebsite'],
       metadata: json['metadata']?.cast<String, dynamic>(),
+      musicalKey: json['musical_key'] ?? json['musicalKey'],
+      tempo: json['tempo'],
+      season: json['season'],
+      voicePart: json['voice_part'] ?? json['voicePart'],
+      author: json['author'],
+      isFavorite: json['is_favorite'] ?? json['isFavorite'] ?? false,
+      createdBy: json['created_by'] as String?,
     );
   }
   final String id;
@@ -76,6 +96,7 @@ class MusicModel {
   final String? audioUrl;
   final String? videoUrl;
   final String? sheetMusicUrl;
+  final String? midiUrl;
   final List<String> tags;
   final String language;
   final int duration; // in seconds
@@ -85,6 +106,15 @@ class MusicModel {
   final bool isPublic;
   final String? sourceWebsite;
   final Map<String, dynamic>? metadata;
+  final String? musicalKey;
+  final int? tempo; // BPM
+  final String? season;
+  final String? voicePart;
+  final String? author;
+  final bool isFavorite;
+
+  /// Who added the song; null for songs added before this was recorded.
+  final String? createdBy;
 
   Map<String, dynamic> toJson() {
     return {
@@ -95,19 +125,26 @@ class MusicModel {
       'category': category.toString().split('.').last,
       'difficulty': difficulty.toString().split('.').last,
       'lyrics': lyrics,
-      'musicNotes': musicNotes,
-      'audioUrl': audioUrl,
-      'videoUrl': videoUrl,
-      'sheetMusicUrl': sheetMusicUrl,
+      'music_notes': musicNotes,
+      'audio_url': audioUrl,
+      'video_url': videoUrl,
+      'sheet_music_url': sheetMusicUrl,
+      'midi_url': midiUrl,
       'tags': tags,
       'language': language,
       'duration': duration,
-      'choirId': choirId,
-      'createdAt': createdAt.toIso8601String(),
-      'updatedAt': updatedAt.toIso8601String(),
-      'isPublic': isPublic,
-      'sourceWebsite': sourceWebsite,
+      'choir_id': choirId,
+      'created_at': createdAt.toIso8601String(),
+      'updated_at': updatedAt.toIso8601String(),
+      'is_public': isPublic,
+      'source_website': sourceWebsite,
       'metadata': metadata,
+      'musical_key': musicalKey,
+      'tempo': tempo,
+      'season': season,
+      'voice_part': voicePart,
+      'author': author,
+      'is_favorite': isFavorite,
     };
   }
 
@@ -123,6 +160,7 @@ class MusicModel {
     String? audioUrl,
     String? videoUrl,
     String? sheetMusicUrl,
+    String? midiUrl,
     List<String>? tags,
     String? language,
     int? duration,
@@ -132,6 +170,13 @@ class MusicModel {
     bool? isPublic,
     String? sourceWebsite,
     Map<String, dynamic>? metadata,
+    String? musicalKey,
+    int? tempo,
+    String? season,
+    String? voicePart,
+    String? author,
+    bool? isFavorite,
+    String? createdBy,
   }) {
     return MusicModel(
       id: id ?? this.id,
@@ -145,6 +190,7 @@ class MusicModel {
       audioUrl: audioUrl ?? this.audioUrl,
       videoUrl: videoUrl ?? this.videoUrl,
       sheetMusicUrl: sheetMusicUrl ?? this.sheetMusicUrl,
+      midiUrl: midiUrl ?? this.midiUrl,
       tags: tags ?? this.tags,
       language: language ?? this.language,
       duration: duration ?? this.duration,
@@ -154,6 +200,13 @@ class MusicModel {
       isPublic: isPublic ?? this.isPublic,
       sourceWebsite: sourceWebsite ?? this.sourceWebsite,
       metadata: metadata ?? this.metadata,
+      musicalKey: musicalKey ?? this.musicalKey,
+      tempo: tempo ?? this.tempo,
+      season: season ?? this.season,
+      voicePart: voicePart ?? this.voicePart,
+      author: author ?? this.author,
+      isFavorite: isFavorite ?? this.isFavorite,
+      createdBy: createdBy ?? this.createdBy,
     );
   }
 
@@ -198,6 +251,7 @@ class MusicModel {
   bool get hasAudio => audioUrl?.isNotEmpty == true;
   bool get hasVideo => videoUrl?.isNotEmpty == true;
   bool get hasSheetMusic => sheetMusicUrl?.isNotEmpty == true;
+  bool get hasMidi => midiUrl?.isNotEmpty == true;
 
   @override
   bool operator ==(Object other) {

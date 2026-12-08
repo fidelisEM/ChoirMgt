@@ -1,3 +1,4 @@
+import '../../controllers/choir_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:provider/provider.dart';
@@ -10,7 +11,10 @@ import '../../theme/app_colors.dart';
 import '../../utils/app_translations.dart';
 import '../../utils/helpers.dart';
 import '../../widgets/custom_widgets.dart';
+import '../payments/schedules_screen.dart';
+import 'choir_settings_panels.dart';
 import 'member_roles_screen.dart';
+import '../../widgets/page_column.dart';
 
 class ChoirSettingsScreen extends StatefulWidget {
   const ChoirSettingsScreen({super.key, required this.choir});
@@ -25,12 +29,10 @@ class _ChoirSettingsScreenState extends State<ChoirSettingsScreen> {
   final _nameController = TextEditingController();
   final _descriptionController = TextEditingController();
   final _locationController = TextEditingController();
-  final _contactController = TextEditingController();
 
   bool _isPublic = true;
   bool _allowSelfRegistration = false;
   bool _requireApproval = true;
-  bool _autoReminders = true;
   bool _isLoading = false;
 
   @override
@@ -39,9 +41,10 @@ class _ChoirSettingsScreenState extends State<ChoirSettingsScreen> {
     _nameController.text = widget.choir.name;
     _descriptionController.text = widget.choir.description;
     // These are placeholder fields for future implementation
-    _locationController.text = '';
-    _contactController.text = '';
-    _isPublic = true;
+    _locationController.text = widget.choir.location ?? '';
+    _isPublic = widget.choir.isListed;
+    _allowSelfRegistration = widget.choir.acceptsRequests;
+    _requireApproval = !widget.choir.autoApprove;
     // Set other settings to default values for now
   }
 
@@ -50,7 +53,6 @@ class _ChoirSettingsScreenState extends State<ChoirSettingsScreen> {
     _nameController.dispose();
     _descriptionController.dispose();
     _locationController.dispose();
-    _contactController.dispose();
     super.dispose();
   }
 
@@ -80,222 +82,210 @@ class _ChoirSettingsScreenState extends State<ChoirSettingsScreen> {
           ),
         ],
       ),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            // Basic Information
-            _buildSectionHeader(context.tr('settingsBasicInformation')),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
+      body: PageColumn(
+        child: Form(
+          key: _formKey,
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              // Basic Information
+              _buildSectionHeader(context.tr('settingsBasicInformation')),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    children: [
+                      CustomTextField(
+                        controller: _nameController,
+                        label: context.tr('settingsChoirName'),
+                        validator: (value) {
+                          if (value == null || value.trim().isEmpty) {
+                            return context.tr('settingsChoirNameRequired');
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 16),
+                      CustomTextField(
+                        controller: _descriptionController,
+                        label: context.tr('description'),
+                        maxLines: 3,
+                      ),
+                      const SizedBox(height: 16),
+                      CustomTextField(
+                        controller: _locationController,
+                        label: context.tr('settingsLocation'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              // Privacy Settings
+              _buildSectionHeader(context.tr('settingsPrivacyAccess')),
+              Card(
                 child: Column(
                   children: [
-                    CustomTextField(
-                      controller: _nameController,
-                      label: context.tr('settingsChoirName'),
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return context.tr('settingsChoirNameRequired');
-                        }
-                        return null;
+                    SwitchListTile(
+                      title: Text(context.tr('settingsPublicChoir')),
+                      subtitle: Text(context.tr('settingsPublicChoirDesc')),
+                      value: _isPublic,
+                      onChanged: (value) {
+                        setState(() => _isPublic = value);
                       },
                     ),
-                    const SizedBox(height: 16),
-                    CustomTextField(
-                      controller: _descriptionController,
-                      label: context.tr('description'),
-                      maxLines: 3,
+                    const Divider(height: 1),
+                    SwitchListTile(
+                      title: Text(context.tr('settingsAllowSelfRegistration')),
+                      subtitle: Text(
+                        context.tr('settingsAllowSelfRegistrationDesc'),
+                      ),
+                      value: _allowSelfRegistration,
+                      onChanged: (value) {
+                        setState(() => _allowSelfRegistration = value);
+                      },
                     ),
-                    const SizedBox(height: 16),
-                    CustomTextField(
-                      controller: _locationController,
-                      label: context.tr('settingsLocation'),
-                    ),
-                    const SizedBox(height: 16),
-                    CustomTextField(
-                      controller: _contactController,
-                      label: context.tr('settingsContactInformation'),
+                    const Divider(height: 1),
+                    SwitchListTile(
+                      title: Text(context.tr('settingsRequireLeaderApproval')),
+                      subtitle: Text(
+                        context.tr('settingsRequireLeaderApprovalDesc'),
+                      ),
+                      value: _requireApproval,
+                      onChanged: _allowSelfRegistration
+                          ? (value) {
+                              setState(() => _requireApproval = value);
+                            }
+                          : null,
                     ),
                   ],
                 ),
               ),
-            ),
 
-            // Privacy Settings
-            _buildSectionHeader(context.tr('settingsPrivacyAccess')),
-            Card(
-              child: Column(
-                children: [
-                  SwitchListTile(
-                    title: Text(context.tr('settingsPublicChoir')),
-                    subtitle: Text(context.tr('settingsPublicChoirDesc')),
-                    value: _isPublic,
-                    onChanged: (value) {
-                      setState(() => _isPublic = value);
-                    },
-                  ),
-                  const Divider(height: 1),
-                  SwitchListTile(
-                    title: Text(context.tr('settingsAllowSelfRegistration')),
-                    subtitle: Text(
-                      context.tr('settingsAllowSelfRegistrationDesc'),
-                    ),
-                    value: _allowSelfRegistration,
-                    onChanged: (value) {
-                      setState(() => _allowSelfRegistration = value);
-                    },
-                  ),
-                  const Divider(height: 1),
-                  SwitchListTile(
-                    title: Text(context.tr('settingsRequireLeaderApproval')),
-                    subtitle: Text(
-                      context.tr('settingsRequireLeaderApprovalDesc'),
-                    ),
-                    value: _requireApproval,
-                    onChanged: _allowSelfRegistration
-                        ? (value) {
-                            setState(() => _requireApproval = value);
-                          }
-                        : null,
-                  ),
-                ],
-              ),
-            ),
-
-            // Notification Settings
-            _buildSectionHeader(context.tr('settingsNotifications')),
-            Card(
-              child: Column(
-                children: [
-                  SwitchListTile(
-                    title: Text(context.tr('settingsAutomaticReminders')),
-                    subtitle: Text(
-                      context.tr('settingsAutomaticRemindersDesc'),
-                    ),
-                    value: _autoReminders,
-                    onChanged: (value) {
-                      setState(() => _autoReminders = value);
-                    },
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    title: Text(context.tr('settingsReminderSchedule')),
-                    subtitle: Text(context.tr('settingsReminderScheduleDesc')),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => _configureReminders(),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    title: Text(context.tr('settingsNotificationTemplates')),
-                    subtitle: Text(
-                      context.tr('settingsNotificationTemplatesDesc'),
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => _configureTemplates(),
-                  ),
-                ],
-              ),
-            ),
-
-            // Member Management
-            _buildSectionHeader(context.tr('settingsMemberManagement')),
-            Card(
-              child: Column(
-                children: [
-                  ListTile(
-                    title: Text(context.tr('settingsMemberRoles')),
-                    subtitle: Text(context.tr('settingsMemberRolesDesc')),
-                    leading: const Icon(Icons.people),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => _manageMemberRoles(),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    title: Text(context.tr('settingsAttendanceTracking')),
-                    subtitle: Text(
-                      context.tr('settingsAttendanceTrackingDesc'),
-                    ),
-                    leading: const Icon(Icons.check_circle),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => _configureAttendance(),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    title: Text(context.tr('settingsPaymentSettings')),
-                    subtitle: Text(context.tr('settingsPaymentSettingsDesc')),
-                    leading: const Icon(Icons.payment),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => _configurePayments(),
-                  ),
-                ],
-              ),
-            ),
-
-            // Data & Export
-            _buildSectionHeader(context.tr('settingsDataManagement')),
-            Card(
-              child: Column(
-                children: [
-                  ListTile(
-                    title: Text(context.tr('settingsExportChoirData')),
-                    subtitle: Text(context.tr('settingsExportChoirDataDesc')),
-                    leading: const Icon(Icons.download),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => _exportChoirData(),
-                  ),
-                ],
-              ),
-            ),
-
-            // Danger Zone
-            Consumer<AuthController>(
-              builder: (context, authController, child) {
-                if (authController.currentUser?.id != widget.choir.leaderId) {
-                  return const SizedBox.shrink();
-                }
-
-                return Column(
+              // Notification Settings
+              _buildSectionHeader(context.tr('settingsNotifications')),
+              Card(
+                child: Column(
                   children: [
-                    _buildSectionHeader(context.tr('settingsDangerZone')),
-                    Card(
-                      color: Colors.red[50],
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              context.tr('settingsDeleteChoir'),
-                              style: const TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.red,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(context.tr('settingsDeleteChoirWarning')),
-                            const SizedBox(height: 16),
-                            ElevatedButton(
-                              onPressed: _deleteChoir,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.red,
-                                foregroundColor: Colors.white,
-                              ),
-                              child: Text(context.tr('settingsDeleteChoir')),
-                            ),
-                          ],
-                        ),
+                    ListTile(
+                      title: Text(context.tr('settingsReminderSchedule')),
+                      subtitle: Text(
+                        context.tr('settingsReminderScheduleDesc'),
                       ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: _configureReminders,
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      title: Text(context.tr('settingsNotificationTemplates')),
+                      subtitle: Text(
+                        context.tr('settingsNotificationTemplatesDesc'),
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: _configureTemplates,
                     ),
                   ],
-                );
-              },
-            ),
+                ),
+              ),
 
-            const SizedBox(height: 32),
-          ],
+              // Member Management
+              _buildSectionHeader(context.tr('settingsMemberManagement')),
+              Card(
+                child: Column(
+                  children: [
+                    ListTile(
+                      title: Text(context.tr('settingsMemberRoles')),
+                      subtitle: Text(context.tr('settingsMemberRolesDesc')),
+                      leading: const Icon(Icons.people),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => _manageMemberRoles(),
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      title: Text(context.tr('settingsAttendanceTracking')),
+                      subtitle: Text(
+                        context.tr('settingsAttendanceTrackingDesc'),
+                      ),
+                      leading: const Icon(Icons.check_circle),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: _configureAttendance,
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      title: Text(context.tr('settingsPaymentSettings')),
+                      subtitle: Text(context.tr('settingsPaymentSettingsDesc')),
+                      leading: const Icon(Icons.payment),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => _configurePayments(),
+                    ),
+                  ],
+                ),
+              ),
+
+              // Data & Export
+              _buildSectionHeader(context.tr('settingsDataManagement')),
+              Card(
+                child: Column(
+                  children: [
+                    ListTile(
+                      title: Text(context.tr('settingsExportChoirData')),
+                      subtitle: Text(context.tr('settingsExportChoirDataDesc')),
+                      leading: const Icon(Icons.download),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => _exportChoirData(),
+                    ),
+                  ],
+                ),
+              ),
+
+              // Danger Zone
+              Consumer<AuthController>(
+                builder: (context, authController, child) {
+                  if (authController.currentUser?.id != widget.choir.leaderId) {
+                    return const SizedBox.shrink();
+                  }
+
+                  return Column(
+                    children: [
+                      _buildSectionHeader(context.tr('settingsDangerZone')),
+                      Card(
+                        color: AppColors.error.withValues(alpha: 0.1),
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                context.tr('settingsDeleteChoir'),
+                                style: const TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.red,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(context.tr('settingsDeleteChoirWarning')),
+                              const SizedBox(height: 16),
+                              ElevatedButton(
+                                onPressed: _deleteChoir,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.red,
+                                  foregroundColor: Colors.white,
+                                ),
+                                child: Text(context.tr('settingsDeleteChoir')),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+
+              const SizedBox(height: 32),
+            ],
+          ),
         ),
       ),
     );
@@ -306,7 +296,7 @@ class _ChoirSettingsScreenState extends State<ChoirSettingsScreen> {
       padding: const EdgeInsets.fromLTRB(0, 24, 0, 8),
       child: Text(
         title,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 14,
           fontWeight: FontWeight.w600,
           color: AppColors.gray600,
@@ -324,21 +314,38 @@ class _ChoirSettingsScreenState extends State<ChoirSettingsScreen> {
       // Update choir settings via ChoirService directly
       final choirService = ChoirService();
 
-      // Create updated choir object
-      final updatedChoir = ChoirModel(
-        id: widget.choir.id,
-        name: _nameController.text.trim(),
-        description: _descriptionController.text.trim(),
-        leaderId: widget.choir.leaderId,
-        adminId: widget.choir.adminId,
-        createdAt: widget.choir.createdAt,
-        isActive: widget.choir.isActive,
-      );
+      final name = _nameController.text.trim();
+      final description = _descriptionController.text.trim();
+      final location = _locationController.text.trim();
 
-      final success = await choirService.updateChoir(updatedChoir);
+      var success = await choirService.updateChoirDetails(
+        widget.choir.id,
+        name: name,
+        description: description,
+        location: location,
+      );
+      // Who can find the choir and how people join it. Joining without
+      // approval only applies while requests are accepted.
+      if (success) {
+        success = await choirService.saveJoinPolicy(
+          widget.choir.id,
+          listed: _isPublic,
+          acceptsRequests: _allowSelfRegistration,
+          autoApprove: _allowSelfRegistration && !_requireApproval,
+        );
+      }
       if (!mounted) return;
 
       if (success) {
+        context.read<ChoirController>().applySettings(
+          widget.choir.id,
+          name: name,
+          description: description,
+          location: location,
+          listed: _isPublic,
+          acceptsRequests: _allowSelfRegistration,
+          autoApprove: _allowSelfRegistration && !_requireApproval,
+        );
         final updatedMessage = context.tr('settingsChoirSettingsUpdated');
         Get.back(); // pop before the snackbar, which is itself a route
         Helpers.showSuccessSnackbar(updatedMessage);
@@ -358,104 +365,11 @@ class _ChoirSettingsScreenState extends State<ChoirSettingsScreen> {
   }
 
   void _configureReminders() {
-    Get.dialog(
-      AlertDialog(
-        title: Text(context.tr('settingsReminderSchedule')),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.event),
-              title: Text(context.tr('settingsEventReminders')),
-              subtitle: Text(context.tr('settingsEventRemindersDesc')),
-              trailing: const Switch(value: true, onChanged: null),
-            ),
-            ListTile(
-              leading: const Icon(Icons.payment),
-              title: Text(context.tr('settingsPaymentReminders')),
-              subtitle: Text(context.tr('settingsPaymentRemindersDueDesc')),
-              trailing: const Switch(value: true, onChanged: null),
-            ),
-            ListTile(
-              leading: const Icon(Icons.check_circle),
-              title: Text(context.tr('settingsAttendanceReminders')),
-              subtitle: Text(
-                context.tr('settingsAttendanceRemindersPracticeDesc'),
-              ),
-              trailing: const Switch(value: false, onChanged: null),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Get.back(),
-            child: Text(context.tr('close')),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Get.back();
-              Helpers.showSuccessSnackbar(
-                context.tr('settingsReminderScheduleUpdated'),
-              );
-            },
-            child: Text(context.tr('save')),
-          ),
-        ],
-      ),
-    );
+    Get.to(() => ReminderSettingsScreen(choir: widget.choir));
   }
 
   void _configureTemplates() {
-    Get.dialog(
-      AlertDialog(
-        title: Text(context.tr('settingsMessageTemplates')),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(context.tr('settingsAvailableTemplates')),
-            const SizedBox(height: 12),
-            ListTile(
-              leading: const Icon(Icons.event_note),
-              title: Text(context.tr('settingsTemplateEventReminder')),
-              subtitle: Text(context.tr('settingsTemplateEventReminderDesc')),
-            ),
-            ListTile(
-              leading: const Icon(Icons.attach_money),
-              title: Text(context.tr('settingsTemplatePaymentDue')),
-              subtitle: Text(context.tr('settingsTemplatePaymentDueDesc')),
-            ),
-            ListTile(
-              leading: const Icon(Icons.celebration),
-              title: Text(context.tr('settingsTemplateWelcomeMessage')),
-              subtitle: Text(context.tr('settingsTemplateWelcomeMessageDesc')),
-            ),
-            ListTile(
-              leading: const Icon(Icons.info),
-              title: Text(context.tr('settingsTemplateGeneralAnnouncement')),
-              subtitle: Text(
-                context.tr('settingsTemplateGeneralAnnouncementDesc'),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Get.back(),
-            child: Text(context.tr('close')),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Get.back();
-              Helpers.showInfoSnackbar(
-                context.tr('settingsTemplateEditorComingSoon'),
-              );
-            },
-            child: Text(context.tr('settingsEditTemplates')),
-          ),
-        ],
-      ),
-    );
+    Get.to(() => TemplatesScreen(choir: widget.choir));
   }
 
   void _manageMemberRoles() {
@@ -463,89 +377,14 @@ class _ChoirSettingsScreenState extends State<ChoirSettingsScreen> {
   }
 
   void _configureAttendance() {
-    Get.dialog(
-      AlertDialog(
-        title: Text(context.tr('settingsAttendanceSettings')),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.timer),
-              title: Text(context.tr('settingsGracePeriod')),
-              subtitle: Text(context.tr('settingsGracePeriodDesc')),
-            ),
-            ListTile(
-              leading: const Icon(Icons.notifications),
-              title: Text(context.tr('settingsAutoReminders')),
-              subtitle: Text(context.tr('settingsAutoRemindersDesc')),
-            ),
-            ListTile(
-              leading: const Icon(Icons.qr_code),
-              title: Text(context.tr('settingsQrCodeCheckIn')),
-              subtitle: Text(context.tr('settingsQrCodeCheckInDesc')),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Get.back(),
-            child: Text(context.tr('close')),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Get.back();
-              Helpers.showSuccessSnackbar(
-                context.tr('settingsAttendanceSettingsUpdated'),
-              );
-            },
-            child: Text(context.tr('save')),
-          ),
-        ],
-      ),
-    );
+    Get.to(() => AttendanceSettingsScreen(choir: widget.choir));
   }
 
+  /// Fees and payment options are set up where they really work: the
+  /// monthly dues schedule. (This used to open a dialog that showed fixed
+  /// example fees and said it had saved, without saving anything.)
   void _configurePayments() {
-    Get.dialog(
-      AlertDialog(
-        title: Text(context.tr('settingsPaymentSettings')),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.money),
-              title: Text(context.tr('settingsMonthlyFee')),
-              subtitle: Text('KSH 500 ${context.tr('settingsPerMonth')}'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.card_membership),
-              title: Text(context.tr('settingsRegistrationFee')),
-              subtitle: Text('KSH 1,000 ${context.tr('settingsOneTimeFee')}'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.calendar_month),
-              title: Text(context.tr('settingsPaymentDueDate')),
-              subtitle: Text(context.tr('settingsPaymentDueDateDesc')),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Get.back(),
-            child: Text(context.tr('close')),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Get.back();
-              Helpers.showSuccessSnackbar(
-                context.tr('settingsPaymentSettingsUpdated'),
-              );
-            },
-            child: Text(context.tr('save')),
-          ),
-        ],
-      ),
-    );
+    Get.to(() => SchedulesScreen(choir: widget.choir));
   }
 
   void _exportChoirData() async {

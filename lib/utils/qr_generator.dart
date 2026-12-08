@@ -1,3 +1,4 @@
+import '../theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
@@ -16,9 +17,9 @@ class QRGenerator {
       height: size,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade300),
+        border: Border.all(color: AppColors.gray300),
       ),
       child: QrImageView(
         data: data,
@@ -60,12 +61,12 @@ class QRGenerator {
             ),
             Text(
               'Reg: $registrationNumber',
-              style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+              style: TextStyle(fontSize: 14, color: AppColors.gray600),
             ),
             const SizedBox(height: 8),
             Text(
               'Scan this code for attendance',
-              style: TextStyle(fontSize: 12, color: Colors.grey[500]),
+              style: TextStyle(fontSize: 12, color: AppColors.gray500),
               textAlign: TextAlign.center,
             ),
           ],

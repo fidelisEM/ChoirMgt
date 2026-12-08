@@ -7,6 +7,7 @@ import '../../models/models.dart';
 import '../../services/attendance_service.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/custom_widgets.dart';
+import '../../widgets/page_column.dart';
 
 class AttendanceManagementScreen extends StatefulWidget {
   const AttendanceManagementScreen({super.key, required this.choir});
@@ -80,17 +81,19 @@ class _AttendanceManagementScreenState
         ],
       ),
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
-        child: _isLoading
-            ? const Center(child: CircularProgressIndicator())
-            : Column(
-                children: [
-                  _buildEventDetails(),
-                  _buildQuickStats(),
-                  Expanded(child: _buildMembersList()),
-                  _buildActionButtons(),
-                ],
-              ),
+        decoration: BoxDecoration(gradient: AppColors.backgroundGradient),
+        child: PageColumn(
+          child: _isLoading
+              ? const Center(child: CircularProgressIndicator())
+              : Column(
+                  children: [
+                    _buildEventDetails(),
+                    _buildQuickStats(),
+                    Expanded(child: _buildMembersList()),
+                    _buildActionButtons(),
+                  ],
+                ),
+        ),
       ),
     );
   }
@@ -198,10 +201,7 @@ class _AttendanceManagementScreenState
                         color: AppColors.success,
                       ),
                     ),
-                    const Text(
-                      'Present',
-                      style: TextStyle(color: AppColors.gray600),
-                    ),
+                    Text('Present', style: TextStyle(color: AppColors.gray600)),
                   ],
                 ),
               ),
@@ -222,10 +222,7 @@ class _AttendanceManagementScreenState
                         color: AppColors.error,
                       ),
                     ),
-                    const Text(
-                      'Absent',
-                      style: TextStyle(color: AppColors.gray600),
-                    ),
+                    Text('Absent', style: TextStyle(color: AppColors.gray600)),
                   ],
                 ),
               ),
@@ -246,10 +243,7 @@ class _AttendanceManagementScreenState
                         color: _getPercentageColor(percentage),
                       ),
                     ),
-                    const Text(
-                      'Rate',
-                      style: TextStyle(color: AppColors.gray600),
-                    ),
+                    Text('Rate', style: TextStyle(color: AppColors.gray600)),
                   ],
                 ),
               ),
@@ -465,8 +459,8 @@ class _AttendanceManagementScreenState
       isScrollControlled: true,
       builder: (context) => Container(
         height: MediaQuery.of(context).size.height * 0.7,
-        decoration: const BoxDecoration(
-          color: Colors.white,
+        decoration: BoxDecoration(
+          color: AppColors.surface,
           borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         ),
         child: Column(
@@ -536,11 +530,11 @@ class _AttendanceManagementScreenState
                   ),
                   Text(
                     '${record.eventDate.day}/${record.eventDate.month}/${record.eventDate.year}',
-                    style: const TextStyle(color: AppColors.gray500),
+                    style: TextStyle(color: AppColors.gray500),
                   ),
                   Text(
                     '${record.status.toString().split('.').last} - ${record.recordedBy}',
-                    style: const TextStyle(color: AppColors.gray600),
+                    style: TextStyle(color: AppColors.gray600),
                   ),
                 ],
               ),

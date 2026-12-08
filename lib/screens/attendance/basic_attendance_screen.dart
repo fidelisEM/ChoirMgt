@@ -46,7 +46,7 @@ class _BasicAttendanceScreenState extends State<BasicAttendanceScreen> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
+      decoration: BoxDecoration(gradient: AppColors.backgroundGradient),
       child: SafeArea(
         child: Column(
           children: [
@@ -77,7 +77,7 @@ class _BasicAttendanceScreenState extends State<BasicAttendanceScreen> {
                             ),
                             Text(
                               context.tr('attendancePercentage'),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: AppColors.gray600,
                                 fontSize: 12,
                               ),
@@ -111,7 +111,7 @@ class _BasicAttendanceScreenState extends State<BasicAttendanceScreen> {
                             ),
                             Text(
                               context.tr('totalMembers'),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: AppColors.gray600,
                                 fontSize: 12,
                               ),
@@ -133,7 +133,7 @@ class _BasicAttendanceScreenState extends State<BasicAttendanceScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Recent Attendance',
                       style: TextStyle(
                         fontSize: 18,
@@ -205,7 +205,7 @@ class _BasicAttendanceScreenState extends State<BasicAttendanceScreen> {
                       ),
                       Text(
                         '${date.day}/${date.month}/${date.year}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.gray500,
                           fontSize: 14,
                         ),

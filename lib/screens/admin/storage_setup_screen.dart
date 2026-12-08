@@ -4,6 +4,7 @@ import '../../services/storage_service.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/helpers.dart';
 import '../../widgets/custom_widgets.dart';
+import '../../widgets/page_column.dart';
 
 class StorageSetupScreen extends StatefulWidget {
   const StorageSetupScreen({super.key});
@@ -26,23 +27,25 @@ class _StorageSetupScreenState extends State<StorageSetupScreen> {
         foregroundColor: Colors.white,
       ),
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.backgroundGradient),
-        child: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _buildHeader(),
-                const SizedBox(height: 24),
-                _buildStatusSection(),
-                const SizedBox(height: 16),
-                _buildActionSection(),
-                const SizedBox(height: 16),
-                _buildLogsSection(),
-                const SizedBox(height: 16),
-                _buildManualInstructions(),
-              ],
+        decoration: BoxDecoration(gradient: AppColors.backgroundGradient),
+        child: PageColumn(
+          child: SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _buildHeader(),
+                  const SizedBox(height: 24),
+                  _buildStatusSection(),
+                  const SizedBox(height: 16),
+                  _buildActionSection(),
+                  const SizedBox(height: 16),
+                  _buildLogsSection(),
+                  const SizedBox(height: 16),
+                  _buildManualInstructions(),
+                ],
+              ),
             ),
           ),
         ),
@@ -63,7 +66,7 @@ class _StorageSetupScreenState extends State<StorageSetupScreen> {
             child: const Icon(Icons.storage, size: 48, color: Colors.white),
           ),
           const SizedBox(height: 16),
-          const Text(
+          Text(
             'Storage Bucket Setup',
             style: TextStyle(
               fontSize: 24,
@@ -72,7 +75,7 @@ class _StorageSetupScreenState extends State<StorageSetupScreen> {
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Initialize storage buckets for image uploads',
             style: TextStyle(color: AppColors.gray600, fontSize: 16),
           ),
@@ -86,7 +89,7 @@ class _StorageSetupScreenState extends State<StorageSetupScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Current Status',
             style: TextStyle(
               fontSize: 20,
@@ -120,8 +123,8 @@ class _StorageSetupScreenState extends State<StorageSetupScreen> {
                       _setupStatus!,
                       style: TextStyle(
                         color: _setupStatus!.contains('Success')
-                            ? Colors.green[800]
-                            : Colors.orange[800],
+                            ? AppColors.readable(Colors.green[800]!)
+                            : AppColors.readable(Colors.orange[800]!),
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
                       ),
@@ -137,7 +140,7 @@ class _StorageSetupScreenState extends State<StorageSetupScreen> {
                 color: AppColors.gray200,
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: const Row(
+              child: Row(
                 children: [
                   Icon(Icons.help_outline, color: AppColors.gray600),
                   SizedBox(width: 8),
@@ -158,7 +161,7 @@ class _StorageSetupScreenState extends State<StorageSetupScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
+          Text(
             'Actions',
             style: TextStyle(
               fontSize: 20,
@@ -219,7 +222,7 @@ class _StorageSetupScreenState extends State<StorageSetupScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Setup Logs',
             style: TextStyle(
               fontSize: 20,
@@ -272,7 +275,7 @@ class _StorageSetupScreenState extends State<StorageSetupScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Manual Setup (If Automatic Fails)',
             style: TextStyle(
               fontSize: 20,

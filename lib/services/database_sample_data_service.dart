@@ -2,6 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/models.dart';
 import '../utils/logger.dart';
+import '../utils/choir_codes.dart';
 
 class DatabaseSampleDataService {
   final SupabaseClient _supabase = Supabase.instance.client;
@@ -313,7 +314,16 @@ class DatabaseSampleDataService {
     // Insert choirs into database
     for (final choirData in sampleChoirs) {
       try {
-        await _supabase.from('choirs').insert(choirData);
+        // Every choir needs an acronym; use the initials of its name.
+        final initials = (choirData['name'] as String)
+            .split(RegExp(r'\s+'))
+            .where((w) => w.isNotEmpty)
+            .map((w) => w[0])
+            .join();
+        await _supabase.from('choirs').insert({
+          ...choirData,
+          'acronym': normaliseAcronym(initials.length < 2 ? 'CH' : initials),
+        });
         Logger.debug('Inserted choir: ${choirData['name']}');
       } catch (e) {
         Logger.error('Error inserting choir ${choirData['name']}', e);

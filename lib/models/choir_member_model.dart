@@ -1,8 +1,8 @@
 enum MemberStatus { active, inactive, suspended }
 
-enum MemberRole { leader, committee, board, choir, patron, trainer }
+enum MemberRole { admin, leader, committee, board, choir, patron, trainer }
 
-enum MemberLevel { national, diocese, parish, choir }
+enum MemberLevel { national, diocese, decania, parish, choir }
 
 class ChoirMemberModel {
   ChoirMemberModel({
@@ -82,6 +82,14 @@ class ChoirMemberModel {
   final String? qrCode;
   final Map<String, dynamic> metadata;
 
+  /// JSON for inserting a new row: without an id, so the database generates one.
+  /// An empty string is not a valid uuid and makes the insert fail.
+  Map<String, dynamic> toInsertJson() {
+    final json = toJson();
+    if (id.isEmpty) json.remove('id');
+    return json;
+  }
+
   Map<String, dynamic> toJson() {
     return {
       'id': id,
@@ -158,6 +166,8 @@ class ChoirMemberModel {
         return 'National';
       case MemberLevel.diocese:
         return 'Diocese';
+      case MemberLevel.decania:
+        return 'Decania';
       case MemberLevel.parish:
         return 'Parish';
       case MemberLevel.choir:
@@ -167,6 +177,8 @@ class ChoirMemberModel {
 
   String get roleDisplayName {
     switch (role) {
+      case MemberRole.admin:
+        return 'Choir Admin';
       case MemberRole.leader:
         return 'Leader';
       case MemberRole.committee:
