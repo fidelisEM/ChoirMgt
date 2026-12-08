@@ -53,6 +53,12 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         _project.choirId,
       );
 
+  /// Spending is the treasurer's to record; funds received are not.
+  bool get _canSpend => context.read<MyChoirPermissions>().can(
+    ChoirPermission.managePayments,
+    _project.choirId,
+  );
+
   bool get _canApprove => context.read<MyChoirPermissions>().can(
     ChoirPermission.overseeProjects,
     _project.choirId,
@@ -591,7 +597,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                                   Expanded(
                                     child: _Heading(context.tr('pjExpenses')),
                                   ),
-                                  if (_canRecordMoney &&
+                                  if (_canSpend &&
                                       _project.status.canRecordMoney)
                                     TextButton(
                                       onPressed: _addExpense,
@@ -670,7 +676,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                                           fontWeight: FontWeight.w600,
                                         ),
                                       ),
-                                      if (_canRecordMoney && !e.isVoided)
+                                      if (_canSpend && !e.isVoided)
                                         IconButton(
                                           tooltip: context.tr('pjVoid'),
                                           icon: const Icon(
